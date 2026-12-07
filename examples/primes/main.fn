@@ -2,13 +2,13 @@
 
 # Strike every `step`th number from `at` on.
 strike : (List(Bool), Nat, Nat) -> List(Bool)
-strike(prime, at, _) if at >= prime.len() -> prime
+strike(prime, at, _) if at >= prime.len() then prime
 strike(prime, at, step) -> strike(prime.put(at, False), at + step, step)
 
 # Strike the multiples of every prime from `n` on.
 sieve : (List(Bool), Nat) -> List(Bool)
-sieve(prime, n) if n * n >= prime.len() -> prime
-sieve(prime, n) if prime.get(n) == Ok(True) -> sieve(strike(prime, n * n, n), n + 1)
+sieve(prime, n) if n * n >= prime.len() then prime
+sieve(prime, n) if prime.get(n) == Ok(True) then sieve(strike(prime, n * n, n), n + 1)
 sieve(prime, n) -> sieve(prime, n + 1)
 
 main!(host) -> (

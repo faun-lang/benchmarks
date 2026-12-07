@@ -54,7 +54,7 @@ atom(names, ['(', *rest]) -> sum(names, rest)? is (
   (value, [')', *rest]) then Ok((value, rest))
   _ then Err(Malformed)
 )
-atom(_, text is [first, *_]) if first.is_digit() -> (
+atom(_, text is [first, *_]) if first.is_digit() then (
   digits = text.take_while(.is_digit())
   value = digits.fold(0, |n, digit| n * 10 + Int.of_nat((digit - '0').to_nat()))
   Ok((value, text.drop(digits.len())))

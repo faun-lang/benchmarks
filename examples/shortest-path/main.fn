@@ -5,7 +5,7 @@
 # and the one below it is `stride` further on.
 walk : (List(U8), Nat, List(Nat), Nat, Nat) -> Result(Nat, [NoWayThrough])
 walk(_, _, [], _, _) -> Err(NoWayThrough)
-walk(_, _, reached, goal, steps) if reached.contains(goal) -> Ok(steps)
+walk(_, _, reached, goal, steps) if reached.contains(goal) then Ok(steps)
 walk(maze, stride, reached, goal, steps) -> (
   (filled, next) = reached.fold((maze, []), |found, at|
     [at - 1, at + 1, at - stride, at + stride].fold(found, enter))
@@ -15,7 +15,7 @@ walk(maze, stride, reached, goal, steps) -> (
 # The maze with a place filled in, and the place among those reached, where
 # it is floor.
 enter : ((List(U8), List(Nat)), Nat) -> (List(U8), List(Nat))
-enter((maze, reached), at) if maze.get(at) == Ok('.') -> (maze.put(at, '#'), [at, *reached])
+enter((maze, reached), at) if maze.get(at) == Ok('.') then (maze.put(at, '#'), [at, *reached])
 enter(found, _) -> found
 
 answer : List(U8) -> Str
