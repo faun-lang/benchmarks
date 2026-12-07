@@ -166,7 +166,7 @@ def record():
     }
     HISTORY.mkdir(exist_ok=True)
     path = HISTORY / f"{when[:10]}-{commit[:7]}.json"
-    path.write_text(json.dumps(entry, indent=1) + "\n")
+    path.write_text(json.dumps(entry, indent=2) + "\n")
     print(path.relative_to(ROOT))
 
 
