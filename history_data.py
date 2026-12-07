@@ -29,9 +29,16 @@ NAMES = {
 WIDTH, HEIGHT = 1000, 100
 
 
-def comparable(before, after, example):
-    """Whether a compiler's counts of an example can be set against the last's:
-    both have them, of the same program at the same size."""
+# What depends on the kind of machine as well as on the compiler.
+BY_MACHINE = {"memory", "compile_memory"}
+
+
+def comparable(before, after, example, measure):
+    """Whether a compiler's count of an example can be set against the last's:
+    both have it, of the same program at the same size, and, where it matters,
+    from the same kind of machine."""
+    if measure in BY_MACHINE and before["machine"] != after["machine"]:
+        return False
     old, new = before["examples"].get(example), after["examples"].get(example)
     return bool(old and new) and old["fingerprint"] == new["fingerprint"]
 
@@ -40,13 +47,13 @@ def index(compilers, measure):
     """How the counts of every example together have changed, as a multiple of
     the first compiler's. Each step is the geometric mean of the examples that
     both its compilers were counted on, so that an example added, rewritten or
-    taken out does not move it."""
+    taken out does not move it, and nor does a change of machine."""
     found = [1.0]
     for before, after in pairwise(compilers):
         ratios = [
             after["examples"][example][measure] / before["examples"][example][measure]
             for example in after["examples"]
-            if comparable(before, after, example)
+            if comparable(before, after, example, measure)
         ]
         found.append(found[-1] * (geometric_mean(ratios) if ratios else 1))
     return found
@@ -88,9 +95,11 @@ def line(compilers, values, write):
 
 
 def example_line(compilers, example, measure, units):
-    """One example's counts, from when it last changed."""
+    """One example's counts, from when it or the machine last changed."""
     start = len(compilers) - 1
-    while start > 0 and comparable(compilers[start - 1], compilers[start], example):
+    while start > 0 and comparable(
+        compilers[start - 1], compilers[start], example, measure
+    ):
         start -= 1
     values = [None] * start + [
         entry["examples"][example][measure] for entry in compilers[start:]

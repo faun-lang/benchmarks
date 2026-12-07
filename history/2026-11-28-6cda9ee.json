@@ -1,15 +1,8 @@
 {
   "commit": "6cda9eedad75873b1d0fd9aa211f2dd748ad6dad",
   "date": "2026-11-28T23:39:45Z",
+  "machine": "nixos 26.05, Linux 6.12, 32 threads",
   "examples": {
-    "greeting": {
-      "fingerprint": "8f90a8565517cfb6",
-      "instructions": 4814,
-      "memory": 40960,
-      "binary": 7312,
-      "compile_instructions": 77467713,
-      "compile_memory": 18128896
-    },
     "fizzbuzz": {
       "fingerprint": "e641f73475fbf9ab",
       "instructions": 204853948,

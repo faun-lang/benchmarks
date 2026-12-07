@@ -112,15 +112,16 @@ class Units(unittest.TestCase):
 
 
 class History(unittest.TestCase):
-    def compiler(self, day, **examples):
-        """A compiler whose examples each took `(fingerprint, instructions)`."""
+    def compiler(self, day, machine="here", **examples):
+        """A compiler whose examples each took `(fingerprint, count)`."""
         found = {
-            name: {"fingerprint": fingerprint, "instructions": instructions}
-            for name, (fingerprint, instructions) in examples.items()
+            name: {"fingerprint": fingerprint, "instructions": count, "memory": count}
+            for name, (fingerprint, count) in examples.items()
         }
         return {
             "date": f"2026-01-0{day}T00:00:00Z",
             "commit": str(day),
+            "machine": machine,
             "examples": found,
         }
 
@@ -141,6 +142,18 @@ class History(unittest.TestCase):
             ],
             [1, 0.5, 0.5, 1],
         )
+
+    def test_another_machine_moves_only_instructions(self):
+        compilers = [
+            self.compiler(1, a=("x", 100)),
+            self.compiler(2, a=("x", 110), machine="there"),
+            self.compiler(3, a=("x", 55), machine="there"),
+        ]
+        self.assertEqual(history_data.index(compilers, "memory"), [1, 1, 0.5])
+        instructions = history_data.index(compilers, "instructions")
+        self.assertEqual([round(value, 6) for value in instructions], [1, 1.1, 0.55])
+        found = history_data.example_line(compilers, "a", "memory", history_data.COUNT)
+        self.assertEqual(found["since"], "2026-01-02")
 
     def test_an_example_starts_again_when_it_is_rewritten(self):
         compilers = [

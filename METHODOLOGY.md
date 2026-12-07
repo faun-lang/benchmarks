@@ -41,13 +41,14 @@ Each figure reported is the median of its samples. Beside it is how many times t
 The history follows Faun alone, from one compiler to the next. A time would have to come from one quiet machine, and that machine would have to be kept, so it counts instead:
 
 - **Instructions**, of the program and of the compiler, as [Valgrind](https://valgrind.org/) counts them. They are the same on any machine, however busy, to within a few thousandths of a percent for the compiler.
-- **Memory**, the median peak of five runs, and the **size** of the program.
+- **Memory**, the median peak of five runs. It depends on the machine: GitHub's reports about a tenth more for the compiler than the one the benchmarks run on. So it is compared only between compilers counted on the same kind, which each file names.
+- The **size** of the program.
 
-Programs run at their `quick` size. Fewer instructions is usually faster, but not always, since some take longer than others and memory takes longest of all. That is what the benchmarks' times are for.
+Programs run at their `quick` size. The greeting has none, and is left out, since it does so little that the machine shows in its instructions. Fewer instructions is usually faster, but not always, since some take longer than others and memory takes longest of all. That is what the benchmarks' times are for.
 
 A job on GitHub looks each night for a new commit to Faun, and counts it when there is one. The counts are in [`history`](history), a file for each compiler, named by its date and commit. `just history COMMIT` counts any other.
 
-An example is compared with itself only while its program and its size stay the same. The line for all of them together moves by how the examples that two compilers share have changed, so adding or rewriting one doesn't move it.
+An example is compared with itself only while its program and its size stay the same. The line for all of them together moves by how the examples that two compilers share have changed, so adding or rewriting one doesn't move it, and nor does memory counted on another kind of machine.
 
 ## Quiet
 

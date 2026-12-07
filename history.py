@@ -6,13 +6,15 @@
 
 Each compiler builds every example and runs it at its `quick` size under
 Valgrind, which counts the same instructions on any machine however busy it is.
-So this can run in CI, where a time would mean nothing. METHODOLOGY.md says what
+So this can run in CI, where a time would mean nothing. Memory does depend on the
+kind of machine, which is kept with it. METHODOLOGY.md says what
 is counted."""
 
 import hashlib
 import inspect
 import json
 import os
+import platform
 import re
 import shutil
 import statistics
@@ -115,6 +117,18 @@ def count(example):
     }
 
 
+def machine():
+    """The kind of machine this is, as far as it bears on memory: how the kernel
+    counts it, and how many threads the compiler has."""
+    try:
+        system = platform.freedesktop_os_release()
+    except OSError:
+        system = {"ID": "linux"}
+    kernel = ".".join(platform.release().split(".")[:2])
+    name = " ".join([system["ID"], system.get("VERSION_ID", "")]).strip()
+    return f"{name}, Linux {kernel}, {os.cpu_count()} threads"
+
+
 def reason(problem):
     """The first thing a compiler said was wrong, or else the problem's own last
     line. What comes before has this machine's paths in it."""
@@ -127,7 +141,10 @@ def record():
     One that this Faun can't build or gets wrong is left out, with why."""
     commit, date = os.environ["FAUN_COMMIT"], os.environ["FAUN_DATE"]
     examples, failed = {}, {}
-    for example in CONFIG["examples"]:
+    for example, spec in CONFIG["examples"].items():
+        # One with no size does so little that the machine shows in its counts.
+        if "quick" not in spec:
+            continue
         try:
             examples[example] = count(example)
             print(f"counted {example}", file=sys.stderr, flush=True)
@@ -140,7 +157,13 @@ def record():
     when = (
         f"{date[:4]}-{date[4:6]}-{date[6:8]}T{date[8:10]}:{date[10:12]}:{date[12:14]}Z"
     )
-    entry = {"commit": commit, "date": when, "examples": examples, "failed": failed}
+    entry = {
+        "commit": commit,
+        "date": when,
+        "machine": machine(),
+        "examples": examples,
+        "failed": failed,
+    }
     HISTORY.mkdir(exist_ok=True)
     path = HISTORY / f"{when[:10]}-{commit[:7]}.json"
     path.write_text(json.dumps(entry, indent=1) + "\n")

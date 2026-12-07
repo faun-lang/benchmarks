@@ -14,8 +14,7 @@
     compilers. Lower is better, and each dot is a commit.
   </p>
   <p class="muted">
-    These are counts, not times: a count is the same on any machine, so a small change
-    shows. <a href="{{ get_url(path='@/benchmarks.md') }}">The benchmarks</a> have times.
+    These are counts, not times, so a small change shows. <a href="{{ get_url(path='@/benchmarks.md') }}">The benchmarks</a> have times.
   </p>
   {%- endif %}
 </div>
@@ -38,7 +37,7 @@
   </div>
 
   <h2>By example</h2>
-  <p class="muted">The largest changes are first. A line starts where its example was last rewritten.</p>
+  <p class="muted">The largest changes are first. A line starts where its example was last rewritten{% if measure.id is containing("memory") %}, or counted on another kind of machine{% endif %}.</p>
   <div class="charts">
     {% for found in measure.examples %}
     <div>
