@@ -48,7 +48,7 @@ main!(host) -> (
   host.exit!(0)
 )
 
-fail! : (Host, Str) -> []
+fail! : (Host, Str) => []
 fail!(host, message) -> (
   host.stderr.write_all!("${message}\n".to_utf8())
   host.exit!(1)
