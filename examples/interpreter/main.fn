@@ -59,7 +59,7 @@ applied("-", [a, b], _) -> Ok(Binary(Subtract, a, b))
 applied("*", [a, b], _) -> Ok(Binary(Multiply, a, b))
 applied("%", [a, b], _) -> Ok(Binary(Remainder, a, b))
 applied("<", [a, b], _) -> Ok(Binary(Less, a, b))
-applied(head, _, _) if ["if", "+", "-", "*", "%", "<"].contains(head) -> Err(WrongOperands(head))
+applied(head, _, _) if ["if", "+", "-", "*", "%", "<"].contains(head) then Err(WrongOperands(head))
 applied(name, parts, functions) -> Ok(Call(found(functions, name)?, parts))
 
 found : (List(Str), Str) -> Result(Nat, Problem)

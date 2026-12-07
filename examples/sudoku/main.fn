@@ -25,7 +25,7 @@ solve(board) -> board.find_index(|cell| cell == '0') is (
 # The board solved with one of `choices` at `at`, the first that leads there.
 attempt : (Board, Nat, List(U8)) -> Result(Board, [NoSolution])
 attempt(_, _, []) -> Err(NoSolution)
-attempt(board, at, [digit, *rest]) if fits(board, at, digit) -> solve(board.put(at, digit)) is (
+attempt(board, at, [digit, *rest]) if fits(board, at, digit) then solve(board.put(at, digit)) is (
   Ok(solved) then Ok(solved)
   Err(_) then attempt(board, at, rest)
 )
