@@ -44,7 +44,10 @@ response(seed) -> (
 )
 
 quoted : Str -> Str
-quoted(text) -> "\"${text.split("\\").join("\\\\").split("\"").join("\\\"")}\""
+quoted(text) -> (
+  escaped = text.split("\\").join("\\\\").split("\"").join("\\\"")
+  "\"${escaped}\""
+)
 
 item_json : Item -> Str
 item_json({sku, quantity, price}) -> "{\"sku\":${quoted(sku)},\"qty\":${quantity},\"price\":${price}}"
@@ -52,7 +55,8 @@ item_json({sku, quantity, price}) -> "{\"sku\":${quoted(sku)},\"qty\":${quantity
 json : Response -> Str
 json({id, user, items}) -> (
   total = items.map(|item| item.quantity * item.price).sum()
-  "{\"id\":${id},\"user\":${quoted(user)},\"items\":[${items.map(item_json).join(",")}],\"total\":${total}}"
+  rows = items.map(item_json).join(",")
+  "{\"id\":${id},\"user\":${quoted(user)},\"items\":[${rows}],\"total\":${total}}"
 )
 
 # The FNV-1a hash of `text`.
