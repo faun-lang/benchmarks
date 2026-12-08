@@ -54,6 +54,10 @@ benchmarks *args:
     python3 bench.py report build/benchmarks.json > benchmarks/RESULTS.md
     dprint fmt
 
+# What changed in Faun's programs between the collection's two newest results, or the two given
+compare *results:
+    @python3 bench.py compare {{ results }}
+
 # The first port in 3000-3050 that nothing answers on at 127.0.0.1, whoever
 # runs it: a listener there or on every address stops a server binding it.
 free_port := `bash -c 'for p in {3000..3050}; do (exec 3<>/dev/tcp/127.0.0.1/$p) 2>/dev/null || { echo $p; exit; }; done'`

@@ -86,10 +86,10 @@ class Collection(unittest.TestCase):
 
     def test_across_compares_faun_with_each_other_program(self):
         def entry(wall, rss):
-            return {"run": [{"wall_ns": wall, "rss_bytes": rss}]}
+            return {"run": [{"wall_ns": wall, "instructions": 1, "rss_bytes": rss}]}
 
         entries = {"tree": {"c": entry(100, 10), "faun": entry(200, 5)}}
-        *_, time, _, memory = across(entries, COLLECTION["order"])
+        *_, time, _, _, _, memory = across(entries, COLLECTION["order"])
         self.assertIn("| tree | 2.00 |", time)
         self.assertIn("| mean | 0.50 |", memory)
 

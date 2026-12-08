@@ -5,6 +5,7 @@ the program built takes to run.
     bench.py check           build every program and check what it prints
     bench.py run             measure, and write the results as JSON
     bench.py report RESULTS  the results as Markdown
+    bench.py compare         what changed between the two newest collection results
 
 `--benchmarks` measures the benchmark collection in place of the examples.
 README.md says what is measured and how."""
@@ -542,7 +543,7 @@ def across(by_example, order, subject="faun"):
     name = WRITTEN[subject]["name"]
     out = [
         "## Across all benchmarks",
-        f"{name}'s time and its peak memory as a multiple of each other "
+        f"{name}'s time, instructions and peak memory as a multiple of each other "
         f"program's. Below 1.00 {name} is ahead. The last row is the geometric "
         "mean of those above it.",
         "\n".join(
@@ -551,7 +552,11 @@ def across(by_example, order, subject="faun"):
             if other in COLLECTION["languages"]
         ),
     ]
-    for label, metric in (("Time:", "wall_ns"), ("Memory:", "rss_bytes")):
+    for label, metric in (
+        ("Time:", "wall_ns"),
+        ("Instructions:", "instructions"),
+        ("Memory:", "rss_bytes"),
+    ):
         rows, columns = [], {other: [] for other in others}
         for example, entries in by_example.items():
             if subject not in entries:
@@ -574,6 +579,38 @@ def across(by_example, order, subject="faun"):
         header = ["", *(WRITTEN[other]["name"] for other in others)]
         out += [label, table(header, [*rows, ["mean", *means]])]
     return out
+
+
+def compare(before, after, language="faun"):
+    """One language's instructions, time and memory in two results, a row for
+    each program both measured at one size, as Markdown."""
+
+    def entries(results):
+        return {
+            entry["example"]: entry
+            for entry in results["programs"]
+            if entry["language"] == language
+        }
+
+    old, new = entries(before), entries(after)
+    kinds = [
+        (label, units)
+        for metric, units in (("Instr.", COUNT), ("Time", TIME), ("RSS", SIZE))
+        for label in (metric, "now", "×")
+    ]
+    kinds = [(label, RATIO if label == "×" else units) for label, units in kinds]
+    rows = []
+    for example in old:
+        if example not in new or old[example]["size"] != new[example]["size"]:
+            continue
+        row = []
+        for metric in ("instructions", "wall_ns", "rss_bytes"):
+            was = middle(old[example]["run"], metric)
+            now = middle(new[example]["run"], metric)
+            row += [was, now, now / was]
+        rows.append((example, row))
+    versions = (before["versions"][language], after["versions"][language])
+    return f"{versions[0]} and then {versions[1]}:\n\n" + table(*columns(rows, kinds))
 
 
 def report(results):
@@ -720,10 +757,24 @@ def main():
     )
     running.add_argument("-o", "--output", type=Path, required=True)
     commands.add_parser("report").add_argument("results", type=Path)
+    comparing = commands.add_parser("compare")
+    comparing.add_argument("results", type=Path, nargs="*", help="an older and a newer")
     args = parser.parse_args()
 
     if args.command == "report":
         sys.stdout.write(report(json.loads(args.results.read_text())))
+        return
+    if args.command == "compare":
+        found = [json.loads(path.read_text()) for path in args.results] or sorted(
+            (
+                json.loads(path.read_text())
+                for path in (BENCHMARKS / "results").glob("*.json")
+            ),
+            key=lambda results: results["date"],
+        )
+        if len(found) < 2:
+            parser.error("there are not two results to compare")
+        print(compare(*found[-2:]))
         return
     # Everything is checked; one or the other is measured.
     among = PROGRAMS

@@ -49,6 +49,10 @@ What differs from Goose's own suite:
 
 A program the site should show goes in [`examples`](../examples) and `examples.toml` instead, in all four languages.
 
+## Measuring a new compiler
+
+`just update-faun`, then `nix develop -c just benchmarks`, which keeps the results before beside the new ones. `just compare` then shows what changed in Faun's instructions, time and memory. Instructions are the figure to follow: they hold still on a busy machine, where `just benchmarks --noisy` measures without waiting for quiet.
+
 ## License
 
 Goose's programs, and the C and Rust that follow its C++ and Rust, are under its [Apache license](../LICENSE-goose). Each says in its first lines which of Goose's files it follows and how it was changed.
