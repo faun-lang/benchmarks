@@ -54,6 +54,7 @@ main!(host) -> (
   particles = List.range(count).trail(12345, |seed, _| next(seed)).map(particle)
   particles = 200.times(particles, |particles| particles.map(stepped))
   host.println!("${particles.len()}")
-  host.println!("${particles.map(|{position, *}| sixteenths(position.x) + sixteenths(position.y) + sixteenths(position.z)).sum()}")
+  checksum = particles.map(|{position, *}| sixteenths(position.x) + sixteenths(position.y) + sixteenths(position.z)).sum()
+  host.println!("${checksum}")
   host.exit!(0)
 )
