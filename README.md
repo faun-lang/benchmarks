@@ -4,6 +4,8 @@ Small programs in [Faun](https://github.com/faun-lang/faun), each beside the sam
 
 [The site](https://faun-lang.github.io/examples/) has them all on one page to scroll through, and the benchmarks on another. [RESULTS.md](RESULTS.md) has the numbers as tables, and [`results`](results) every published run's samples.
 
+[`benchmarks`](benchmarks) has more programs, measured the same way but not shown on the site: a collection to test Faun against, which starts with Goose's benchmarks.
+
 Whether a change to the compiler made its programs better is a different question, which `just eval` answers in Faun's own repo.
 
 ## Adding an example
@@ -20,16 +22,18 @@ $ nix develop
 $ just test          # build every program and check what it prints
 $ just quick         # measure at small sizes and print the report
 $ just bench         # measure at full size, and write RESULTS.md
+$ just benchmarks    # the same for the benchmark collection
 $ just serve         # show the site
 $ just history       # count the newest Faun, for the history
 $ just update-faun   # move to the newest Faun
 ```
 
-`just quick` and `just bench` take `--only NAME`, `--languages c,faun`, `--cpu N` and `--runs N`. `just bench` can be left running on a machine in use: see [Methodology](METHODOLOGY.md#quiet).
+`just quick`, `just bench` and `just benchmarks` take `--only NAME`, `--languages c,faun`, `--cpu N` and `--runs N`. `just bench` can be left running on a machine in use: see [Methodology](METHODOLOGY.md#quiet).
 
 ## What is here
 
 - [`examples`](examples) has a folder for each example: a README saying what it does, one program per language, and the output all must print.
+- [`benchmarks`](benchmarks) has a folder for each program of the benchmark collection, which [`benchmarks.toml`](benchmarks.toml) lists. Its [README](benchmarks/README.md) says what is in it and how to add to it.
 - [`examples.toml`](examples.toml) holds each example's topic and sizes, and each language's build command.
 - [`METHODOLOGY.md`](METHODOLOGY.md) has the rules for programs, what each number counts, and how `just bench` waits for a quiet machine.
 - [`history`](history) has what each Faun compiler was counted to do, which [`history.py`](history.py) records. GitHub runs it each night that Faun has changed.
@@ -37,4 +41,4 @@ $ just update-faun   # move to the newest Faun
 
 ## Licenses
 
-The benchmarks game's programs are under its [revised BSD license](LICENSE-benchmarks-game), and `khash.h` is under the MIT license it carries. The rest is under [this one](LICENSE).
+The benchmarks game's programs are under its [revised BSD license](LICENSE-benchmarks-game), and `khash.h` is under the MIT license it carries. Goose's benchmarks in `benchmarks`, and the programs that follow them, are under its [Apache license](LICENSE-goose). The rest is under [this one](LICENSE).

@@ -1,0 +1,33 @@
+# Bintrees: build, count and drop many trees, while one large tree stays alive.
+
+Tree : [Leaf, Node(Tree, Tree)]
+
+made : Nat -> Tree
+made(0) -> Leaf
+made(depth) -> Node(made(depth - 1), made(depth - 1))
+
+checked : Tree -> Nat
+checked(Leaf) -> 1
+checked(Node(left, right)) -> 1 + checked(left) + checked(right)
+
+least : Nat
+least = 4
+
+# For each depth from `depth` to `most` by twos: how many trees of it were
+# made, the depth, and how many nodes they had between them.
+rounds : (Nat, Nat) -> List(Nat)
+rounds(depth, most) if depth > most then []
+rounds(depth, most) -> (
+  count = 2.pow(most - depth + least)
+  nodes = count.times(0, |nodes| nodes + checked(made(depth)))
+  [count, depth, nodes, *rounds(depth + 2, most)]
+)
+
+main!(host) -> (
+  Nat.from_str(host.args.get(1).ok_or("")) is Ok(most) else return host.exit!(2)
+  host.println!("${checked(made(most + 1))}")
+  long_lived = made(most)
+  host.print_lines!(rounds(least, most).map(.to_str()))
+  host.println!("${checked(long_lived)}")
+  host.exit!(0)
+)

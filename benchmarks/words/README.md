@@ -1,0 +1,5 @@
+# Words
+
+Makes a text from a vocabulary a tenth its size, splits it into words, and counts how often each appears. It measures a hash map with strings for keys. [word-frequency](../../examples/word-frequency) reads a text instead.
+
+The size is how many words. `main.c` uses klib's `khash.h`, and `main.rs` and Faun their standard maps, as Goose's program here uses its standard dictionary. `expert.c` and `expert.rs` write the table by hand, its keys being parts of the text.

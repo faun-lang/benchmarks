@@ -1,0 +1,39 @@
+# Blur: soften a square image sixteen times, each pixel with its neighbours.
+
+next : U64 -> U64
+next(x) -> (
+  x = x ^ (x << 13)
+  x = x ^ (x >> 7)
+  x ^ (x << 17)
+)
+
+pixel : (List(U8), Nat) -> Nat
+pixel(image, at) -> image.get(at).ok_or(0).to_nat()
+
+# The pixel at `at` of `image`, `width` across, averaged with the eight
+# around it: itself four times, those beside it twice, the corners once.
+softened : (List(U8), Nat, Nat) -> U8
+softened(image, width, at) -> (
+  corners = pixel(image, at - width - 1) + pixel(image, at - width + 1) + pixel(image, at + width - 1) + pixel(image, at + width + 1)
+  sides = pixel(image, at - width) + pixel(image, at - 1) + pixel(image, at + 1) + pixel(image, at + width)
+  U8.wrap((corners + 2 * sides + 4 * pixel(image, at)) / 16)
+)
+
+# `onto` with every pixel inside its edge replaced by that of `image` softened.
+blurred : (List(U8), List(U8), Nat) -> List(U8)
+blurred(image, onto, width) -> onto.enumerate().map(|(at, old)| (
+  (x, y) = (at % width, at / width)
+  if x > 0 & x + 1 < width & y > 0 & y + 1 < width then softened(image, width, at) else old
+))
+
+main!(host) -> (
+  Nat.from_str(host.args.get(1).ok_or("")) is Ok(width) else return host.exit!(2)
+  image = List.range(width * width).trail(12345, |seed, _| next(seed)).map(|seed| U8.wrap(seed % 256))
+  (image, _) = 8.times((image, List.repeat(0, width * width)), |(image, other)| (
+    other = blurred(image, other, width)
+    (blurred(other, image, width), other)
+  ))
+  host.println!("${width}")
+  host.println!("${image.map(.to_nat()).sum()}")
+  host.exit!(0)
+)

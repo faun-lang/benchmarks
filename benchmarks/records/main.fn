@@ -1,0 +1,55 @@
+# Records: log events of four kinds, and add the log up four times.
+
+Event : [
+  Tick,
+  Move({id: Nat, dx: Int, dy: Int}),
+  Say({id: Nat, text: Str}),
+  Quit({id: Nat, code: Nat}),
+]
+
+next : U64 -> U64
+next(x) -> (
+  x = x ^ (x << 13)
+  x = x ^ (x >> 7)
+  x ^ (x << 17)
+)
+
+# A word of 4 to 15 letters.
+word : U64 -> Str
+word(seed) -> (
+  seed = next(seed)
+  letters = List.range(4 + (seed % 12).to_nat()).trail(seed, |seed, _| next(seed))
+  Str.from_ascii(letters.map(|seed| 'a' + U8.wrap(seed % 26))).ok_or("")
+)
+
+# A step of 100 either way.
+step : U64 -> Int
+step(seed) -> Int.of_nat((seed % 201).to_nat()) - 100
+
+event : U64 -> Event
+event(seed) -> (
+  id = ((seed >> 3) % 100000).to_nat()
+  seed % 8 is (
+    0..3 then Move({id, dx: step(seed >> 20), dy: step(seed >> 40)})
+    4..5 then Say({id, text: word(seed)})
+    6 then Quit({id, code: ((seed >> 20) % 256).to_nat()})
+    _ then Tick
+  )
+)
+
+log : Nat -> List(Event)
+log(count) -> List.range(count).trail(12345, |seed, _| next(seed)).map(event)
+
+weight : Event -> Int
+weight(Tick) -> 1
+weight(Move({id, dx, dy})) -> Int.of_nat(id) + dx + dy
+weight(Say({id, text})) -> Int.of_nat(id + text.len() + text.to_utf8().first().ok_or(0).to_nat())
+weight(Quit({id, code})) -> Int.of_nat(id + code)
+
+main!(host) -> (
+  Nat.from_str(host.args.get(1).ok_or("")) is Ok(count) else return host.exit!(2)
+  log = log(count)
+  host.println!("${log.len()}")
+  host.println!("${4.times(0, |total| total + log.map(weight).sum())}")
+  host.exit!(0)
+)

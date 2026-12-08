@@ -1,0 +1,30 @@
+# Push: append records to a list one at a time, keeping every 64th aside.
+
+Item = {key: Nat, value: Nat}
+
+next : U64 -> U64
+next(x) -> (
+  x = x ^ (x << 13)
+  x = x ^ (x >> 7)
+  x ^ (x << 17)
+)
+
+items : Nat -> List(Item)
+items(count) -> (
+  (items, _) = List.range(count).fold(([], 12345), |(items, seed), i| (
+    seed = next(seed)
+    (items.append({key: (seed % 1000000).to_nat(), value: i % 97}), seed)
+  ))
+  items
+)
+
+main!(host) -> (
+  Nat.from_str(host.args.get(1).ok_or("")) is Ok(count) else return host.exit!(2)
+  items = items(count)
+  marks = items.step_by(64)
+  host.println!("${items.len()}")
+  host.println!("${marks.len()}")
+  host.println!("${items.map(.key).sum()}")
+  host.println!("${marks.map(.value).sum()}")
+  host.exit!(0)
+)

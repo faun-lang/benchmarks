@@ -1,0 +1,59 @@
+# Particles: drop particles under gravity for 200 steps, bouncing off the floor.
+
+Vec3 : {x: F32, y: F32, z: F32}.(
+  of : (F32, F32, F32) -> Vec3
+  of(x, y, z) -> Vec3({x, y, z})
+
+  add : (Vec3, Vec3) -> Vec3
+  add(Vec3({x, y, z}), Vec3({x: u, y: v, z: w})) -> of(x + u, y + v, z + w)
+)
+
+Particle = {position: Vec3, velocity: Vec3}
+
+gravity : Vec3
+gravity = Vec3.of(0.0, -0.0625, 0.0)
+
+next : U64 -> U64
+next(x) -> (
+  x = x ^ (x << 13)
+  x = x ^ (x >> 7)
+  x ^ (x << 17)
+)
+
+# A place below 1024 on each axis, and a speed below 8 either way. Every
+# number is a multiple of a sixteenth, so no sum of them is rounded.
+particle : U64 -> Particle
+particle(seed) -> {
+  position: Vec3.of(place(seed), place(seed >> 12), place(seed >> 24)),
+  velocity: Vec3.of(speed(seed >> 36), speed(seed >> 44), speed(seed >> 52)),
+}
+
+place : U64 -> F32
+place(seed) -> F32.of_u64(seed % 1024)
+
+speed : U64 -> F32
+speed(seed) -> (F32.of_u64(seed % 256) - 128.0) / 16.0
+
+stepped : Particle -> Particle
+stepped({position, velocity}) -> (
+  velocity = velocity + gravity
+  position = position + velocity
+  if position.y < 0.0 then {
+    position: Vec3.of(position.x, 0.0 - position.y, position.z),
+    velocity: Vec3.of(velocity.x, 0.0 - velocity.y * 0.5, velocity.z),
+  }
+  else {position, velocity}
+)
+
+# A coordinate in sixteenths.
+sixteenths : F32 -> Int
+sixteenths(coordinate) -> (coordinate * 16.0).integer_part().ok_or(0)
+
+main!(host) -> (
+  Nat.from_str(host.args.get(1).ok_or("")) is Ok(count) else return host.exit!(2)
+  particles = List.range(count).trail(12345, |seed, _| next(seed)).map(particle)
+  particles = 200.times(particles, |particles| particles.map(stepped))
+  host.println!("${particles.len()}")
+  host.println!("${particles.map(|{position, *}| sixteenths(position.x) + sixteenths(position.y) + sixteenths(position.z)).sum()}")
+  host.exit!(0)
+)

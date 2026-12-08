@@ -1,0 +1,150 @@
+# Calc: parse arithmetic into trees and work each out. A quarter are wrong.
+
+Expr : [Number(U64), Negate(Expr), Bracket(Expr), Binary(U8, Expr, Expr)]
+
+Problem = [UnexpectedEnd, Unclosed, UnexpectedToken, DivisionByZero]
+
+Parsed = Result((Expr, List(U8)), Problem)
+
+next : U64 -> U64
+next(x) -> (
+  x = x ^ (x << 13)
+  x = x ^ (x >> 7)
+  x ^ (x << 17)
+)
+
+# `text` with an expression written after it, and the seed for the next.
+written : (List(U8), Nat, U64) -> (List(U8), U64)
+written(text, depth, seed) -> (
+  seed = next(seed)
+  kind = if depth == 0 then 0 else seed % 8
+  kind is (
+    0 then (text.concat((1 + (seed >> 8) % 99).to_str().to_utf8()), seed)
+    1 then written(text.append('-'), depth - 1, seed)
+    2 then (
+      (text, seed) = written(text.append('('), depth - 1, seed)
+      (text.append(')'), seed)
+    )
+    _ then (
+      (text, seed) = written(text, depth - 1, seed)
+      operator = "+-*/".to_utf8().get(((seed >> 16) % 4).to_nat()).ok_or('+')
+      written(text.concat([' ', operator, ' ']), depth - 1, next(seed))
+    )
+  )
+)
+
+# One text in four is damaged: a parenthesis lost, a stray character, the
+# second half cut off, or a division by zero.
+damaged : (List(U8), U64) -> List(U8)
+damaged(text, seed) -> seed % 16 is (
+  0 then text.reverse().find_index(|byte| byte == ')') is (
+    Ok(from_end) then text.put(text.len() - 1 - from_end, ' ')
+    Err(_) then text.put(0, '#')
+  )
+  1 then text.put(((seed >> 8) % U64.of_nat(text.len())).to_nat(), '#')
+  2 then text.take(text.len() / 2)
+  3 then text.concat(" / 0".to_utf8())
+  _ then text
+)
+
+sum : List(U8) -> Parsed
+sum(text) -> (
+  (first, rest) = product(text)?
+  more_sum(first, skip(rest))
+)
+
+more_sum : (Expr, List(U8)) -> Parsed
+more_sum(left, [operator is ('+' | '-'), *rest]) -> (
+  (right, rest) = product(rest)?
+  more_sum(Binary(operator, left, right), skip(rest))
+)
+more_sum(left, rest) -> Ok((left, rest))
+
+product : List(U8) -> Parsed
+product(text) -> (
+  (first, rest) = factor(skip(text))?
+  more_product(first, skip(rest))
+)
+
+more_product : (Expr, List(U8)) -> Parsed
+more_product(left, [operator is ('*' | '/'), *rest]) -> (
+  (right, rest) = factor(skip(rest))?
+  more_product(Binary(operator, left, right), skip(rest))
+)
+more_product(left, rest) -> Ok((left, rest))
+
+factor : List(U8) -> Parsed
+factor([]) -> Err(UnexpectedEnd)
+factor(['-', *rest]) -> (
+  (inner, rest) = factor(skip(rest))?
+  Ok((Negate(inner), rest))
+)
+factor(['(', *rest]) -> sum(rest)? is (
+  (inner, [')', *rest]) then Ok((Bracket(inner), rest))
+  _ then Err(Unclosed)
+)
+factor(text is [first, *_]) if first.is_digit() then (
+  digits = text.take_while(.is_digit())
+  value = digits.fold(0, |n, digit| n * 10 + U64.of_u8(digit - '0'))
+  Ok((Number(value), text.drop(digits.len())))
+)
+factor(_) -> Err(UnexpectedToken)
+
+skip : List(U8) -> List(U8)
+skip(text) -> text.drop_while(|byte| byte == ' ')
+
+# Numbers wrap at 64 bits.
+evaluate : Expr -> Result(U64, Problem)
+evaluate(Number(value)) -> Ok(value)
+evaluate(Negate(inner)) -> Ok(0 - evaluate(inner)?)
+evaluate(Bracket(inner)) -> evaluate(inner)
+evaluate(Binary(operator, left, right)) -> (
+  a = evaluate(left)?
+  b = evaluate(right)?
+  operator is (
+    '+' then Ok(a + b)
+    '-' then Ok(a - b)
+    '*' then Ok(a * b)
+    _ if b == 0 then Err(DivisionByZero) else Ok(a / b)
+  )
+)
+
+calculate : List(U8) -> Result(U64, Problem)
+calculate(text) -> sum(text)? is (
+  (expr, []) then evaluate(expr)
+  _ then Err(UnexpectedToken)
+)
+
+Tally = {
+  characters: Nat,
+  right: Nat,
+  ends: Nat,
+  unclosed: Nat,
+  tokens: Nat,
+  divisions: Nat,
+  mixed: U64,
+}
+
+# `tally` with the expression `seed` picks counted.
+counted : (Tally, U64) -> Tally
+counted(tally, seed) -> (
+  (text, seed) = written([], 3 + (seed % 4).to_nat(), seed >> 8)
+  text = damaged(text, seed)
+  tally = {characters: tally.characters + text.len(), *tally}
+  calculate(text) is (
+    Ok(value) then {right: tally.right + 1, mixed: tally.mixed * 31 + value, *tally}
+    Err(UnexpectedEnd) then {ends: tally.ends + 1, *tally}
+    Err(Unclosed) then {unclosed: tally.unclosed + 1, *tally}
+    Err(UnexpectedToken) then {tokens: tally.tokens + 1, *tally}
+    Err(DivisionByZero) then {divisions: tally.divisions + 1, *tally}
+  )
+)
+
+main!(host) -> (
+  Nat.from_str(host.args.get(1).ok_or("")) is Ok(count) else return host.exit!(2)
+  nothing = {characters: 0, right: 0, ends: 0, unclosed: 0, tokens: 0, divisions: 0, mixed: 0}
+  tally = List.range(count).trail(12345, |seed, _| next(seed)).fold(nothing, counted)
+  host.print_lines!([tally.characters, tally.right, tally.ends, tally.unclosed, tally.tokens, tally.divisions].map(.to_str()))
+  host.println!("${tally.mixed}")
+  host.exit!(0)
+)

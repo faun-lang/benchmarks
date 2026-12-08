@@ -1,0 +1,48 @@
+# Interp: build an arithmetic expression as a tree, and evaluate it eight times.
+
+Expr : [Number(Nat), Add(Expr, Expr), Multiply(Expr, Expr), Negate(Expr)]
+
+next : U64 -> U64
+next(x) -> (
+  x = x ^ (x << 13)
+  x = x ^ (x >> 7)
+  x ^ (x << 17)
+)
+
+build : (Nat, U64) -> Expr
+build(depth, seed) -> (
+  seed = next(seed)
+  kind = seed % 8
+  if depth == 0 then Number((seed % 1000).to_nat())
+  if kind < 1 then Negate(build(depth - 1, seed))
+  else (
+    left = build(depth - 1, seed)
+    right = build(depth - 1, next(seed))
+    if kind < 5 then Add(left, right) else Multiply(left, right)
+  )
+)
+
+count : Expr -> Nat
+count(Number(_)) -> 1
+count(Add(a, b)) -> 1 + count(a) + count(b)
+count(Multiply(a, b)) -> 1 + count(a) + count(b)
+count(Negate(a)) -> 1 + count(a)
+
+# Values are kept below a prime, so none grows without bound.
+modulus : Nat
+modulus = 1000003
+
+# What `expr` comes to with `pass` added to each of its numbers.
+evaluate : (Expr, Nat) -> Nat
+evaluate(Number(n), pass) -> (n + pass) % modulus
+evaluate(Add(a, b), pass) -> (evaluate(a, pass) + evaluate(b, pass)) % modulus
+evaluate(Multiply(a, b), pass) -> evaluate(a, pass) * evaluate(b, pass) % modulus
+evaluate(Negate(a), pass) -> (modulus - evaluate(a, pass)) % modulus
+
+main!(host) -> (
+  Nat.from_str(host.args.get(1).ok_or("")) is Ok(depth) else return host.exit!(2)
+  expr = build(depth, 12345)
+  host.println!("${count(expr)}")
+  host.println!("${List.range(8).fold(0, |total, pass| (total + evaluate(expr, pass)) % modulus)}")
+  host.exit!(0)
+)

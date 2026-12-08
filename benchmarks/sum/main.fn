@@ -1,0 +1,23 @@
+# Sum: fill a list with numbers, and add them up eight times.
+
+next : U64 -> U64
+next(x) -> (
+  x = x ^ (x << 13)
+  x = x ^ (x >> 7)
+  x ^ (x << 17)
+)
+
+numbers : Nat -> List(Nat)
+numbers(count) -> List.range(count).trail(12345, |seed, _| next(seed)).map(|seed| (seed % 1000).to_nat())
+
+# Each number is mixed with the number of the pass, so no two passes are alike.
+total : List(Nat) -> Nat
+total(numbers) -> List.range(8).map(|pass| numbers.fold(0, |sum, n| sum + n.xor(pass))).sum()
+
+main!(host) -> (
+  Nat.from_str(host.args.get(1).ok_or("")) is Ok(count) else return host.exit!(2)
+  numbers = numbers(count)
+  host.println!("${numbers.len()}")
+  host.println!("${total(numbers)}")
+  host.exit!(0)
+)

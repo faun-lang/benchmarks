@@ -7,14 +7,19 @@ from pathlib import Path
 import history_data
 import site_data
 from bench import (
+    BENCHMARKS,
+    COLLECTION,
+    CONFIG,
     Column,
     EXAMPLES,
     LANGUAGES,
     Progress,
     SIZE,
     TIME,
+    across,
     fingerprint,
     stripped,
+    written_in,
 )
 from highlight import highlighted
 from quiet import busy_seconds, disturbed
@@ -63,6 +68,30 @@ class Resuming(unittest.TestCase):
         kinds = [("c", "full"), ("c", "quick"), ("faun", "full")]
         prints = {fingerprint("n-body", *kind, cpu=2) for kind in kinds}
         self.assertEqual(len(prints), 3)
+
+
+class Collection(unittest.TestCase):
+    def test_an_example_is_in_every_language(self):
+        for example in CONFIG["examples"]:
+            with self.subTest(example=example):
+                self.assertEqual(written_in(example, LANGUAGES), list(LANGUAGES))
+
+    def test_a_benchmark_is_in_faun_and_has_its_folder_to_itself(self):
+        for benchmark in COLLECTION["benchmarks"]:
+            with self.subTest(benchmark=benchmark):
+                self.assertNotIn(benchmark, CONFIG["examples"])
+                self.assertIn("faun", written_in(benchmark, ["faun", "c-expert"]))
+        folders = {path.name for path in BENCHMARKS.iterdir() if path.is_dir()}
+        self.assertEqual(folders - {"results"}, set(COLLECTION["benchmarks"]))
+
+    def test_across_compares_faun_with_each_other_program(self):
+        def entry(wall, rss):
+            return {"run": [{"wall_ns": wall, "rss_bytes": rss}]}
+
+        entries = {"tree": {"c": entry(100, 10), "faun": entry(200, 5)}}
+        *_, time, _, memory = across(entries, COLLECTION["order"])
+        self.assertIn("| tree | 2.00 |", time)
+        self.assertIn("| mean | 0.50 |", memory)
 
 
 class Highlighting(unittest.TestCase):

@@ -46,6 +46,14 @@ bench *args:
     python3 bench.py report build/full.json > RESULTS.md
     dprint fmt
 
+# Measure the benchmark collection as `bench` does the examples, and write benchmarks/results/ and benchmarks/RESULTS.md
+benchmarks *args:
+    python3 bench.py run --benchmarks -o build/benchmarks.json {{ args }}
+    mkdir -p benchmarks/results
+    cp build/benchmarks.json benchmarks/results/$(date -u +%Y-%m-%d)-$FAUN_REVISION.json
+    python3 bench.py report build/benchmarks.json > benchmarks/RESULTS.md
+    dprint fmt
+
 # The first port in 3000-3050 that nothing answers on at 127.0.0.1, whoever
 # runs it: a listener there or on every address stops a server binding it.
 free_port := `bash -c 'for p in {3000..3050}; do (exec 3<>/dev/tcp/127.0.0.1/$p) 2>/dev/null || { echo $p; exit; }; done'`
@@ -72,3 +80,7 @@ history commit="":
 # Move to the newest Faun
 update-faun:
     nix flake update faun
+
+# Move to the newest Goose, whose programs in benchmarks/ are copies to bring up to date by hand
+update-goose:
+    nix flake update goose
