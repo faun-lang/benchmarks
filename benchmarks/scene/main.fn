@@ -1,0 +1,105 @@
+# Scene: move parts of a tree of nodes for 16 frames, placing every node anew.
+
+Vec3 : {x: F32, y: F32, z: F32}.(
+  of : (F32, F32, F32) -> Vec3
+  of(x, y, z) -> Vec3({x, y, z})
+
+  add : (Vec3, Vec3) -> Vec3
+  add(Vec3({x, y, z}), Vec3({x: u, y: v, z: w})) -> of(x + u, y + v, z + w)
+
+  scale : (Vec3, F32) -> Vec3
+  scale(Vec3({x, y, z}), k) -> of(x * k, y * k, z * k)
+
+  dot : (Vec3, Vec3) -> F32
+  dot(Vec3({x, y, z}), Vec3({x: u, y: v, z: w})) -> x * u + y * v + z * w
+)
+
+# A turn, as the three rows of its matrix, and then a shift.
+Transform = {x: Vec3, y: Vec3, z: Vec3, shift: Vec3}
+
+# Where a node is beside its parent, and where that puts it in the world.
+Node : {id: Nat, local: Transform, world: Transform, children: List(Node)}
+
+identity : Transform
+identity = {x: Vec3.of(1.0, 0.0, 0.0), y: Vec3.of(0.0, 1.0, 0.0), z: Vec3.of(0.0, 0.0, 1.0), shift: Vec3.of(0.0, 0.0, 0.0)}
+
+# `local` carried out, and then `parent`.
+composed : (Transform, Transform) -> Transform
+composed(parent, local) -> {
+  x: turned(parent.x, local),
+  y: turned(parent.y, local),
+  z: turned(parent.z, local),
+  shift: Vec3.of(parent.x.dot(local.shift), parent.y.dot(local.shift), parent.z.dot(local.shift)) + parent.shift,
+}
+
+turned : (Vec3, Transform) -> Vec3
+turned(row, local) -> local.x.scale(row.x) + local.y.scale(row.y) + local.z.scale(row.z)
+
+next : U64 -> U64
+next(x) -> (
+  x = x ^ (x << 13)
+  x = x ^ (x >> 7)
+  x ^ (x << 17)
+)
+
+# A quarter turn, or none or two or three, about one of the axes, and a
+# shift below 9 along each. Every number is whole, so no sum is rounded.
+transform : U64 -> Transform
+transform(seed) -> (
+  (c, s) = (seed >> 8) % 4 is (
+    0 then (1.0, 0.0)
+    1 then (0.0, 1.0)
+    2 then (-1.0, 0.0)
+    _ then (0.0, -1.0)
+  )
+  shift = Vec3.of(F32.of_u64((seed >> 16) % 9), F32.of_u64((seed >> 24) % 9), F32.of_u64((seed >> 32) % 9))
+  seed % 3 is (
+    0 then {x: Vec3.of(1.0, 0.0, 0.0), y: Vec3.of(0.0, c, 0.0 - s), z: Vec3.of(0.0, s, c), shift}
+    1 then {x: Vec3.of(c, 0.0, s), y: Vec3.of(0.0, 1.0, 0.0), z: Vec3.of(0.0 - s, 0.0, c), shift}
+    _ then {x: Vec3.of(c, 0.0 - s, 0.0), y: Vec3.of(s, c, 0.0), z: Vec3.of(0.0, 0.0, 1.0), shift}
+  )
+)
+
+# The id after the last one used, and a tree `depth` deep below a node
+# with `id`, each node with one to four children.
+build : (Nat, U64, Nat) -> (Nat, Node)
+build(depth, seed, id) -> (
+  seed = next(seed)
+  count = if depth == 0 then 0 else 1 + ((seed >> 40) % 4).to_nat()
+  (after, children) = List.range(count).map_accum(id + 1, |id, child| build(depth - 1, next(seed + U64.of_nat(child)), id))
+  (after, Node({id, local: transform(seed), world: identity, children}))
+)
+
+# A seventh of the nodes move each frame.
+moved : (Node, Nat) -> Node
+moved(Node({id, local, world, children}), frame) -> (
+  step = F32.of_nat(frame % 5)
+  local = if id % 7 == frame % 7 then {shift: Vec3.of(step, local.shift.y, 8.0 - step), *local} else local
+  Node({id, local, world, children: children.map(|child| moved(child, frame))})
+)
+
+# Every node placed in the world, its parent being at `parent`.
+placed : (Node, Transform) -> Node
+placed(Node({id, local, children, *}), parent) -> (
+  world = composed(parent, local)
+  Node({id, local, world, children: children.map(|child| placed(child, world))})
+)
+
+# How far along the three axes every node is, added together.
+reach : Node -> Int
+reach(Node({world, children, *})) -> (
+  here = (world.shift.x + world.shift.y + world.shift.z).integer_part().ok_or(0)
+  here + children.map(reach).sum()
+)
+
+main!(host) -> (
+  Nat.from_str(host.args.get(1).ok_or("")) is Ok(depth) else return host.exit!(2)
+  (nodes, scene) = build(depth, 12345, 0)
+  (_, total) = List.range(16).fold((scene, 0), |(scene, total), frame| (
+    scene = placed(moved(scene, frame), identity)
+    (scene, total + reach(scene))
+  ))
+  host.println!("${nodes}")
+  host.println!("${total}")
+  host.exit!(0)
+)

@@ -1,0 +1,32 @@
+# Tree: build a complete binary tree, and sum it eight times.
+
+Tree : [Leaf(Nat), Node(Nat, Tree, Tree)]
+
+next : U64 -> U64
+next(x) -> (
+  x = x ^ (x << 13)
+  x = x ^ (x >> 7)
+  x ^ (x << 17)
+)
+
+build : (Nat, U64) -> Tree
+build(0, seed) -> Leaf((seed % 1000).to_nat())
+build(depth, seed) -> Node((seed % 1000).to_nat(), build(depth - 1, next(seed)), build(depth - 1, next(seed + 1)))
+
+count : Tree -> Nat
+count(Leaf(_)) -> 1
+count(Node(_, left, right)) -> 1 + count(left) + count(right)
+
+# Every value in the tree, each mixed with the number of the pass, so no
+# two passes are alike.
+sum : (Tree, Nat) -> Nat
+sum(Leaf(value), pass) -> value.xor(pass)
+sum(Node(value, left, right), pass) -> value.xor(pass) + sum(left, pass) + sum(right, pass)
+
+main!(host) -> (
+  Nat.from_str(host.args.get(1).ok_or("")) is Ok(depth) else return host.exit!(2)
+  tree = build(depth, 12345)
+  host.println!("${count(tree)}")
+  host.println!("${List.range(8).map(|pass| sum(tree, pass)).sum()}")
+  host.exit!(0)
+)

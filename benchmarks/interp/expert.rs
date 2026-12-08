@@ -1,0 +1,75 @@
+// Interpreter: build an expression tree in one array, and evaluate it eight times.
+// After Goose's bench/rust/interp_arena.rs (Apache-2.0), changed to take its size as an argument.
+
+const PASSES: i64 = 8;
+const M: i64 = 1000003;
+
+enum Node {
+    Num(i32),
+    Add(u32, u32),
+    Mul(u32, u32),
+    Neg(u32),
+}
+
+fn build(pool: &mut Vec<Node>, depth: i64, seed: u64) -> u32 {
+    let s = xs_next(seed);
+    if depth == 0 {
+        pool.push(Node::Num(xs_mod(s, 1000) as i32));
+        return pool.len() as u32 - 1;
+    }
+    let k = xs_mod(s, 8);
+    if k < 1 {
+        let a = build(pool, depth - 1, s);
+        pool.push(Node::Neg(a));
+        return pool.len() as u32 - 1;
+    }
+    let a = build(pool, depth - 1, s);
+    let b = build(pool, depth - 1, xs_next(s));
+    pool.push(if k < 5 {
+        Node::Add(a, b)
+    } else {
+        Node::Mul(a, b)
+    });
+    pool.len() as u32 - 1
+}
+
+fn eval(pool: &[Node], i: u32, p: i64) -> i64 {
+    match &pool[i as usize] {
+        Node::Num(v) => (*v as i64 + p) % M,
+        Node::Add(l, r) => (eval(pool, *l, p) + eval(pool, *r, p)) % M,
+        Node::Mul(l, r) => (eval(pool, *l, p) * eval(pool, *r, p)) % M,
+        Node::Neg(o) => (M - eval(pool, *o, p)) % M,
+    }
+}
+
+fn xs_next(x: u64) -> u64 {
+    let mut v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    v
+}
+
+// Reduction into [0, k), as C's uint64_t modulo.
+fn xs_mod(x: u64, k: i64) -> i64 {
+    (x % k as u64) as i64
+}
+
+fn emit(v: i64) {
+    println!("{}", v);
+}
+
+fn main() {
+    let depth: i64 = std::env::args()
+        .nth(1)
+        .and_then(|size| size.parse().ok())
+        .expect("usage: interp DEPTH");
+    let mut pool: Vec<Node> = Vec::new();
+    let root = build(&mut pool, depth, 12345);
+    let mut total: i64 = 0;
+    for p in 0..PASSES {
+        total = (total + eval(&pool, root, p)) % M;
+    }
+    emit(pool.len() as i64);
+    emit(total);
+}

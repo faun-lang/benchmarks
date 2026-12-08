@@ -1,0 +1,148 @@
+# The benchmark collection: programs measured as the examples are, which the
+# site does not show. Each has a folder in `benchmarks`, and is measured in
+# every language of examples.toml, and every way of writing it below, that its
+# folder has a source for. Its sizes are an example's: `check`, whose output
+# is committed as `expected.out`, `quick` and `full`. `from` is where it
+# comes from.
+
+# The rows of a benchmark's table, in order.
+order = ["c", "c-expert", "rust", "rust-expert", "go", "goose", "faun"]
+
+# A program as someone who knows how the machine will run it writes it: an
+# arena of nodes that name each other by index, strings that are views of the
+# input, storage reserved at its final size. `main.c` and `main.rs` are what
+# is written first: an allocation for each node and each string. The names
+# are short for the tables' sake: a row may be 80 characters.
+[languages.c-expert]
+name = "C+"
+source = "expert.c"
+comment = "//"
+build = ["cc", "-O3", "-s", "-I.", "expert.c", "-o", "{output}", "-lm"]
+version = ["cc", "--version"]
+
+[languages.rust-expert]
+name = "Rust+"
+source = "expert.rs"
+comment = "//"
+build = [
+  "rustc",
+  "--edition=2024",
+  "-Copt-level=3",
+  "-Cstrip=symbols",
+  "expert.rs",
+  "-o",
+  "{output}",
+]
+version = ["rustc", "--version"]
+
+# Goose's own program. Its size is a constant marked `BENCH_N`, as Goose's
+# harness sets it, so it is built again for each size; the C that Goose
+# writes is compiled as this repo's C is.
+[languages.goose]
+name = "Goose"
+source = "main.goose"
+comment = "//"
+build = [
+  "sh",
+  "-ec",
+  '''
+sed -E -i 's|^(let [A-Z]+ = )[0-9]+(;.*// BENCH_N)|\1{size}\2|' main.goose
+goose -O2 --standalone -o goose.c main.goose
+cc -O3 -s goose.c -o "$0" -pthread -lm -ldl
+''',
+  "{output}",
+]
+version = ["goose", "version"]
+
+# Goose's benchmarks, https://github.com/aardappel/goose/tree/master/bench,
+# under their names there.
+
+[benchmarks.sum]
+from = "goose"
+check = 1000
+quick = 1_000_000
+full = 16_000_000
+
+[benchmarks.push]
+from = "goose"
+check = 1000
+quick = 1_000_000
+full = 16_000_000
+
+[benchmarks.strlist]
+from = "goose"
+check = 500
+quick = 200_000
+full = 2_000_000
+
+[benchmarks.records]
+from = "goose"
+check = 1000
+quick = 500_000
+full = 4_000_000
+
+[benchmarks.tree]
+from = "goose"
+check = 9
+quick = 16
+full = 20
+
+[benchmarks.interp]
+from = "goose"
+check = 10
+quick = 16
+full = 20
+
+[benchmarks.graph]
+from = "goose"
+check = 1000
+quick = 100_000
+full = 500_000
+
+[benchmarks.words]
+from = "goose"
+check = 1000
+quick = 500_000
+full = 4_000_000
+
+[benchmarks.particles]
+from = "goose"
+check = 1000
+quick = 100_000
+full = 1_000_000
+
+[benchmarks.sexp]
+from = "goose"
+check = 300
+quick = 20_000
+full = 100_000
+
+[benchmarks.scene]
+from = "goose"
+check = 5
+quick = 12
+full = 14
+
+[benchmarks.calc]
+from = "goose"
+check = 1000
+quick = 100_000
+full = 400_000
+
+[benchmarks.bintrees]
+from = "goose"
+check = 8
+quick = 15
+full = 17
+
+[benchmarks.respond]
+from = "goose"
+check = 1000
+quick = 100_000
+full = 400_000
+
+[benchmarks.blur]
+from = "goose"
+check = 64
+quick = 1024
+full = 2048

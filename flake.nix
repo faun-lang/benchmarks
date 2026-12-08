@@ -5,12 +5,18 @@
     url = "github:faun-lang/faun";
     inputs.nixpkgs.follows = "nixpkgs";
   };
+  # Goose, whose benchmarks the collection measures beside its own programs.
+  inputs.goose = {
+    url = "github:aardappel/goose";
+    flake = false;
+  };
 
   outputs =
     {
       self,
       nixpkgs,
       faun,
+      goose,
     }:
     let
       # The measurements read Linux's counters, and Faun's native target is
@@ -19,6 +25,28 @@
       pkgs = nixpkgs.legacyPackages.${system};
       # Its tests are its own repo's to run.
       faunCompiler = faun.packages.${system}.default.overrideAttrs { doCheck = false; };
+      # Goose has no package: its compiler is built as its README says, and
+      # told where its standard library is kept.
+      gooseCompiler = pkgs.stdenv.mkDerivation {
+        pname = "goose";
+        version = goose.shortRev;
+        src = goose;
+        nativeBuildInputs = [ pkgs.cmake ];
+        # It would link itself statically, which the Nix store has no need of.
+        postPatch = ''
+          substituteInPlace CMakeLists.txt \
+            --replace-fail " -static -static-libgcc -static-libstdc++" ""
+        '';
+        cmakeFlags = [
+          "-DGOOSE_VERSION=${goose.shortRev}"
+          "-DGOOSE_STDLIB_PATH=${placeholder "out"}/share/goose/stdlib"
+        ];
+        installPhase = ''
+          install -Dm755 goose $out/bin/goose
+          mkdir -p $out/share/goose
+          cp -r ../stdlib $out/share/goose/stdlib
+        '';
+      };
       # The page is coloured by tree-sitter, Faun by its own grammar.
       python = pkgs.python3.withPackages (python: [ python.tree-sitter ]);
       grammars = pkgs.linkFarm "grammars" {
@@ -67,6 +95,7 @@
             rustc
             rustfmt
             go
+            gooseCompiler
           ];
           # Nixpkgs' gcc turns on fortified calls, stack protectors and the like,
           # which a C compiler elsewhere would not, and which C alone would pay for.

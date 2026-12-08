@@ -4,7 +4,7 @@ The same small programs are written in each language, checked to print the same 
 
 ## Where the programs come from
 
-binary-trees, n-body, k-nucleotide, fannkuch-redux and spectral-norm are from the [benchmarks game](https://benchmarksgame-team.pages.debian.net/benchmarksgame/), as are their C programs. The rest are this repo's own. Inputs are made from fixed seeds by [`inputs.py`](inputs.py) and [`tools/fasta.c`](tools/fasta.c).
+binary-trees, n-body, k-nucleotide, fannkuch-redux and spectral-norm are from the [benchmarks game](https://benchmarksgame-team.pages.debian.net/benchmarksgame/), as are their C programs. The rest are this repo's own. The [benchmark collection](benchmarks) is measured in the same way, and says where its programs come from. Inputs are made from fixed seeds by [`inputs.py`](inputs.py) and [`tools/fasta.c`](tools/fasta.c).
 
 ## Rules for programs
 

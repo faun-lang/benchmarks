@@ -1,0 +1,72 @@
+# Respond: build a response to each request, and write it out as JSON.
+
+Item = {sku: Str, quantity: Nat, price: Nat}
+
+Response = {id: Nat, user: Str, items: List(Item)}
+
+next : U64 -> U64
+next(x) -> (
+  x = x ^ (x << 13)
+  x = x ^ (x >> 7)
+  x ^ (x << 17)
+)
+
+# A name of 3 to 10 letters. One in eight has a quote or a backslash for
+# its second, which JSON must escape.
+name : U64 -> Str
+name(seed) -> (
+  seed = next(seed)
+  awkward = (seed >> 8) % 8 == 0
+  letters = List.range(3 + (seed % 8).to_nat()).trail(seed, |seed, _| next(seed)).enumerate().map(|(at, seed)|
+    if awkward & at == 1 then (if seed % 2 == 0 then '"' else '\\') else 'a' + U8.wrap(seed % 26))
+  Str.from_ascii(letters).ok_or("")
+)
+
+# A stock keeping unit: two letters and four digits.
+sku : U64 -> Str
+sku(seed) -> (
+  seed = next(seed)
+  digits = List.range(4).trail(seed, |seed, _| next(seed)).map(|seed| '0' + U8.wrap(seed % 10))
+  Str.from_ascii(['A' + U8.wrap(seed % 26), 'A' + U8.wrap((seed >> 8) % 26), *digits]).ok_or("")
+)
+
+items : (U64, Nat) -> List(Item)
+items(seed, count) -> List.range(count).trail(seed, |seed, _| next(seed)).map(|seed| {
+  sku: sku(seed),
+  quantity: 1 + ((seed >> 8) % 5).to_nat(),
+  price: 100 + ((seed >> 16) % 99900).to_nat(),
+})
+
+response : U64 -> Response
+response(seed) -> (
+  seed = next(seed)
+  {id: ((seed >> 4) % 1000000).to_nat(), user: name(seed >> 8), items: items(seed >> 16, 1 + (seed % 8).to_nat())}
+)
+
+quoted : Str -> Str
+quoted(text) -> "\"${text.split("\\").join("\\\\").split("\"").join("\\\"")}\""
+
+item_json : Item -> Str
+item_json({sku, quantity, price}) -> "{\"sku\":${quoted(sku)},\"qty\":${quantity},\"price\":${price}}"
+
+json : Response -> Str
+json({id, user, items}) -> (
+  total = items.map(|item| item.quantity * item.price).sum()
+  "{\"id\":${id},\"user\":${quoted(user)},\"items\":[${items.map(item_json).join(",")}],\"total\":${total}}"
+)
+
+# The FNV-1a hash of `text`.
+hash : Str -> U64
+hash(text) -> text.to_utf8().fold(14695981039346656037, |hash, byte| (hash ^ U64.of_u8(byte)) * 1099511628211)
+
+main!(host) -> (
+  Nat.from_str(host.args.get(1).ok_or("")) is Ok(count) else return host.exit!(2)
+  seeds = List.range(count).trail(12345, |seed, _| next(seed))
+  (bytes, mixed) = seeds.enumerate().fold((0, 0), |(bytes, mixed), (at, seed)| (
+    written = json(response(seed))
+    (bytes + written.len(), mixed ^ (hash(written) * 31 + U64.of_nat(at)))
+  ))
+  host.print_lines!([count, bytes].map(.to_str()))
+  host.println!("${mixed}")
+  host.exit!(0)
+)

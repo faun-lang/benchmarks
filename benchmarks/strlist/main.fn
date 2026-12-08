@@ -1,0 +1,40 @@
+# Strlist: split a text into words, and measure the list of them four times.
+
+next : U64 -> U64
+next(x) -> (
+  x = x ^ (x << 13)
+  x = x ^ (x >> 7)
+  x ^ (x << 17)
+)
+
+# `text` with a word of 3 to 20 letters and a space added.
+worded : (List(U8), U64) -> (List(U8), U64)
+worded(text, seed) -> (
+  seed = next(seed)
+  (text, seed) = (3 + (seed % 18).to_nat()).times((text, seed), |(text, seed)| (
+    seed = next(seed)
+    (text.append('a' + U8.wrap(seed % 26)), seed)
+  ))
+  (text.append(' '), seed)
+)
+
+text : Nat -> Str
+text(words) -> (
+  (text, _) = words.times(([], 12345), |(text, seed)| worded(text, seed))
+  Str.from_ascii(text).ok_or("")
+)
+
+# A word's length, and its first and last letters.
+weight : Str -> Nat
+weight(word) -> (
+  letters = word.to_utf8()
+  letters.len() + letters.first().ok_or(0).to_nat() + letters.last().ok_or(0).to_nat()
+)
+
+main!(host) -> (
+  Nat.from_str(host.args.get(1).ok_or("")) is Ok(count) else return host.exit!(2)
+  words = text(count).split(" ").filter(|word| !word.is_empty())
+  host.println!("${words.len()}")
+  host.println!("${4.times(0, |total| total + words.map(weight).sum())}")
+  host.exit!(0)
+)

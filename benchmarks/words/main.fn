@@ -1,0 +1,40 @@
+# Words: count how often each word of a text appears.
+
+next : U64 -> U64
+next(x) -> (
+  x = x ^ (x << 13)
+  x = x ^ (x >> 7)
+  x ^ (x << 17)
+)
+
+# A word of 3 to 14 letters, after the seed its letters left.
+word : U64 -> (U64, Str)
+word(seed) -> (
+  seed = next(seed)
+  letters = List.range(3 + (seed % 12).to_nat()).trail(seed, |seed, _| next(seed))
+  word = Str.from_ascii(letters.map(|seed| 'a' + U8.wrap(seed % 26))).ok_or("")
+  (letters.last().ok_or(seed), word)
+)
+
+# `count` words from a vocabulary a tenth the size, a space after each. The
+# words early in the vocabulary are picked most.
+text : Nat -> Str
+text(count) -> (
+  size = count / 10 + 16
+  (seed, vocabulary) = List.range(size).map_accum(12345, |seed, _| word(seed))
+  picked = List.range(count).trail(seed, |seed, _| next(seed)).map(|seed| (
+    at = (seed % U64.of_nat(size)).to_nat()
+    vocabulary.get(at * at / size).ok_or("")
+  ))
+  picked.map(|word| word.concat(" ")).join("")
+)
+
+main!(host) -> (
+  Nat.from_str(host.args.get(1).ok_or("")) is Ok(count) else return host.exit!(2)
+  words = text(count).split(" ").filter(|word| !word.is_empty())
+  counts = Map.counted(words)
+  host.println!("${words.len()}")
+  host.println!("${counts.len()}")
+  host.println!("${counts.fold(0, |total, word, n| total + n * (word.len() + word.to_utf8().first().ok_or(0).to_nat()))}")
+  host.exit!(0)
+)

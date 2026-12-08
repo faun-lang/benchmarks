@@ -1,0 +1,86 @@
+# Sexp: parse the text of nested lists into trees, and walk them four times.
+
+Sexp : [Symbol(Str), Number(Nat), Nested(List(Sexp))]
+
+Problem = [UnexpectedEnd, Unclosed]
+
+next : U64 -> U64
+next(x) -> (
+  x = x ^ (x << 13)
+  x = x ^ (x >> 7)
+  x ^ (x << 17)
+)
+
+# `text` with a form written after it, and the seed for the next: a symbol
+# or a number, or as far as `depth` allows a list of two to five forms.
+written : (List(U8), Nat, U64) -> (List(U8), U64)
+written(text, depth, seed) -> (
+  seed = next(seed)
+  if depth == 0 | seed % 4 == 0 then (text.concat(atom(seed)).append(' '), seed)
+  else (
+    forms = 2 + ((seed >> 24) % 4).to_nat()
+    (text, seed) = forms.times((text.append('('), seed), |(text, seed)| written(text, depth - 1, seed))
+    (text.append(')').append(' '), seed)
+  )
+)
+
+# A symbol of 3 to 14 letters, or a number below 100,000.
+atom : U64 -> List(U8)
+atom(seed) if (seed >> 8) % 2 == 0 then
+  List.range(3 + (seed % 12).to_nat()).trail(seed, |seed, _| next(seed)).map(|seed| 'a' + U8.wrap(seed % 26))
+atom(seed) -> ((seed >> 16) % 100000).to_str().to_utf8()
+
+# The form `text` starts with, and the text after it.
+form : List(U8) -> Result((Sexp, List(U8)), Problem)
+form([]) -> Err(UnexpectedEnd)
+form([' ', *rest]) -> form(rest)
+form(['(', *rest]) -> forms(rest, [])
+form(text is [first, *_]) if first.is_digit() then (
+  digits = text.take_while(.is_digit())
+  value = digits.fold(0, |n, digit| n * 10 + (digit - '0').to_nat())
+  Ok((Number(value), text.drop(digits.len())))
+)
+form(text) -> (
+  name = text.take_while(|byte| byte != ' ' & byte != '(' & byte != ')')
+  Ok((Symbol(Str.from_ascii(name).ok_or("")), text.drop(name.len())))
+)
+
+# The forms up to a closing parenthesis, after those in `found`.
+forms : (List(U8), List(Sexp)) -> Result((Sexp, List(U8)), Problem)
+forms([], _) -> Err(Unclosed)
+forms([' ', *rest], found) -> forms(rest, found)
+forms([')', *rest], found) -> Ok((Nested(found), rest))
+forms(text, found) -> (
+  (next, rest) = form(text)?
+  forms(rest, found.append(next))
+)
+
+# Every form of `text`, after those in `found`.
+parsed : (List(U8), List(Sexp)) -> Result(List(Sexp), Problem)
+parsed([], found) -> Ok(found)
+parsed([' ', *rest], found) -> parsed(rest, found)
+parsed(text, found) -> (
+  (next, rest) = form(text)?
+  parsed(rest, found.append(next))
+)
+
+nodes : Sexp -> Nat
+nodes(Nested(forms)) -> 1 + forms.map(nodes).sum()
+nodes(_) -> 1
+
+# A form's weight on a pass, whose number is mixed in so no two are alike.
+weight : (Sexp, Nat) -> Nat
+weight(Symbol(name), pass) -> name.len() + name.to_utf8().first().ok_or(0).to_nat() + pass
+weight(Number(value), pass) -> value.xor(pass)
+weight(Nested(forms), pass) -> 1 + forms.map(|form| weight(form, pass)).sum()
+
+main!(host) -> (
+  Nat.from_str(host.args.get(1).ok_or("")) is Ok(count) else return host.exit!(2)
+  (text, _) = count.times(([], 12345), |(text, seed)| written(text, 4, seed))
+  parsed(text, []) is Ok(forms) else return host.exit!(1)
+  host.println!("${text.len()}")
+  host.println!("${forms.map(nodes).sum()}")
+  host.println!("${forms.len()}")
+  host.println!("${List.range(4).map(|pass| forms.map(|form| weight(form, pass)).sum()).sum()}")
+  host.exit!(0)
+)
