@@ -32,7 +32,7 @@ enter((seen, reached), to) if seen.get(to) == Ok(False) then (seen.put(to, True)
 enter(found, _) -> found
 
 main!(host) -> (
-  Nat.from_str(host.args.get(1).ok_or("")) is Ok(size) else return host.exit!(2)
+  Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(size) else return host.exit!(2)
   graph = graph(size)
   sources = List.range(4).trail(999, |seed, _| next(seed)).map(|seed| (seed % U64.of_nat(size)).to_nat())
   host.println!("${size + graph.map(.len()).sum()}")

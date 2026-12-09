@@ -50,7 +50,7 @@ sixteenths : F32 -> Int
 sixteenths(coordinate) -> (coordinate * 16.0).integer_part().ok_or(0)
 
 main!(host) -> (
-  Nat.from_str(host.args.get(1).ok_or("")) is Ok(count) else return host.exit!(2)
+  Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(count) else return host.exit!(2)
   particles = List.range(count).trail(12345, |seed, _| next(seed)).map(particle)
   particles = 200.times(particles, |particles| particles.map(stepped))
   host.println!("${particles.len()}")

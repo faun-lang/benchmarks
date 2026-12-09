@@ -23,7 +23,7 @@ total(_, 0, sum) -> sum
 total(stages, count, sum) -> total(stages, count - 1, sum + stages.fold(count - 1, |value, stage| stage.apply(value)))
 
 main!(host) -> (
-  U64.from_str(host.args.get(1).ok_or("")) is Ok(count) else return host.exit!(2)
+  Nat.from_utf8(host.args.get(1).ok_or([])).and_then(|n| U64.from_nat(n)) is Ok(count) else return host.exit!(2)
   host.stdin.lines!() is Ok(lines) else return host.exit!(1)
   lines.try_map(Stage.from_str) is Ok(stages) else return host.exit!(1)
   host.println!("${total(stages, count, 0)}")

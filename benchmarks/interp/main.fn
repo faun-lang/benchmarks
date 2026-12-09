@@ -40,7 +40,7 @@ evaluate(Multiply(a, b), pass) -> evaluate(a, pass) * evaluate(b, pass) % modulu
 evaluate(Negate(a), pass) -> (modulus - evaluate(a, pass)) % modulus
 
 main!(host) -> (
-  Nat.from_str(host.args.get(1).ok_or("")) is Ok(depth) else return host.exit!(2)
+  Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(depth) else return host.exit!(2)
   expr = build(depth, 12345)
   host.println!("${count(expr)}")
   host.println!("${List.range(8).fold(0, |total, pass| (total + evaluate(expr, pass)) % modulus)}")

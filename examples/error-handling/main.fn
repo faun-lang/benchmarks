@@ -38,7 +38,7 @@ report(orders) -> (
 )
 
 main!(host) -> (
-  path = host.args.get(1).ok_or("")
+  Str.from_utf8(host.args.get(1).ok_or([])) is Ok(path) else return fail!(host, "path must be UTF-8")
   host.files.open!(path, Read) is Ok(file) else return fail!(host, "can't open ${path}")
   reading = file.lines!()
   # The file is closed whether or not it could be read.

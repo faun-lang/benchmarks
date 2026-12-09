@@ -47,7 +47,7 @@ weight(Say({id, text})) -> Int.of_nat(id + text.len() + text.to_utf8().first().o
 weight(Quit({id, code})) -> Int.of_nat(id + code)
 
 main!(host) -> (
-  Nat.from_str(host.args.get(1).ok_or("")) is Ok(count) else return host.exit!(2)
+  Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(count) else return host.exit!(2)
   log = log(count)
   host.println!("${log.len()}")
   host.println!("${4.times(0, |total| total + log.map(weight).sum())}")

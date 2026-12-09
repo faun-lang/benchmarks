@@ -24,7 +24,7 @@ sum(Leaf(value), pass) -> value.xor(pass)
 sum(Node(value, left, right), pass) -> value.xor(pass) + sum(left, pass) + sum(right, pass)
 
 main!(host) -> (
-  Nat.from_str(host.args.get(1).ok_or("")) is Ok(depth) else return host.exit!(2)
+  Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(depth) else return host.exit!(2)
   tree = build(depth, 12345)
   host.println!("${count(tree)}")
   host.println!("${List.range(8).map(|pass| sum(tree, pass)).sum()}")

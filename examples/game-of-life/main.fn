@@ -31,7 +31,7 @@ show : Grid -> Str
 show(grid) -> grid.map(|row| row.map(|cell| if cell then "#" else ".").join("")).join("\n")
 
 main!(host) -> (
-  Nat.from_str(host.args.get(1).ok_or("")) is Ok(generations) else return host.exit!(2)
+  Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(generations) else return host.exit!(2)
   host.stdin.read_to_str!() is Ok(pattern) else return host.exit!(1)
   host.println!(show(generations.times(parse(pattern), next)))
   host.exit!(0)

@@ -93,7 +93,7 @@ reach(Node({world, children, *})) -> (
 )
 
 main!(host) -> (
-  Nat.from_str(host.args.get(1).ok_or("")) is Ok(depth) else return host.exit!(2)
+  Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(depth) else return host.exit!(2)
   (nodes, scene) = build(depth, 12345, 0)
   (_, total) = List.range(16).fold((scene, 0), |(scene, total), frame| (
     scene = placed(moved(scene, frame), identity)

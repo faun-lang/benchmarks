@@ -24,7 +24,7 @@ rounds(depth, most) -> (
 )
 
 main!(host) -> (
-  Nat.from_str(host.args.get(1).ok_or("")) is Ok(most) else return host.exit!(2)
+  Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(most) else return host.exit!(2)
   host.println!("${checked(made(most + 1))}")
   long_lived = made(most)
   host.print_lines!(rounds(least, most).map(.to_str()))

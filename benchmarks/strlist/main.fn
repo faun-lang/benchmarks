@@ -32,7 +32,7 @@ weight(word) -> (
 )
 
 main!(host) -> (
-  Nat.from_str(host.args.get(1).ok_or("")) is Ok(count) else return host.exit!(2)
+  Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(count) else return host.exit!(2)
   words = text(count).split(" ").filter(|word| !word.is_empty())
   host.println!("${words.len()}")
   host.println!("${4.times(0, |total| total + words.map(weight).sum())}")

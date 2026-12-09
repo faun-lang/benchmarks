@@ -27,7 +27,7 @@ blurred(image, onto, width) -> onto.enumerate().map(|(at, old)| (
 ))
 
 main!(host) -> (
-  Nat.from_str(host.args.get(1).ok_or("")) is Ok(width) else return host.exit!(2)
+  Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(width) else return host.exit!(2)
   image = List.range(width * width).trail(12345, |seed, _| next(seed)).map(|seed| U8.wrap(seed % 256))
   (image, _) = 8.times((image, List.repeat(0, width * width)), |(image, other)| (
     other = blurred(image, other, width)
