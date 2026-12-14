@@ -1,5 +1,9 @@
 # Scene: move parts of a tree of nodes for 16 frames, placing every node anew.
 
+package {uses: {rng: "../../lib/rng/rng"}}
+
+import rng {next}
+
 Vec3 : {x: F32, y: F32, z: F32}.(
   of : (F32, F32, F32) -> Vec3
   of(x, y, z) -> Vec3({x, y, z})
@@ -34,13 +38,6 @@ composed(parent, local) -> {
 
 turned : (Vec3, Transform) -> Vec3
 turned(row, local) -> local.x.scale(row.x) + local.y.scale(row.y) + local.z.scale(row.z)
-
-next : U64 -> U64
-next(x) -> (
-  x = x ^ (x << 13)
-  x = x ^ (x >> 7)
-  x ^ (x << 17)
-)
 
 # A quarter turn, or none or two or three, about one of the axes, and a
 # shift below 9 along each. Every number is whole, so no sum is rounded.

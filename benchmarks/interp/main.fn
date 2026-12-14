@@ -1,13 +1,10 @@
 # Interp: build an arithmetic expression as a tree, and evaluate it eight times.
 
-Expr : [Number(Nat), Add(Expr, Expr), Multiply(Expr, Expr), Negate(Expr)]
+package {uses: {rng: "../../lib/rng/rng"}}
 
-next : U64 -> U64
-next(x) -> (
-  x = x ^ (x << 13)
-  x = x ^ (x >> 7)
-  x ^ (x << 17)
-)
+import rng {next}
+
+Expr : [Number(Nat), Add(Expr, Expr), Multiply(Expr, Expr), Negate(Expr)]
 
 build : (Nat, U64) -> Expr
 build(depth, seed) -> (

@@ -1,5 +1,9 @@
 # Records: log events of four kinds, and add the log up four times.
 
+package {uses: {rng: "../../lib/rng/rng"}}
+
+import rng {next, seeds, letter}
+
 Event : [
   Tick,
   Move({id: Nat, dx: Int, dy: Int}),
@@ -7,19 +11,12 @@ Event : [
   Quit({id: Nat, code: Nat}),
 ]
 
-next : U64 -> U64
-next(x) -> (
-  x = x ^ (x << 13)
-  x = x ^ (x >> 7)
-  x ^ (x << 17)
-)
-
 # A word of 4 to 15 letters.
 word : U64 -> Str
 word(seed) -> (
   seed = next(seed)
-  letters = List.range(4 + (seed % 12).to_nat()).trail(seed, |seed, _| next(seed))
-  Str.from_ascii(letters.map(|seed| 'a' + U8.wrap(seed % 26))).ok_or("")
+  letters = seeds(seed, 4 + (seed % 12).to_nat())
+  Str.from_ascii(letters.map(letter)).ok_or("")
 )
 
 # A step of 100 either way.
@@ -38,7 +35,7 @@ event(seed) -> (
 )
 
 log : Nat -> List(Event)
-log(count) -> List.range(count).trail(12345, |seed, _| next(seed)).map(event)
+log(count) -> seeds(12345, count).map(event)
 
 weight : Event -> Int
 weight(Tick) -> 1

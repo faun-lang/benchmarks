@@ -1,13 +1,10 @@
 # Tree: build a complete binary tree, and sum it eight times.
 
-Tree : [Leaf(Nat), Node(Nat, Tree, Tree)]
+package {uses: {rng: "../../lib/rng/rng"}}
 
-next : U64 -> U64
-next(x) -> (
-  x = x ^ (x << 13)
-  x = x ^ (x >> 7)
-  x ^ (x << 17)
-)
+import rng {next}
+
+Tree : [Leaf(Nat), Node(Nat, Tree, Tree)]
 
 build : (Nat, U64) -> Tree
 build(0, seed) -> Leaf((seed % 1000).to_nat())
