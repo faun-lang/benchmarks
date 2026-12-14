@@ -12,119 +12,119 @@
 
 ## Across suites
 
-Faun's time, instructions and peak memory as a multiple of each other language's. Below 1.00 Faun is ahead. A suite's row is the geometric mean of its programs, and the last row the mean of the suites' means, so that a large suite counts for no more than a small one. `C+` and `Rust+` are `expert.c` and `expert.rs`.
+Each language's time, instructions and peak memory as a multiple of the best language's on each program, so 1.00 is the best. A suite's row is the geometric mean of its programs, and the last row the mean of the suites' means, so that a large suite counts for no more than a small one. `C+` and `Rust+` are `expert.c` and `expert.rs`.
 
 Time:
 
-|                   | C    | C+   | Rust | Rust+ | Go   | Goose |
-| ----------------- | ---- | ---- | ---- | ----- | ---- | ----- |
-| Everyday programs | 2.67 | -    | 2.60 | -     | 2.08 | -     |
-| Benchmarks game   | 1.55 | -    | 1.39 | -     | 1.00 | -     |
-| Goose             | 2.38 | 4.16 | 2.07 | 3.99  | -    | 3.60  |
-| mean              | 2.15 | 4.16 | 1.95 | 3.99  | 1.44 | 3.60  |
+|                   | C    | C+   | Rust | Rust+ | Go   | Goose | Faun |
+| ----------------- | ---- | ---- | ---- | ----- | ---- | ----- | ---- |
+| Everyday programs | 1.15 | -    | 1.18 | -     | 1.47 | -     | 3.06 |
+| Benchmarks game   | 1.16 | -    | 1.30 | -     | 1.81 | -     | 1.80 |
+| Goose             | 1.87 | 1.10 | 2.16 | 1.22  | -    | 1.24  | 4.46 |
+| mean              | 1.36 | 1.10 | 1.49 | 1.22  | 1.63 | 1.24  | 2.91 |
 
 Instructions:
 
-|                   | C    | C+   | Rust | Rust+ | Go   | Goose |
-| ----------------- | ---- | ---- | ---- | ----- | ---- | ----- |
-| Everyday programs | 4.48 | -    | 3.88 | -     | 2.59 | -     |
-| Benchmarks game   | 2.36 | -    | 1.96 | -     | 1.34 | -     |
-| Goose             | 2.55 | 4.38 | 2.22 | 3.62  | -    | 4.40  |
-| mean              | 3.00 | 4.38 | 2.57 | 3.62  | 1.86 | 4.40  |
+|                   | C    | C+   | Rust | Rust+ | Go   | Goose | Faun |
+| ----------------- | ---- | ---- | ---- | ----- | ---- | ----- | ---- |
+| Everyday programs | 1.19 | -    | 1.38 | -     | 2.07 | -     | 5.35 |
+| Benchmarks game   | 1.18 | -    | 1.43 | -     | 2.09 | -     | 2.80 |
+| Goose             | 1.87 | 1.11 | 2.15 | 1.34  | -    | 1.09  | 4.79 |
+| mean              | 1.38 | 1.11 | 1.62 | 1.34  | 2.08 | 1.09  | 4.15 |
 
 Memory:
 
-|                   | C    | C+   | Rust | Rust+ | Go   | Goose |
-| ----------------- | ---- | ---- | ---- | ----- | ---- | ----- |
-| Everyday programs | 8.44 | -    | 8.94 | -     | 4.80 | -     |
-| Benchmarks game   | 0.30 | -    | 0.29 | -     | 0.29 | -     |
-| Goose             | 0.98 | 1.37 | 0.96 | 1.31  | -    | 1.52  |
-| mean              | 1.35 | 1.37 | 1.36 | 1.31  | 1.18 | 1.52  |
+|                   | C    | C+   | Rust | Rust+ | Go   | Goose | Faun  |
+| ----------------- | ---- | ---- | ---- | ----- | ---- | ----- | ----- |
+| Everyday programs | 1.79 | -    | 1.69 | -     | 3.16 | -     | 15.15 |
+| Benchmarks game   | 6.61 | -    | 6.74 | -     | 6.74 | -     | 1.95  |
+| Goose             | 2.70 | 2.07 | 2.76 | 2.08  | -    | 1.75  | 2.66  |
+| mean              | 3.18 | 2.07 | 3.16 | 2.08  | 4.61 | 1.75  | 4.28  |
 
 ## Everyday programs
 
-[Everyday programs](suites/everyday), as its README says. Measured 2026-12-07 with faun 0.1.0 (6585551). Faun's figures as a multiple of each other language's:
+[Everyday programs](suites/everyday), as its README says. Measured 2026-12-07 with faun 0.1.0 (6585551). Each language's figures as a multiple of the best's on each program:
 
 Time:
 
-|                    | C     | Rust  | Go    |
-| ------------------ | ----- | ----- | ----- |
-| greeting           | 0.34  | 0.28  | 0.14  |
-| fizzbuzz           | 1.92  | 1.77  | 0.78  |
-| shapes             | 2.65  | 3.84  | 2.84  |
-| quicksort          | 5.79  | 6.15  | 5.51  |
-| error-handling     | 3.81  | 3.90  | 3.42  |
-| shopping-cart      | 3.48  | 2.52  | 2.66  |
-| support-ticket     | 2.46  | 2.22  | 2.36  |
-| group-by           | 1.47  | 3.14  | 1.44  |
-| dynamic-dispatch   | 0.58  | 0.58  | 0.51  |
-| expression-problem | 0.96  | 1.04  | 1.02  |
-| binary-search-tree | 1.94  | 1.90  | 1.98  |
-| shortest-path      | 5.27  | 5.43  | 3.79  |
-| run-length         | 2.41  | 2.55  | 4.56  |
-| edit-distance      | 14.43 | 17.25 | 11.83 |
-| word-frequency     | 1.54  | 1.84  | 1.38  |
-| calculator         | 3.49  | 2.46  | 1.24  |
-| access-log         | 4.21  | 6.75  | 4.85  |
-| interpreter        | 1.66  | 1.26  | 1.77  |
-| primes             | 1.30  | 1.42  | 1.27  |
-| sudoku             | 1.87  | 1.76  | 1.54  |
-| game-of-life       | 5.63  | 1.82  | 1.08  |
-| mean               | 2.67  | 2.60  | 2.08  |
+|                    | C    | Rust | Go   | Faun  |
+| ------------------ | ---- | ---- | ---- | ----- |
+| greeting           | 2.96 | 3.63 | 7.04 | 1.00  |
+| fizzbuzz           | 1.00 | 1.09 | 2.47 | 1.92  |
+| shapes             | 1.45 | 1.00 | 1.35 | 3.84  |
+| quicksort          | 1.06 | 1.00 | 1.12 | 6.15  |
+| error-handling     | 1.02 | 1.00 | 1.14 | 3.90  |
+| shopping-cart      | 1.00 | 1.38 | 1.31 | 3.48  |
+| support-ticket     | 1.00 | 1.11 | 1.04 | 2.46  |
+| group-by           | 2.14 | 1.00 | 2.19 | 3.14  |
+| dynamic-dispatch   | 1.74 | 1.71 | 1.97 | 1.00  |
+| expression-problem | 1.09 | 1.00 | 1.02 | 1.04  |
+| binary-search-tree | 1.03 | 1.05 | 1.00 | 1.98  |
+| shortest-path      | 1.03 | 1.00 | 1.43 | 5.43  |
+| run-length         | 1.89 | 1.79 | 1.00 | 4.56  |
+| edit-distance      | 1.20 | 1.00 | 1.46 | 17.25 |
+| word-frequency     | 1.20 | 1.00 | 1.34 | 1.84  |
+| calculator         | 1.00 | 1.42 | 2.81 | 3.49  |
+| access-log         | 1.60 | 1.00 | 1.39 | 6.75  |
+| interpreter        | 1.07 | 1.40 | 1.00 | 1.77  |
+| primes             | 1.09 | 1.00 | 1.11 | 1.42  |
+| sudoku             | 1.00 | 1.06 | 1.21 | 1.87  |
+| game-of-life       | 1.00 | 3.10 | 5.23 | 5.63  |
+| mean               | 1.15 | 1.18 | 1.47 | 3.06  |
 
 Instructions:
 
-|                    | C     | Rust  | Go    |
-| ------------------ | ----- | ----- | ----- |
-| greeting           | 0.02  | 0.01  | 0.01  |
-| fizzbuzz           | 1.48  | 1.55  | 0.69  |
-| shapes             | 1.80  | 3.17  | 2.39  |
-| quicksort          | 7.54  | 9.61  | 9.01  |
-| error-handling     | 4.40  | 3.44  | 2.75  |
-| shopping-cart      | 2.51  | 2.74  | 2.41  |
-| support-ticket     | 2.15  | 2.35  | 2.40  |
-| group-by           | 2.14  | 2.68  | 1.34  |
-| dynamic-dispatch   | 1.84  | 1.50  | 0.69  |
-| expression-problem | 0.75  | 0.70  | 0.62  |
-| binary-search-tree | 4.59  | 5.88  | 3.28  |
-| shortest-path      | 51.05 | 23.76 | 12.68 |
-| run-length         | 2.03  | 3.16  | 7.18  |
-| edit-distance      | 17.77 | 15.81 | 11.43 |
-| word-frequency     | 2.51  | 1.99  | 1.46  |
-| calculator         | 5.44  | 2.67  | 1.13  |
-| access-log         | 3.41  | 6.08  | 4.32  |
-| interpreter        | 2.66  | 1.41  | 2.16  |
-| primes             | 1.88  | 2.18  | 1.51  |
-| sudoku             | 5.04  | 2.71  | 1.60  |
-| game-of-life       | 15.55 | 3.94  | 1.48  |
-| mean               | 4.48  | 3.88  | 2.59  |
+|                    | C     | Rust  | Go     | Faun  |
+| ------------------ | ----- | ----- | ------ | ----- |
+| greeting           | 51.74 | 94.37 | 124.08 | 1.00  |
+| fizzbuzz           | 1.05  | 1.00  | 2.24   | 1.55  |
+| shapes             | 1.77  | 1.00  | 1.33   | 3.17  |
+| quicksort          | 1.27  | 1.00  | 1.07   | 9.61  |
+| error-handling     | 1.00  | 1.28  | 1.60   | 4.40  |
+| shopping-cart      | 1.09  | 1.00  | 1.13   | 2.74  |
+| support-ticket     | 1.12  | 1.02  | 1.00   | 2.40  |
+| group-by           | 1.26  | 1.00  | 2.00   | 2.68  |
+| dynamic-dispatch   | 1.00  | 1.23  | 2.68   | 1.84  |
+| expression-problem | 1.33  | 1.44  | 1.62   | 1.00  |
+| binary-search-tree | 1.28  | 1.00  | 1.79   | 5.88  |
+| shortest-path      | 1.00  | 2.15  | 4.03   | 51.05 |
+| run-length         | 3.53  | 2.27  | 1.00   | 7.18  |
+| edit-distance      | 1.00  | 1.12  | 1.55   | 17.77 |
+| word-frequency     | 1.00  | 1.26  | 1.71   | 2.51  |
+| calculator         | 1.00  | 2.04  | 4.80   | 5.44  |
+| access-log         | 1.79  | 1.00  | 1.41   | 6.08  |
+| interpreter        | 1.00  | 1.88  | 1.23   | 2.66  |
+| primes             | 1.16  | 1.00  | 1.45   | 2.18  |
+| sudoku             | 1.00  | 1.86  | 3.15   | 5.04  |
+| game-of-life       | 1.00  | 3.95  | 10.53  | 15.55 |
+| mean               | 1.19  | 1.38  | 2.07   | 5.35  |
 
 Memory:
 
-|                    | C      | Rust   | Go     |
-| ------------------ | ------ | ------ | ------ |
-| greeting           | 0.02   | 0.02   | 0.03   |
-| fizzbuzz           | 58.73  | 60.88  | 19.29  |
-| shapes             | 278.30 | 305.22 | 98.56  |
-| quicksort          | 29.57  | 29.84  | 11.82  |
-| error-handling     | 477.48 | 503.29 | 161.65 |
-| shopping-cart      | 232.60 | 202.04 | 103.50 |
-| support-ticket     | 12.67  | 5.78   | 4.88   |
-| group-by           | 6.91   | 3.51   | 1.61   |
-| dynamic-dispatch   | 0.02   | 0.03   | 0.03   |
-| expression-problem | 1.36   | 1.36   | 1.87   |
-| binary-search-tree | 5.54   | 5.56   | 6.86   |
-| shortest-path      | 0.30   | 1.83   | 0.80   |
-| run-length         | 296.69 | 295.66 | 100.11 |
-| edit-distance      | 314.99 | 329.28 | 105.49 |
-| word-frequency     | 27.88  | 1.97   | 0.93   |
-| calculator         | 668.34 | 700.68 | 226.26 |
-| access-log         | 412.53 | 429.69 | 161.01 |
-| interpreter        | 0.34   | 0.30   | 0.17   |
-| primes             | 2.31   | 2.31   | 2.30   |
-| sudoku             | 2.11   | 2.25   | 1.84   |
-| game-of-life       | 0.06   | 0.06   | 0.02   |
-| mean               | 8.44   | 8.94   | 4.80   |
+|                    | C     | Rust  | Go    | Faun   |
+| ------------------ | ----- | ----- | ----- | ------ |
+| greeting           | 54.20 | 54.40 | 37.20 | 1.00   |
+| fizzbuzz           | 1.04  | 1.00  | 3.16  | 60.88  |
+| shapes             | 1.10  | 1.00  | 3.10  | 305.22 |
+| quicksort          | 1.01  | 1.00  | 2.52  | 29.84  |
+| error-handling     | 1.05  | 1.00  | 3.11  | 503.29 |
+| shopping-cart      | 1.00  | 1.15  | 2.25  | 232.60 |
+| support-ticket     | 1.00  | 2.19  | 2.60  | 12.67  |
+| group-by           | 1.00  | 1.97  | 4.29  | 6.91   |
+| dynamic-dispatch   | 41.64 | 39.07 | 28.64 | 1.00   |
+| expression-problem | 1.37  | 1.37  | 1.00  | 1.87   |
+| binary-search-tree | 1.24  | 1.23  | 1.00  | 6.86   |
+| shortest-path      | 6.10  | 1.00  | 2.29  | 1.83   |
+| run-length         | 1.00  | 1.00  | 2.96  | 296.69 |
+| edit-distance      | 1.05  | 1.00  | 3.12  | 329.28 |
+| word-frequency     | 1.00  | 14.13 | 29.83 | 27.88  |
+| calculator         | 1.05  | 1.00  | 3.10  | 700.68 |
+| access-log         | 1.04  | 1.00  | 2.67  | 429.69 |
+| interpreter        | 2.97  | 3.29  | 5.81  | 1.00   |
+| primes             | 1.00  | 1.00  | 1.00  | 2.31   |
+| sudoku             | 1.07  | 1.00  | 1.22  | 2.25   |
+| game-of-life       | 17.84 | 17.81 | 54.10 | 1.00   |
+| mean               | 1.79  | 1.69  | 3.16  | 15.15  |
 
 ### everyday/greeting
 
@@ -548,40 +548,40 @@ Compiling, and the binary:
 
 ## Benchmarks game
 
-[Benchmarks game](suites/benchmarks-game), as its README says. Measured 2026-12-07 with faun 0.1.0 (6585551). Faun's figures as a multiple of each other language's:
+[Benchmarks game](suites/benchmarks-game), as its README says. Measured 2026-12-07 with faun 0.1.0 (6585551). Each language's figures as a multiple of the best's on each program:
 
 Time:
 
-|                | C    | Rust | Go   |
-| -------------- | ---- | ---- | ---- |
-| binary-trees   | 0.66 | 0.94 | 0.34 |
-| k-nucleotide   | 3.26 | 1.47 | 1.60 |
-| fannkuch-redux | 1.44 | 1.34 | 1.40 |
-| n-body         | 1.30 | 1.82 | 0.86 |
-| spectral-norm  | 2.23 | 1.52 | 1.49 |
-| mean           | 1.55 | 1.39 | 1.00 |
+|                | C    | Rust | Go   | Faun |
+| -------------- | ---- | ---- | ---- | ---- |
+| binary-trees   | 1.51 | 1.06 | 2.91 | 1.00 |
+| k-nucleotide   | 1.00 | 2.21 | 2.03 | 3.26 |
+| fannkuch-redux | 1.00 | 1.07 | 1.03 | 1.44 |
+| n-body         | 1.40 | 1.00 | 2.12 | 1.82 |
+| spectral-norm  | 1.00 | 1.47 | 1.50 | 2.23 |
+| mean           | 1.16 | 1.30 | 1.81 | 1.80 |
 
 Instructions:
 
-|                | C    | Rust | Go   |
-| -------------- | ---- | ---- | ---- |
-| binary-trees   | 0.82 | 0.68 | 0.32 |
-| k-nucleotide   | 3.25 | 1.47 | 1.79 |
-| fannkuch-redux | 3.16 | 3.76 | 2.46 |
-| n-body         | 1.95 | 3.11 | 1.43 |
-| spectral-norm  | 4.49 | 2.45 | 2.13 |
-| mean           | 2.36 | 1.96 | 1.34 |
+|                | C    | Rust | Go   | Faun |
+| -------------- | ---- | ---- | ---- | ---- |
+| binary-trees   | 1.23 | 1.46 | 3.11 | 1.00 |
+| k-nucleotide   | 1.00 | 2.21 | 1.81 | 3.25 |
+| fannkuch-redux | 1.19 | 1.00 | 1.53 | 3.76 |
+| n-body         | 1.59 | 1.00 | 2.18 | 3.11 |
+| spectral-norm  | 1.00 | 1.84 | 2.11 | 4.49 |
+| mean           | 1.18 | 1.43 | 2.09 | 2.80 |
 
 Memory:
 
-|                | C     | Rust  | Go    |
-| -------------- | ----- | ----- | ----- |
-| binary-trees   | 0.74  | 0.74  | 0.70  |
-| k-nucleotide   | 28.51 | 22.90 | 16.79 |
-| fannkuch-redux | 0.03  | 0.03  | 0.04  |
-| n-body         | 0.02  | 0.02  | 0.03  |
-| spectral-norm  | 0.18  | 0.18  | 0.13  |
-| mean           | 0.30  | 0.29  | 0.29  |
+|                | C     | Rust  | Go    | Faun  |
+| -------------- | ----- | ----- | ----- | ----- |
+| binary-trees   | 1.35  | 1.34  | 1.43  | 1.00  |
+| k-nucleotide   | 1.00  | 1.24  | 1.70  | 28.51 |
+| fannkuch-redux | 37.80 | 36.00 | 24.93 | 1.00  |
+| n-body         | 43.62 | 42.08 | 29.08 | 1.00  |
+| spectral-norm  | 5.70  | 5.49  | 7.90  | 1.00  |
+| mean           | 6.61  | 6.74  | 6.74  | 1.95  |
 
 ### benchmarks-game/binary-trees, 21
 
@@ -685,70 +685,70 @@ Compiling, and the binary:
 
 ## Goose
 
-[Goose](suites/goose), as its README says. Measured 2026-12-08 with faun 0.1.0 (cd9f871). Faun's figures as a multiple of each other language's:
+[Goose](suites/goose), as its README says. Measured 2026-12-08 with faun 0.1.0 (cd9f871). Each language's figures as a multiple of the best's on each program:
 
 Time:
 
-|           | C     | C+    | Rust  | Rust+ | Goose |
-| --------- | ----- | ----- | ----- | ----- | ----- |
-| sum       | 1.73  | 1.74  | 1.97  | -     | 2.09  |
-| push      | 0.87  | 1.11  | 0.51  | 1.05  | 1.16  |
-| strlist   | 3.02  | 5.27  | 2.48  | 4.31  | 4.60  |
-| records   | 3.02  | 4.03  | 2.44  | -     | 4.56  |
-| tree      | 3.56  | 6.08  | 2.89  | 3.47  | 6.14  |
-| interp    | 1.37  | 2.02  | 0.84  | 2.17  | 2.44  |
-| graph     | 1.58  | 5.11  | 1.42  | 4.48  | 0.68  |
-| words     | 3.67  | 4.74  | 2.68  | 4.05  | 5.40  |
-| particles | 3.27  | -     | 3.09  | -     | 2.40  |
-| sexp      | 1.01  | 2.46  | 1.44  | 2.37  | 2.73  |
-| scene     | 11.00 | 25.36 | 13.22 | 26.09 | 22.66 |
-| calc      | 1.38  | 2.41  | 1.29  | 2.22  | 1.74  |
-| bintrees  | 0.48  | 3.22  | 0.38  | 1.84  | 2.95  |
-| respond   | 2.44  | 3.20  | 2.21  | 3.97  | 4.87  |
-| blur      | 19.71 | 24.66 | 15.46 | 26.09 | 21.21 |
-| mean      | 2.38  | 4.16  | 2.07  | 3.99  | 3.60  |
+|           | C    | C+   | Rust | Rust+ | Goose | Faun  |
+| --------- | ---- | ---- | ---- | ----- | ----- | ----- |
+| sum       | 1.21 | 1.20 | 1.06 | -     | 1.00  | 2.09  |
+| push      | 1.33 | 1.05 | 2.30 | 1.10  | 1.00  | 1.16  |
+| strlist   | 1.74 | 1.00 | 2.13 | 1.22  | 1.15  | 5.27  |
+| records   | 1.51 | 1.13 | 1.87 | -     | 1.00  | 4.56  |
+| tree      | 1.72 | 1.01 | 2.13 | 1.77  | 1.00  | 6.14  |
+| interp    | 1.78 | 1.21 | 2.92 | 1.12  | 1.00  | 2.44  |
+| graph     | 3.23 | 1.00 | 3.60 | 1.14  | 7.51  | 5.11  |
+| words     | 1.47 | 1.14 | 2.02 | 1.33  | 1.00  | 5.40  |
+| particles | 1.00 | -    | 1.06 | -     | 1.36  | 3.27  |
+| sexp      | 2.70 | 1.11 | 1.90 | 1.16  | 1.00  | 2.73  |
+| scene     | 2.37 | 1.03 | 1.97 | 1.00  | 1.15  | 26.09 |
+| calc      | 1.74 | 1.00 | 1.87 | 1.08  | 1.39  | 2.41  |
+| bintrees  | 6.70 | 1.00 | 8.43 | 1.75  | 1.09  | 3.22  |
+| respond   | 2.00 | 1.52 | 2.21 | 1.23  | 1.00  | 4.87  |
+| blur      | 1.32 | 1.06 | 1.69 | 1.00  | 1.23  | 26.09 |
+| mean      | 1.87 | 1.10 | 2.16 | 1.22  | 1.24  | 4.46  |
 
 Instructions:
 
-|           | C     | C+    | Rust  | Rust+ | Goose |
-| --------- | ----- | ----- | ----- | ----- | ----- |
-| sum       | 4.25  | 4.44  | 4.16  | -     | 4.44  |
-| push      | 1.53  | 1.61  | 1.38  | 1.35  | 1.49  |
-| strlist   | 2.28  | 3.92  | 1.75  | 2.74  | 4.20  |
-| records   | 3.49  | 5.62  | 2.59  | -     | 5.51  |
-| tree      | 1.10  | 2.66  | 0.97  | 2.00  | 3.08  |
-| interp    | 0.74  | 1.47  | 0.72  | 1.23  | 1.65  |
-| graph     | 1.82  | 4.89  | 1.56  | 3.11  | 4.00  |
-| words     | 5.32  | 8.69  | 3.41  | 5.02  | 8.93  |
-| particles | 3.80  | -     | 3.57  | -     | 2.50  |
-| sexp      | 1.96  | 4.09  | 1.77  | 3.68  | 3.41  |
-| scene     | 4.82  | 6.28  | 5.03  | 7.35  | 6.01  |
-| calc      | 2.19  | 3.90  | 2.00  | 3.84  | 4.35  |
-| bintrees  | 0.35  | 2.74  | 0.29  | 1.52  | 2.34  |
-| respond   | 2.56  | 3.05  | 2.75  | 5.38  | 6.99  |
-| blur      | 43.87 | 44.09 | 32.24 | 41.75 | 44.10 |
-| mean      | 2.55  | 4.38  | 2.22  | 3.62  | 4.40  |
+|           | C    | C+   | Rust | Rust+ | Goose | Faun  |
+| --------- | ---- | ---- | ---- | ----- | ----- | ----- |
+| sum       | 1.04 | 1.00 | 1.07 | -     | 1.00  | 4.44  |
+| push      | 1.05 | 1.00 | 1.17 | 1.20  | 1.08  | 1.61  |
+| strlist   | 1.85 | 1.07 | 2.40 | 1.54  | 1.00  | 4.20  |
+| records   | 1.61 | 1.00 | 2.17 | -     | 1.02  | 5.62  |
+| tree      | 2.80 | 1.16 | 3.17 | 1.54  | 1.00  | 3.08  |
+| interp    | 2.23 | 1.13 | 2.29 | 1.35  | 1.00  | 1.65  |
+| graph     | 2.69 | 1.00 | 3.13 | 1.57  | 1.22  | 4.89  |
+| words     | 1.68 | 1.03 | 2.62 | 1.78  | 1.00  | 8.93  |
+| particles | 1.00 | -    | 1.07 | -     | 1.52  | 3.80  |
+| sexp      | 2.09 | 1.00 | 2.31 | 1.11  | 1.20  | 4.09  |
+| scene     | 1.52 | 1.17 | 1.46 | 1.00  | 1.22  | 7.35  |
+| calc      | 1.98 | 1.12 | 2.17 | 1.13  | 1.00  | 4.35  |
+| bintrees  | 7.73 | 1.00 | 9.51 | 1.81  | 1.17  | 2.74  |
+| respond   | 2.73 | 2.29 | 2.54 | 1.30  | 1.00  | 6.99  |
+| blur      | 1.01 | 1.00 | 1.37 | 1.06  | 1.00  | 44.10 |
+| mean      | 1.87 | 1.11 | 2.15 | 1.34  | 1.09  | 4.79  |
 
 Memory:
 
-|           | C    | C+   | Rust | Rust+ | Goose |
-| --------- | ---- | ---- | ---- | ----- | ----- |
-| sum       | 0.48 | 0.49 | 0.49 | -     | 0.48  |
-| push      | 0.50 | 0.50 | 0.50 | 0.50  | 0.50  |
-| strlist   | 3.31 | 9.45 | 2.94 | 6.93  | 6.98  |
-| records   | 3.47 | 5.73 | 3.48 | -     | 14.27 |
-| tree      | 1.45 | 3.70 | 1.45 | 3.74  | 3.65  |
-| interp    | 1.09 | 2.26 | 1.10 | 2.38  | 2.91  |
-| graph     | 2.41 | 2.22 | 2.42 | 2.23  | 3.04  |
-| words     | 9.19 | 5.09 | 5.52 | 4.57  | 7.23  |
-| particles | 0.92 | -    | 0.93 | -     | 0.91  |
-| sexp      | 1.42 | 3.80 | 1.76 | 3.80  | 6.75  |
-| scene     | 6.24 | 8.21 | 6.14 | 8.28  | 8.33  |
-| calc      | 0.05 | 0.05 | 0.05 | 0.05  | 0.05  |
-| bintrees  | 0.44 | 0.98 | 0.44 | 1.01  | 0.96  |
-| respond   | 0.05 | 0.05 | 0.06 | 0.05  | 0.05  |
-| blur      | 0.81 | 0.81 | 0.81 | 0.81  | 0.78  |
-| mean      | 0.98 | 1.37 | 0.96 | 1.31  | 1.52  |
+|           | C     | C+    | Rust  | Rust+ | Goose | Faun  |
+| --------- | ----- | ----- | ----- | ----- | ----- | ----- |
+| sum       | 2.07  | 2.06  | 2.05  | -     | 2.07  | 1.00  |
+| push      | 2.00  | 2.00  | 1.99  | 1.99  | 2.00  | 1.00  |
+| strlist   | 2.85  | 1.00  | 3.22  | 1.36  | 1.35  | 9.45  |
+| records   | 4.11  | 2.49  | 4.10  | -     | 1.00  | 14.27 |
+| tree      | 2.58  | 1.01  | 2.58  | 1.00  | 1.03  | 3.74  |
+| interp    | 2.66  | 1.29  | 2.64  | 1.22  | 1.00  | 2.91  |
+| graph     | 1.26  | 1.37  | 1.26  | 1.36  | 1.00  | 3.04  |
+| words     | 1.00  | 1.81  | 1.67  | 2.01  | 1.27  | 9.19  |
+| particles | 1.09  | -     | 1.07  | -     | 1.10  | 1.00  |
+| sexp      | 4.76  | 1.78  | 3.84  | 1.78  | 1.00  | 6.75  |
+| scene     | 1.34  | 1.02  | 1.36  | 1.01  | 1.00  | 8.33  |
+| calc      | 19.00 | 18.93 | 18.23 | 18.23 | 19.93 | 1.00  |
+| bintrees  | 2.30  | 1.03  | 2.29  | 1.00  | 1.05  | 1.01  |
+| respond   | 19.03 | 18.97 | 18.17 | 18.23 | 19.87 | 1.00  |
+| blur      | 1.23  | 1.23  | 1.23  | 1.23  | 1.28  | 1.00  |
+| mean      | 2.70  | 2.07  | 2.76  | 2.08  | 1.75  | 2.66  |
 
 ### goose/sum, 16,000,000
 
