@@ -1,134 +1,255 @@
 // Deriv: differentiate x^x n times, simplifying as it goes, and count the leaves
 // of each derivative.
-// A C translation of Koka's test/bench/cpp/deriv.cpp (Apache-2.0), changed to take
-// the number of derivatives as an argument. As there, a node is allocated for each
-// new expression and never freed, since derivatives share their parts. `pown`
-// is a loop.
+// Koka's test/bench/cpp/deriv.cpp (Apache-2.0) in C: each class is a struct that
+// starts with an Expr, and each `new` a function that allocates one. Changed to
+// take the number of derivatives as an argument, where upstream fixes it at 10,
+// and to exit 2 when given none. As there, nothing is freed.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-typedef enum { VAL, VAR, ADD, MUL, POW, LN } Kind;
+typedef enum {
+  Val,
+  Var,
+  Add,
+  Mul,
+  Pow,
+  Ln
+} Kind;
 
-typedef struct Expr {
-    Kind kind;
-    long value;        // VAL
-    const char *name;  // VAR
-    const struct Expr *left, *right;  // ADD, MUL, POW; LN has only `left`
+typedef struct {
+  Kind kind;
 } Expr;
 
-static const Expr *val(long i) {
-    Expr *e = malloc(sizeof *e);
-    *e = (Expr){.kind = VAL, .value = i};
-    return e;
+typedef struct {
+  Expr base;
+  long value;
+} ValExpr;
+
+typedef struct {
+  Expr base;
+  const char* name;
+} VarExpr;
+
+typedef struct {
+  Expr base;
+  const Expr* expr;
+} UnaryExpr;
+
+typedef struct {
+  Expr base;
+  const Expr* left;
+  const Expr* right;
+} BinExpr;
+
+static const Expr* new_ValExpr(long i) {
+  ValExpr* e = malloc(sizeof(ValExpr));
+  e->base.kind = Val;
+  e->value = i;
+  return &e->base;
 }
 
-static const Expr *var(const char *name) {
-    Expr *e = malloc(sizeof *e);
-    *e = (Expr){.kind = VAR, .name = name};
-    return e;
+static const Expr* new_VarExpr(const char* n) {
+  VarExpr* e = malloc(sizeof(VarExpr));
+  e->base.kind = Var;
+  e->name = n;
+  return &e->base;
 }
 
-static const Expr *bin(Kind k, const Expr *l, const Expr *r) {
-    Expr *e = malloc(sizeof *e);
-    *e = (Expr){.kind = k, .left = l, .right = r};
-    return e;
+static const Expr* new_UnaryExpr(Kind k, const Expr* x) {
+  UnaryExpr* e = malloc(sizeof(UnaryExpr));
+  e->base.kind = k;
+  e->expr = x;
+  return &e->base;
 }
 
-static int is_val(const Expr *e, long i) { return e->kind == VAL && e->value == i; }
+static const Expr* new_BinExpr(Kind k, const Expr* e1, const Expr* e2) {
+  BinExpr* e = malloc(sizeof(BinExpr));
+  e->base.kind = k;
+  e->left = e1;
+  e->right = e2;
+  return &e->base;
+}
 
-// `x` to the `n`th. A power of two numbers never arises here; a negative one
-// would give 0.
 static long pown(long x, long n) {
-    long r = 1;
-    if (n < 0) return 0;
-    while (n-- > 0) r *= x;
-    return r;
+  if (n==0) return 1;
+  else if (n == 1) return x;
+  else {
+    long y = pown(x, n/2);
+    return (y * y * (n%2 == 0 ? 1 : x));
+  }
 }
 
-static const Expr *add(const Expr *x, const Expr *y) {
-    if (x->kind == VAL && y->kind == VAL) return val(x->value + y->value);
-    if (is_val(x, 0)) return y;
-    if (is_val(y, 0)) return x;
-    if (y->kind == VAL) return add(y, x);
-    if (x->kind == VAL && y->kind == ADD && y->left->kind == VAL)
-        return add(val(x->value + y->left->value), y->right);
-    if (y->kind == ADD && y->left->kind == VAL) return add(y->left, add(x, y->right));
-    if (x->kind == ADD) return add(x->left, add(x->right, y));
-    return bin(ADD, x, y);
+static const Expr* add( const Expr* x, const Expr* y ) {
+  if (x->kind == Val && y->kind == Val) {
+    return new_ValExpr(((ValExpr*)x)->value + ((ValExpr*)y)->value);
+  }
+  else if (x->kind==Val && ((ValExpr*)x)->value==0) {
+    return y;
+  }
+  else if (y->kind==Val && ((ValExpr*)y)->value==0) {
+    return x;
+  }
+  else if (y->kind==Val) {
+    return add(y,x);
+  }
+  else if (x->kind==Val && y->kind==Add && ((BinExpr*)y)->left->kind==Val) {
+    long lval = ((ValExpr*)((BinExpr*)y)->left)->value;
+    return add(new_ValExpr(((ValExpr*)x)->value + lval), ((BinExpr*)y)->right);
+  }
+  else if (y->kind==Add && ((BinExpr*)y)->left->kind==Val) {
+    return add(((BinExpr*)y)->left,add(x,((BinExpr*)y)->right));
+  }
+  else if (x->kind==Add) {
+    return add(((BinExpr*)x)->left,add(((BinExpr*)x)->right,y));
+  }
+  else {
+    return new_BinExpr(Add,x,y);
+  }
 }
 
-static const Expr *mul(const Expr *x, const Expr *y) {
-    if (x->kind == VAL && y->kind == VAL) return val(x->value * y->value);
-    if (is_val(x, 0)) return val(0);
-    if (is_val(y, 0)) return val(0);
-    if (is_val(x, 1)) return y;
-    if (is_val(y, 1)) return x;
-    if (y->kind == VAL) return mul(y, x);
-    if (x->kind == VAL && y->kind == MUL && y->left->kind == VAL)
-        return mul(val(x->value * y->left->value), y->right);
-    if (y->kind == MUL && y->left->kind == VAL) return mul(y->left, mul(x, y->right));
-    if (x->kind == MUL) return mul(x->left, mul(x->right, y));
-    return bin(MUL, x, y);
+static const Expr* mul( const Expr* x, const Expr* y ) {
+  if (x->kind == Val && y->kind == Val) {
+    return new_ValExpr(((ValExpr*)x)->value * ((ValExpr*)y)->value);
+  }
+  else if (x->kind==Val && ((ValExpr*)x)->value==0) {
+    return new_ValExpr(0);
+  }
+  else if (y->kind==Val && ((ValExpr*)y)->value==0) {
+    return new_ValExpr(0);
+  }
+  else if (x->kind==Val && ((ValExpr*)x)->value==1) {
+    return y;
+  }
+  else if (y->kind==Val && ((ValExpr*)y)->value==1) {
+    return x;
+  }
+  else if (y->kind==Val) {
+    return mul(y,x);
+  }
+  else if (x->kind==Val && y->kind==Mul && ((BinExpr*)y)->left->kind==Val) {
+    long lval = ((ValExpr*)((BinExpr*)y)->left)->value;
+    return mul(new_ValExpr(((ValExpr*)x)->value * lval), ((BinExpr*)y)->right);
+  }
+  else if (y->kind==Mul && ((BinExpr*)y)->left->kind==Val) {
+    return mul(((BinExpr*)y)->left,mul(x,((BinExpr*)y)->right));
+  }
+  else if (x->kind==Mul) {
+    return mul(((BinExpr*)x)->left,mul(((BinExpr*)x)->right,y));
+  }
+  else {
+    return new_BinExpr(Mul,x,y);
+  }
 }
 
-static const Expr *powr(const Expr *x, const Expr *y) {
-    if (x->kind == VAL && y->kind == VAL) return val(pown(x->value, y->value));
-    if (is_val(y, 0)) return val(1);
-    if (is_val(y, 1)) return x;
-    if (is_val(x, 0)) return val(0);
-    return bin(POW, x, y);
+static const Expr* powr( const Expr* x, const Expr* y) {
+  if (x->kind == Val && y->kind == Val) {
+    return new_ValExpr( pown(((ValExpr*)x)->value,((ValExpr*)y)->value));
+  }
+  else if (y->kind==Val && ((ValExpr*)y)->value == 0) {
+    return new_ValExpr(1);
+  }
+  else if (y->kind==Val && ((ValExpr*)y)->value == 1) {
+    return x;
+  }
+  else if (x->kind==Val && ((ValExpr*)x)->value == 0) {
+    return new_ValExpr(0);
+  }
+  else {
+    return new_BinExpr(Pow,x,y);
+  }
 }
 
-static const Expr *ln(const Expr *n) {
-    if (is_val(n, 1)) return val(0);
-    return bin(LN, n, NULL);
+static const Expr* ln(const Expr* n) {
+  if (n->kind == Val && ((ValExpr*)n)->value == 1) {
+    return new_ValExpr(0);
+  }
+  else {
+    return new_UnaryExpr(Ln,n);
+  }
 }
 
-static const Expr *d(const char *x, const Expr *e) {
-    const Expr *f = e->left, *g = e->right;
-    switch (e->kind) {
-    case VAL:
-        return val(0);
-    case VAR:
-        return val(strcmp(e->name, x) == 0 ? 1 : 0);
-    case ADD:
-        return add(d(x, f), d(x, g));
-    case MUL:
-        return add(mul(f, d(x, g)), mul(g, d(x, f)));
-    case POW:
-        return mul(powr(f, g),
-                   add(mul(mul(g, d(x, f)), powr(f, val(-1))), mul(ln(f), d(x, g))));
-    case LN:
-        return mul(d(x, f), powr(f, val(-1)));
-    }
-    return NULL;
+static const Expr* d( const char* x, const Expr* e) {
+  if (e->kind == Val) {
+    return new_ValExpr(0);
+  }
+  else if (e->kind==Var) {
+    return new_ValExpr( strcmp(((VarExpr*)e)->name,x)==0 ? 1 : 0);
+  }
+  else if (e->kind==Add) {
+    const Expr* f = ((BinExpr*)e)->left;
+    const Expr* g = ((BinExpr*)e)->right;
+    return add(d(x,f),d(x,g));
+  }
+  else if (e->kind==Mul) {
+    const Expr* f = ((BinExpr*)e)->left;
+    const Expr* g = ((BinExpr*)e)->right;
+    return add(mul(f,d(x,g)),mul(g,d(x,f)));
+  }
+  else if (e->kind==Pow) {
+    const Expr* f = ((BinExpr*)e)->left;
+    const Expr* g = ((BinExpr*)e)->right;
+    return  mul(powr(f,g),add(mul(mul(g,d(x,f)),powr(f,new_ValExpr(-1))),mul(ln(f),d(x,g))));
+  }
+  else { // if (e->kind==Ln) {
+    const Expr* f = ((UnaryExpr*)e)->expr;
+    return mul(d(x,f),powr(f,new_ValExpr(-1)));
+  }
 }
 
-static long count(const Expr *e) {
-    switch (e->kind) {
-    case VAL:
-    case VAR:
-        return 1;
-    case LN:
-        return count(e->left);
-    default:
-        return count(e->left) + count(e->right);
-    }
+static long count( const Expr* e) {
+  if (e->kind == Val) {
+    return 1;
+  }
+  else if (e->kind==Var) {
+    return 1;
+  }
+  else if (e->kind==Add) {
+    const Expr* f = ((BinExpr*)e)->left;
+    const Expr* g = ((BinExpr*)e)->right;
+    return count(f) + count(g);
+  }
+  else if (e->kind==Mul) {
+    const Expr* f = ((BinExpr*)e)->left;
+    const Expr* g = ((BinExpr*)e)->right;
+    return count(f) + count(g);
+  }
+  else if (e->kind==Pow) {
+    const Expr* f = ((BinExpr*)e)->left;
+    const Expr* g = ((BinExpr*)e)->right;
+    return count(f) + count(g);
+  }
+  else { // if (e->kind==Ln) {
+    const Expr* f = ((UnaryExpr*)e)->expr;
+    return count(f);
+  }
 }
 
-int main(int argc, char **argv) {
-    if (argc < 2) {
-        fprintf(stderr, "usage: deriv N\n");
-        return 2;
-    }
-    long n = strtol(argv[1], NULL, 10);
-    const Expr *x = var("x");
-    const Expr *e = powr(x, x);
-    for (long i = 0; i < n; i++) {
-        e = d("x", e);
-        printf("%ld count: %ld\n", i + 1, count(e));
-    }
-    printf("done\n");
-    return 0;
+static const Expr* deriv(long i, const Expr* e) {
+  const Expr* f = d("x",e);
+  printf("%ld count: %ld\n", i+1, count(f));
+  return f;
+}
+
+static const Expr* nest( long s, const Expr* e) {
+  long n = s;
+  while(n > 0) {
+    e = deriv(s - n, e);
+    n--;
+  }
+  return e;
+}
+
+
+int main(int argc, char ** argv) {
+  if (argc < 2) {
+    fprintf(stderr, "usage: deriv N\n");
+    return 2;
+  }
+  long n = atol(argv[1]);
+  const Expr* x = new_VarExpr("x");
+  const Expr* e = powr(x,x);
+  nest(n,e);
+  printf("done\n");
+  return 0;
 }
