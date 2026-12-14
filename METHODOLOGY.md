@@ -4,7 +4,7 @@ The same small programs are written in each language, checked to print the same 
 
 ## Where the programs come from
 
-binary-trees, n-body, k-nucleotide, fannkuch-redux and spectral-norm are from the [benchmarks game](https://benchmarksgame-team.pages.debian.net/benchmarksgame/), as are their C programs. The rest are this repo's own. The [benchmark collection](benchmarks) is measured in the same way, and says where its programs come from. Inputs are made from fixed seeds by [`inputs.py`](inputs.py) and [`tools/fasta.c`](tools/fasta.c).
+Each [suite](suites) says where its programs come from and how they differ from the source: the tour is this repo's own, and the rest follow the benchmarks game, Goose, Koka, Are We Fast Yet, plb2 and Lean. Inputs are made from fixed seeds by [`inputs.py`](inputs.py) and [`tools/fasta.c`](tools/fasta.c).
 
 ## Rules for programs
 
@@ -12,8 +12,9 @@ binary-trees, n-body, k-nucleotide, fannkuch-redux and spectral-norm are from th
 - The same algorithm and the same work, as far as a language's own way of working allows: in quicksort Faun builds new lists, where the others sort in place. In binary-trees every node is a heap allocation, the leaves among them; in k-nucleotide each length of run is counted in a pass of its own, into a hash map keyed by the bases packed into a 64-bit word.
 - One thread. Go's garbage collector may start others, which share the one CPU.
 - No intrinsics, no `unsafe`, no hints to the compiler.
+- No run is a computation that could be worked out once for all. Faun works out a pure computation on constants only once, when it compiles the program, and would then repeat nothing: so a program that does the same work several times varies each run's input, by the run's number or by what the run before left, in every language. Koka's cfold starts each round's numbers from its number, and Are We Fast Yet's json, towers, richards and havlak do likewise.
 - The standard library only, except where a language has nothing for the job. C has no hash map, so its k-nucleotide, word-frequency and access-log use klib's `khash.h`. Its k-nucleotide also brings its own cheap hash function, where Rust, Go and Faun use their default.
-- An example is something people write themselves. Where a library is what anyone would use, as for JSON, there is no example of writing it by hand. Quicksort and the binary search tree are the exceptions. Anyone would use a library's, but they show a language well in a few lines.
+- A tour program is something people write themselves. Where a library is what anyone would use, as for JSON, the tour has no program of writing it by hand. Quicksort and the binary search tree are the exceptions. Anyone would use a library's, but they show a language well in a few lines.
 
 ## What is measured
 
@@ -34,7 +35,7 @@ Every build starts from a fresh copy of the source that no cache has seen. Stand
 
 Every compiler builds for baseline x86-64 at its usual release setting. Nixpkgs' hardening flags are turned off, since C alone would pay for them.
 
-Each figure reported is the median of its samples. Beside it is how many times the best language's it is, the best being whichever did best on that example. On an example's page the dots on a bar are its samples, joined from the lowest to the highest. That is the range of what was seen, not a confidence interval, so where two lines overlap, don't read much into the difference. The files in [`results`](results) keep every sample, and describe the machine.
+Each figure reported is the median of its samples. Beside it is how many times the best language's it is, the best being whichever did best on that program. A suite's figure is the geometric mean of its programs', or of its topics' means where it has topics, and the figure across suites the mean of the suites', so that a suite of many programs counts for no more than one of few. On a program's page the dots on a bar are its samples, joined from the lowest to the highest. That is the range of what was seen, not a confidence interval, so where two lines overlap, don't read much into the difference. The files in [`results`](results) keep every sample, and describe the machine.
 
 ## History
 
@@ -44,11 +45,11 @@ The history follows Faun alone, from one compiler to the next. A time would have
 - **Memory**, the median peak of five runs. It depends on the machine: GitHub's reports about a tenth more for the compiler than the one the benchmarks run on. So it is compared only between compilers counted on the same kind, which each file names.
 - The **size** of the program.
 
-Programs run at their `quick` size. The greeting has none, and is left out, since it does so little that the machine shows in its instructions. Fewer instructions is usually faster, but not always, since some take longer than others and memory takes longest of all. That is what the benchmarks' times are for.
+It counts the programs of the tour and the benchmarks game, the suites whose `suite.toml` says `history = true`, at their `quick` size. The greeting has none, and is left out, since it does so little that the machine shows in its instructions. Fewer instructions is usually faster, but not always, since some take longer than others and memory takes longest of all. That is what the benchmarks' times are for.
 
 A job on GitHub looks each night for a new commit to Faun, and counts it when there is one. The counts are in [`history`](history), a file for each compiler, named by its date and commit. `just history COMMIT` counts any other.
 
-An example is compared with itself only while its program and its size stay the same. The line for all of them together moves by how the examples that two compilers share have changed, so adding or rewriting one doesn't move it, and nor does memory counted on another kind of machine.
+A program is compared with itself only while its source and its size stay the same. The line for all of them together moves by how the programs that two compilers share have changed, so adding or rewriting one doesn't move it, and nor does memory counted on another kind of machine.
 
 ## Quiet
 

@@ -1,0 +1,25 @@
+# Programs from several suites, seen together. A playlist has the programs
+# it names, as `suite/program`, and every program with any of its `tags`, in
+# the suites' order. Every suite is a playlist of its own programs too, by its
+# folder's name, so these must not take one.
+
+[playlists.allocation]
+name = "Allocation"
+description = "Programs that build many small values and let them go: what a language's allocator and freeing cost."
+tags = ["allocation"]
+
+[playlists.floats]
+name = "Floating point"
+description = "Arithmetic on floats, in records and arrays."
+tags = ["floats"]
+
+[playlists.strings-and-maps]
+name = "Strings and maps"
+description = "Text split, built and parsed, and hash maps keyed by it."
+tags = ["strings", "hash map"]
+
+[playlists.in-place]
+name = "In place"
+description = "Programs that change a value where it lies, where Faun must find that nothing else holds it to do the same."
+tags = ["in place"]
+programs = ["tour/game-of-life", "tour/primes"]

@@ -1,0 +1,28 @@
+# Group by: one function that groups anything, used on purchases twice.
+
+Purchase = {customer: Str, item: Str, cents: Nat}
+
+parse : Str -> Result(Purchase, [Malformed])
+parse(line) -> (
+  line.split(" ") is [customer, item, cents] else return Err(Malformed)
+  Ok({customer, item, cents: Nat.from_str(cents)?})
+)
+
+spending : List(Purchase) -> List(Str)
+spending(purchases) -> Map.grouped(purchases, |purchase| purchase.customer).to_list()
+  .map(|(customer, bought)| (bought.map(|purchase| purchase.cents).sum(), customer))
+  .sort_on(|(cents, customer)| (-Int.of_nat(cents), customer))
+  .take(3)
+  .map(|(cents, customer)| "${customer} spent ${cents}")
+
+lengths : List(Purchase) -> List(Str)
+lengths(purchases) -> Map.grouped(purchases, |purchase| purchase.item.len()).to_list()
+  .sort_on(|(length, _)| length)
+  .map(|(length, bought)| "${bought.len()} items of ${length} letters")
+
+main!(host) -> (
+  host.stdin.lines!() is Ok(lines) else return host.exit!(1)
+  lines.try_map(parse) is Ok(purchases) else return host.exit!(1)
+  host.print_lines!(spending(purchases).concat(lengths(purchases)))
+  host.exit!(0)
+)

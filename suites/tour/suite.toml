@@ -1,0 +1,170 @@
+name = "Tour"
+description = "This repo's own small programs, each in C, Rust, Go and Faun, grouped by topic. The site shows them one after another."
+license = "../../LICENSE"
+languages = ["c", "rust", "go", "faun"]
+order = 1
+# Counted for the history, each night Faun changes.
+history = true
+
+[programs.greeting]
+topic = "Start here"
+tags = ["hello world", "arguments", "defaults", "strings", "printing"]
+args = ["Ada"]
+
+[programs.fizzbuzz]
+topic = "Start here"
+tags = ["conditionals", "pattern matching", "tuples", "loops", "remainder"]
+check = 100
+quick = 200_000
+full = 10_000_000
+
+[programs.shapes]
+topic = "Start here"
+tags = ["tagged unions", "enums", "pattern matching", "error handling"]
+input = "shapes"
+check = 300
+quick = 300_000
+full = 5_000_000
+
+[programs.quicksort]
+topic = "Start here"
+tags = ["sorting", "recursion", "lists", "pattern matching", "generics"]
+input = "numbers"
+check = 300
+quick = 200_000
+full = 3_000_000
+
+[programs.error-handling]
+topic = "Ideas"
+tags = ["errors", "results", "files", "exceptions", "tagged unions", "open unions"]
+input = "orders"
+by_name = true
+check = 300
+quick = 200_000
+full = 5_000_000
+
+[programs.shopping-cart]
+topic = "Ideas"
+tags = ["immutability", "copying", "aliasing", "undo", "records", "methods"]
+input = "changes"
+check = 300
+quick = 200_000
+full = 5_000_000
+
+[programs.support-ticket]
+topic = "Ideas"
+tags = ["state machine", "tagged unions", "enums", "invariants", "pattern matching", "methods"]
+input = "tickets"
+check = 300
+quick = 200_000
+full = 3_000_000
+
+[programs.group-by]
+topic = "Ideas"
+tags = ["generics", "polymorphism", "higher-order functions", "hash map", "dictionary", "records"]
+input = "purchases"
+check = 300
+quick = 10_000
+full = 60_000
+
+[programs.dynamic-dispatch]
+topic = "Ideas"
+tags = ["interfaces", "traits", "polymorphism", "virtual methods", "function pointers", "tagged unions"]
+file = "stages.txt"
+check = 1000
+quick = 2_000_000
+full = 200_000_000
+
+[programs.expression-problem]
+topic = "Ideas"
+tags = ["interfaces", "tagged unions", "pattern matching", "recursive types", "visitor pattern", "polymorphism"]
+check = 8
+quick = 17
+full = 22
+
+[programs.binary-search-tree]
+topic = "Data structures"
+tags = ["trees", "recursion", "recursive types", "generics"]
+input = "numbers"
+check = 300
+quick = 200_000
+full = 2_000_000
+
+[programs.shortest-path]
+topic = "Data structures"
+tags = ["maze", "graph", "breadth-first search", "grid"]
+input = "maze"
+check = 20
+quick = 400
+full = 5000
+
+[programs.run-length]
+topic = "Text and parsing"
+tags = ["strings", "compression", "recursion"]
+input = "runs"
+check = 30
+quick = 50_000
+full = 2_000_000
+
+[programs.edit-distance]
+topic = "Text and parsing"
+tags = ["levenshtein", "dynamic programming", "spelling", "strings"]
+input = "pairs"
+check = 300
+quick = 50_000
+full = 2_000_000
+
+[programs.word-frequency]
+topic = "Text and parsing"
+tags = ["strings", "hash map", "dictionary", "sorting"]
+input = "words"
+check = 2000
+quick = 500_000
+full = 10_000_000
+
+[programs.calculator]
+topic = "Text and parsing"
+tags = ["parser", "expressions", "recursion", "error handling"]
+input = "sums"
+check = 300
+quick = 200_000
+full = 5_000_000
+
+[programs.access-log]
+topic = "Text and parsing"
+tags = ["parser", "logs", "strings", "records", "hash map", "dictionary", "sorting", "error handling"]
+input = "access"
+check = 300
+quick = 100_000
+full = 3_000_000
+
+[programs.interpreter]
+topic = "Text and parsing"
+tags = ["parser", "lisp", "syntax trees", "pattern matching", "recursive types"]
+file = "program.lisp"
+check = 100
+quick = 500
+full = 4000
+
+[programs.primes]
+topic = "Numbers and simulation"
+tags = ["sieve", "eratosthenes", "arrays", "lists"]
+check = 1000
+quick = 1_000_000
+full = 100_000_000
+
+[programs.sudoku]
+topic = "Numbers and simulation"
+tags = ["backtracking", "search", "puzzle", "recursion"]
+input = "puzzles"
+check = 10
+quick = 200
+full = 10_000
+
+[programs.game-of-life]
+topic = "Numbers and simulation"
+tags = ["conway", "grid", "lists", "cellular automaton", "simulation"]
+file = "pattern.txt"
+check = 100
+quick = 1000
+full = 20_000

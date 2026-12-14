@@ -1,0 +1,12 @@
+name = "Lean"
+description = "Lean 4's benchmarks that Koka's do not already stand for."
+upstream = "https://github.com/leanprover/lean4/tree/master/tests/bench"
+license = "LICENSE"
+languages = ["c", "rust", "go", "faun"]
+order = 7
+
+[programs.unionfind]
+tags = ["arrays", "in place"]
+check = 60_000
+quick = 4_000_000
+full = 40_000_000
