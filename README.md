@@ -1,10 +1,10 @@
 # Benchmarks
 
-Benchmarks of compiled languages: the same programs in C, Rust, Go, Goose and [Faun](https://github.com/faun-lang/faun), each measured: how long it takes to run and to compile, how much memory, and how large it is.
+Benchmarks of compiled languages: the same programs in C, Rust, Go, Goose and [Faun](https://faun-lang.org), each measured: how long it takes to run and to compile, how much memory, and how large it is.
 
 They are kept by the author of Faun. [METHODOLOGY.md](METHODOLOGY.md) says how the comparison is kept fair: programs taken from elsewhere stay as their authors wrote them, and every language does the same work by the same algorithm, on one thread, on a quiet machine.
 
-[The site](https://faun-lang.github.io/benchmarks/) has every suite's measurements, and each program's code. [RESULTS.md](RESULTS.md) has the numbers as tables, and [`results`](results) every published run's samples. [Faun's site](https://github.com/faun-lang/faun) shows the everyday programs as examples of Faun.
+[The site](https://faun-lang.github.io/benchmarks/) has every suite's measurements, and each program's code. [RESULTS.md](RESULTS.md) has the numbers as tables, and [`results`](results) every published run's samples. [Faun's site](https://faun-lang.org/examples/) shows the everyday programs as examples of Faun.
 
 Every language is compiled ahead of time to a native program, so the times are of each language and its compiler doing the work, starting up included. A program uses a library only where that language's people would, a common one such as GMP for big integers, and its README names it. [METHODOLOGY.md](METHODOLOGY.md) says why, and what is measured.
 
