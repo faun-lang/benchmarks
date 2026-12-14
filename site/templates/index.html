@@ -2,15 +2,17 @@
 {% import "macros.html" as macros %}
 {% block head %}<script src="{{ get_url(path='site.js') }}" defer></script>{% endblock %}
 {% block content %}
+{% set tour = data.suites | filter(attribute="id", value="tour") | first %}
 <div class="browse">
   <nav class="index" aria-label="Examples">
     <input id="find" type="search" placeholder="find an example" aria-label="Find an example" hidden>
-    {% for topic in data.topics %}
+    {% for topic in tour.topics %}
     <section>
       <a class="topic" href="#{{ topic.id }}">{{ topic.name }}</a>
       <ul>
-        {% for example in topic.examples -%}
-        <li data-example="{{ example }}"><a href="#{{ example }}">{{ data.examples[example].title }}</a></li>
+        {% for key in topic.programs -%}
+        {% set name = key | split(pat="/") | last -%}
+        <li data-example="{{ name }}"><a href="#{{ name }}">{{ data.programs[key].title }}</a></li>
         {% endfor %}
       </ul>
     </section>
@@ -24,15 +26,20 @@
         Small programs in Faun, each beside the same program in Go, Rust or C, with what
         they take to run and to build.
       </p>
+      <p>
+        <a href="{{ get_url(path='@/benchmarks.md') }}">The benchmarks</a> have more: the
+        benchmarks game's programs, and suites from Goose, Koka, Are We Fast Yet, plb2 and Lean.
+      </p>
       {{ macros::preview(shown=data.preview) }}
     </div>
 
     <p id="none" hidden>No example matches that.</p>
 
-    {% for topic in data.topics %}
+    {% for topic in tour.topics %}
     <section class="topic" id="{{ topic.id }}" aria-label="{{ topic.name }}">
-      {% for slug in topic.examples %}
-      {% set example = data.examples[slug] %}
+      {% for key in topic.programs %}
+      {% set slug = key | split(pat="/") | last %}
+      {% set example = data.programs[key] %}
       <article class="example" id="{{ slug }}" data-search="{{ example.search }}">
         <h2><a href="#{{ slug }}">{{ example.title }}</a></h2>
         <div class="text">{{ example.lead | markdown | safe }}</div>
@@ -86,7 +93,7 @@
             </tbody>
           </table>
         </div>
-        <p class="muted"><a href="{{ get_url(path='@/' ~ slug ~ '.md') }}">See graphs</a></p>
+        <p class="muted"><a href="{{ get_url(path='@/' ~ key ~ '.md') }}">See graphs</a></p>
         {%- else -%}
         <p class="muted unmeasured">Not measured yet.</p>
         {%- endif %}

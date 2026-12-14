@@ -30,18 +30,18 @@
 {% for measure in history.measures %}
 <section class="measure" data-measure="{{ measure.id }}" aria-label="{{ measure.label }}">
   <h2>{{ measure.label }}: {{ measure.change }}</h2>
-  <p class="muted">{{ measure.meaning }} All the examples together, since {{ history.first }}.</p>
+  <p class="muted">{{ measure.meaning }} All the programs of the tour and the benchmarks game together, since {{ history.first }}.</p>
   <div class="overall">
     {{ macros::line(found=measure.overall, label=measure.label ~ ": " ~ measure.change ~ " since " ~ history.first) }}
     <p class="muted ends"><span>{{ history.first }}</span><span>{{ history.last }}</span></p>
   </div>
 
-  <h2>By example</h2>
-  <p class="muted">The largest changes are first. A line starts where its example was last rewritten{% if measure.id is containing("memory") %}, or counted on another kind of machine{% endif %}.</p>
+  <h2>By program</h2>
+  <p class="muted">The largest changes are first. A line starts where its program was last rewritten{% if measure.id is containing("memory") %}, or counted on another kind of machine{% endif %}.</p>
   <div class="charts">
-    {% for found in measure.examples %}
+    {% for found in measure.programs %}
     <div>
-      <h3><a href="{{ get_url(path='@/' ~ found.example ~ '.md') }}">{{ found.title }}</a></h3>
+      <h3><a href="{{ get_url(path='@/' ~ found.program ~ '.md') }}">{{ found.title }}</a></h3>
       <p class="muted">{{ found.now }}{% if found.unit %} {{ found.unit }}{% endif %}, {{ found.change }}</p>
       {{ macros::line(found=found, label=found.title ~ ": " ~ found.change ~ " since " ~ found.since) }}
     </div>

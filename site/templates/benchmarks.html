@@ -6,55 +6,23 @@
 <div class="text">
   <h1>Benchmarks</h1>
   <p>
-    Every example, measured. A number is how many times the best language's it is, so
-    1× is the best and lower is better.
+    Every suite, measured. A number is how many times the best language's it is, so
+    1× is the best and lower is better. A suite counts the same however many programs
+    it has.
   </p>
   {{ macros::preview(shown=data.preview) }}
-</div>
-
-<fieldset class="choices">
-  <legend>Compare by</legend>
-  {% for metric in data.metrics -%}
-  <label><input type="radio" name="metric" id="metric-{{ metric.id }}"{% if loop.first %} checked{% endif %}>{{ metric.label | lower }}</label>
-  {% endfor %}
-</fieldset>
-
-{% for metric in data.metrics %}
-<section class="metric" data-metric="{{ metric.id }}" aria-label="{{ metric.label }}">
-  <div class="text">
-    <h2>{{ metric.label }} overall</h2>
-    <p class="muted">{{ metric.meaning }} The geometric mean of the topics below, each counting the same.</p>
-    {{ macros::chart(rows=metric.summary) }}
-  </div>
-
-  <h2>{{ metric.label }} by example</h2>
-  <table class="times">
-    <thead>
-      <tr>
-        <td></td>
-        {% for language in data.languages %}<th scope="col">{{ language.name }}</th>{% endfor %}
-        <td class="wide"></td>
-      </tr>
-    </thead>
-    {% for group in metric.groups %}
-    <tbody>
-      <tr class="mean">
-        <th scope="rowgroup">{{ group.topic }}</th>
-        {% for cell in group.cells %}<td class="{{ cell.language }}">{{ cell.times }}</td>{% endfor %}
-        <td class="wide"></td>
-      </tr>
-      {% for row in group.rows -%}
-      <tr>
-        <th scope="row"><a href="{{ get_url(path='@/' ~ row.example ~ '.md') }}">{{ row.title }}</a></th>
-        {% for cell in row.cells %}<td class="{{ cell.language }}{% if cell.best %} best{% endif %}">{{ cell.times }}</td>{% endfor %}
-        <td class="wide" aria-hidden="true"><i style="width:{{ row.width }}%"></i></td>
-      </tr>
-      {% endfor %}
-    </tbody>
+  <ul>
+    {% for suite in data.suites -%}
+    <li><a href="{{ get_url(path='@/' ~ suite.id ~ '/_index.md') }}">{{ suite.name }}</a>: {{ suite.description }}</li>
     {% endfor %}
-  </table>
-  <p class="muted">A topic's row is the mean of its examples. The bars are Faun's.</p>
-</section>
-{% endfor %}
+  </ul>
+  <p>Programs from several suites, seen together:</p>
+  <ul>
+    {% for playlist in data.playlists -%}
+    <li><a href="{{ get_url(path='@/playlists/' ~ playlist.id ~ '.md') }}">{{ playlist.name }}</a>: {{ playlist.description }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{{ macros::metrics(metrics=data.metrics, languages=data.languages, programs=false) }}
 </main>
 {% endblock %}

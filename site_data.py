@@ -1,29 +1,39 @@
-#!/usr/bin/env python3
 """Give Zola what the results site shows, from the files that already hold it.
 
     site_data.py            the newest results in results/
     site_data.py RESULTS    the results given
 
-Writes site/data.json, and a page in site/content for the overview, the
-benchmarks, the methodology and each example. None of it is committed."""
+Writes site/data.json, and a page in site/content for the tour, the overall
+results, each suite, playlist and program, the methodology and the history.
+None of it is committed."""
 
 import json
 import re
 import shutil
 import statistics
 import sys
+from html import escape
 from pathlib import Path
 
 from bench import (
-    CONFIG,
     COUNT,
-    EXAMPLES,
     LANGUAGES,
+    PLAYLISTS,
+    PROGRAMS,
     ROOT,
     SIZE,
+    SUITES,
     TIME,
     Column,
-    newest_results,
+    does_work,
+    folder_of,
+    latest,
+    mean_of_means,
+    members,
+    published,
+    suite_mean,
+    suite_of,
+    written_in,
 )
 from highlight import highlighted
 from history_data import history
@@ -34,7 +44,10 @@ REPOSITORY = "https://github.com/faun-lang/examples"
 # The language set against each of the others.
 FEATURED = "faun"
 
-# What is set under an example's source, of METRICS, by names short enough for
+# The grammar that colours a source, by its file's extension. Goose has none.
+GRAMMARS = {".c": "c", ".rs": "rust", ".go": "go", ".fn": "faun"}
+
+# What is set under a program's source, of METRICS, by names short enough for
 # the five to fit beside each other.
 COSTS = {
     "time": "run time",
@@ -43,12 +56,6 @@ COSTS = {
     "binary": "binary",
     "source": "gzipped source",
 }
-
-
-def does_work(example):
-    """Whether an example has a size to work at. One without says nothing of how
-    a language runs a program, so the overview leaves it out."""
-    return "full" in CONFIG["examples"][example]
 
 
 # What the site can show: its name, what it means, the units it can be in, and
@@ -160,22 +167,6 @@ def chart(metric, entries):
     }
 
 
-def geometric(ratios):
-    """The geometric mean of each language's ratios."""
-    return {
-        language: statistics.geometric_mean(found) for language, found in ratios.items()
-    }
-
-
-def gathered(tables):
-    """Several examples' or topics' ratios, as a list for each language."""
-    lists = {}
-    for table in tables:
-        for language, ratio in table.items():
-            lists.setdefault(language, []).append(ratio)
-    return lists
-
-
 def cells(ratios, languages):
     """A row of the benchmarks' table: a cell a language, in a fixed order."""
     best = min(ratios.values())
@@ -202,42 +193,61 @@ def cells(ratios, languages):
     ]
 
 
-def overview(metric, entries, topics, languages):
-    """One metric of every example: a row each, in its topic, and how each
-    language does in a topic and over them all."""
+def ratios_of(metric, entries):
+    """Each language's median of a metric as a multiple of the least, for a
+    program that does work and has been measured."""
+    medians = {}
+    for language, entry in entries.items():
+        if found := samples_of(entry, metric[4]):
+            medians[language] = statistics.median(found)
+    least = min(medians.values(), default=0)
+    return (
+        {language: median / least for language, median in medians.items()}
+        if least
+        else {}
+    )
+
+
+def overview(metric, entries, groups, languages):
+    """One metric of some programs: a row each, in groups, each group's mean,
+    and over them all the mean of the groups' means, so that a group with many
+    programs counts for no more than one with few. A group is a suite, or a
+    topic of one, and its mean is the suite's mean of its programs."""
     name, label, meaning, _, _ = metric
-    groups, means = [], []
+    shown, means = [], []
     widest = 1
-    for topic, examples in topics.items():
-        rows_shown, tables = [], []
-        for example in examples:
-            found = does_work(example) and chart(metric, entries[example])
-            if not found:
+    for group, programs in groups:
+        rows_shown, found = [], {}
+        for program in programs:
+            ratios = ratios_of(metric, entries[program]) if does_work(program) else {}
+            if not ratios:
                 continue
-            least = min(found["medians"].values())
-            ratios = {name: median / least for name, median in found["medians"].items()}
-            tables.append(ratios)
+            for language, ratio in ratios.items():
+                found.setdefault(language, {})[program] = ratio
             widest = max(widest, ratios.get(FEATURED, 1))
             rows_shown.append(
                 {
-                    "example": example,
-                    "title": title_of(example),
+                    "program": program,
+                    "title": title_of(program),
+                    "page": page_of(program),
                     "cells": cells(ratios, languages),
                     "featured": ratios.get(FEATURED, 0),
                 }
             )
-        if tables:
-            mean = geometric(gathered(tables))
+        if rows_shown:
+            mean = {language: suite_mean(by) for language, by in found.items()}
             means.append(mean)
-            groups.append(
-                {"topic": topic, "cells": cells(mean, languages), "rows": rows_shown}
-            )
-    for group in groups:
+            shown.append(group | {"cells": cells(mean, languages), "rows": rows_shown})
+    for group in shown:
         for row in group["rows"]:
             row["width"] = round(100 * row.pop("featured") / widest, 2)
-    # A mean of the topics' means, so that a topic with many examples counts
-    # for no more than one with few.
-    overall = geometric(gathered(means))
+    overall = {
+        language: mean_of_means(
+            [[mean[language]] for mean in means if language in mean]
+        )
+        for language in languages
+        if any(language in mean for mean in means)
+    }
     summary = rows(overall)
     for row in summary:
         # Its value is a multiple already.
@@ -247,13 +257,18 @@ def overview(metric, entries, topics, languages):
         "label": label,
         "meaning": meaning,
         "summary": summary,
-        "groups": groups,
+        "groups": shown,
     }
 
 
-def title_of(example):
-    heading = (EXAMPLES / example / "README.md").read_text().partition("\n")[0]
+def title_of(program):
+    heading = (folder_of(program) / "README.md").read_text().partition("\n")[0]
     return heading.removeprefix("# ")
+
+
+def page_of(program):
+    """The program's page, as Zola names it."""
+    return f"{program}.md"
 
 
 def without_heading(text, comment):
@@ -268,16 +283,17 @@ def without_heading(text, comment):
     return "".join(lines[start:]).lstrip("\n")
 
 
-def source(example, language):
+def source(program, language):
     spec = LANGUAGES[language]
-    text = (EXAMPLES / example / spec["source"]).read_text()
-    text = without_heading(text, spec["comment"])
+    path = folder_of(program) / spec["source"]
+    text = without_heading(path.read_text(), spec["comment"])
+    grammar = GRAMMARS.get(path.suffix)
     return {
         "language": language,
         "name": spec["name"],
         "lines": len(text.splitlines()),
-        "url": f"{REPOSITORY}/blob/main/examples/{example}/{spec['source']}",
-        "html": highlighted(text, language),
+        "url": f"{REPOSITORY}/blob/main/{path.relative_to(ROOT).as_posix()}",
+        "html": highlighted(text, grammar) if grammar else escape(text, quote=False),
     }
 
 
@@ -351,15 +367,73 @@ def hardware(results):
 
 
 def data(results):
-    # An example yet to be measured has no entries, and is shown all the same.
-    entries = {example: {} for example in CONFIG["examples"]}
+    # A program yet to be measured has no entries, and is shown all the same.
+    entries = {program: {} for program in PROGRAMS}
     for entry in results["programs"]:
-        if entry["example"] in entries:
-            entries[entry["example"]][entry["language"]] = entry
-    topics = {}
-    for example, spec in CONFIG["examples"].items():
-        topics.setdefault(spec["topic"], []).append(example)
-    languages = list(results["versions"])
+        if entry["program"] in entries:
+            entries[entry["program"]][entry["language"]] = entry
+    languages = [language for language in LANGUAGES if language in results["versions"]]
+    suites = {}
+    for suite, config in SUITES.items():
+        programs = [program for program in PROGRAMS if suite_of(program) == suite]
+        topics = {}
+        for program in programs:
+            topics.setdefault(PROGRAMS[program].get("topic"), []).append(program)
+        found = [entry for program in programs for entry in entries[program].values()]
+        runs = sorted(
+            {
+                (entry["date"][:10], entry["faun"])
+                for entry in found
+                if entry.get("faun")
+            }
+        )
+        shown = [language for language in config["languages"] if language in languages]
+        suites[suite] = {
+            "id": suite,
+            "name": config["name"],
+            "description": config["description"],
+            "upstream": config.get("upstream"),
+            "languages": [
+                {"id": language, "name": LANGUAGES[language]["name"]}
+                for language in shown
+            ],
+            "runs": [f"{date} with {faun}" for date, faun in runs],
+            "topics": [
+                {"name": topic, "id": slug(topic), "programs": found}
+                for topic, found in topics.items()
+                if topic
+            ],
+            "metrics": [
+                overview(
+                    metric,
+                    entries,
+                    [
+                        ({"name": topic or config["name"]}, found)
+                        for topic, found in topics.items()
+                    ],
+                    shown,
+                )
+                for metric in METRICS
+            ],
+        }
+    playlists = {}
+    for playlist, config in PLAYLISTS.items():
+        found = members(config)
+        groups = [
+            (
+                {"name": suites[suite]["name"], "page": f"{suite}/_index.md"},
+                [p for p in found if suite_of(p) == suite],
+            )
+            for suite in SUITES
+        ]
+        playlists[playlist] = {
+            "id": playlist,
+            "name": config["name"],
+            "description": config["description"],
+            "metrics": [
+                overview(metric, entries, groups, languages) for metric in METRICS
+            ],
+        }
     return {
         "repository": REPOSITORY,
         "date": results["date"][:10],
@@ -369,31 +443,53 @@ def data(results):
             for language in languages
         ],
         "hardware": hardware(results),
-        "history": history({example: title_of(example) for example in entries}),
-        "topics": [
-            {"name": topic, "id": slug(topic), "examples": examples}
-            for topic, examples in topics.items()
+        "history": history({program: title_of(program) for program in entries}),
+        "suites": list(suites.values()),
+        "playlists": list(playlists.values()),
+        # Every suite's programs as one group each, for the overall page.
+        "metrics": [
+            overview(
+                metric,
+                entries,
+                [
+                    (
+                        {"name": suites[suite]["name"], "page": f"{suite}/_index.md"},
+                        [p for p in PROGRAMS if suite_of(p) == suite],
+                    )
+                    for suite in SUITES
+                ],
+                languages,
+            )
+            for metric in METRICS
         ],
-        "metrics": [overview(metric, entries, topics, languages) for metric in METRICS],
-        "examples": {
-            example: {
-                "title": title_of(example),
-                "lead": lead(example),
+        "programs": {
+            program: {
+                "title": title_of(program),
+                "suite": suites[suite_of(program)]["name"],
+                "suite_page": f"{suite_of(program)}/_index.md",
+                "lead": lead(program),
                 "search": " ".join(
-                    [example, title_of(example), topic, lead(example)]
-                    + CONFIG["examples"][example]["tags"]
+                    [
+                        program,
+                        title_of(program),
+                        PROGRAMS[program].get("topic", ""),
+                        lead(program),
+                    ]
+                    + PROGRAMS[program].get("tags", [])
                 ).lower(),
-                "size": CONFIG["examples"][example].get(results["sizes"]),
+                "size": PROGRAMS[program].get(results["sizes"]),
                 "charts": [
                     found
                     for metric in METRICS
-                    if (found := chart(metric, entries[example]))
+                    if (found := chart(metric, entries[program]))
                 ],
-                "costs": costs(entries[example], languages),
-                "sources": [source(example, language) for language in languages],
+                "costs": costs(entries[program], written_in(program, languages)),
+                "sources": [
+                    source(program, language)
+                    for language in written_in(program, LANGUAGES)
+                ],
             }
-            for topic, examples in topics.items()
-            for example in examples
+            for program in PROGRAMS
         },
     }
 
@@ -402,12 +498,12 @@ def slug(text):
     return re.sub(r"[^a-z0-9]+", "-", text.lower())
 
 
-def lead(example):
-    """The first paragraph of an example's README."""
-    return (EXAMPLES / example / "README.md").read_text().split("\n\n")[1].strip()
+def lead(program):
+    """The first paragraph of a program's README."""
+    return (folder_of(program) / "README.md").read_text().split("\n\n")[1].strip()
 
 
-def page(markdown, output, template, weight=0):
+def page(markdown, output, template, weight=0, extra=None):
     """A repository's Markdown file as a page of the site: its heading becomes
     the title, and its links to files lead to the repository."""
     heading, _, body = markdown.read_text().partition("\n")
@@ -416,15 +512,19 @@ def page(markdown, output, template, weight=0):
     body = re.sub(r"\]\((?!https?:|#)([^)]+)\)", rf"]({base}\1)", body)
     front = f"title = {json.dumps(heading.removeprefix('# '))}\n"
     front += f"template = {json.dumps(template)}\nweight = {weight}\n"
-    front += f"[extra]\nexample = {json.dumps(output.stem)}\n"
+    front += "[extra]\n" + "".join(
+        f"{key} = {json.dumps(value)}\n" for key, value in (extra or {}).items()
+    )
+    output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(f"+++\n{front}+++\n{body}")
 
 
 def main():
     if len(sys.argv) > 1:
-        results = json.loads(Path(sys.argv[1]).read_text())
+        runs = [json.loads(Path(path).read_text()) for path in sys.argv[1:]]
+        results = latest(sorted(runs, key=lambda results: results["date"]))
     else:
-        results = newest_results()
+        results = latest(published())
         if not results:
             raise SystemExit("results/ has nothing to show: run just bench first")
     shown = data(results)
@@ -441,9 +541,31 @@ def main():
         '+++\ntitle = "History"\ntemplate = "history.html"\nweight = 1002\n+++\n'
     )
     page(ROOT / "METHODOLOGY.md", content / "methodology.md", "methodology.html", 1001)
-    for weight, example in enumerate(shown["examples"]):
-        markdown = EXAMPLES / example / "README.md"
-        page(markdown, content / f"{example}.md", "example.html", weight + 1)
+    for weight, suite in enumerate(SUITES):
+        # A suite's README is its page, and each program's README is one below it.
+        readme = ROOT / "suites" / suite / "README.md"
+        index = content / suite / "_index.md"
+        page(readme, index, "suite.html", weight, {"suite": suite})
+        index.write_text(
+            index.read_text().replace("weight =", 'sort_by = "weight"\nweight =', 1)
+        )
+    for weight, program in enumerate(PROGRAMS):
+        readme = folder_of(program) / "README.md"
+        page(
+            readme,
+            content / page_of(program),
+            "program.html",
+            weight,
+            {"program": program},
+        )
+    (content / "playlists").mkdir()
+    (content / "playlists" / "_index.md").write_text("+++\nrender = false\n+++\n")
+    for weight, playlist in enumerate(shown["playlists"]):
+        (content / "playlists" / f"{playlist['id']}.md").write_text(
+            f'+++\ntitle = {json.dumps(playlist["name"])}\ntemplate = "playlist.html"\n'
+            f"weight = {weight}\n[extra]\nplaylist = {weight}\n+++\n"
+            f"{playlist['description']}\n"
+        )
 
 
 if __name__ == "__main__":

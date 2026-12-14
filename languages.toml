@@ -1,0 +1,89 @@
+# What is measured: each way a program can be written. A suite's
+# `languages` picks which of these it has, in the order its tables show them,
+# and a program is measured in each of those its folder has the `source` for.
+# `build` runs in a fresh copy of the program's folder, `{output}` being the
+# program to write and `{size}` the size it will run at. Every language builds
+# for baseline x86-64, optimised as its users would for a release, and
+# stripped. The names are short for the tables' sake: a row may be 80
+# characters.
+
+[languages.c]
+name = "C"
+source = "main.c"
+comment = "//"
+build = ["cc", "-O3", "-s", "-I.", "main.c", "-o", "{output}", "-lm"]
+version = ["cc", "--version"]
+
+# A program as someone who knows how the machine will run it writes it: an
+# arena of nodes that name each other by index, strings that are views of the
+# input, storage reserved at its final size. `main.c` and `main.rs` are what
+# is written first: an allocation for each node and each string.
+[languages.c-expert]
+name = "C+"
+source = "expert.c"
+comment = "//"
+build = ["cc", "-O3", "-s", "-I.", "expert.c", "-o", "{output}", "-lm"]
+version = ["cc", "--version"]
+
+[languages.rust]
+name = "Rust"
+source = "main.rs"
+comment = "//"
+build = [
+  "rustc",
+  "--edition=2024",
+  "-Copt-level=3",
+  "-Cstrip=symbols",
+  "main.rs",
+  "-o",
+  "{output}",
+]
+version = ["rustc", "--version"]
+
+[languages.rust-expert]
+name = "Rust+"
+source = "expert.rs"
+comment = "//"
+build = [
+  "rustc",
+  "--edition=2024",
+  "-Copt-level=3",
+  "-Cstrip=symbols",
+  "expert.rs",
+  "-o",
+  "{output}",
+]
+version = ["rustc", "--version"]
+
+[languages.go]
+name = "Go"
+source = "main.go"
+comment = "//"
+build = ["go", "build", "-ldflags=-s -w", "-o", "{output}", "main.go"]
+version = ["go", "version"]
+
+# Goose's own program. Its size is a constant marked `BENCH_N`, as Goose's
+# harness sets it, so it is built again for each size; the C that Goose
+# writes is compiled as this repo's C is.
+[languages.goose]
+name = "Goose"
+source = "main.goose"
+comment = "//"
+build = [
+  "sh",
+  "-ec",
+  '''
+sed -E -i 's|^(let [A-Z]+ = )[0-9]+(;.*// BENCH_N)|\1{size}\2|' main.goose
+goose -O2 --standalone -o goose.c main.goose
+cc -O3 -s goose.c -o "$0" -pthread -lm -ldl
+''',
+  "{output}",
+]
+version = ["goose", "version"]
+
+[languages.faun]
+name = "Faun"
+source = "main.fn"
+comment = "#"
+build = ["faun", "build", "main.fn", "-o", "{output}"]
+version = ["faun", "--version"]

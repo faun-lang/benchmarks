@@ -1,19 +1,35 @@
 # Faun examples
 
-Small programs in [Faun](https://github.com/faun-lang/faun), each beside the same program in C, Rust and Go, and each measured: how long it takes to run and to compile, how much memory, and how large it is.
+Programs in [Faun](https://github.com/faun-lang/faun), each beside the same program in C, Rust and Go, and each measured: how long it takes to run and to compile, how much memory, and how large it is.
 
-[The site](https://faun-lang.github.io/examples/) has them all on one page to scroll through, and the benchmarks on another. [RESULTS.md](RESULTS.md) has the numbers as tables, and [`results`](results) every published run's samples.
-
-[`benchmarks`](benchmarks) has more programs, measured the same way but not shown on the site: a collection to test Faun against, which starts with Goose's benchmarks and adds Koka's, Lean's, Are We Fast Yet's and plb2's.
+[The site](https://faun-lang.github.io/examples/) has the tour on one page to scroll through, and every suite's measurements on others. [RESULTS.md](RESULTS.md) has the numbers as tables, and [`results`](results) every published run's samples.
 
 Whether a change to the compiler made its programs better is a different question, which `just eval` answers in Faun's own repo.
 
-## Adding an example
+## Suites
 
-1. Make a folder in [`examples`](examples) with a `README.md`, whose first paragraph is shown above the code, and a `main.c`, `main.rs`, `main.go` and `main.fn`. [`METHODOLOGY.md`](METHODOLOGY.md#rules-for-programs) has the rules they follow. The shorter the better: thirty lines are shown before a reader has to scroll for more.
-2. Add it to [`examples.toml`](examples.toml) with its topic, the words someone might look for it by, and its sizes. If it reads a file, [`inputs.py`](inputs.py) makes it.
-3. Put what it should print at its `check` size in `expected.out`, and run `just test --only NAME`.
-4. Run `just bench`, which measures only what is new or changed.
+Each folder in [`suites`](suites) holds programs from one source, and its README says where they come from and how they differ from it:
+
+- [`tour`](suites/tour): this repo's own small programs, grouped by topic, which the site shows one after another.
+- [`benchmarks-game`](suites/benchmarks-game): the Computer Language Benchmarks Game's.
+- [`goose`](suites/goose): Goose's benchmarks of building values in place, against expert C and Rust as well.
+- [`koka`](suites/koka): Koka's benchmarks of reference counting and reuse in place.
+- [`are-we-fast-yet`](suites/are-we-fast-yet): Are We Fast Yet's larger programs.
+- [`plb2`](suites/plb2): Attractive Chaos's programming language benchmark v2.
+- [`lean`](suites/lean): Lean 4's benchmarks that Koka's do not stand for.
+
+A program is named `suite/program` everywhere: in the results, in `--only`, and on the site. Each suite counts the same in the figures across suites, however many programs it has: a suite's figure is the geometric mean of its programs, or of its topics' means where it has topics, and the overall figure is the mean of the suites'.
+
+[`playlists.toml`](playlists.toml) gathers programs from several suites by their tags, such as those that allocate or that work on floats. A playlist is a view, measured as the suites are, with a page on the site.
+
+## Adding a program
+
+1. Make a folder in a suite with a `README.md`, whose first paragraph is the program's summary, and a source for each of the suite's languages: `main.c`, `main.rs`, `main.go`, `main.fn`, or `expert.c` and `main.goose` where the suite has those rows. [`METHODOLOGY.md`](METHODOLOGY.md#rules-for-programs) has the rules they follow.
+2. Add it to the suite's `suite.toml` with its sizes and tags, and in the tour its topic. A size is the program's argument, or, with `input`, that of the file made for it to read: `fasta` by [`tools/fasta.c`](tools/fasta.c) and the rest by [`inputs.py`](inputs.py). `file` is one of the program's own files to read; a program reads it on standard input, or, with `by_name`, opens it itself, its name being the argument. One with no sizes takes `args`, or nothing, and is measured but left out of the means, since it does no work.
+3. Put what it should print at its `check` size in `expected.out`, and run `just test --only suite/program`. `quick` is for trying a change here, and `full` is what is published.
+4. Run `just bench --only suite/program`, which measures only what is new or changed.
+
+A new suite is a folder with a `suite.toml` (its name, description, upstream, license file, languages in the order its tables show them, its place among the suites, and its programs), a README and its license. [`languages.toml`](languages.toml) has every language a suite can use, and how each is built.
 
 ## Running
 
@@ -22,24 +38,25 @@ $ nix develop
 $ just test          # build every program and check what it prints
 $ just quick         # measure at small sizes and print the report
 $ just bench         # measure at full size, and write RESULTS.md
-$ just benchmarks    # the same for the benchmark collection
+$ just compare       # what changed in Faun's programs in the newest run
 $ just serve         # show the site
 $ just history       # count the newest Faun, for the history
 $ just update-faun   # move to the newest Faun
 ```
 
-`just quick`, `just bench` and `just benchmarks` take `--only NAME`, `--languages c,faun`, `--cpu N` and `--runs N`. `just bench` can be left running on a machine in use: see [Methodology](METHODOLOGY.md#quiet).
+`just test`, `just quick` and `just bench` take `--only` with a program (`goose/tree`, or `tree` where only one suite has it), a suite (`koka`), a playlist (`allocation`), or several apart by commas, and `--languages c,faun`. `just quick` and `just bench` take `--cpu N` and `--runs N` too. `just bench` can be left running on a machine in use: see [Methodology](METHODOLOGY.md#quiet). Each run is a file in `results`, and the report and the site show each program's newest measures, so a run of one suite leaves the others as they were.
+
+To measure a new compiler, `just update-faun`, then `nix develop -c just bench`, which keeps the results before beside the new ones. `just compare` then shows what changed in Faun's instructions, time and memory. Instructions are the figure to follow: they hold still on a busy machine, where `just bench --noisy` measures without waiting for quiet.
 
 ## What is here
 
-- [`examples`](examples) has a folder for each example: a README saying what it does, one program per language, and the output all must print.
-- [`benchmarks`](benchmarks) has a folder for each program of the benchmark collection, which [`benchmarks.toml`](benchmarks.toml) lists. Its [README](benchmarks/README.md) says what is in it and how to add to it.
+- [`suites`](suites) has a folder for each suite, and in it one for each program: a README saying what it does, one source per language, and the output all must print.
+- [`languages.toml`](languages.toml) holds each language's build command, and [`playlists.toml`](playlists.toml) the playlists.
 - [`lib`](lib) has Faun code that several programs use, such as the generator Goose's benchmarks draw their input from. Its [README](lib/README.md) says how a program uses it.
-- [`examples.toml`](examples.toml) holds each example's topic and sizes, and each language's build command.
 - [`METHODOLOGY.md`](METHODOLOGY.md) has the rules for programs, what each number counts, and how `just bench` waits for a quiet machine.
-- [`history`](history) has what each Faun compiler was counted to do, which [`history.py`](history.py) records. GitHub runs it each night that Faun has changed.
-- [`site`](site) is the site, built by [Zola](https://www.getzola.org/). It keeps no copies: [`site_data.py`](site_data.py) gives it the numbers from `results`, the programs and READMEs from `examples`, and `METHODOLOGY.md`. `just serve` shows it, and GitHub Pages publishes it when any of them changes on main.
+- [`history`](history) has what each Faun compiler was counted to do on the tour and the benchmarks game, which [`history.py`](history.py) records. GitHub runs it each night that Faun has changed.
+- [`site`](site) is the site, built by [Zola](https://www.getzola.org/). It keeps no copies: [`site_data.py`](site_data.py) gives it the numbers from `results`, the programs and READMEs from `suites`, and `METHODOLOGY.md`. `just serve` shows it, and GitHub Pages publishes it when any of them changes on main.
 
 ## Licenses
 
-The benchmarks game's programs are under its [revised BSD license](LICENSE-benchmarks-game), and `khash.h` is under the MIT license it carries. Goose's benchmarks in `benchmarks`, the programs that follow them, and `lib/rng`, are under its [Apache license](LICENSE-goose). Those that follow Koka's and Lean's are under their Apache licenses, [Koka's](LICENSE-koka) and [Lean's](LICENSE-lean), plb2's under [CC0](LICENSE-plb2) but for its sudoku's MIT license, and Are We Fast Yet's under the terms [LICENSE-are-we-fast-yet](LICENSE-are-we-fast-yet) collects for each. The rest is under [this one](LICENSE).
+Each suite's programs are under the license in its folder, and `khash.h` under the MIT license it carries. `lib/rng` follows Goose's `rng.goose`, so it is under [Goose's license](suites/goose/LICENSE). The rest is under [this one](LICENSE).
