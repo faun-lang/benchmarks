@@ -1,0 +1,37 @@
+# JSON: parse a document from standard input, and count what it holds.
+
+package {uses: {json: "../../../lib/json/json"}}
+
+import json {Json, Int, String, Array, Object}
+
+# How many values, the sum of the integers, and the bytes of the strings,
+# member names included.
+Tally : {values: Nat, ints: Int, strings: Nat}.(
+  empty : Tally
+  empty = Tally({values: 0, ints: 0, strings: 0})
+
+  # `value` and all it holds, counted.
+  add : (Tally, Json) -> Tally
+  add(Tally({values, ints, strings}), value) -> value is (
+    Int(n) then Tally({values: values + 1, ints: ints + n, strings})
+    String(text) then Tally({values: values + 1, ints, strings: strings + text.len()})
+    Array(elements) then elements.fold(Tally({values: values + 1, ints, strings}), add)
+    Object(members) then members.fold(Tally({values: values + 1, ints, strings}), |tally, (name, member)|
+      tally.named(name).add(member))
+    _ then Tally({values: values + 1, ints, strings})
+  )
+
+  # A member's name counted among the strings.
+  named : (Tally, Str) -> Tally
+  named(Tally(tally), name) -> Tally({strings: tally.strings + name.len(), *tally})
+
+  to_str : Tally -> Str
+  to_str(Tally({values, ints, strings})) -> "values ${values} ints ${ints} strings ${strings}"
+)
+
+main!(host) -> (
+  host.stdin.read_to_str!() is Ok(text) else return host.exit!(1)
+  Json.from_str(text) is Ok(document) else return host.exit!(1)
+  host.println!("${Tally.empty.add(document)}")
+  host.exit!(0)
+)
