@@ -1,0 +1,35 @@
+# Tmap: copy a balanced tree of the numbers 1 to n with each number increased, a thousand times, and sum each copy.
+# A Faun translation of Koka's test/fip/src/tmap/tmap-std.kk (Apache-2.0), changed to take its size as an argument,
+# to copy the tree a fixed thousand times, and to hold unsigned 32-bit numbers.
+
+import std.host {Host}
+
+Tree : [Leaf, Node(Tree, U32, Tree)].(
+  # A balanced tree of the numbers from `low` to `high`.
+  range : (Nat, Nat) -> Tree
+  range(low, high) if low > high then Leaf
+  range(low, high) -> (
+    middle = low + (high - low) / 2
+    Node(range(low, middle - 1), U32.wrap(middle), range(middle + 1, high))
+  )
+
+  map : (Tree, U32 -> U32) -> Tree
+  map(Leaf, _) -> Leaf
+  map(Node(left, value, right), f) -> Node(left.map(f), f(value), right.map(f))
+
+  sum : Tree -> U32
+  sum(tree) -> total(tree, 0)
+)
+
+total : (Tree, U32) -> U32
+total(Leaf, sum) -> sum
+total(Node(left, value, right), sum) -> total(right, total(left, sum + value))
+
+main! : Host => []
+main!(host) -> (
+  Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(n) else return host.exit!(2)
+  tree = Tree.range(1, n)
+  total = 1000.times(U32.zero, |total| total + tree.map(|x| x + 1).sum())
+  host.println!("total: ${total}")
+  host.exit!(0)
+)

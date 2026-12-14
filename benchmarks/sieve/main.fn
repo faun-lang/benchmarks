@@ -1,0 +1,53 @@
+# Sieve: count the primes up to 5000 with the sieve of Eratosthenes, as many times as asked.
+# A Faun translation of Are We Fast Yet's benchmarks/C++/src/sieve.h (MIT), changed to take its number of iterations as an argument.
+
+import std.host {Host}
+
+num_flags : Nat
+num_flags = 5000
+
+# How many of the numbers from 2 to `size` are prime: a flag for each
+# number from 1, every one set until a smaller prime crosses it out.
+benchmark : Nat -> Nat
+benchmark(size) -> sieve(List.repeat(True, size), 2, size, 0)
+
+# The primes from `i` to `size` added to `count`, crossing out the
+# multiples of each as it is found.
+sieve : (List(Bool), Nat, Nat, Nat) -> Nat
+sieve(flags, i, size, count)
+  if i > size then count
+  if flags.get(i - 1).ok_or(False) then sieve(crossed(flags, i + i, i, size), i + 1, size, count + 1)
+  else sieve(flags, i + 1, size, count)
+
+# `flags` with `k` and every `step`th number after it up to `size` crossed out.
+crossed : (List(Bool), Nat, Nat, Nat) -> List(Bool)
+crossed(flags, k, step, size)
+  if k > size then flags
+  else crossed(flags.put(k - 1, False), k + step, step, size)
+
+verify_result : Nat -> Bool
+verify_result(result) -> result == 669
+
+# The results of `iterations` runs added to `total`, or why not.
+inner_loop : (Nat, Nat) -> Result(Nat, [Incorrect])
+inner_loop(0, total) -> Ok(total)
+inner_loop(iterations, total) -> (
+  result = benchmark(num_flags)
+  if !verify_result(result) return Err(Incorrect)
+  inner_loop(iterations - 1, total + result)
+)
+
+main! : Host => []
+main!(host) -> (
+  Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(iterations) else return host.exit!(2)
+  inner_loop(iterations, 0) is (
+    Ok(total) then (
+      host.print_lines!(["ok", "${total}"])
+      host.exit!(0)
+    )
+    Err(Incorrect) then (
+      host.println!("Benchmark failed with incorrect result")
+      host.exit!(1)
+    )
+  )
+)
