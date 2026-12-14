@@ -1,187 +1,120 @@
-// Pidigits: the first N digits of pi by the unbounded spigot, ten to a line.
-// Rust's standard library has no big integers, so a signed one is written
-// here, in 32-bit limbs, as the C program's is.
-use std::cmp::Ordering;
+//! The Computer Language Benchmarks Game
+//! https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
+//!
+//! Contributed by TeXitoi
+//! Contributed by Ryohei Machida
+//!
+//! ```cargo
+//! [dependencies]
+//! rug = { version = "1.12.0", default-features = false, features = ["integer"] }
+//! ```
 
-#[derive(Clone, Default)]
-struct Big {
-    limbs: Vec<u32>, // least significant first
-    negative: bool,
+extern crate rug;
+
+use rug::{Assign, Integer};
+use std::cmp;
+use std::io::Write;
+
+pub struct Context {
+    q: Integer,
+    r: Integer,
+    t: Integer,
+    tmp1: Integer,
+    tmp2: Integer,
+    k: u32,
 }
 
-impl Big {
-    fn new(value: u32) -> Big {
-        let mut big = Big {
-            limbs: vec![value],
-            negative: false,
-        };
-        big.trim();
-        big
-    }
-
-    fn trim(&mut self) {
-        while self.limbs.last() == Some(&0) {
-            self.limbs.pop();
-        }
-        if self.limbs.is_empty() {
-            self.negative = false;
+impl Context {
+    pub fn new() -> Context {
+        Context {
+            q: Integer::from(1),
+            r: Integer::from(0),
+            t: Integer::from(1),
+            tmp1: Integer::from(0),
+            tmp2: Integer::from(0),
+            k: 0,
         }
     }
 
-    fn compare_magnitude(&self, other: &Big) -> Ordering {
-        self.limbs
-            .len()
-            .cmp(&other.limbs.len())
-            .then_with(|| self.limbs.iter().rev().cmp(other.limbs.iter().rev()))
-    }
-
-    fn compare(&self, other: &Big) -> Ordering {
-        match (self.negative, other.negative) {
-            (false, true) => Ordering::Greater,
-            (true, false) => Ordering::Less,
-            (false, false) => self.compare_magnitude(other),
-            (true, true) => other.compare_magnitude(self),
-        }
-    }
-
-    fn multiply(&mut self, m: u32) {
-        let mut carry = 0u64;
-        for limb in &mut self.limbs {
-            let t = *limb as u64 * m as u64 + carry;
-            *limb = t as u32;
-            carry = t >> 32;
-        }
-        if carry != 0 {
-            self.limbs.push(carry as u32);
-        }
-        self.trim();
-    }
-
-    /// Adds `other * m`, or takes it away where `subtract` is set. `other`
-    /// is not negative.
-    fn add_multiple(&mut self, other: &Big, m: u32, subtract: bool) {
-        let mut product = Big {
-            limbs: other.limbs.clone(),
-            negative: subtract,
-        };
-        product.multiply(m);
-        if self.negative == product.negative || self.limbs.is_empty() {
-            let negative = if self.limbs.is_empty() {
-                product.negative
-            } else {
-                self.negative
-            };
-            let len = self.limbs.len().max(product.limbs.len());
-            self.limbs.resize(len, 0);
-            let mut carry = 0u64;
-            for (i, limb) in self.limbs.iter_mut().enumerate() {
-                let t = *limb as u64 + *product.limbs.get(i).unwrap_or(&0) as u64 + carry;
-                *limb = t as u32;
-                carry = t >> 32;
+    pub fn next(&mut self) -> u8 {
+        loop {
+            self.next_term();
+            if self.q > self.r {
+                continue;
             }
-            if carry != 0 {
-                self.limbs.push(carry as u32);
+            let d = self.extract(3);
+            if d != self.extract(4) {
+                continue;
             }
-            self.negative = negative;
-            self.trim();
-            return;
+
+            self.produce(d);
+            return d;
         }
-        // Opposite signs: the smaller magnitude comes off the larger.
-        let (big, small) = if self.compare_magnitude(&product) == Ordering::Less {
-            (product, std::mem::take(self))
+    }
+
+    fn next_term(&mut self) {
+        self.k += 1;
+        let k2 = self.k * 2 + 1;
+
+        self.tmp1.assign(&self.q << 1);
+        self.r += &self.tmp1;
+        self.r *= k2;
+        self.t *= k2;
+        self.q *= self.k;
+    }
+
+    #[inline]
+    fn extract(&mut self, nth: u32) -> u8 {
+        if nth.is_power_of_two() {
+            // use shift operation if possible
+            self.tmp1.assign(&self.q << nth.trailing_zeros());
         } else {
-            (std::mem::take(self), product)
+            self.tmp1.assign(&self.q * nth);
         };
-        let mut borrow = 0i64;
-        let limbs = big
-            .limbs
-            .iter()
-            .enumerate()
-            .map(|(i, &limb)| {
-                let mut t = limb as i64 - borrow - *small.limbs.get(i).unwrap_or(&0) as i64;
-                borrow = (t < 0) as i64;
-                t += borrow << 32;
-                t as u32
-            })
-            .collect();
-        *self = Big {
-            limbs,
-            negative: big.negative,
-        };
-        self.trim();
-    }
-}
 
-struct Spigot {
-    num: Big,
-    acc: Big,
-    den: Big,
-}
-
-impl Spigot {
-    fn next_term(&mut self, k: u32) {
-        let k2 = k * 2 + 1;
-        self.acc.add_multiple(&self.num, 2, false);
-        self.acc.multiply(k2);
-        self.den.multiply(k2);
-        self.num.multiply(k);
+        self.tmp2.assign(&self.tmp1 + &self.r);
+        self.tmp1.assign(&self.tmp2 / &self.t);
+        self.tmp1.to_u8().unwrap()
     }
 
-    /// The digit the fraction holds, where `nth` is 3 and 4 alike: never
-    /// above 9, so found by taking the denominator off until less is left.
-    fn extract_digit(&self, nth: u32) -> u32 {
-        let mut left = self.acc.clone();
-        left.add_multiple(&self.num, nth, false);
-        let mut digit = 0;
-        while left.compare(&self.den) != Ordering::Less {
-            left.add_multiple(&self.den, 1, true);
-            digit += 1;
-        }
-        digit
-    }
-
-    fn eliminate_digit(&mut self, d: u32) {
-        self.acc.add_multiple(&self.den, d, true);
-        self.acc.multiply(10);
-        self.num.multiply(10);
+    fn produce(&mut self, n: u8) {
+        self.q *= 10u8;
+        self.r -= &self.t * n;
+        self.r *= 10u8;
     }
 }
 
 fn main() {
-    let Some(n) = std::env::args()
+    let n: usize = std::env::args_os()
         .nth(1)
-        .and_then(|n| n.parse::<usize>().ok())
-    else {
-        eprintln!("usage: pidigits N");
-        std::process::exit(2);
-    };
-    let mut spigot = Spigot {
-        num: Big::new(1),
-        acc: Big::new(0),
-        den: Big::new(1),
-    };
-    let mut line = String::new();
-    let mut i = 0;
-    let mut k = 0;
-    while i < n {
-        k += 1;
-        spigot.next_term(k);
-        if spigot.num.compare(&spigot.acc) == Ordering::Greater {
-            continue;
+        .and_then(|s| s.into_string().ok())
+        .and_then(|n| n.parse().ok())
+        .unwrap_or_else(|| std::process::exit(2));
+
+    let mut ctx = Context::new();
+
+    // line buffer
+    let mut line_buf = [0u8; 12];
+    line_buf[10] = b'\t';
+    line_buf[11] = b':';
+
+    // output buffer
+    let mut output = Vec::with_capacity(n * 2);
+
+    for d in (0..n).step_by(10) {
+        let count = cmp::min(10, n - d);
+
+        for i in 0..count {
+            line_buf[i] = b'0' + ctx.next();
         }
-        let d = spigot.extract_digit(3);
-        if d != spigot.extract_digit(4) {
-            continue;
+
+        for i in count..10 {
+            line_buf[i] = b' ';
         }
-        line.push(char::from_digit(d, 10).unwrap());
-        i += 1;
-        if i % 10 == 0 {
-            println!("{line}\t:{i}");
-            line.clear();
-        }
-        spigot.eliminate_digit(d);
+
+        output.extend_from_slice(&line_buf);
+        let _ = writeln!(output, "{}", d + count);
     }
-    if !line.is_empty() {
-        println!("{line:<10}\t:{i}");
-    }
+
+    let _ = std::io::stdout().write_all(&*output);
 }

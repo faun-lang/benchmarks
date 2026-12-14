@@ -6,6 +6,9 @@
 # for baseline x86-64, optimised as its users would for a release, and
 # stripped. The names are short for the tables' sake: a row may be 80
 # characters.
+#
+# A program's `link` in its suite.toml adds to a language's build, after the
+# rest: `link = { c = ["-lgmp"] }` links C's to GMP.
 
 [languages.c]
 name = "C"
@@ -39,6 +42,23 @@ build = [
   "{output}",
 ]
 version = ["rustc", "--version"]
+# A program whose folder has a Cargo.toml uses crates, and Cargo builds it
+# from the crates the flake keeps in $CARGO_VENDOR, never from the network.
+# Its manifest sets the same edition, optimisation and stripping.
+cargo = [
+  "sh",
+  "-ec",
+  '''
+cargo build --release --offline --locked --quiet \
+  --config "source.crates-io.replace-with='vendored'" \
+  --config "source.vendored.directory='$CARGO_VENDOR'"
+cp target/release/main "$0"
+# The shell would become its last command, and the time be counted from
+# there, so the last is one it runs itself.
+:
+''',
+  "{output}",
+]
 
 [languages.rust-expert]
 name = "Rust+"
