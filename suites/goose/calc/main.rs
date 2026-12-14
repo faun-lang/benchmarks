@@ -1,7 +1,39 @@
 // Calc: make N small sums, a quarter of them damaged, parse each into a
 // tree of boxed nodes and work it out, counting the errors by kind.
-// After Goose's bench/rust/calc_box.rs (Apache-2.0), changed to take its
-// size as an argument.
+// Goose's bench/rust/calc_box.rs (Apache-2.0): see the suite's README for what differs.
+// Many small parses with real error paths: N arithmetic expressions are
+// generated, parsed by recursive descent into an AST and evaluated, and a
+// quarter of them are malformed, so the error path is taken from deep inside the
+// recursion on every fourth input. See bench/goose/calc.goose.
+//
+// The owning shape: each node is a `Box<Expr>`, so the tree costs one allocation
+// per node and one recursive `Drop` per input -- on the error path too, where
+// the partially built tree is destroyed as the `?` unwinds through the parser.
+// Errors are `Result<_, u8>` with `?`, which is Rust's answer to both of the C++
+// rows at once: it reads like the exception version and costs like the
+// error-code version, a discriminant test per frame with no unwinder involved.
+//
+// The text buffer is reused across inputs -- it is the input, not the thing
+// being measured -- and evaluation is unsigned 64-bit so overflow wraps
+// identically in every language.
+
+fn xs_next(x: u64) -> u64 {
+    let mut v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    v
+}
+
+// Reduction into [0, k), as C's uint64_t modulo; the result fits an i64.
+fn xs_mod(x: u64, k: i64) -> i64 {
+    (x % k as u64) as i64
+}
+
+// Matches goose's print(i64) and bench.h's emit(): decimal, one per line.
+fn emit(v: i64) {
+    println!("{}", v);
+}
 
 const E_EOF: u8 = 1;
 const E_PAREN: u8 = 2;
@@ -24,7 +56,7 @@ fn emit_num(text: &mut Vec<u8>, v: i64) {
     text.push(b'0' + (v % 10) as u8);
 }
 
-fn generate(text: &mut Vec<u8>, depth: i64, seed: u64) -> u64 {
+fn r#gen(text: &mut Vec<u8>, depth: i64, seed: u64) -> u64 {
     let mut r = xs_next(seed);
     let k = xs_mod(r, 8);
     if depth == 0 || k == 0 {
@@ -33,15 +65,15 @@ fn generate(text: &mut Vec<u8>, depth: i64, seed: u64) -> u64 {
     }
     if k == 1 {
         text.push(b'-');
-        return generate(text, depth - 1, r);
+        return r#gen(text, depth - 1, r);
     }
     if k == 2 {
         text.push(b'(');
-        r = generate(text, depth - 1, r);
+        r = r#gen(text, depth - 1, r);
         text.push(b')');
         return r;
     }
-    r = generate(text, depth - 1, r);
+    r = r#gen(text, depth - 1, r);
     let op = xs_mod(r >> 16, 4);
     text.push(b' ');
     text.push(match op {
@@ -51,7 +83,7 @@ fn generate(text: &mut Vec<u8>, depth: i64, seed: u64) -> u64 {
         _ => b'/',
     });
     text.push(b' ');
-    generate(text, depth - 1, xs_next(r))
+    r#gen(text, depth - 1, xs_next(r))
 }
 
 // One in four inputs is damaged after generation.
@@ -205,23 +237,15 @@ fn eval(e: &Expr) -> Result<u64, u8> {
     }
 }
 
-fn xs_next(x: u64) -> u64 {
-    let mut v = x;
-    v ^= v << 13;
-    v ^= v >> 7;
-    v ^= v << 17;
-    v
-}
-
-fn xs_mod(x: u64, k: i64) -> i64 {
-    (x % k as u64) as i64
-}
-
 fn main() {
-    let n: i64 = std::env::args()
+    let Some(n) = std::env::args()
         .nth(1)
-        .and_then(|size| size.parse().ok())
-        .expect("usage: calc EXPRESSIONS");
+        .and_then(|n| n.parse::<i64>().ok())
+        .filter(|&n| n >= 0)
+    else {
+        eprintln!("usage: calc SIZE");
+        std::process::exit(2);
+    };
     let mut text: Vec<u8> = Vec::new();
     let mut seed: u64 = 12345;
     let mut ok: i64 = 0;
@@ -232,7 +256,7 @@ fn main() {
         seed = xs_next(seed);
         text.clear();
         let depth = 3 + xs_mod(seed, 4);
-        let s = generate(&mut text, depth, seed >> 8);
+        let s = r#gen(&mut text, depth, seed >> 8);
         corrupt(&mut text, s);
         chars += text.len() as i64;
         let mut p = Parser { t: &text, pos: 0 };
@@ -245,11 +269,11 @@ fn main() {
             Err(e) => errs[e as usize] += 1,
         }
     }
-    println!("{}", chars);
-    println!("{}", ok);
-    println!("{}", errs[E_EOF as usize]);
-    println!("{}", errs[E_PAREN as usize]);
-    println!("{}", errs[E_TOKEN as usize]);
-    println!("{}", errs[E_DIV0 as usize]);
+    emit(chars);
+    emit(ok);
+    emit(errs[E_EOF as usize]);
+    emit(errs[E_PAREN as usize]);
+    emit(errs[E_TOKEN as usize]);
+    emit(errs[E_DIV0 as usize]);
     println!("{}", sum);
 }

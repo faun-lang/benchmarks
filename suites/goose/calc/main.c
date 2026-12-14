@@ -1,231 +1,258 @@
 // Calc: make N small sums, a quarter of them damaged, parse each into a
 // tree of nodes allocated one at a time and work it out, counting the
 // errors by kind.
-// A C translation of Goose's bench/cpp/calc.cpp (Apache-2.0), its unique_ptr
-// row, changed to take its size as an argument. That row throws its errors;
-// C has no exceptions, so here an error code is returned through every
-// level, and each level frees what it had built.
+// Goose's bench/cpp/calc.cpp, VARIANT 0, in C (Apache-2.0): see the suite's README for what differs.
+// Many small expression parses with real error paths: see
+// bench/goose/calc.goose. N arithmetic expressions are generated, one in four
+// is damaged, and each is parsed by recursive descent into its own short-lived
+// AST and evaluated in wrapping u64. What is on trial is the cost of the tree
+// per input -- built and torn down N times -- and the cost of carrying an
+// error out of the middle of the recursion.
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
-// What can be wrong with a sum, 0 being nothing.
-enum { E_EOF = 1, E_PAREN, E_TOKEN, E_DIV0 };
-
-// The sum being read, its storage used again for the next.
-static char *text;
-static size_t length, room, pos;
-// Every node ever built, those of bad sums among them.
-
-static uint64_t xs_next(uint64_t x) {
+static inline uint64_t xs_next(uint64_t x) {
     x ^= x << 13;
     x ^= x >> 7;
     x ^= x << 17;
     return x;
 }
 
-static void put(char c) {
-    if (length == room) text = realloc(text, room = room ? room * 2 : 64);
-    text[length++] = c;
+static inline uint64_t xs_mod(uint64_t x, uint64_t k) { return x % k; }
+
+static inline void emit(long long v) { printf("%lld\n", v); }
+static inline void emit_u(uint64_t v) { printf("%llu\n", (unsigned long long)v); }
+
+static const int E_EOF = 1;
+static const int E_PAREN = 2;
+static const int E_TOKEN = 3;
+static const int E_DIV0 = 4;
+
+static char *text = NULL;                  // Reused across inputs: it is the input, not the subject.
+static size_t text_size = 0, text_cap = 0;
+static size_t pos = 0;
+
+static void text_push_back(char c) {
+    if (text_size == text_cap) {
+        text_cap = text_cap ? text_cap * 2 : 1;
+        text = realloc(text, text_cap);
+    }
+    text[text_size++] = c;
 }
 
-// Write an expression at most `depth` deep, returning the seed left.
-static uint64_t gen(int depth, uint64_t seed) {
-    uint64_t r = xs_next(seed), kind = r % 8;
-    if (depth == 0 || kind == 0) {
-        uint64_t number = 1 + (r >> 8) % 99;
-        if (number >= 10) put('0' + number / 10);
-        put('0' + number % 10);
-        return r;
-    }
-    if (kind == 1) {
-        put('-');
-        return gen(depth - 1, r);
-    }
-    if (kind == 2) {
-        put('(');
+// --- generation --------------------------------------------------------------
+
+static void emit_num(long long v) {
+    if (v >= 10) text_push_back((char)('0' + v / 10));
+    text_push_back((char)('0' + v % 10));
+}
+
+static uint64_t gen(long long depth, uint64_t seed) {
+    uint64_t r = xs_next(seed);
+    long long k = (long long)xs_mod(r, 8);
+    if (depth == 0 || k == 0) { emit_num(1 + (long long)xs_mod(r >> 8, 99)); return r; }
+    if (k == 1) { text_push_back('-'); return gen(depth - 1, r); }
+    if (k == 2) {
+        text_push_back('(');
         r = gen(depth - 1, r);
-        put(')');
+        text_push_back(')');
         return r;
     }
     r = gen(depth - 1, r);
-    put(' ');
-    put("+-*/"[(r >> 16) % 4]);
-    put(' ');
+    long long op = (long long)xs_mod(r >> 16, 4);
+    text_push_back(' ');
+    text_push_back(op == 0 ? '+' : op == 1 ? '-' : op == 2 ? '*' : '/');
+    text_push_back(' ');
     return gen(depth - 1, xs_next(r));
 }
 
-// Damage one sum in four.
+// One in four inputs is damaged after generation.
 static void corrupt(uint64_t seed) {
-    switch (seed % 16) {
-    case 0:
-        for (size_t i = length; i-- > 0;) {
-            if (text[i] == ')') {
-                text[i] = ' ';
-                return;
-            }
+    long long kind = (long long)xs_mod(seed, 16);
+    if (kind == 0) {
+        size_t i = text_size;
+        while (i > 0) {
+            i--;
+            if (text[i] == ')') { text[i] = ' '; return; }
         }
         text[0] = '#';
         return;
-    case 1: text[(seed >> 8) % length] = '#'; return;
-    case 2: length /= 2; return;
-    case 3:
-        for (const char *c = " / 0"; *c; c++) put(*c);
     }
+    if (kind == 1) { text[(size_t)xs_mod(seed >> 8, (uint64_t)text_size)] = '#'; return; }
+    if (kind == 2) { text_size = text_size / 2; return; }
+    if (kind == 3) { text_push_back(' '); text_push_back('/'); text_push_back(' '); text_push_back('0'); }
 }
 
-static void skip(void) {
-    while (pos < length && text[pos] == ' ') pos++;
-}
+static void skip(void) { while (pos < text_size && text[pos] == ' ') pos++; }
+
+// --- parse and evaluate ------------------------------------------------------
+
+// Where the C++ throws, the code is set here and every level returns at once,
+// freeing what it had built.
+static int err = 0;
 
 typedef struct Expr {
-    enum { NUM, NEG, PAREN, BIN } kind;
+    uint8_t kind;                          // 0 Num, 1 Neg, 2 Paren, 3 Bin
     char op;
-    int64_t value;
-    struct Expr *left, *right;
+    int64_t v;
+    struct Expr *l, *r;
 } Expr;
 
-static Expr *node(int kind, char op, int64_t value, Expr *left, Expr *right) {
-    Expr *expr = malloc(sizeof *expr);
-    *expr = (Expr){kind, op, value, left, right};
-    return expr;
+static Expr *new_expr(void) {
+    Expr *n = malloc(sizeof *n);
+    *n = (Expr){0};
+    return n;
 }
 
-static void free_expr(Expr *expr) {
-    if (!expr) return;
-    free_expr(expr->left);
-    free_expr(expr->right);
-    free(expr);
+static void free_expr(Expr *e) {
+    if (!e) return;
+    free_expr(e->r);
+    free_expr(e->l);
+    free(e);
 }
 
-static int parse_expr(Expr **out);
+static Expr *parse_expr(void);
+static Expr *parse_term(void);
 
-static int parse_factor(Expr **out) {
+static Expr *parse_factor(void) {
     skip();
-    if (pos >= length) return E_EOF;
+    if (pos >= text_size) { err = E_EOF; return NULL; }
     char c = text[pos];
     if (c >= '0' && c <= '9') {
-        int64_t value = 0;
-        for (; pos < length && text[pos] >= '0' && text[pos] <= '9'; pos++) value = value * 10 + (text[pos] - '0');
-        *out = node(NUM, 0, value, NULL, NULL);
-        return 0;
+        int64_t v = 0;
+        while (pos < text_size && text[pos] >= '0' && text[pos] <= '9') { v = v * 10 + (text[pos] - '0'); pos++; }
+        Expr *n = new_expr();
+        n->kind = 0;
+        n->v = v;
+        return n;
     }
-    Expr *inner;
-    int error;
     if (c == '-') {
         pos++;
-        if ((error = parse_factor(&inner))) return error;
-        *out = node(NEG, 0, 0, inner, NULL);
-        return 0;
+        Expr *f = parse_factor();
+        if (!f) return NULL;
+        Expr *n = new_expr();
+        n->kind = 1;
+        n->l = f;
+        return n;
     }
-    if (c != '(') return E_TOKEN;
+    if (c != '(') { err = E_TOKEN; return NULL; }
     pos++;
-    if ((error = parse_expr(&inner))) return error;
+    Expr *e = parse_expr();
+    if (!e) return NULL;
     skip();
-    if (pos >= length || text[pos] != ')') {
-        free_expr(inner);
-        return E_PAREN;
-    }
+    if (pos >= text_size || text[pos] != ')') { free_expr(e); err = E_PAREN; return NULL; }
     pos++;
-    *out = node(PAREN, 0, 0, inner, NULL);
-    return 0;
+    Expr *n = new_expr();
+    n->kind = 2;
+    n->l = e;
+    return n;
 }
 
-// Operands of `parse_operand` joined by either of the two operators `ops`.
-static int parse_chain(Expr **out, int (*parse_operand)(Expr **), const char *ops) {
-    Expr *left, *right;
-    int error = parse_operand(&left);
-    if (error) return error;
+static Expr *parse_term(void) {
+    Expr *lhs = parse_factor();
+    if (!lhs) return NULL;
     for (;;) {
         skip();
-        if (pos >= length || (text[pos] != ops[0] && text[pos] != ops[1])) break;
-        char op = text[pos++];
-        if ((error = parse_operand(&right))) {
-            free_expr(left);
-            return error;
+        if (pos >= text_size || (text[pos] != '*' && text[pos] != '/')) break;
+        char op = text[pos];
+        pos++;
+        Expr *rhs = parse_factor();
+        if (!rhs) { free_expr(lhs); return NULL; }
+        Expr *n = new_expr();
+        n->kind = 3;
+        n->op = op;
+        n->l = lhs;
+        n->r = rhs;
+        lhs = n;
+    }
+    return lhs;
+}
+
+static Expr *parse_expr(void) {
+    Expr *lhs = parse_term();
+    if (!lhs) return NULL;
+    for (;;) {
+        skip();
+        if (pos >= text_size || (text[pos] != '+' && text[pos] != '-')) break;
+        char op = text[pos];
+        pos++;
+        Expr *rhs = parse_term();
+        if (!rhs) { free_expr(lhs); return NULL; }
+        Expr *n = new_expr();
+        n->kind = 3;
+        n->op = op;
+        n->l = lhs;
+        n->r = rhs;
+        lhs = n;
+    }
+    return lhs;
+}
+
+// Unsigned, so overflow wraps identically in every language.
+static uint64_t eval(const Expr *e) {
+    switch (e->kind) {
+        case 0: return (uint64_t)e->v;
+        case 1: return 0ull - eval(e->l);
+        case 2: return eval(e->l);
+        default: {
+            uint64_t a = eval(e->l);
+            if (err) return 0;
+            uint64_t b = eval(e->r);
+            if (err) return 0;
+            if (e->op == '+') return a + b;
+            if (e->op == '-') return a - b;
+            if (e->op == '*') return a * b;
+            if (b == 0) { err = E_DIV0; return 0; }
+            return a / b;
         }
-        left = node(BIN, op, 0, left, right);
     }
-    *out = left;
-    return 0;
 }
 
-static int parse_term(Expr **out) {
-    return parse_chain(out, parse_factor, "*/");
-}
-
-static int parse_expr(Expr **out) {
-    return parse_chain(out, parse_term, "+-");
-}
-
-// In unsigned arithmetic, which wraps alike in every language.
-static int eval(const Expr *expr, uint64_t *out) {
-    if (expr->kind == NUM) {
-        *out = (uint64_t)expr->value;
-        return 0;
-    }
-    uint64_t a, b;
-    int error = eval(expr->left, &a);
-    if (error) return error;
-    if (expr->kind == NEG) {
-        *out = 0 - a;
-        return 0;
-    }
-    if (expr->kind == PAREN) {
-        *out = a;
-        return 0;
-    }
-    if ((error = eval(expr->right, &b))) return error;
-    switch (expr->op) {
-    case '+': *out = a + b; return 0;
-    case '-': *out = a - b; return 0;
-    case '*': *out = a * b; return 0;
-    }
-    if (b == 0) return E_DIV0;
-    *out = a / b;
-    return 0;
-}
-
-// One sum: its tree is freed however it ends.
+// One input: its tree is destroyed on the way out however the input ends.
 static int run_one(uint64_t *out) {
+    err = 0;
     pos = 0;
-    Expr *root;
-    int error = parse_expr(&root);
-    if (error) return error;
+    Expr *root = parse_expr();
+    if (!root) return err;
     skip();
-    error = pos != length ? E_TOKEN : eval(root, out);
+    if (pos != text_size) { free_expr(root); return E_TOKEN; }
+    uint64_t v = eval(root);
     free_expr(root);
-    return error;
+    if (err) return err;
+    *out = v;
+    return 0;
 }
-
-static void finish(void) {}
 
 int main(int argc, char **argv) {
-    if (argc < 2) {
-        fprintf(stderr, "usage: calc EXPRESSIONS\n");
+    char *end;
+    long long n = argc > 1 ? strtoll(argv[1], &end, 10) : -1;
+    if (argc < 2 || *end || n < 0) {
+        fprintf(stderr, "usage: calc SIZE\n");
         return 2;
     }
-    long long n = strtoll(argv[1], NULL, 10), ok = 0, chars = 0, errors[5] = {0};
-    uint64_t seed = 12345, sum = 0;
+    uint64_t seed = 12345;
+    long long ok = 0, chars = 0;
+    long long errs[5] = { 0, 0, 0, 0, 0 };
+    uint64_t sum = 0;
     for (long long i = 0; i < n; i++) {
         seed = xs_next(seed);
-        length = 0;
-        corrupt(gen(3 + seed % 4, seed >> 8));
-        chars += length;
-        uint64_t value = 0;
-        int error = run_one(&value);
-        if (error) {
-            errors[error]++;
-        } else {
-            ok++;
-            sum = sum * 31 + value;
-        }
+        text_size = 0;
+        long long depth = 3 + (long long)xs_mod(seed, 4);
+        uint64_t s = gen(depth, seed >> 8);
+        corrupt(s);
+        chars += (long long)text_size;
+        uint64_t v = 0;
+        int err = run_one(&v);
+        if (err == 0) { ok++; sum = sum * 31 + v; } else { errs[err] += 1; }
     }
-    printf("%lld\n%lld\n", chars, ok);
-    printf("%lld\n%lld\n%lld\n%lld\n", errors[E_EOF], errors[E_PAREN], errors[E_TOKEN], errors[E_DIV0]);
-    printf("%llu\n", (unsigned long long)sum);
+    emit(chars);
+    emit(ok);
+    emit(errs[E_EOF]);
+    emit(errs[E_PAREN]);
+    emit(errs[E_TOKEN]);
+    emit(errs[E_DIV0]);
+    emit_u(sum);
     free(text);
-    finish();
     return 0;
 }
