@@ -40,7 +40,7 @@ lines(n) -> (
 )
 
 main!(host) -> (
-  Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(depth) else return host.exit!(2)
+  host.args.get(1).and_then(Nat.from_utf8) is Ok(depth) else return host.exit!(2)
   host.print_lines!(lines(depth))
   host.exit!(0)
 )
