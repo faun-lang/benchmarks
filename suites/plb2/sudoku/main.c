@@ -224,10 +224,10 @@ const char *hard20[N_SUDOKU] = {
 
 int main(int argc, char *argv[])
 {
-	int i, j, n;
+	int i, j, n = 200;
 	sdaux_t *a;
 	char buf[82];
-	if (argc < 2) {
+	if (argc < 2 || atoi(argv[1]) <= 0) {
 		fprintf(stderr, "usage: sudoku TIMES\n");
 		return 2;
 	}
