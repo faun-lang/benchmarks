@@ -1,11 +1,25 @@
 # What is measured: each way a program can be written. A suite's
 # `languages` picks which of these it has, in the order its tables show them,
 # and a program is measured in each of those its folder has the `source` for.
-# `build` runs in a fresh copy of the program's folder, `{output}` being the
-# program to write and `{size}` the size it will run at. Every language builds
-# for baseline x86-64, optimised as its users would for a release, and
-# stripped. The names are short for the tables' sake: a row may be 80
-# characters.
+# Adding a language is an entry here, its compiler in the flake's default
+# shell, and a source in each program's folder.
+#
+# - `name`: what the tables call it. The names are short for the tables'
+#   sake: a row may be 80 characters.
+# - `source`: the file a program is written in.
+# - `comment`: what starts a comment that runs to the end of the line, `//`
+#   or `#`, by which the source's lines and gzipped size are counted.
+# - `build`: the command that builds a program, run in a fresh copy of its
+#   folder, `{output}` being the program to write and `{size}` the size it
+#   will run at. Every language builds for baseline x86-64, optimised as its
+#   users would for a release, and stripped.
+# - `version`: the command whose first line names the compiler.
+# - `grammar`, optional: the tree-sitter grammar in the flake's `grammars`
+#   that colours the source on the site. Without one it is shown plain.
+# - `environment`, optional: variables the build is run with, `{build}`
+#   being the folder bench.py builds in.
+# - `manifest` and `manifest_build`, optional: a program whose folder has the
+#   manifest is built by `manifest_build` instead.
 #
 # A program's `link` in its suite.toml adds to a language's build, after the
 # rest: `link = { c = ["-lgmp"] }` links C's to GMP.
@@ -16,6 +30,7 @@ source = "main.c"
 comment = "//"
 build = ["cc", "-O3", "-s", "-I.", "main.c", "-o", "{output}", "-lm"]
 version = ["cc", "--version"]
+grammar = "c"
 
 # A program as someone who knows how the machine will run it writes it: an
 # arena of nodes that name each other by index, strings that are views of the
@@ -27,6 +42,7 @@ source = "expert.c"
 comment = "//"
 build = ["cc", "-O3", "-s", "-I.", "expert.c", "-o", "{output}", "-lm"]
 version = ["cc", "--version"]
+grammar = "c"
 
 [languages.rust]
 name = "Rust"
@@ -42,10 +58,12 @@ build = [
   "{output}",
 ]
 version = ["rustc", "--version"]
+grammar = "rust"
 # A program whose folder has a Cargo.toml uses crates, and Cargo builds it
 # from the crates the flake keeps in $CARGO_VENDOR, never from the network.
 # Its manifest sets the same edition, optimisation and stripping.
-cargo = [
+manifest = "Cargo.toml"
+manifest_build = [
   "sh",
   "-ec",
   '''
@@ -71,6 +89,7 @@ build = [
   "{output}",
 ]
 version = ["rustc", "--version"]
+grammar = "rust"
 
 [languages.go]
 name = "Go"
@@ -78,6 +97,15 @@ source = "main.go"
 comment = "//"
 build = ["go", "build", "-ldflags=-s -w", "-o", "{output}", "main.go"]
 version = ["go", "version"]
+grammar = "go"
+
+# Go's standard library is compiled once into this cache, as Rust's and C's
+# come compiled. `build` keeps the program itself from being found in it.
+[languages.go.environment]
+GOCACHE = "{build}/go-cache"
+GOTOOLCHAIN = "local"
+GOTELEMETRY = "off"
+CGO_ENABLED = "0"
 
 # Goose's own program. Its size is a constant marked `BENCH_N`, as Goose's
 # harness sets it, so it is built again for each size; the C that Goose
@@ -103,4 +131,6 @@ name = "Faun"
 source = "main.fn"
 comment = "#"
 build = ["faun", "build", "main.fn", "-o", "{output}"]
-version = ["faun", "--version"]
+# Its compiler names no revision, so the flake gives it.
+version = ["sh", "-c", 'echo "$(faun --version) ($FAUN_REVISION)"']
+grammar = "faun"

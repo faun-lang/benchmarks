@@ -5,7 +5,6 @@ the program built takes to run.
     bench.py check             build every program and check what it prints
     bench.py run               measure, and write the results as JSON
     bench.py report [RESULTS]  the results as Markdown, by default the newest
-    bench.py compare           what changed in Faun's programs in the newest run
 
 `--only` picks a program as `suite/program`, a suite, or a playlist.
 README.md says what is measured and how."""
@@ -36,7 +35,7 @@ from quiet import Guard, last_core
 
 ROOT = Path(__file__).resolve().parent
 # BENCH_BUILD lets bench.py run from a read-only checkout, such as a flake
-# input, which Faun's history does.
+# input that another repository imports it from.
 BUILD = Path(os.environ.get("BENCH_BUILD", ROOT / "build"))
 RESULTS = ROOT / "results"
 LANGUAGES = tomllib.loads((ROOT / "languages.toml").read_text())["languages"]
@@ -57,20 +56,11 @@ PROGRAMS = {
     for name, spec in config["programs"].items()
 }
 PLAYLISTS = tomllib.loads((ROOT / "playlists.toml").read_text())["playlists"]
-# Faun code shared by programs, which each uses by a relative path.
+# Code shared by programs, which each uses by a relative path.
 LIBRARY = ROOT / "lib"
 # What makes the `fasta` input: the benchmarks game's fasta, in C.
 FASTA = ROOT / "suites/benchmarks-game/fasta/main.c"
 TIMEOUT = 600
-
-# Go's standard library is compiled once into this cache, as Rust's and C's
-# come compiled. `build` keeps the program itself from being found in it.
-ENVIRONMENT = os.environ | {
-    "GOCACHE": str(BUILD / "go-cache"),
-    "GOTOOLCHAIN": "local",
-    "GOTELEMETRY": "off",
-    "CGO_ENABLED": "0",
-}
 
 
 def build_tool(source, name):
@@ -93,9 +83,10 @@ def can_make_cgroups():
     return subprocess.run([*IN_A_CGROUP, "true"], capture_output=True).returncode == 0
 
 
-def measured(command, cwd=None, stdin=None, alone=False):
-    """What `command` took, as tools/measure.c says. `alone` runs it in a
-    cgroup of its own, so `cgroup_bytes` is its whole process tree's peak."""
+def measured(command, cwd=None, stdin=None, alone=False, environment=None):
+    """What `command` took, as tools/measure.c says, run with `environment`
+    added to this one's. `alone` runs it in a cgroup of its own, so
+    `cgroup_bytes` is its whole process tree's peak."""
     with tempfile.TemporaryDirectory() as directory:
         result = Path(directory) / "result.json"
         wrapped = [build_tool(ROOT / "tools/measure.c", "measure"), result, *command]
@@ -107,7 +98,7 @@ def measured(command, cwd=None, stdin=None, alone=False):
             done = subprocess.run(
                 wrapped,
                 cwd=cwd,
-                env=ENVIRONMENT,
+                env=os.environ | (environment or {}),
                 stdin=source,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.PIPE,
@@ -181,12 +172,20 @@ def sized(language):
 
 def build_command(program, language):
     """How a program is built in a language, before `{output}` and `{size}`
-    are filled in: Cargo where its folder has a manifest, and any libraries
-    its suite.toml links."""
+    are filled in: by its `manifest_build` where its folder has the
+    language's manifest, and with any libraries its suite.toml links."""
     spec = LANGUAGES[language]
-    manifest = folder_of(program) / "Cargo.toml"
-    command = spec["cargo"] if "cargo" in spec and manifest.exists() else spec["build"]
+    manifest = "manifest" in spec and (folder_of(program) / spec["manifest"]).exists()
+    command = spec["manifest_build"] if manifest else spec["build"]
     return command + PROGRAMS[program].get("link", {}).get(language, [])
+
+
+def build_environment(language):
+    """The variables a language's build is run with."""
+    return {
+        name: value.replace("{build}", str(BUILD))
+        for name, value in LANGUAGES[language].get("environment", {}).items()
+    }
 
 
 def build(program, language, nonce, which="check"):
@@ -210,7 +209,9 @@ def build(program, language, nonce, which="check"):
             part.replace("{output}", str(output)).replace("{size}", size)
             for part in build_command(program, language)
         ]
-        return measured(command, cwd=folder, alone=True)
+        return measured(
+            command, cwd=folder, alone=True, environment=build_environment(language)
+        )
 
 
 def binary(program, language):
@@ -299,7 +300,7 @@ def uncommented(source, comment):
             flags=re.S,
         )
     else:
-        source = without_faun_comments(source)
+        source = without_hash_comments(source)
     return source
 
 
@@ -308,8 +309,10 @@ def stripped(source, comment):
     return re.sub(r"\s+", " ", uncommented(source, comment)).strip()
 
 
-def without_faun_comments(source):
-    # A string's `${...}` holds code, which may hold strings and braces.
+def without_hash_comments(source):
+    """`source` without its comments from `#` to the end of the line. Strings
+    are quoted by `'` or `"`, and a string's `${...}` holds code, which may
+    hold strings and braces."""
     kept, contexts, at = [], ["code"], 0
     while at < len(source):
         char = source[at]
@@ -400,8 +403,6 @@ def versions(languages):
             LANGUAGES[language]["version"], capture_output=True, text=True, check=True
         )
         found[language] = done.stdout.splitlines()[0]
-    if "faun" in found:
-        found["faun"] += f" ({os.environ.get('FAUN_REVISION', 'unknown')})"
     return found
 
 
@@ -419,7 +420,11 @@ def fingerprint(program, language, which, cpu):
     # A program that uses the shared library depends on it too.
     source = folder_of(program) / spec["source"]
     if source.exists() and f"/{LIBRARY.name}/" in source.read_text():
-        files += sorted(LIBRARY.rglob("*.fn"))
+        files += sorted(
+            file
+            for file in LIBRARY.rglob("*")
+            if file.is_file() and file.suffix != ".md"
+        )
     kind = PROGRAMS[program].get("input")
     made_by = None
     if kind == "fasta":
@@ -453,10 +458,10 @@ def computer(results):
 
 def latest(runs):
     """The newest of each program's measures in `runs`, each from the newest
-    run to have it, with that run's date and Faun. A run may measure only a
-    suite or a program, so the newest alone may not have them all. Only runs
-    on the newest run's kind of machine are taken, since times from two
-    machines can't be set side by side."""
+    run to have it, with that run's date and its language's compiler. A run
+    may measure only a suite or a program, so the newest alone may not have
+    them all. Only runs on the newest run's kind of machine are taken, since
+    times from two machines can't be set side by side."""
     if not runs:
         return None
     newest = runs[-1]
@@ -467,7 +472,11 @@ def latest(runs):
             continue
         found = {entry["program"] for entry in results["programs"]} - seen
         merged["programs"] += [
-            entry | {"date": results["date"], "faun": results["versions"].get("faun")}
+            entry
+            | {
+                "date": results["date"],
+                "version": results["versions"].get(entry["language"]),
+            }
             for entry in results["programs"]
             if entry["program"] in found
         ]
@@ -476,6 +485,22 @@ def latest(runs):
         merged["guarded"] = merged["guarded"] and results["guarded"]
         seen |= found
     return merged
+
+
+def measured_on(entries, versions):
+    """When `entries` of merged results were measured: each date, with any
+    compiler there other than the one `versions`, the newest, names for its
+    language."""
+    found = {}
+    for entry in entries:
+        older = found.setdefault(entry["date"][:10], set())
+        version = entry.get("version")
+        if version and version != versions.get(entry["language"]):
+            older.add(version)
+    return [
+        date + (f" with {', '.join(sorted(older))}" if older else "")
+        for date, older in sorted(found.items())
+    ]
 
 
 class Progress:
@@ -785,38 +810,6 @@ def across_suites(by_program):
     return out
 
 
-def compare(before, after, language="faun"):
-    """One language's instructions, time and memory in two results, a row for
-    each program both measured at one size, as Markdown."""
-
-    def entries(results):
-        return {
-            entry["program"]: entry
-            for entry in results["programs"]
-            if entry["language"] == language
-        }
-
-    old, new = entries(before), entries(after)
-    kinds = [
-        (label, units)
-        for metric, units in (("Instr.", COUNT), ("Time", TIME), ("RSS", SIZE))
-        for label in (metric, "now", "×")
-    ]
-    kinds = [(label, RATIO if label == "×" else units) for label, units in kinds]
-    rows = []
-    for program in old:
-        if program not in new or old[program]["size"] != new[program]["size"]:
-            continue
-        row = []
-        for metric in ("instructions", "wall_ns", "rss_bytes"):
-            was = middle(old[program]["run"], metric)
-            now = middle(new[program]["run"], metric)
-            row += [was, now, now / was]
-        rows.append((program, row))
-    versions = (before["versions"][language], after["versions"][language])
-    return f"{versions[0]} and then {versions[1]}:\n\n" + table(*columns(rows, kinds))
-
-
 def report(results):
     by_program = {}
     for entry in results["programs"]:
@@ -867,13 +860,9 @@ def report(results):
         }
         if not mine:
             continue
-        runs = sorted(
-            {
-                f"{entry['date'][:10]} with {entry['faun']}"
-                for entries in mine.values()
-                for entry in entries.values()
-                if entry.get("faun")
-            }
+        runs = measured_on(
+            [entry for entries in mine.values() for entry in entries.values()],
+            results["versions"],
         )
         out += [
             f"## {config['name']}",
@@ -978,8 +967,6 @@ def main():
     commands.add_parser("report").add_argument(
         "results", type=Path, nargs="*", help="by default the newest of results/"
     )
-    comparing = commands.add_parser("compare")
-    comparing.add_argument("results", type=Path, nargs="*", help="an older and a newer")
     args = parser.parse_args()
 
     if args.command == "report":
@@ -988,13 +975,6 @@ def main():
         if not found:
             parser.error("there are no results to report")
         sys.stdout.write(report(found))
-        return
-    if args.command == "compare":
-        # The newest run, against the newest of each program before it.
-        runs = [json.loads(path.read_text()) for path in args.results] or published()
-        if len(runs) < 2:
-            parser.error("there are not two results to compare")
-        print(compare(latest(runs[:-1]), runs[-1]))
         return
     programs = chosen(args.only)
     languages = args.languages.split(",")

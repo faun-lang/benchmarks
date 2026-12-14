@@ -23,9 +23,11 @@ from bench import (
     latest,
     lines_of_code,
     mean_of_means,
+    measured_on,
     members,
     stripped,
     suite_mean,
+    suite_of,
     written_in,
 )
 from highlight import highlighted
@@ -41,7 +43,7 @@ class Stripped(unittest.TestCase):
         source = "fn f<'a>(x: &'a str) {} // gone"
         self.assertEqual(stripped(source, "//"), "fn f<'a>(x: &'a str) {}")
 
-    def test_faun(self):
+    def test_hash(self):
         source = 'a = "# kept ${f({x: "}#"})} #" # gone\nb = \'#\' # gone'
         self.assertEqual(
             stripped(source, "#"), 'a = "# kept ${f({x: "}#"})} #" b = \'#\''
@@ -50,8 +52,8 @@ class Stripped(unittest.TestCase):
     def test_lines_leave_out_blanks_and_comments(self):
         c = '/* a header\n   comment */\n\nint a; // gone\n  // gone\nchar *b = "//";\n'
         self.assertEqual(lines_of_code(c, "//"), 2)
-        faun = "# gone\n\na = '#'\n    # gone\nb = \"#\" # gone\n"
-        self.assertEqual(lines_of_code(faun, "#"), 2)
+        hashed = "# gone\n\na = '#'\n    # gone\nb = \"#\" # gone\n"
+        self.assertEqual(lines_of_code(hashed, "#"), 2)
 
 
 class Quiet(unittest.TestCase):
@@ -78,7 +80,7 @@ class Resuming(unittest.TestCase):
             self.assertEqual(Progress(path).of("other", "run"), [])
 
     def test_fingerprint_tells_sizes_and_languages_apart(self):
-        kinds = [("c", "full"), ("c", "quick"), ("faun", "full")]
+        kinds = [("c", "full"), ("c", "quick"), ("go", "full")]
         prints = {fingerprint("benchmarks-game/n-body", *kind, cpu=2) for kind in kinds}
         self.assertEqual(len(prints), 3)
 
@@ -98,20 +100,28 @@ class Suites(unittest.TestCase):
                 self.assertEqual(found, set(config["programs"]))
                 self.assertLessEqual(set(config["languages"]), set(LANGUAGES))
 
-    def test_a_program_has_its_readme_and_output_and_is_in_faun(self):
+    def test_a_program_has_its_readme_and_output(self):
         for program in PROGRAMS:
             with self.subTest(program=program):
                 for name in ("README.md", "expected.out"):
                     self.assertTrue((folder_of(program) / name).exists(), name)
-                self.assertIn("faun", written_in(program, LANGUAGES))
 
-    def test_the_everyday_programs_and_the_game_are_in_every_language(self):
+    def test_a_program_is_in_every_language_of_its_suite(self):
         for program in PROGRAMS:
-            if program.partition("/")[0] in ("everyday", "benchmarks-game"):
+            suite = SUITES[suite_of(program)]
+            # Goose's suite has expert rows only where Goose has an expert
+            # program, as its README says.
+            if suite_of(program) != "goose":
                 with self.subTest(program=program):
-                    self.assertEqual(
-                        written_in(program, LANGUAGES), ["c", "rust", "go", "faun"]
-                    )
+                    self.assertEqual(written_in(program, LANGUAGES), suite["languages"])
+
+    def test_a_language_is_defined_in_full(self):
+        for language, spec in LANGUAGES.items():
+            with self.subTest(language=language):
+                self.assertLessEqual(
+                    {"name", "source", "comment", "build", "version"}, set(spec)
+                )
+                self.assertIn(spec["comment"], ("//", "#"))
 
     def test_only_takes_a_program_a_suite_or_a_playlist(self):
         self.assertEqual(chosen("goose/sum"), ["goose/sum"])
@@ -148,16 +158,16 @@ class Means(unittest.TestCase):
         )
 
     def test_across_gives_each_language_as_a_multiple_of_the_best(self):
-        entries = {"goose/tree": {"c": entry(100, 10), "faun": entry(200, 5)}}
+        entries = {"goose/tree": {"c": entry(100, 10), "go": entry(200, 5)}}
         *_, time, _, _, _, memory = across(entries)
         self.assertIn("| tree | 1.00 | 2.00 |", time)
         self.assertIn("| mean | 2.00 | 1.00 |", memory)
 
     def test_across_suites_is_the_mean_of_the_suites(self):
         entries = {
-            "goose/tree": {"c": entry(400), "faun": entry(100)},
-            "goose/sum": {"c": entry(400), "faun": entry(100)},
-            "plb2/bedcov": {"c": entry(100), "faun": entry(400)},
+            "goose/tree": {"c": entry(400), "go": entry(100)},
+            "goose/sum": {"c": entry(400), "go": entry(100)},
+            "plb2/bedcov": {"c": entry(100), "go": entry(400)},
         }
         time = across_suites(entries)[3]
         self.assertIn("| Goose | 4.00 | 1.00 |", time)
@@ -169,34 +179,43 @@ class Published(unittest.TestCase):
         return {
             "date": date,
             "machine": {},
-            "versions": {"faun": date},
+            "versions": {"c": f"cc {date}"},
             "sizes": "full",
             "guarded": True,
-            "programs": [{"program": program} for program in programs],
+            "programs": [{"program": program, "language": "c"} for program in programs],
         }
 
     def test_each_program_comes_from_the_newest_run_to_have_it(self):
         merged = latest(
             [self.run_of("1", "a", "b"), self.run_of("2", "b"), self.run_of("3", "c")]
         )
-        found = {entry["program"]: entry["faun"] for entry in merged["programs"]}
-        self.assertEqual(found, {"a": "1", "b": "2", "c": "3"})
+        found = {entry["program"]: entry["version"] for entry in merged["programs"]}
+        self.assertEqual(found, {"a": "cc 1", "b": "cc 2", "c": "cc 3"})
         self.assertEqual(merged["date"], "3")
+
+    def test_older_compilers_are_named(self):
+        merged = latest([self.run_of("1111", "a"), self.run_of("2222", "b")])
+        self.assertEqual(
+            measured_on(merged["programs"], merged["versions"]),
+            ["1111 with cc 1111", "2222"],
+        )
 
     def test_runs_on_another_machine_are_left_out(self):
         other = self.run_of("2", "a") | {"arch": "aarch64"}
         merged = latest([self.run_of("1", "a"), other, self.run_of("3", "c")])
-        found = {entry["program"]: entry["faun"] for entry in merged["programs"]}
-        self.assertEqual(found, {"a": "1", "c": "3"})
+        found = {entry["program"]: entry["version"] for entry in merged["programs"]}
+        self.assertEqual(found, {"a": "cc 1", "c": "cc 3"})
 
 
 class Highlighting(unittest.TestCase):
     def test_only_colours_are_added(self):
-        for language, spec in LANGUAGES.items():
+        for spec in LANGUAGES.values():
+            if "grammar" not in spec:
+                continue
             for path in (ROOT / "suites/everyday").glob(f"*/{spec['source']}"):
                 with self.subTest(path=path):
                     source = path.read_text()
-                    html = highlighted(source, language)
+                    html = highlighted(source, spec["grammar"])
                     self.assertIn('<span class="', html)
                     self.assertEqual(
                         unescape(re.sub(r"</?span[^>]*>", "", html)), source

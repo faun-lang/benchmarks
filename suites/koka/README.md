@@ -1,6 +1,6 @@
 # Koka's benchmarks
 
-[Koka](https://github.com/koka-lang/koka) is a functional language that counts references and reuses a value's memory in place where its count is one. Its [benchmarks](https://github.com/koka-lang/koka/tree/master/test/bench) set this against C++, Haskell, OCaml, Java and Swift, which makes them a fair test of Faun's own counting.
+[Koka](https://github.com/koka-lang/koka) is a functional language that counts references and reuses a value's memory in place where its count is one. Its [benchmarks](https://github.com/koka-lang/koka/tree/master/test/bench) set this against C++, Haskell, OCaml, Java and Swift: they measure allocating, sharing and freeing many small values.
 
 | Benchmark              | What it stresses                                |
 | ---------------------- | ----------------------------------------------- |
@@ -12,7 +12,7 @@
 
 What differs from Koka's own suite:
 
-- Koka's benchmarks have no C, Rust or Go, so these are this repo's own, each following the program its header names, but for `rbtree`'s C, below. C stands in for C++: `deriv`'s, `cfold`'s and `nqueens`' C is upstream's C++, each class a struct that starts with its base and each `new` a function that allocates one.
+- Koka's benchmarks are in none of the languages here, so these are this repo's own, each following the program its header names, but for `rbtree`'s C, below. C stands in for C++: `deriv`'s, `cfold`'s and `nqueens`' C is upstream's C++, each class a struct that starts with its base and each `new` a function that allocates one.
 - A program takes its size as an argument, where Koka's have their sizes compiled in.
 - `rbtree`'s C is Koka's `test/fip/src/rbtree/rbtree-clrs.c`, which changes one tree in place, as _Introduction to Algorithms_ does. It builds the tree once and prints the count alone, as `rbtree.kk` does, where upstream builds it 10,000,000/n times and prints the total. Go follows that C; Rust and Faun follow Koka's functional tree. Upstream's C++, a `std::map`, is left out.
 - `rbtree-ck` follows the Koka in every language, since upstream's C++ is marked as not working. C counts references by hand and Rust uses `Rc`.
@@ -24,7 +24,7 @@ What differs from Koka's own suite:
 
 ## In-place benchmarks
 
-[FP²: Fully in-Place Functional Programming](https://github.com/koka-lang/koka/tree/master/test/fip) (ICFP 2023) measures Koka programs that reuse each cell they give up for the one they build next. Each comes in a plain and a fully in-place version. Faun counts references too, so these show how much of that reuse it finds by itself.
+[FP²: Fully in-Place Functional Programming](https://github.com/koka-lang/koka/tree/master/test/fip) (ICFP 2023) measures Koka programs that reuse each cell they give up for the one they build next. Each comes in a plain and a fully in-place version.
 
 | Benchmark      | What it stresses                               |
 | -------------- | ---------------------------------------------- |
@@ -34,9 +34,9 @@ What differs from Koka's own suite:
 
 What differs from Koka's suite:
 
-- The plain `-std` program is followed, not the fully in-place one. Faun's lists are buffers, built by appending.
+- The plain `-std` program is followed, not the fully in-place one, so each language reuses what its compiler or its program does on its own. Faun's lists are buffers, built by appending.
 - The size is how many numbers, and the work is repeated a fixed number of times: a hundred sorts, a thousand copies of the tree. Koka repeats it 10,000,000/n times (100,000,000/n for tmap), which keeps the work nearly constant whatever the size. At the full size, 100,000, the two are the same.
-- The numbers are unsigned 32-bit words, where Koka's are signed, since Faun has no signed word. The lists hold n numbers, not n+1.
+- The numbers are unsigned 32-bit words, where Koka's are signed, so that every language here has the same type. The lists hold n numbers, not n+1.
 - Koka's fip suite has C only for tmap and the in-place rbtree, so msort's and qsort's C, and every Rust and Go, are this repo's own. C, Rust and Go sort a copy of the list by relinking its nodes.
 - tmap's `main.c` is Koka's `tmap-std.c`, changed to copy the tree a thousand times, to sum in a word that wraps where its `int` overflowed, and to exit 2 without a size. Its pointer-reversing `tmap-fip.c` was slower, so there is no `expert.c`.
 - `qsort` is kept over Lean's array quicksort, `tests/bench/qsort`, which prints only the array's size. `rbtree`, the same as above, and `ftree` are left out.
