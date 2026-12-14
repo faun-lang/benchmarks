@@ -8,11 +8,11 @@ sort([pivot, *rest]) -> (
 )
 
 main!(host) -> (
-  input = host.stdin.lines!()
-  input is Ok(lines) else return host.exit!(1)
+  host.stdin.lines!() is Ok(lines) else return host.exit!(1)
   lines.try_map(Nat.from_str) is Ok(numbers) else return host.exit!(1)
   sorted = sort(numbers)
-  picked = [0, sorted.len() / 2, sorted.len() - 1].map(|at| "${sorted.get(at).ok_or(0)}")
-  host.print_lines!(picked)
+  picked = [0, sorted.len() / 2, sorted.len() - 1].try_map(|at| sorted.get(at))
+  picked is Ok(picked) else return host.exit!(1)
+  host.print_lines!(picked.map(.to_str()))
   host.exit!(0)
 )
