@@ -8,8 +8,9 @@ on:
     paths:
       - results/**
       - history/**
-      - examples/**
-      - examples.toml
+      - suites/**
+      - languages.toml
+      - playlists.toml
       - "*.py"
       - METHODOLOGY.md
       - site/**

@@ -1,0 +1,96 @@
+name = "Goose"
+description = "Goose's benchmarks of building values in place, against plain and expert C and Rust and Goose itself."
+upstream = "https://github.com/aardappel/goose/tree/master/bench"
+license = "LICENSE"
+languages = ["c", "c-expert", "rust", "rust-expert", "goose", "faun"]
+order = 3
+
+[programs.sum]
+tags = ["lists"]
+check = 1000
+quick = 1_000_000
+full = 16_000_000
+
+[programs.push]
+tags = ["lists", "records", "allocation"]
+check = 1000
+quick = 1_000_000
+full = 16_000_000
+
+[programs.strlist]
+tags = ["strings", "lists", "allocation"]
+check = 500
+quick = 200_000
+full = 2_000_000
+
+[programs.records]
+tags = ["tagged unions", "strings", "allocation"]
+check = 1000
+quick = 500_000
+full = 4_000_000
+
+[programs.tree]
+tags = ["trees", "allocation"]
+check = 9
+quick = 16
+full = 20
+
+[programs.interp]
+tags = ["trees", "recursion", "allocation"]
+check = 10
+quick = 16
+full = 20
+
+[programs.graph]
+tags = ["graph", "lists"]
+check = 1000
+quick = 100_000
+full = 500_000
+
+[programs.words]
+tags = ["hash map", "strings"]
+check = 1000
+quick = 500_000
+full = 4_000_000
+
+[programs.particles]
+tags = ["floats", "records", "in place"]
+check = 1000
+quick = 100_000
+full = 1_000_000
+
+[programs.sexp]
+tags = ["parser", "trees", "strings", "allocation"]
+check = 300
+quick = 20_000
+full = 100_000
+
+[programs.scene]
+tags = ["trees", "floats", "in place"]
+check = 5
+quick = 12
+full = 14
+
+[programs.calc]
+tags = ["parser", "trees", "errors", "allocation"]
+check = 1000
+quick = 100_000
+full = 400_000
+
+[programs.bintrees]
+tags = ["trees", "allocation"]
+check = 8
+quick = 15
+full = 17
+
+[programs.respond]
+tags = ["strings", "records", "json"]
+check = 1000
+quick = 100_000
+full = 400_000
+
+[programs.blur]
+tags = ["arrays", "in place"]
+check = 64
+quick = 1024
+full = 2048

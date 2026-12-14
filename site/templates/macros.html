@@ -50,3 +50,60 @@
   {%- endfor %}
 </div>
 {% endmacro %}
+
+{# Each metric's tables: the mean of every group's mean as a chart, then a
+   row a group, its mean, and with `programs` a row for each of its programs.
+   A number is a multiple of the best language's. #}
+{% macro metrics(metrics, languages, programs=true) %}
+<fieldset class="choices">
+  <legend>Compare by</legend>
+  {% for metric in metrics -%}
+  <label><input type="radio" name="metric" id="metric-{{ metric.id }}"{% if loop.first %} checked{% endif %}>{{ metric.label | lower }}</label>
+  {% endfor %}
+</fieldset>
+
+{% for metric in metrics %}
+<section class="metric" data-metric="{{ metric.id }}" aria-label="{{ metric.label }}">
+  {% if metric.summary -%}
+  <div class="text">
+    <h2>{{ metric.label }} overall</h2>
+    <p class="muted">{{ metric.meaning }} The geometric mean of the rows in bold below, each counting the same.</p>
+    {{ self::chart(rows=metric.summary) }}
+  </div>
+  {%- else -%}
+  <p class="muted">Not measured yet.</p>
+  {%- endif %}
+
+  {% if metric.groups -%}
+  <table class="times">
+    <thead>
+      <tr>
+        <td></td>
+        {% for language in languages %}<th scope="col">{{ language.name }}</th>{% endfor %}
+        <td class="wide"></td>
+      </tr>
+    </thead>
+    {% for group in metric.groups %}
+    <tbody>
+      <tr class="mean">
+        <th scope="rowgroup">{% if group.page %}<a href="{{ get_url(path='@/' ~ group.page) }}">{{ group.name }}</a>{% else %}{{ group.name }}{% endif %}</th>
+        {% for cell in group.cells %}<td class="{{ cell.language }}">{{ cell.times }}</td>{% endfor %}
+        <td class="wide"></td>
+      </tr>
+      {% if programs -%}
+      {% for row in group.rows -%}
+      <tr>
+        <th scope="row"><a href="{{ get_url(path='@/' ~ row.page) }}">{{ row.title }}</a></th>
+        {% for cell in row.cells %}<td class="{{ cell.language }}{% if cell.best %} best{% endif %}">{{ cell.times }}</td>{% endfor %}
+        <td class="wide" aria-hidden="true"><i style="width:{{ row.width }}%"></i></td>
+      </tr>
+      {% endfor %}
+      {%- endif %}
+    </tbody>
+    {% endfor %}
+  </table>
+  <p class="muted">A bold row is the mean of {% if programs %}the programs below it{% else %}its suite's programs{% endif %}.{% if programs %} The bars are Faun's.{% endif %}</p>
+  {%- endif %}
+</section>
+{% endfor %}
+{% endmacro %}

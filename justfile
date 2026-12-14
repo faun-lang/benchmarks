@@ -28,7 +28,7 @@ check:
     test -z "$(fd -e go -X gofmt -l)"
     ! rg -l '[^\n]\z' --multiline .
 
-# Build every program and check what it prints; `--only NAME` picks examples
+# Build every program and check what it prints; `--only` picks a program, a suite or a playlist
 test *args:
     python3 -B test_bench.py
     python3 bench.py check {{ args }}
@@ -38,23 +38,15 @@ quick *args:
     python3 bench.py run --quick --noisy --runs 3 --compiles 2 -o build/quick.json {{ args }}
     python3 bench.py report build/quick.json
 
-# Measure everything at full size while the machine is quiet, and write results/ and RESULTS.md
+# Measure at full size while the machine is quiet, add the run to results/, and write RESULTS.md; `--only SUITE` measures one suite
 bench *args:
     python3 bench.py run -o build/full.json {{ args }}
     mkdir -p results
-    cp build/full.json results/$(date -u +%Y-%m-%d)-$FAUN_REVISION.json
-    python3 bench.py report build/full.json > RESULTS.md
+    cp build/full.json results/$(date -u +%Y-%m-%d-%H%M)-$FAUN_REVISION.json
+    python3 bench.py report > RESULTS.md
     dprint fmt
 
-# Measure the benchmark collection as `bench` does the examples, and write benchmarks/results/ and benchmarks/RESULTS.md
-benchmarks *args:
-    python3 bench.py run --benchmarks -o build/benchmarks.json {{ args }}
-    mkdir -p benchmarks/results
-    cp build/benchmarks.json benchmarks/results/$(date -u +%Y-%m-%d)-$FAUN_REVISION.json
-    python3 bench.py report build/benchmarks.json > benchmarks/RESULTS.md
-    dprint fmt
-
-# What changed in Faun's programs between the collection's two newest results, or the two given
+# What changed in Faun's programs in the newest run, or between the two results given
 compare *results:
     @python3 bench.py compare {{ results }}
 
@@ -72,11 +64,6 @@ serve port=free_port *results:
     python3 site_data.py {{ results }}
     zola --root site serve --port {{ port }} --base-url / --no-port-append
 
-# Copy in paper.css and its fonts from the weblog, its font paths made relative for GitHub Pages
-vendor weblog="/vault/repos/weblog":
-    cp {{ weblog }}/static/fonts/* site/static/fonts/
-    sed 's|url("/fonts/|url("fonts/|' {{ weblog }}/static/paper.css > site/static/paper.css
-
 # Count what a Faun compiler does, for the history: the newest, or the commit given
 history commit="":
     nix develop .#history --override-input faun github:faun-lang/faun/{{ commit }} --no-write-lock-file --command python3 history.py
@@ -85,6 +72,6 @@ history commit="":
 update-faun:
     nix flake update faun
 
-# Move to the newest Goose, whose programs in benchmarks/ are copies to bring up to date by hand
+# Move to the newest Goose, whose programs in suites/goose/ are copies to bring up to date by hand
 update-goose:
     nix flake update goose

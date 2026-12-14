@@ -33,27 +33,27 @@ WIDTH, HEIGHT = 1000, 100
 BY_MACHINE = {"memory", "compile_memory"}
 
 
-def comparable(before, after, example, measure):
-    """Whether a compiler's count of an example can be set against the last's:
+def comparable(before, after, program, measure):
+    """Whether a compiler's count of a program can be set against the last's:
     both have it, of the same program at the same size, and, where it matters,
     from the same kind of machine."""
     if measure in BY_MACHINE and before["machine"] != after["machine"]:
         return False
-    old, new = before["examples"].get(example), after["examples"].get(example)
+    old, new = before["programs"].get(program), after["programs"].get(program)
     return bool(old and new) and old["fingerprint"] == new["fingerprint"]
 
 
 def index(compilers, measure):
-    """How the counts of every example together have changed, as a multiple of
-    the first compiler's. Each step is the geometric mean of the examples that
-    both its compilers were counted on, so that an example added, rewritten or
+    """How the counts of every program together have changed, as a multiple of
+    the first compiler's. Each step is the geometric mean of the programs that
+    both its compilers were counted on, so that a program added, rewritten or
     taken out does not move it, and nor does a change of machine."""
     found = [1.0]
     for before, after in pairwise(compilers):
         ratios = [
-            after["examples"][example][measure] / before["examples"][example][measure]
-            for example in after["examples"]
-            if comparable(before, after, example, measure)
+            after["programs"][program][measure] / before["programs"][program][measure]
+            for program in after["programs"]
+            if comparable(before, after, program, measure)
         ]
         found.append(found[-1] * (geometric_mean(ratios) if ratios else 1))
     return found
@@ -94,15 +94,15 @@ def line(compilers, values, write):
     return {"lines": runs, "points": [point for point in points if point]}
 
 
-def example_line(compilers, example, measure, units):
-    """One example's counts, from when it or the machine last changed."""
+def program_line(compilers, program, measure, units):
+    """One program's counts, from when it or the machine last changed."""
     start = len(compilers) - 1
     while start > 0 and comparable(
-        compilers[start - 1], compilers[start], example, measure
+        compilers[start - 1], compilers[start], program, measure
     ):
         start -= 1
     values = [None] * start + [
-        entry["examples"][example][measure] for entry in compilers[start:]
+        entry["programs"][program][measure] for entry in compilers[start:]
     ]
     column = Column(units, values)
     ratio = values[-1] / values[start]
@@ -117,7 +117,7 @@ def example_line(compilers, example, measure, units):
 
 
 def history(titles):
-    """The history page: every measure over time, for all the examples together
+    """The history page: every measure over time, for all the programs together
     and for each. None until there are two compilers to compare."""
     compilers = entries()
     if len(compilers) < 2:
@@ -126,11 +126,11 @@ def history(titles):
     for measure in MEASURES:
         label, meaning, units = NAMES[measure]
         overall = index(compilers, measure)
-        examples = [
-            {"example": example, "title": title, **found}
-            for example, title in titles.items()
-            if example in compilers[-1]["examples"]
-            for found in [example_line(compilers, example, measure, units)]
+        programs = [
+            {"program": program, "title": title, **found}
+            for program, title in titles.items()
+            if program in compilers[-1]["programs"]
+            for found in [program_line(compilers, program, measure, units)]
         ]
         measures.append(
             {
@@ -140,8 +140,8 @@ def history(titles):
                 "change": change(overall[-1]),
                 "overall": line(compilers, overall, lambda value: f"{value:.3f}"),
                 # The largest changes first, whichever way they went.
-                "examples": sorted(
-                    examples, key=lambda found: -max(found["ratio"], 1 / found["ratio"])
+                "programs": sorted(
+                    programs, key=lambda found: -max(found["ratio"], 1 / found["ratio"])
                 ),
             }
         )
@@ -151,8 +151,8 @@ def history(titles):
         "compilers": len(compilers),
         "measures": measures,
         "failed": [
-            {"title": titles[example], "why": why}
-            for example, why in compilers[-1]["failed"].items()
-            if example in titles
+            {"title": titles[program], "why": why}
+            for program, why in compilers[-1]["failed"].items()
+            if program in titles
         ],
     }

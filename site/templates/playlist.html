@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% import "macros.html" as macros %}
+{% block title %}{{ page.title }} · {{ config.title }}{% endblock %}
+{% block content %}
+{% set playlist = data.playlists | nth(n=page.extra.playlist) %}
+<main>
+<div class="text">
+  <h1>{{ page.title }}</h1>
+  {{ page.content | safe }}
+  <p class="muted">Each suite's programs here count together as one, as on <a href="{{ get_url(path='@/benchmarks.md') }}">the overall page</a>.</p>
+  {{ macros::preview(shown=data.preview) }}
+</div>
+{{ macros::metrics(metrics=playlist.metrics, languages=data.languages) }}
+</main>
+{% endblock %}

@@ -23,7 +23,7 @@
   "guarded": true,
   "programs": [
     {
-      "example": "greeting",
+      "program": "tour/greeting",
       "language": "c",
       "fingerprint": "e9e1763b7e9881d183812976925c9f99d49bd3cefb0895962c02bf426c1fd846",
       "size": null,
@@ -115,7 +115,7 @@
       ]
     },
     {
-      "example": "greeting",
+      "program": "tour/greeting",
       "language": "rust",
       "fingerprint": "4331c040f1f7acde166aa14557bde9bb9ecf46ac25fbbc8f2e4f9dce619acd74",
       "size": null,
@@ -207,7 +207,7 @@
       ]
     },
     {
-      "example": "greeting",
+      "program": "tour/greeting",
       "language": "go",
       "fingerprint": "cbe5d6cac3206880c4db848a14b8ee926b0a068b7e5a5304e6e10f422ff044a4",
       "size": null,
@@ -299,7 +299,7 @@
       ]
     },
     {
-      "example": "greeting",
+      "program": "tour/greeting",
       "language": "faun",
       "fingerprint": "b52604d3c2ea08bdd54db036d2a623bed1dcf7518d9cb5cf83371c48a4c83dc0",
       "size": null,
@@ -391,7 +391,7 @@
       ]
     },
     {
-      "example": "fizzbuzz",
+      "program": "tour/fizzbuzz",
       "language": "c",
       "fingerprint": "5b5c821e633272d5685cc7f60f6c97c21325770784ec9fb96f2bb3b8a15f90e8",
       "size": 10000000,
@@ -483,7 +483,7 @@
       ]
     },
     {
-      "example": "fizzbuzz",
+      "program": "tour/fizzbuzz",
       "language": "rust",
       "fingerprint": "a797701a87b715c25937abdbe70da347b3ff4ff02f2eecc60d8d3954bd16bad2",
       "size": 10000000,
@@ -575,7 +575,7 @@
       ]
     },
     {
-      "example": "fizzbuzz",
+      "program": "tour/fizzbuzz",
       "language": "go",
       "fingerprint": "b89ea792f470e12f7c045211912fc4f1ae170f64272b3fa2852ebf4f9d7be54d",
       "size": 10000000,
@@ -667,7 +667,7 @@
       ]
     },
     {
-      "example": "fizzbuzz",
+      "program": "tour/fizzbuzz",
       "language": "faun",
       "fingerprint": "e63d7b44cc868ee589352d87bfe087625779f7aa4ced415c8dd5c7d26fc8f401",
       "size": 10000000,
@@ -759,7 +759,7 @@
       ]
     },
     {
-      "example": "shapes",
+      "program": "tour/shapes",
       "language": "c",
       "fingerprint": "fa7917dc3a9f8528551050617740d6621f5a15722cb7958630ca242b85e9dfd6",
       "size": 5000000,
@@ -851,7 +851,7 @@
       ]
     },
     {
-      "example": "shapes",
+      "program": "tour/shapes",
       "language": "rust",
       "fingerprint": "23f65c5b92f0f7db0e0c55e01f748c1ef900c4c5eeab5e4e2da72fe960bc9905",
       "size": 5000000,
@@ -943,7 +943,7 @@
       ]
     },
     {
-      "example": "shapes",
+      "program": "tour/shapes",
       "language": "go",
       "fingerprint": "f1089456e473600b36cba3bd128bd9e077c262c8f62c15e818e566f6915f92b5",
       "size": 5000000,
@@ -1035,7 +1035,7 @@
       ]
     },
     {
-      "example": "shapes",
+      "program": "tour/shapes",
       "language": "faun",
       "fingerprint": "cc1490bb034462786edfceed0b07703ffd1a4d066fce5b30b7187b88de0786bc",
       "size": 5000000,
@@ -1127,7 +1127,7 @@
       ]
     },
     {
-      "example": "quicksort",
+      "program": "tour/quicksort",
       "language": "c",
       "fingerprint": "e0e98e2766b30d0881c1f635c19207dba9b23e03b494dd438f78bd0ae4ffd151",
       "size": 3000000,
@@ -1219,7 +1219,7 @@
       ]
     },
     {
-      "example": "quicksort",
+      "program": "tour/quicksort",
       "language": "rust",
       "fingerprint": "e976659bed9250dfdb9ca2ac27850ec3fac967c38de0ba156401a65344d8a577",
       "size": 3000000,
@@ -1311,7 +1311,7 @@
       ]
     },
     {
-      "example": "quicksort",
+      "program": "tour/quicksort",
       "language": "go",
       "fingerprint": "73776f6634bc0ce409267e5b974aa3f219f0ff6a1794eb28d82efa562feb741f",
       "size": 3000000,
@@ -1403,7 +1403,7 @@
       ]
     },
     {
-      "example": "quicksort",
+      "program": "tour/quicksort",
       "language": "faun",
       "fingerprint": "de3d7aeba6431f3eb8256a294440a440de2a43470480cbd3570c75f71847dcd8",
       "size": 3000000,
@@ -1495,7 +1495,7 @@
       ]
     },
     {
-      "example": "error-handling",
+      "program": "tour/error-handling",
       "language": "c",
       "fingerprint": "4544cd79aed99a9988323f346a28e0a9bf56ccabbd5ca799efd38c066b6ebf3f",
       "size": 5000000,
@@ -1587,7 +1587,7 @@
       ]
     },
     {
-      "example": "error-handling",
+      "program": "tour/error-handling",
       "language": "rust",
       "fingerprint": "7581a0fb85a7a73f5d6ee4bad09c25371d270f9e2b37faf4521341b73eadb74b",
       "size": 5000000,
@@ -1679,7 +1679,7 @@
       ]
     },
     {
-      "example": "error-handling",
+      "program": "tour/error-handling",
       "language": "go",
       "fingerprint": "93b3062ac1515a9f63396ed3e585a82f1b86b8ebb2094dfdf5e960eeef2f05c5",
       "size": 5000000,
@@ -1771,7 +1771,7 @@
       ]
     },
     {
-      "example": "error-handling",
+      "program": "tour/error-handling",
       "language": "faun",
       "fingerprint": "dc7e9e7500a28a2e86e7fbd4a8b20241177ebc97e3f1cd62b6ace7a126cef554",
       "size": 5000000,
@@ -1863,7 +1863,7 @@
       ]
     },
     {
-      "example": "shopping-cart",
+      "program": "tour/shopping-cart",
       "language": "c",
       "fingerprint": "b45cf9c751528fcc6c25f6d85cb63ca6306d5579f5d72978c78bffc7afc58cb4",
       "size": 5000000,
@@ -1955,7 +1955,7 @@
       ]
     },
     {
-      "example": "shopping-cart",
+      "program": "tour/shopping-cart",
       "language": "rust",
       "fingerprint": "28493dcd78a5e02381a9507d8724ea2274cdb17be7ae2e7d48b645d827b84c87",
       "size": 5000000,
@@ -2047,7 +2047,7 @@
       ]
     },
     {
-      "example": "shopping-cart",
+      "program": "tour/shopping-cart",
       "language": "go",
       "fingerprint": "edaced597684fa80fe3c1fdc16148039ce5a4503d064254ae8480892ff1694f5",
       "size": 5000000,
@@ -2139,7 +2139,7 @@
       ]
     },
     {
-      "example": "shopping-cart",
+      "program": "tour/shopping-cart",
       "language": "faun",
       "fingerprint": "e03b7caa1e51899bfd717caabaa7afe97fa2265ca41f738416bce2d50fac627c",
       "size": 5000000,
@@ -2231,7 +2231,7 @@
       ]
     },
     {
-      "example": "support-ticket",
+      "program": "tour/support-ticket",
       "language": "c",
       "fingerprint": "ca29b539175d328518cf6413e9b4114a1f4751c97ed5192a21925874e7391449",
       "size": 3000000,
@@ -2323,7 +2323,7 @@
       ]
     },
     {
-      "example": "support-ticket",
+      "program": "tour/support-ticket",
       "language": "rust",
       "fingerprint": "6327051534df6fbbde4a6d2a35dfa68b3b8f7f8680e8647ce24a2dbc819ad5e3",
       "size": 3000000,
@@ -2415,7 +2415,7 @@
       ]
     },
     {
-      "example": "support-ticket",
+      "program": "tour/support-ticket",
       "language": "go",
       "fingerprint": "9acfc9f930aa42f787e7957a44c2c111b998ed1dbb876164e0239d8a246f1150",
       "size": 3000000,
@@ -2507,7 +2507,7 @@
       ]
     },
     {
-      "example": "support-ticket",
+      "program": "tour/support-ticket",
       "language": "faun",
       "fingerprint": "0ffe39f7cb1c547bfb5785cda58c4c281304465be24bc9654bf39e82221e8527",
       "size": 3000000,
@@ -2599,7 +2599,7 @@
       ]
     },
     {
-      "example": "group-by",
+      "program": "tour/group-by",
       "language": "c",
       "fingerprint": "521f0889821cdf00b04491532ef789cfb797aedbf5ba8a5d07ef52d97e02c645",
       "size": 60000,
@@ -2691,7 +2691,7 @@
       ]
     },
     {
-      "example": "group-by",
+      "program": "tour/group-by",
       "language": "rust",
       "fingerprint": "cdc9cefead573987826a09fab952974f7d265b03fff0966737febadb43c552bf",
       "size": 60000,
@@ -2783,7 +2783,7 @@
       ]
     },
     {
-      "example": "group-by",
+      "program": "tour/group-by",
       "language": "go",
       "fingerprint": "5a0dbca2f3c12e2f2605ff681675a4a3f546862ac09221a71eb764bf34f19bc8",
       "size": 60000,
@@ -2875,7 +2875,7 @@
       ]
     },
     {
-      "example": "group-by",
+      "program": "tour/group-by",
       "language": "faun",
       "fingerprint": "fbc2a53751ed9545630e9e994ea8186bb2f6e089492c77e39154220b879da537",
       "size": 60000,
@@ -2967,7 +2967,7 @@
       ]
     },
     {
-      "example": "dynamic-dispatch",
+      "program": "tour/dynamic-dispatch",
       "language": "c",
       "fingerprint": "ba974cb6cfff22523a6b1766c9e54292621c8ac6424383b205efff5a2e57fcdd",
       "size": 200000000,
@@ -3059,7 +3059,7 @@
       ]
     },
     {
-      "example": "dynamic-dispatch",
+      "program": "tour/dynamic-dispatch",
       "language": "rust",
       "fingerprint": "584aa6c118f13d1b914c143a7993f768b362ca4587e60967edff3700dfa43333",
       "size": 200000000,
@@ -3151,7 +3151,7 @@
       ]
     },
     {
-      "example": "dynamic-dispatch",
+      "program": "tour/dynamic-dispatch",
       "language": "go",
       "fingerprint": "649e85bb8adda2a4524b51b162e84b1e947d60edc26865b7ad2b8eb91bb88f52",
       "size": 200000000,
@@ -3243,7 +3243,7 @@
       ]
     },
     {
-      "example": "dynamic-dispatch",
+      "program": "tour/dynamic-dispatch",
       "language": "faun",
       "fingerprint": "79ac8de9eb78467c5d856e2e2db4f037007e951446a5a091a8ad4e5e1ac85b2b",
       "size": 200000000,
@@ -3335,7 +3335,7 @@
       ]
     },
     {
-      "example": "expression-problem",
+      "program": "tour/expression-problem",
       "language": "c",
       "fingerprint": "5f9f8c56879278d41c3c2fe6030f63ffb78b9287efb53c22f383400a81d7f0fb",
       "size": 22,
@@ -3427,7 +3427,7 @@
       ]
     },
     {
-      "example": "expression-problem",
+      "program": "tour/expression-problem",
       "language": "rust",
       "fingerprint": "52865ad924db30554b75aff642d33188d6f03eb6bcad8d355b354b0d955c96b8",
       "size": 22,
@@ -3519,7 +3519,7 @@
       ]
     },
     {
-      "example": "expression-problem",
+      "program": "tour/expression-problem",
       "language": "go",
       "fingerprint": "e90b3fbf718bffd83e110188bf6701c1dceaa61e3bf7b29b05eb526312b8eea0",
       "size": 22,
@@ -3611,7 +3611,7 @@
       ]
     },
     {
-      "example": "expression-problem",
+      "program": "tour/expression-problem",
       "language": "faun",
       "fingerprint": "a1c9fc74baa79cb974f816794781c46fa134e6d03c6c0c2eada1808c378fa844",
       "size": 22,
@@ -3703,7 +3703,7 @@
       ]
     },
     {
-      "example": "binary-search-tree",
+      "program": "tour/binary-search-tree",
       "language": "c",
       "fingerprint": "4f948e8693c4fabd655edfa4a95e1b164bc770428d2c796155ae18ff09a13044",
       "size": 2000000,
@@ -3795,7 +3795,7 @@
       ]
     },
     {
-      "example": "binary-search-tree",
+      "program": "tour/binary-search-tree",
       "language": "rust",
       "fingerprint": "9f8713e7a8b512014244a195b9e4795adc90a9245d11805f7a4da092dab11754",
       "size": 2000000,
@@ -3887,7 +3887,7 @@
       ]
     },
     {
-      "example": "binary-search-tree",
+      "program": "tour/binary-search-tree",
       "language": "go",
       "fingerprint": "c64be690c932e4af3825620d4aac0106c3adfbb51a5d15fb6eb6286dcf0b1a77",
       "size": 2000000,
@@ -3979,7 +3979,7 @@
       ]
     },
     {
-      "example": "binary-search-tree",
+      "program": "tour/binary-search-tree",
       "language": "faun",
       "fingerprint": "e8054336dae954c8f898c66c3a6afc1491ae69ef6ab4d700b0473589e563ea21",
       "size": 2000000,
@@ -4071,7 +4071,7 @@
       ]
     },
     {
-      "example": "binary-trees",
+      "program": "benchmarks-game/binary-trees",
       "language": "c",
       "fingerprint": "1a2e9c41b1bb25e65ea9a5447ef184a4900e4c0c8f9958c5ddbd73ad0efdd750",
       "size": 21,
@@ -4163,7 +4163,7 @@
       ]
     },
     {
-      "example": "binary-trees",
+      "program": "benchmarks-game/binary-trees",
       "language": "rust",
       "fingerprint": "ebd5e6f9bdd0eb75ffced796a4e65aad2c92be1fdf9e0e0845c217d4973287bd",
       "size": 21,
@@ -4255,7 +4255,7 @@
       ]
     },
     {
-      "example": "binary-trees",
+      "program": "benchmarks-game/binary-trees",
       "language": "go",
       "fingerprint": "f6cdd07a8c776e3bf5d82b8b61ac7bf5313fe5b585a559667ee430ddc365e1bc",
       "size": 21,
@@ -4347,7 +4347,7 @@
       ]
     },
     {
-      "example": "binary-trees",
+      "program": "benchmarks-game/binary-trees",
       "language": "faun",
       "fingerprint": "87bd2fefc6edea3daea74df01feee259a254b6fe9c35bbb2dc4a8ec8f681ef29",
       "size": 21,
@@ -4439,7 +4439,7 @@
       ]
     },
     {
-      "example": "k-nucleotide",
+      "program": "benchmarks-game/k-nucleotide",
       "language": "c",
       "fingerprint": "1390ac4270e413117dcca977acf624d9624f31335fdaad1274ff3caa4ae3fcc5",
       "size": 2500000,
@@ -4531,7 +4531,7 @@
       ]
     },
     {
-      "example": "k-nucleotide",
+      "program": "benchmarks-game/k-nucleotide",
       "language": "rust",
       "fingerprint": "ba15d1541d6b9f5f9db63855d20cf69997c4e81a722e6ee7c57c67d73943dff5",
       "size": 2500000,
@@ -4623,7 +4623,7 @@
       ]
     },
     {
-      "example": "k-nucleotide",
+      "program": "benchmarks-game/k-nucleotide",
       "language": "go",
       "fingerprint": "3cd2bcde04476427c3422744b643e238f234cadc2469e071a6b81a1fec18fc92",
       "size": 2500000,
@@ -4715,7 +4715,7 @@
       ]
     },
     {
-      "example": "k-nucleotide",
+      "program": "benchmarks-game/k-nucleotide",
       "language": "faun",
       "fingerprint": "690167a6a65bbc4982ff34f4f95b693cb28e525b94703d62dd8ec64b14dbfcdf",
       "size": 2500000,
@@ -4807,7 +4807,7 @@
       ]
     },
     {
-      "example": "fannkuch-redux",
+      "program": "benchmarks-game/fannkuch-redux",
       "language": "c",
       "fingerprint": "77b22f831275b057e0c1344ec586f03b2ec4c49461ef77a2e7f5dba7303c860d",
       "size": 11,
@@ -4899,7 +4899,7 @@
       ]
     },
     {
-      "example": "fannkuch-redux",
+      "program": "benchmarks-game/fannkuch-redux",
       "language": "rust",
       "fingerprint": "06934dee40a1847e5aa589ab75b206a7066de80736dc1580c576697f8adf01fc",
       "size": 11,
@@ -4991,7 +4991,7 @@
       ]
     },
     {
-      "example": "fannkuch-redux",
+      "program": "benchmarks-game/fannkuch-redux",
       "language": "go",
       "fingerprint": "a6ae572680f4210e3a90141a2f0a643ba80775ac96dcf9a8858e70fa34f6cd15",
       "size": 11,
@@ -5083,7 +5083,7 @@
       ]
     },
     {
-      "example": "fannkuch-redux",
+      "program": "benchmarks-game/fannkuch-redux",
       "language": "faun",
       "fingerprint": "f717cd1e29aca1291b64c37500aff68c87f47d7e573d3870713311d910b71121",
       "size": 11,
@@ -5175,7 +5175,7 @@
       ]
     },
     {
-      "example": "shortest-path",
+      "program": "tour/shortest-path",
       "language": "c",
       "fingerprint": "c64ac554d38c1e966b02ed1c4a89958db9bd6025f1fd77570888e1c640a16d6a",
       "size": 5000,
@@ -5267,7 +5267,7 @@
       ]
     },
     {
-      "example": "shortest-path",
+      "program": "tour/shortest-path",
       "language": "rust",
       "fingerprint": "7b3536e6ae6bf53fee245610dbca4c0247b63bf24fddbe8ecd5d257b45aef8a5",
       "size": 5000,
@@ -5359,7 +5359,7 @@
       ]
     },
     {
-      "example": "shortest-path",
+      "program": "tour/shortest-path",
       "language": "go",
       "fingerprint": "0b9d48763b95959068615bb130bafa021e62f03f1b76864af26ff289d98ea7ee",
       "size": 5000,
@@ -5451,7 +5451,7 @@
       ]
     },
     {
-      "example": "shortest-path",
+      "program": "tour/shortest-path",
       "language": "faun",
       "fingerprint": "869d185cef93a6731b6d0ecb4dc3c791601f0261b58e0818eed7562e294b1a85",
       "size": 5000,
@@ -5543,7 +5543,7 @@
       ]
     },
     {
-      "example": "run-length",
+      "program": "tour/run-length",
       "language": "c",
       "fingerprint": "a9a0ae918c179f5cd52f5e56062643ee19a4259cde37f4bed93910a8e730e1ea",
       "size": 2000000,
@@ -5635,7 +5635,7 @@
       ]
     },
     {
-      "example": "run-length",
+      "program": "tour/run-length",
       "language": "rust",
       "fingerprint": "ed290c48af5634aa988e7bc44a1129809a6f8b65fbacd9390cece03accc604e3",
       "size": 2000000,
@@ -5727,7 +5727,7 @@
       ]
     },
     {
-      "example": "run-length",
+      "program": "tour/run-length",
       "language": "go",
       "fingerprint": "c255040b7f3e871fe5790be174ad9f9b96d0563a99af120a67260ffd723d6500",
       "size": 2000000,
@@ -5819,7 +5819,7 @@
       ]
     },
     {
-      "example": "run-length",
+      "program": "tour/run-length",
       "language": "faun",
       "fingerprint": "4038ebf241a45a8812989cd9a00bfbfd8f0e0d83c455b2609854f56ea7fd538c",
       "size": 2000000,
@@ -5911,7 +5911,7 @@
       ]
     },
     {
-      "example": "edit-distance",
+      "program": "tour/edit-distance",
       "language": "c",
       "fingerprint": "5a81b2049098d50d2ad0a48fb4fd8ea8474320d9e4eaea68f7224f8c0e7351b3",
       "size": 2000000,
@@ -6003,7 +6003,7 @@
       ]
     },
     {
-      "example": "edit-distance",
+      "program": "tour/edit-distance",
       "language": "rust",
       "fingerprint": "09c5c77b9d20c74efd8aded1f815f6f5986d2821c5ecd25d7ccfdac3f9530760",
       "size": 2000000,
@@ -6095,7 +6095,7 @@
       ]
     },
     {
-      "example": "edit-distance",
+      "program": "tour/edit-distance",
       "language": "go",
       "fingerprint": "cef77df537ee97002c8570215e8b6dfd55ca114731413150f23a9db974ad8516",
       "size": 2000000,
@@ -6187,7 +6187,7 @@
       ]
     },
     {
-      "example": "edit-distance",
+      "program": "tour/edit-distance",
       "language": "faun",
       "fingerprint": "d88baf396747b597f58eded316b5172c984dffce815caa35652ce6d3bd0182a7",
       "size": 2000000,
@@ -6279,7 +6279,7 @@
       ]
     },
     {
-      "example": "word-frequency",
+      "program": "tour/word-frequency",
       "language": "c",
       "fingerprint": "b7babee2ca710f787303c3e52c055ab82de3efa05f5d936a046605f3b53f18e3",
       "size": 10000000,
@@ -6371,7 +6371,7 @@
       ]
     },
     {
-      "example": "word-frequency",
+      "program": "tour/word-frequency",
       "language": "rust",
       "fingerprint": "27f379b8a6177cf6e4d9bf14fbf34973c37bde36b49748ec09827d159f0ce83a",
       "size": 10000000,
@@ -6463,7 +6463,7 @@
       ]
     },
     {
-      "example": "word-frequency",
+      "program": "tour/word-frequency",
       "language": "go",
       "fingerprint": "c4eea54e1f088fec26469d643d6b3ccffca552fd45fdf1349fc8b411293c0264",
       "size": 10000000,
@@ -6555,7 +6555,7 @@
       ]
     },
     {
-      "example": "word-frequency",
+      "program": "tour/word-frequency",
       "language": "faun",
       "fingerprint": "2216aa2bf05fe5618c7294b259e5e154103aa92ac29b3449bf5149b4822d21ff",
       "size": 10000000,
@@ -6647,7 +6647,7 @@
       ]
     },
     {
-      "example": "calculator",
+      "program": "tour/calculator",
       "language": "c",
       "fingerprint": "032f6cec461ccb9728874507e247a8e3673c02d1175fb6f84b05e5ca92d30db8",
       "size": 5000000,
@@ -6739,7 +6739,7 @@
       ]
     },
     {
-      "example": "calculator",
+      "program": "tour/calculator",
       "language": "rust",
       "fingerprint": "cd896ea2abf1a0213a3d2d4eeff3bddcafbaf1c22dc736220f5ac12c6ca1e3c4",
       "size": 5000000,
@@ -6831,7 +6831,7 @@
       ]
     },
     {
-      "example": "calculator",
+      "program": "tour/calculator",
       "language": "go",
       "fingerprint": "036269074a47bbe0a79087bf98a6614486b2b9c32426d770f0eed40132e3af24",
       "size": 5000000,
@@ -6923,7 +6923,7 @@
       ]
     },
     {
-      "example": "calculator",
+      "program": "tour/calculator",
       "language": "faun",
       "fingerprint": "2a46857b22aa83d6a4b9b26a0522d5eee618ee15d960d402ccc3fba68d12e676",
       "size": 5000000,
@@ -7015,7 +7015,7 @@
       ]
     },
     {
-      "example": "access-log",
+      "program": "tour/access-log",
       "language": "c",
       "fingerprint": "ece66582ff2bfda0e93ca5b801f39aff271b8362aca829aee10756adf5d7642e",
       "size": 3000000,
@@ -7107,7 +7107,7 @@
       ]
     },
     {
-      "example": "access-log",
+      "program": "tour/access-log",
       "language": "rust",
       "fingerprint": "f34c008d480e4c43b825ec39f94736978d2eb77d55fda3ec9be3989c59c85649",
       "size": 3000000,
@@ -7199,7 +7199,7 @@
       ]
     },
     {
-      "example": "access-log",
+      "program": "tour/access-log",
       "language": "go",
       "fingerprint": "12ce979be7e71c7a4e442d7c77a32faddaec4ba2cebb368fe41d162db3d573ef",
       "size": 3000000,
@@ -7291,7 +7291,7 @@
       ]
     },
     {
-      "example": "access-log",
+      "program": "tour/access-log",
       "language": "faun",
       "fingerprint": "20a872e9f0cae04565cfbae1f161b09f21915988a30ed92be6ddbecffcaed8eb",
       "size": 3000000,
@@ -7383,7 +7383,7 @@
       ]
     },
     {
-      "example": "interpreter",
+      "program": "tour/interpreter",
       "language": "c",
       "fingerprint": "cdb273f035434df6724ee2dcc3f7f5b7470f62dcc1d99a831094f00a3d79780c",
       "size": 4000,
@@ -7475,7 +7475,7 @@
       ]
     },
     {
-      "example": "interpreter",
+      "program": "tour/interpreter",
       "language": "rust",
       "fingerprint": "4e19e0c75c6bd9a74de0de8119f87658c9fcc9f448b5d7d5b9e04be307e8d639",
       "size": 4000,
@@ -7567,7 +7567,7 @@
       ]
     },
     {
-      "example": "interpreter",
+      "program": "tour/interpreter",
       "language": "go",
       "fingerprint": "8d8fa02534426c781f3e0d9683ac9abbda60af05a6e3fc45da14de8f4ae569c2",
       "size": 4000,
@@ -7659,7 +7659,7 @@
       ]
     },
     {
-      "example": "interpreter",
+      "program": "tour/interpreter",
       "language": "faun",
       "fingerprint": "b722acb36d135799141dc54f5fc76bcad45666db023aec2a3de43383af96d1e6",
       "size": 4000,
@@ -7751,7 +7751,7 @@
       ]
     },
     {
-      "example": "primes",
+      "program": "tour/primes",
       "language": "c",
       "fingerprint": "2bbf9d08e443a72213d57798d5af308dd5c694688071dd2f019750477624804a",
       "size": 100000000,
@@ -7843,7 +7843,7 @@
       ]
     },
     {
-      "example": "primes",
+      "program": "tour/primes",
       "language": "rust",
       "fingerprint": "0f3f56a278b061f10d5b7c3ee6954cf9aac05d10b2554c9e6ac4334efe263c66",
       "size": 100000000,
@@ -7935,7 +7935,7 @@
       ]
     },
     {
-      "example": "primes",
+      "program": "tour/primes",
       "language": "go",
       "fingerprint": "4793651a8705a75b19003466ecff3c86139c399dcd0455c18dc39a4731750746",
       "size": 100000000,
@@ -8027,7 +8027,7 @@
       ]
     },
     {
-      "example": "primes",
+      "program": "tour/primes",
       "language": "faun",
       "fingerprint": "6b31ab710d1acfabec6f21bff46c47912bc954a716157e5db77299d52ef56e40",
       "size": 100000000,
@@ -8119,7 +8119,7 @@
       ]
     },
     {
-      "example": "sudoku",
+      "program": "tour/sudoku",
       "language": "c",
       "fingerprint": "a9e6da3e10ecb03f54a220297daf2b827c6582580fd8b2cccbcc9a16976a766f",
       "size": 10000,
@@ -8211,7 +8211,7 @@
       ]
     },
     {
-      "example": "sudoku",
+      "program": "tour/sudoku",
       "language": "rust",
       "fingerprint": "ca166b2e7673860331aabac626c533a88b3d8d30fef362c57fe2e94b46c71356",
       "size": 10000,
@@ -8303,7 +8303,7 @@
       ]
     },
     {
-      "example": "sudoku",
+      "program": "tour/sudoku",
       "language": "go",
       "fingerprint": "1eea74c9ed6d53d1fba6bca6bab039678113121cae51cdb1325bc36f9ccc313b",
       "size": 10000,
@@ -8395,7 +8395,7 @@
       ]
     },
     {
-      "example": "sudoku",
+      "program": "tour/sudoku",
       "language": "faun",
       "fingerprint": "cda58667cb4a30672911ae19b011566f3107258aa6cea4b4e9ac3fe24cf02df4",
       "size": 10000,
@@ -8487,7 +8487,7 @@
       ]
     },
     {
-      "example": "n-body",
+      "program": "benchmarks-game/n-body",
       "language": "c",
       "fingerprint": "b58ea7098d10605e8d8f530279e08e45d6d768b4a2f85d82db33cb960c56f63b",
       "size": 50000000,
@@ -8579,7 +8579,7 @@
       ]
     },
     {
-      "example": "n-body",
+      "program": "benchmarks-game/n-body",
       "language": "rust",
       "fingerprint": "afd90d06fd3dc51034635ca8848f2b0d0fa85271c3b7963f760eaf72e471e824",
       "size": 50000000,
@@ -8671,7 +8671,7 @@
       ]
     },
     {
-      "example": "n-body",
+      "program": "benchmarks-game/n-body",
       "language": "go",
       "fingerprint": "120fe5c4e081b048b664d46fd28b12ae6e09dae72bdd4db93404a08691e37978",
       "size": 50000000,
@@ -8763,7 +8763,7 @@
       ]
     },
     {
-      "example": "n-body",
+      "program": "benchmarks-game/n-body",
       "language": "faun",
       "fingerprint": "031ce4fe17ca530e45d1bdc5a4f9b24b19ca2241739e809a06501d46995154a0",
       "size": 50000000,
@@ -8855,7 +8855,7 @@
       ]
     },
     {
-      "example": "spectral-norm",
+      "program": "benchmarks-game/spectral-norm",
       "language": "c",
       "fingerprint": "85840da5a2c1e700c5cac15236035fe18aa03a791581a50993b3be9d7dbcfc66",
       "size": 5500,
@@ -8947,7 +8947,7 @@
       ]
     },
     {
-      "example": "spectral-norm",
+      "program": "benchmarks-game/spectral-norm",
       "language": "rust",
       "fingerprint": "8ace2163fa0af89ea347bda0a3ec7273a43f363f40183b2340ccf6a08eb7149c",
       "size": 5500,
@@ -9039,7 +9039,7 @@
       ]
     },
     {
-      "example": "spectral-norm",
+      "program": "benchmarks-game/spectral-norm",
       "language": "go",
       "fingerprint": "3a48f04b8488d99315991b42b16af6c63dfc89b2f9eccfc832b5cfc9863b1a8b",
       "size": 5500,
@@ -9131,7 +9131,7 @@
       ]
     },
     {
-      "example": "spectral-norm",
+      "program": "benchmarks-game/spectral-norm",
       "language": "faun",
       "fingerprint": "1d4ee80a6f7b6c7aee1f1c9f94c64cb1ab2317bfc9153dbf277b9fd648cbc61a",
       "size": 5500,
@@ -9223,7 +9223,7 @@
       ]
     },
     {
-      "example": "game-of-life",
+      "program": "tour/game-of-life",
       "language": "c",
       "fingerprint": "a118c46e421d9b97339a64ddef990d3bd4bd91aecd922dec5e867d925f5ac426",
       "size": 20000,
@@ -9315,7 +9315,7 @@
       ]
     },
     {
-      "example": "game-of-life",
+      "program": "tour/game-of-life",
       "language": "rust",
       "fingerprint": "c37c2863300b8e76315b9631f5d0b7366313473073721da88a3cf5cd7b36cbed",
       "size": 20000,
@@ -9407,7 +9407,7 @@
       ]
     },
     {
-      "example": "game-of-life",
+      "program": "tour/game-of-life",
       "language": "go",
       "fingerprint": "c4976ec5773caf0996d1607a6d6d82e62dad6d28bcbc07457d8cbd74ba72c2d4",
       "size": 20000,
@@ -9499,7 +9499,7 @@
       ]
     },
     {
-      "example": "game-of-life",
+      "program": "tour/game-of-life",
       "language": "faun",
       "fingerprint": "4bb77866d0d8703fbe2391b5f389c51d42cc5351d293522f1815cad71ec87e13",
       "size": 20000,

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% import "macros.html" as macros %}
+{% block title %}{{ section.title }} · {{ config.title }}{% endblock %}
+{% block content %}
+{% set suite = data.suites | filter(attribute="id", value=section.extra.suite) | first %}
+<main>
+<div class="text">
+  <h1>{{ section.title }}</h1>
+  {{ section.content | safe }}
+  {% if suite.upstream %}<p class="muted">From <a href="{{ suite.upstream }}">{{ suite.upstream }}</a>.</p>{% endif %}
+  {% if suite.runs %}<p class="muted">Measured {{ suite.runs | join(sep=" and ") }}.</p>{% endif %}
+  {{ macros::preview(shown=data.preview) }}
+</div>
+{{ macros::metrics(metrics=suite.metrics, languages=suite.languages) }}
+</main>
+{% endblock %}
