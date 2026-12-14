@@ -1,5 +1,7 @@
 # Access log: find the pages that a web server sent the most for.
 
+import std {Reverse}
+
 Request : {path: Str, status: Nat, bytes: Nat}.(
   # A line such as `203.0.113.7 - - [06/Dec/2026:10:15:32 +0000] "GET / HTTP/1.1" 200 512`.
   from_str : Str -> Result(Request, [Malformed])
@@ -31,7 +33,7 @@ Summary : {pages: Map(Str, Page), errors: Nat, unreadable: Nat}.(
 
   # The `count` pages that sent the most, the most first.
   busiest : (Summary, Nat) -> List((Str, Page))
-  busiest(Summary({pages, *}), count) -> pages.to_list().sort_on(|(path, page)| (-Int.of_nat(page.bytes), path)).take(count)
+  busiest(Summary({pages, *}), count) -> pages.to_list().sort_on(|(path, page)| (Reverse(page.bytes), path)).take(count)
 )
 
 main!(host) -> (

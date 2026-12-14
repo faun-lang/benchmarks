@@ -36,7 +36,7 @@ lines(n) -> (
     sum = count.times(0, |sum| sum + Tree.new(depth).len())
     "${count}\t trees of depth ${depth}\t check: ${sum}"
   ))
-  [stretched, *rounds].append("long lived tree of depth ${most}\t check: ${long_lived.len()}")
+  [stretched, *rounds, "long lived tree of depth ${most}\t check: ${long_lived.len()}"]
 )
 
 main!(host) -> (

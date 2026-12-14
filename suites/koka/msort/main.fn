@@ -33,7 +33,7 @@ merge : (List(U32), List(U32), List(U32)) -> List(U32)
 merge(left is [x, *xs], right is [y, *ys], merged)
   if x > y then merge(left, ys, merged.append(y))
   else merge(xs, right, merged.append(x))
-merge(xs, ys, merged) -> merged.concat(xs).concat(ys)
+merge(xs, ys, merged) -> [*merged, *xs, *ys]
 
 merge_pairs : (List(List(U32)), List(List(U32))) -> List(List(U32))
 merge_pairs([a, b, *rest], merged) -> merge_pairs(rest, merged.append(merge(a, b, [])))
