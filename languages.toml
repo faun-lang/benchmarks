@@ -53,9 +53,6 @@ cargo build --release --offline --locked --quiet \
   --config "source.crates-io.replace-with='vendored'" \
   --config "source.vendored.directory='$CARGO_VENDOR'"
 cp target/release/main "$0"
-# The shell would become its last command, and the time be counted from
-# there, so the last is one it runs itself.
-:
 ''',
   "{output}",
 ]
