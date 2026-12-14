@@ -177,10 +177,13 @@ fn main() {
         ".....1.2.3...4.5.....6....7..2.....1.8..9..3.4.....8..5....2....9..3.4....67.....",
     ];
     let s = Sudoku::new();
-    let n: usize = std::env::args()
+    let Some(n) = std::env::args()
         .nth(1)
-        .and_then(|size| size.parse().ok())
-        .expect("usage: sudoku TIMES");
+        .and_then(|n| n.parse::<usize>().ok())
+    else {
+        eprintln!("usage: sudoku TIMES");
+        std::process::exit(2);
+    };
     for _ in 0..n {
         for j in 0..20 {
             s.solve(hard20[j]);
