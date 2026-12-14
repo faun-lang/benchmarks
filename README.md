@@ -17,6 +17,7 @@ Each folder in [`suites`](suites) holds programs from one source, and its README
 - [`are-we-fast-yet`](suites/are-we-fast-yet): Are We Fast Yet's larger programs.
 - [`plb2`](suites/plb2): Attractive Chaos's programming language benchmark v2.
 - [`lean`](suites/lean): Lean 4's benchmarks that Koka's do not stand for.
+- [`formats`](suites/formats): MD5, SHA-256 and JSON, through the standard library where a language has one.
 
 A program is named `suite/program` everywhere: in the results, in `--only`, and on the site. Each suite counts the same in the figures across suites, however many programs it has: a suite's figure is the geometric mean of its programs, or of its topics' means where it has topics, and the overall figure is the mean of the suites'.
 

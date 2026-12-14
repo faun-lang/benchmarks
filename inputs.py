@@ -1,6 +1,7 @@
 """The inputs programs read, made the same every time from a seed. Each
 function writes one at a size to a file."""
 
+import json
 import random
 import string
 
@@ -218,7 +219,46 @@ def maze(size, output):
     output.write(edge)
 
 
+def data(size, output):
+    """`size` random bytes, as Faun's ratchet feeds its digests."""
+    output.write(random.Random(f"data:{size}").randbytes(size))
+
+
+def users(size, output):
+    """A JSON array of `size` user records, as Faun's json library benchmarks
+    with: integers, floats with two decimals, strings with escapes and text
+    beyond ASCII, booleans, null, and objects and arrays inside them."""
+    cities = ["Zürich", "Montréal", "Kyōto", "São Paulo", "Oslo", "Lagos"]
+    tags = ["alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta", "theta"]
+    chance = random.Random(size)
+
+    def user(index):
+        return {
+            "id": index,
+            "name": f"user{index}",
+            "email": f"user{index}@example.com",
+            "active": chance.random() < 0.5,
+            "score": round(chance.randint(0, 999) + chance.randint(1, 99) / 100, 2),
+            "tags": chance.sample(tags, chance.randint(0, 4)),
+            "address": {
+                "city": chance.choice(cities),
+                "zip": f"{chance.randint(0, 99999):05d}",
+            },
+            "friends": [chance.randint(0, 10**12) for _ in range(chance.randint(0, 5))],
+            "note": None if chance.random() < 0.7 else f'said "hi"\tat {index}\n',
+        }
+
+    text = json.dumps(
+        [user(index) for index in range(size)],
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+    output.write(text.encode())
+
+
 GENERATORS = {
+    "data": data,
+    "users": users,
     "words": words,
     "access": access,
     "numbers": numbers,
