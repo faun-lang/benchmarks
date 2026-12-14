@@ -242,13 +242,12 @@ Finder : {
   # Numbers the blocks depth first from `block`, which is numbered
   # `current`, and returns the last number given.
   dfs : (Finder, Nat, Nat) -> (Finder, Nat)
-  dfs(finder is Finder(s), block, current) -> (
-    finder = Finder({number: s.number.insert(block, current), *s}).with_node(current, |_| {parent: current, bb: At(block), loop: Null, dfs: current})
+  dfs(finder, block, current) -> (
+    finder = Finder({number: finder.number.insert(block, current), *finder}).with_node(current, |_| {parent: current, bb: At(block), loop: Null, dfs: current})
     (finder, last_id) = finder.cfg.block(block).out_edges.fold((finder, current), |(finder, last_id), target|
       if finder.number_of(target) == unvisited then finder.dfs(target, last_id + 1) else (finder, last_id)
     )
-    Finder(s) = finder
-    (Finder({last: s.last.put(current, last_id), *s}), last_id)
+    (Finder({last: finder.last.put(current, last_id), *finder}), last_id)
   )
 
   # Sorts each block's edges in into those from its ancestors, which close
@@ -284,9 +283,8 @@ Finder : {
       going else return (finder, False)
       kind = finder.kind_of(w)
       if pool.is_empty() & kind != SelfLoop return (finder, True)
-      Finder(s) = finder
-      (lsg, loop) = s.lsg.created(block, kind != Irreducible)
-      (Finder({lsg, *s}).attributes_set(w, pool, loop), True)
+      (lsg, loop) = finder.lsg.created(block, kind != Irreducible)
+      (Finder({lsg, *finder}).attributes_set(w, pool, loop), True)
     )
   )
 

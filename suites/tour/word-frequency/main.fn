@@ -1,5 +1,7 @@
 # Word frequency: count the words of a text, and print the most frequent.
 
+import std {Reverse}
+
 # Part of a word: a letter, or any of a character that takes several bytes.
 in_word : U8 -> Bool
 in_word(byte) -> byte.is_ascii_letter() | byte >= 128
@@ -17,7 +19,7 @@ words(text, found) -> (
 # The number of words, and the 20 most frequent, words as frequent in order.
 report : Map(Str, Nat) -> List(Str)
 report(counts) -> (
-  entries = counts.to_list().sort_on(|(word, n)| (-Int.of_nat(n), word))
+  entries = counts.to_list().sort_on(|(word, n)| (Reverse(n), word))
   ["${entries.len()} words", *entries.take(20).map(|(word, n)| "${n}\t${word}")]
 )
 

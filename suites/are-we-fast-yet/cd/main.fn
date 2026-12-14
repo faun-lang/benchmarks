@@ -5,8 +5,8 @@
 # (BSD-3-Clause, Purdue University and Apple, from WebKit's JetStream),
 # changed to take its number of aircraft as an argument and print the
 # collisions it counted. The standard library's `SortedMap` and `SortedSet`
-# stand for AWFY's red-black tree, each frame returns the detector's state
-# anew, and `sin` and `cos`, which the standard library lacks, are fdlibm's.
+# stand for AWFY's red-black tree, and each frame returns the detector's
+# state anew.
 
 import std.host {Host}
 
@@ -33,55 +33,6 @@ proximity_radius = 1.0
 
 good_voxel_size : F64
 good_voxel_size = proximity_radius * 2.0
-
-# --- sine and cosine, after fdlibm's k_sin.c, k_cos.c and s_sin.c ------------
-
-# `x` less the nearest multiple `k` of pi/2, as a sum of two floats, and `k`
-# modulo 4: enough for the times here, which are under 20.
-reduced : F64 -> (Nat, F64, F64)
-reduced(x) -> (
-  k = (x * 6.36619772367581382433e-01).round()
-  r = x - k * 1.57079632673412561417e+00
-  w = k * 6.07710050650619224932e-11
-  high = r - w
-  quadrant = k.integer_part().ok_or(0).abs() % 4
-  (quadrant, high, (r - high) - w)
-)
-
-# The sine of `x + y`, for `|x| <= pi/4` and `y` a tail below its last bit.
-sine : (F64, F64) -> F64
-sine(x, y) -> (
-  z = x * x
-  v = z * x
-  r = 8.33333333332248946124e-03 + z * (-1.98412698298579493134e-04 + z * (2.75573137070700676789e-06 + z * (-2.50507602534068634195e-08 + z * 1.58969099521155010221e-10)))
-  x - ((z * (0.5 * y - v * r) - y) - v * -1.66666666666666324348e-01)
-)
-
-# The cosine of `x + y`, as `sine` takes them.
-cosine : (F64, F64) -> F64
-cosine(x, y) -> (
-  z = x * x
-  r = z * (4.16666666666666019037e-02 + z * (-1.38888888888741095749e-03 + z * (2.48015872894767294178e-05 + z * (-2.75573143513906633035e-07 + z * (2.08757232129817482790e-09 + z * -1.13596475577881948265e-11)))))
-  hz = 0.5 * z
-  w = 1.0 - hz
-  w + (((1.0 - w) - hz) + (z * r - x * y))
-)
-
-sin : F64 -> F64
-sin(x) -> reduced(x) is (
-  (0, a, b) then sine(a, b)
-  (1, a, b) then cosine(a, b)
-  (2, a, b) then -sine(a, b)
-  (_, a, b) then -cosine(a, b)
-)
-
-cos : F64 -> F64
-cos(x) -> reduced(x) is (
-  (0, a, b) then cosine(a, b)
-  (1, a, b) then -sine(a, b)
-  (2, a, b) then -cosine(a, b)
-  (_, a, b) then sine(a, b)
-)
 
 # --- vectors --------------------------------------------------------------------
 
@@ -288,8 +239,8 @@ simulated : (Nat, F64) -> List(Aircraft)
 simulated(aircraft, time) -> List.range(aircraft / 2).flat_map(|pair| (
   y = 3.0 * F64.of_nat(2 * pair)
   [
-    {callsign: 2 * pair, position: Vector3D({x: time, y: cos(time) * 2.0 + y, z: 10.0})},
-    {callsign: 2 * pair + 1, position: Vector3D({x: time, y: sin(time) * 2.0 + y, z: 10.0})},
+    {callsign: 2 * pair, position: Vector3D({x: time, y: time.cos() * 2.0 + y, z: 10.0})},
+    {callsign: 2 * pair + 1, position: Vector3D({x: time, y: time.sin() * 2.0 + y, z: 10.0})},
   ]
 ))
 
