@@ -57,6 +57,8 @@ PROGRAMS = {
 PLAYLISTS = tomllib.loads((ROOT / "playlists.toml").read_text())["playlists"]
 # Faun code shared by programs, which each uses by a relative path.
 LIBRARY = ROOT / "lib"
+# What makes the `fasta` input: the benchmarks game's fasta, in C.
+FASTA = ROOT / "suites/benchmarks-game/fasta/main.c"
 TIMEOUT = 600
 
 # Go's standard library is compiled once into this cache, as Rust's and C's
@@ -69,9 +71,8 @@ ENVIRONMENT = os.environ | {
 }
 
 
-def build_tool(name):
+def build_tool(source, name):
     output = BUILD / name
-    source = ROOT / "tools" / f"{name}.c"
     if not output.exists() or output.stat().st_mtime < source.stat().st_mtime:
         BUILD.mkdir(exist_ok=True)
         subprocess.run(["cc", "-O2", source, "-o", output], check=True)
@@ -95,7 +96,7 @@ def measured(command, cwd=None, stdin=None, alone=False):
     cgroup of its own, so `cgroup_bytes` is its whole process tree's peak."""
     with tempfile.TemporaryDirectory() as directory:
         result = Path(directory) / "result.json"
-        wrapped = [build_tool("measure"), result, *command]
+        wrapped = [build_tool(ROOT / "tools/measure.c", "measure"), result, *command]
         if alone and can_make_cgroups():
             wrapped = [*IN_A_CGROUP, *wrapped]
         else:
@@ -222,12 +223,12 @@ def invocation(program, language, which):
 def made_input(kind, size):
     """The file programs read, made once and kept."""
     path = BUILD / f"{kind}-{size}.txt"
-    maker = ROOT / ("tools/fasta.c" if kind == "fasta" else "inputs.py")
+    maker = FASTA if kind == "fasta" else ROOT / "inputs.py"
     if not path.exists() or path.stat().st_mtime < maker.stat().st_mtime:
         partial = path.with_suffix(".partial")
         with open(partial, "wb") as output:
             if kind == "fasta":
-                tool = build_tool("fasta")
+                tool = build_tool(FASTA, "fasta")
                 subprocess.run([tool, str(size)], stdout=output, check=True)
             else:
                 GENERATORS[kind](size, output)
@@ -390,7 +391,7 @@ def fingerprint(program, language, which, cpu):
     kind = PROGRAMS[program].get("input")
     made_by = None
     if kind == "fasta":
-        files.append(ROOT / "tools/fasta.c")
+        files.append(FASTA)
     elif kind:
         made_by = inspect.getsource(GENERATORS[kind])
     parts = [
