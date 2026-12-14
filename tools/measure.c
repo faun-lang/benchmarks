@@ -2,7 +2,8 @@
 //
 //     measure RESULT PROGRAM [ARGUMENT...]
 //
-// wall_ns       elapsed time, from exec to exit
+// wall_ns       elapsed time, from the program's exec to its exit: a shell
+//               from its own start, not from the last command it becomes
 // cpu_ns        user and system time, of the program and the children it
 //               waited for
 // instructions  run in user space, its threads' and children's among them,
@@ -99,6 +100,7 @@ int main(int argc, char **argv) {
     struct timespec start, end;
     struct rusage usage;
     long long resident = -1;
+    int execs = 0;
     clock_gettime(CLOCK_MONOTONIC, &start);
     if (ptrace(PTRACE_CONT, child, 0, 0)) return 1;
     for (;;) {
@@ -108,7 +110,9 @@ int main(int argc, char **argv) {
         }
         if (!WIFSTOPPED(status)) break;
         int event = status >> 16;
-        if (event == PTRACE_EVENT_EXEC) clock_gettime(CLOCK_MONOTONIC, &start);
+        // The program's own exec starts the clock, and a later one, as of a
+        // shell becoming its last command, leaves it be.
+        if (event == PTRACE_EVENT_EXEC && !execs++) clock_gettime(CLOCK_MONOTONIC, &start);
         if (event == PTRACE_EVENT_EXIT) resident = peak_resident(child);
         // Anything but those two is a signal on its way to the program.
         if (ptrace(PTRACE_CONT, child, 0, event ? 0 : WSTOPSIG(status)) && errno != ESRCH)
