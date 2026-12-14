@@ -1,17 +1,18 @@
 // Rbtree: insert n keys into a red-black tree, then count the values that are true.
-// Koka's test/fip/src/rbtree/rbtree-clrs.c (Apache-2.0), the tree of 'Introduction to
-// Algorithms' changed in place, a malloc for each node, adapted to the driver of
-// Koka's test/bench/koka/rbtree.kk: one tree of n keys, its size as an argument.
-#include <stdbool.h>
-#include <stdint.h>
+// Koka's test/fip/src/rbtree/rbtree-clrs.c (Apache-2.0), changed to build the tree once
+// and print the count alone, as Koka's test/bench/koka/rbtree.kk does, and to exit 2
+// when given no size.
+// Red-black tree insertion as in 'Introduction to Algorithms', Cormen, Leiserson, Rivest, Stein
+
 #include <stdio.h>
 #include <stdlib.h>
 
 enum Color { RED, BLACK };
+enum Bool { TRUE, FALSE };
 
 typedef struct Node {
     int32_t key;
-    bool value;
+    enum Bool value;
     enum Color color;
     struct Node *left;
     struct Node *right;
@@ -23,7 +24,7 @@ typedef struct RedBlackTree {
     Node *root;
 } RedBlackTree;
 
-static void left_rotate(RedBlackTree *T, Node *x) {
+void left_rotate(RedBlackTree *T, Node *x) {
     Node *y = x->right;
     x->right = y->left;
     if (y->left != T->nil) {
@@ -41,7 +42,7 @@ static void left_rotate(RedBlackTree *T, Node *x) {
     x->parent = y;
 }
 
-static void right_rotate(RedBlackTree *T, Node *x) {
+void right_rotate(RedBlackTree *T, Node *x) {
     Node *y = x->left;
     x->left = y->right;
     if (y->right != T->nil) {
@@ -59,7 +60,7 @@ static void right_rotate(RedBlackTree *T, Node *x) {
     x->parent = y;
 }
 
-static void insert_fixup(RedBlackTree *T, Node *z) {
+void insert_fixup(RedBlackTree *T, Node *z) {
     while (z->parent->color == RED) {
         if (z->parent == z->parent->parent->left) {
             Node *y = z->parent->parent->right;
@@ -98,8 +99,8 @@ static void insert_fixup(RedBlackTree *T, Node *z) {
     T->root->color = BLACK;
 }
 
-static void insert(RedBlackTree *T, int32_t key, bool value) {
-    Node *z = malloc(sizeof *z);
+void insert(RedBlackTree *T, int32_t key, enum Bool value) {
+    Node *z = (Node *)malloc(sizeof(Node));
     z->key = key;
     z->value = value;
     Node *y = T->nil;
@@ -126,33 +127,57 @@ static void insert(RedBlackTree *T, int32_t key, bool value) {
     insert_fixup(T, z);
 }
 
-static int32_t count_true(const Node *nil, const Node *t) {
-    if (t == nil) return 0;
-    return count_true(nil, t->left) + t->value + count_true(nil, t->right);
+RedBlackTree *empty_rbtree() {
+    Node *nil = (Node *)malloc(sizeof(Node));
+    nil->color = BLACK;
+    RedBlackTree *t = (RedBlackTree *)malloc(sizeof(RedBlackTree));
+    t->root = nil;
+    t->nil = nil;
+    return t;
 }
 
-static void destroy(Node *nil, Node *t) {
-    if (t == nil) return;
-    destroy(nil, t->left);
-    destroy(nil, t->right);
+int fold(Node* nil, Node *t, int32_t b, int32_t(*f)(int32_t, enum Bool, int)) {
+    if (t == nil) {
+        return b;
+    }
+    int32_t left = fold(nil, t->left, b, f);
+    int32_t right = fold(nil, t->right, f(t->key, t->value, left), f);
     free(t);
+    return right;
 }
 
-int main(int argc, char **argv) {
+void make_tree_aux(int32_t n, RedBlackTree *t) {
+    if (n <= 0) return;
+    
+    int32_t n1 = n - 1;
+    insert(t, n1, (n1 % 10 == 0) ? TRUE : FALSE);
+    make_tree_aux(n1, t);
+}
+
+RedBlackTree *make_tree(int32_t n) {
+    RedBlackTree *t = empty_rbtree();
+    make_tree_aux(n, t);
+    return t;
+}
+
+int increment(int32_t k, enum Bool v, int32_t r) {
+  if(v == TRUE) { return r + 1; } else { return r; } 
+}
+
+void test(int n) {
+    RedBlackTree *t = make_tree(n);
+    int32_t acc = fold(t->nil, t->root, 0, increment);
+    free(t->nil);
+    free(t);
+    printf("%d\n", acc);
+}
+
+int main(int argc, char *argv[]) {
     if (argc < 2) {
         fprintf(stderr, "usage: rbtree N\n");
         return 2;
     }
-    int32_t n = strtol(argv[1], NULL, 10);
-    RedBlackTree t;
-    t.nil = malloc(sizeof *t.nil);
-    t.nil->color = BLACK;
-    t.root = t.nil;
-    for (int32_t i = n - 1; i >= 0; i--) {
-        insert(&t, i, i % 10 == 0);
-    }
-    printf("%d\n", count_true(t.nil, t.root));
-    destroy(t.nil, t.root);
-    free(t.nil);
+    int n = atoi(argv[1]);
+    test(n);
     return 0;
 }
