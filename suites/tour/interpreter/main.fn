@@ -98,7 +98,7 @@ found : (List(Str), Str) -> Result(Nat, Problem)
 found(names, name) -> names.find_index(|known| known == name).err_as(UnknownName(name))
 
 main!(host) -> (
-  U64.from_utf8(host.args.get(1).ok_or([])) is Ok(n) else return host.exit!(2)
+  host.args.get(1).and_then(U64.from_utf8) is Ok(n) else return host.exit!(2)
   input = host.stdin.read_to_str!()
   input is Ok(source) else return host.exit!(1)
   Program.from_str(source).and_then(|program| program.run(n)) is Ok(result) else return host.exit!(1)
