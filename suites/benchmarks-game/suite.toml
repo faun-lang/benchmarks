@@ -37,3 +37,21 @@ tags = ["floats", "matrices", "lists", "higher-order functions"]
 check = 100
 quick = 1000
 full = 5500
+
+[programs.fasta]
+tags = ["random numbers", "DNA", "output", "bytes"]
+check = 1000
+quick = 25_000
+full = 2_500_000
+
+[programs.mandelbrot]
+tags = ["floats", "bitmaps", "loops", "bits"]
+check = 200
+quick = 400
+full = 4000
+
+[programs.pidigits]
+tags = ["big integers", "arithmetic", "digits"]
+check = 27
+quick = 500
+full = 4000

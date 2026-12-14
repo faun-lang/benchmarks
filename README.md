@@ -26,7 +26,7 @@ A program is named `suite/program` everywhere: in the results, in `--only`, and 
 ## Adding a program
 
 1. Make a folder in a suite with a `README.md`, whose first paragraph is the program's summary, and a source for each of the suite's languages: `main.c`, `main.rs`, `main.go`, `main.fn`, or `expert.c` and `main.goose` where the suite has those rows. [`METHODOLOGY.md`](METHODOLOGY.md#rules-for-programs) has the rules they follow.
-2. Add it to the suite's `suite.toml` with its sizes and tags, and in the tour its topic. A size is the program's argument, or, with `input`, that of the file made for it to read: `fasta` by [`tools/fasta.c`](tools/fasta.c) and the rest by [`inputs.py`](inputs.py). `file` is one of the program's own files to read; a program reads it on standard input, or, with `by_name`, opens it itself, its name being the argument. One with no sizes takes `args`, or nothing, and is measured but left out of the means, since it does no work.
+2. Add it to the suite's `suite.toml` with its sizes and tags, and in the tour its topic. A size is the program's argument, or, with `input`, that of the file made for it to read: `fasta` by [fasta](suites/benchmarks-game/fasta)'s C and the rest by [`inputs.py`](inputs.py). `file` is one of the program's own files to read; a program reads it on standard input, or, with `by_name`, opens it itself, its name being the argument. One with no sizes takes `args`, or nothing, and is measured but left out of the means, since it does no work.
 3. Put what it should print at its `check` size in `expected.out`, and run `just test --only suite/program`. `quick` is for trying a change here, and `full` is what is published.
 4. Run `just bench --only suite/program`, which measures only what is new or changed.
 

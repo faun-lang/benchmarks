@@ -25,6 +25,7 @@ from pathlib import Path
 
 from bench import (
     BUILD,
+    FASTA,
     LANGUAGES,
     LIBRARY,
     PROGRAMS,
@@ -83,7 +84,7 @@ def fingerprint(program):
     kind = spec.get("input")
     maker = None
     if kind == "fasta":
-        maker = (ROOT / "tools/fasta.c").read_text()
+        maker = FASTA.read_text()
     elif kind:
         maker = inspect.getsource(GENERATORS[kind])
     read = [FAUN["source"], *([spec["file"]] if "file" in spec else [])]
