@@ -62,6 +62,9 @@ int main(int argc, char **argv) {
          printf("\t:%u\n", i);
       eliminate_digit(d);
    }
+   // The last line, if short, filled out with spaces, as the game asks.
+   if (n % 10)
+      printf("%*s\t:%d\n", 10 - n % 10, "", n);
 
    return 0;
 }
