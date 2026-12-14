@@ -5,23 +5,31 @@ package {uses: {rng: "../../lib/rng/rng"}}
 import rng {seeds}
 
 # Where each vertex's edges lead.
-Graph = List(List(Nat))
+Graph : List(List(Nat)).(
+  # A graph of `size` vertices, with eight edges for each.
+  new : Nat -> Graph
+  new(size) -> Graph(seeds(12345, size * 8).fold(List.repeat([], size), |edges, seed| (
+    from = (seed % U64.of_nat(size)).to_nat()
+    to = ((seed >> 24) % U64.of_nat(size)).to_nat()
+    edges.update(from, |leaving| leaving.append(to))
+  )))
 
-# A graph of `size` vertices, with eight edges for each.
-graph : Nat -> Graph
-graph(size) -> seeds(12345, size * 8).fold(List.repeat([], size), |graph, seed| (
-  from = (seed % U64.of_nat(size)).to_nat()
-  to = ((seed >> 24) % U64.of_nat(size)).to_nat()
-  graph.update(from, |edges| edges.append(to))
-))
+  # How many edges the graph has.
+  edges : Graph -> Nat
+  edges(Graph(leaving)) -> leaving.map(.len()).sum()
+
+  # The steps to every vertex that can be reached from `source`, added together.
+  distances : (Graph, Nat) -> Nat
+  distances(Graph(edges), source) -> searched(edges, List.repeat(False, edges.len()).put(source, True), [source], 0)
+)
 
 # The steps to every vertex that can be reached from those in `reached`,
 # which are `steps` from the source, added together.
-distances : (Graph, List(Bool), List(Nat), Nat) -> Nat
-distances(_, _, [], _) -> 0
-distances(graph, seen, reached, steps) -> (
-  (seen, next) = reached.fold((seen, []), |found, from| graph.get(from).ok_or([]).fold(found, enter))
-  steps * reached.len() + distances(graph, seen, next, steps + 1)
+searched : (List(List(Nat)), List(Bool), List(Nat), Nat) -> Nat
+searched(_, _, [], _) -> 0
+searched(edges, seen, reached, steps) -> (
+  (seen, next) = reached.fold((seen, []), |found, from| edges.get(from).ok_or([]).fold(found, enter))
+  steps * reached.len() + searched(edges, seen, next, steps + 1)
 )
 
 enter : ((List(Bool), List(Nat)), Nat) -> (List(Bool), List(Nat))
@@ -30,9 +38,9 @@ enter(found, _) -> found
 
 main!(host) -> (
   Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(size) else return host.exit!(2)
-  graph = graph(size)
+  graph = Graph.new(size)
   sources = seeds(999, 4).map(|seed| (seed % U64.of_nat(size)).to_nat())
-  host.println!("${size + graph.map(.len()).sum()}")
-  host.println!("${sources.map(|source| distances(graph, List.repeat(False, size).put(source, True), [source], 0)).sum()}")
+  host.println!("${size + graph.edges()}")
+  host.println!("${sources.map(|source| graph.distances(source)).sum()}")
   host.exit!(0)
 )
