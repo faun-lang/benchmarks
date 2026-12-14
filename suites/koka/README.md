@@ -13,7 +13,7 @@
 What differs from Koka's own suite:
 
 - Koka's benchmarks have no C, Rust or Go, so these are this repo's own, each following the program its header names, but for `rbtree`'s C, below. C stands in for C++: `deriv`'s, `cfold`'s and `nqueens`' C is upstream's C++, each class a struct that starts with its base and each `new` a function that allocates one.
-- A program takes its size as an argument, and exits 2 when it is missing or malformed. Koka's programs have their sizes compiled in.
+- A program takes its size as an argument, where Koka's have their sizes compiled in.
 - `rbtree`'s C is Koka's `test/fip/src/rbtree/rbtree-clrs.c`, which changes one tree in place, as _Introduction to Algorithms_ does. It builds the tree once and prints the count alone, as `rbtree.kk` does, where upstream builds it 10,000,000/n times and prints the total. Go follows that C; Rust and Faun follow Koka's functional tree. Upstream's C++, a `std::map`, is left out.
 - `rbtree-ck` follows the Koka in every language, since upstream's C++ is marked as not working. C counts references by hand and Rust uses `Rc`.
 - `deriv`'s size is the number of derivatives, which Koka fixes at 10.
