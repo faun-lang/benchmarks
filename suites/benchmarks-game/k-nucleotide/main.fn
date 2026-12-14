@@ -76,7 +76,7 @@ counted : List(Str) -> List(Str)
 counted(lines) -> (
   codes = third(lines)
   given = ["GGT", "GGTA", "GGTATT", "GGTATTTTAATT", "GGTATTTTAATTTATAGT"]
-  shares(codes, 1).append("").concat(shares(codes, 2)).append("").concat(given.map(|run| occurrences(codes, run)))
+  [*shares(codes, 1), "", *shares(codes, 2), "", *given.map(|run| occurrences(codes, run))]
 )
 
 main!(host) -> (
