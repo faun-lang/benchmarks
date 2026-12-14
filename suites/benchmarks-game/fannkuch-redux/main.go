@@ -10,7 +10,6 @@ package main
 import (
 	"flag"
 	"fmt"
-	"os"
 	"strconv"
 )
 
@@ -89,9 +88,8 @@ func fannkuch(n int) int {
 func main() {
 	flag.Parse()
 	n := 7
-	var err error
-	if n, err = strconv.Atoi(flag.Arg(0)); err != nil {
-		os.Exit(2)
+	if flag.NArg() > 0 {
+		n, _ = strconv.Atoi(flag.Arg(0))
 	}
 
 	fmt.Printf("Pfannkuchen(%d) = %d\n", n, fannkuch(n))

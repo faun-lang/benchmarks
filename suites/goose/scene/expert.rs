@@ -150,14 +150,7 @@ fn update(pool: &mut Vec<SNode>, i: usize, parent: &Xf) {
 }
 
 fn main() {
-    let Some(n) = std::env::args()
-        .nth(1)
-        .and_then(|n| n.parse::<i64>().ok())
-        .filter(|&n| n >= 0)
-    else {
-        eprintln!("usage: scene SIZE");
-        std::process::exit(2);
-    };
+    let n: i64 = std::env::args().nth(1).unwrap().parse().unwrap();
     let mut pool: Vec<SNode> = Vec::new();
     let root = build(&mut pool, n, 12345);
     let mut total: i64 = 0;

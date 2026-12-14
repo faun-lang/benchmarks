@@ -29,7 +29,7 @@ Each is in up to six rows:
 
 The C and Rust are Goose's programs, spelled as Goose's are. What differs from Goose's own suite:
 
-- A program takes its size as an argument, and exits with code 2 on a missing or malformed one. Goose's has it compiled in, so `main.goose` is built again for each size.
+- A program takes its size as an argument. Goose's has it compiled in, so `main.goose` is built again for each size.
 - Each C and Rust program is one file, so the few helpers of Goose's `bench.h` and `bench.rs` it uses are copied into it. Rust is laid out by rustfmt.
 - There is no Go, and C stands in for C++, since this repo builds C. Each C program follows its C++ variant's structure, names and algorithm, written out by hand:
   - a `std::vector` is a pointer, a length and a room that doubles from one, or that is allocated at its final size where the C++ reserves;

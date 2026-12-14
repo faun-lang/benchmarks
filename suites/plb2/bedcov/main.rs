@@ -162,13 +162,10 @@ fn gen_intv(n: usize, rng: &mut SplitMix32, bit_st: u8, bit_len: u8) -> Vec<Inte
 }
 
 fn main() {
-    let Some(n) = std::env::args()
+    let n: usize = std::env::args()
         .nth(1)
-        .and_then(|n| n.parse::<usize>().ok())
-    else {
-        eprintln!("usage: bedcov INTERVALS");
-        std::process::exit(2);
-    };
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(1000000);
     let bit_st = 28u8;
     let bit_len = 14u8;
     let mut rng = SplitMix32::new(11);

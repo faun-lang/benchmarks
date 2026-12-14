@@ -21,12 +21,7 @@ static inline void emit(long long v) { printf("%lld\n", v); }
 typedef struct { int32_t key, val; } Item;
 
 int main(int argc, char **argv) {
-    char *end;
-    long long n = argc > 1 ? strtoll(argv[1], &end, 10) : -1;
-    if (argc < 2 || *end || n < 0) {
-        fprintf(stderr, "usage: push SIZE\n");
-        return 2;
-    }
+    long long n = strtoll(argv[1], NULL, 10);
     uint64_t r = 12345;
     long long total = 0, mt = 0, nitems = 0, nmarks = 0;
     Item *items = NULL;

@@ -37,13 +37,7 @@ impl Permute {
 }
 
 fn main() {
-    let iterations: u64 = match std::env::args().nth(1).and_then(|a| a.parse().ok()) {
-        Some(n) if n > 0 => n,
-        _ => {
-            eprintln!("usage: permute ITERATIONS");
-            std::process::exit(2);
-        }
-    };
+    let iterations: u64 = std::env::args().nth(1).unwrap().parse().unwrap();
     let mut permute = Permute::default();
     let mut total: i64 = 0;
     for _ in 0..iterations {

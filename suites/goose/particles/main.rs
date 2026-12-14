@@ -63,14 +63,7 @@ const G: F3 = F3 {
 };
 
 fn main() {
-    let Some(n) = std::env::args()
-        .nth(1)
-        .and_then(|n| n.parse::<i64>().ok())
-        .filter(|&n| n >= 0)
-    else {
-        eprintln!("usage: particles SIZE");
-        std::process::exit(2);
-    };
+    let n: i64 = std::env::args().nth(1).unwrap().parse().unwrap();
     let mut r: u64 = 12345;
     let mut ps: Vec<P> = Vec::with_capacity(n as usize);
     for _ in 0..n {

@@ -695,14 +695,7 @@ func expectedCollisions(numAircrafts int) (int, bool) {
 }
 
 func main() {
-	numAircrafts := 0
-	if len(os.Args) > 1 {
-		numAircrafts, _ = strconv.Atoi(os.Args[1])
-	}
-	if numAircrafts <= 0 || numAircrafts%2 != 0 {
-		fmt.Fprintln(os.Stderr, "usage: cd EVEN-NUMBER-OF-AIRCRAFT")
-		os.Exit(2)
-	}
+	numAircrafts, _ := strconv.Atoi(os.Args[1])
 	collisions := benchmark(numAircrafts)
 	fmt.Printf("%d collisions\n", collisions)
 	expected, ok := expectedCollisions(numAircrafts)

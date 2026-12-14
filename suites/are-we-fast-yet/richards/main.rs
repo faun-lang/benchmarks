@@ -437,13 +437,7 @@ impl Scheduler {
 }
 
 fn main() {
-    let runs: u64 = match std::env::args().nth(1).and_then(|a| a.parse().ok()) {
-        Some(n) if n > 0 => n,
-        _ => {
-            eprintln!("usage: richards RUNS");
-            std::process::exit(2);
-        }
-    };
+    let runs: u64 = std::env::args().nth(1).unwrap().parse().unwrap();
     let mut verified = true;
     let (mut queued, mut held) = (0, 0);
     for _ in 0..runs {
