@@ -42,7 +42,7 @@ Event : [
 )
 
 main!(host) -> (
-  Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(count) else return host.exit!(2)
+  host.args.get(1).and_then(Nat.from_utf8) is Ok(count) else return host.exit!(2)
   log = seeds(12345, count).map(Event.new)
   host.println!("${log.len()}")
   host.println!("${4.times(0, |total| total + log.map(.weight()).sum())}")
