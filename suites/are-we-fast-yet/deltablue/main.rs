@@ -650,10 +650,13 @@ fn projection_test(n: usize) -> i32 {
 }
 
 fn main() {
-    let n: usize = std::env::args()
-        .nth(1)
-        .and_then(|a| a.parse().ok())
-        .unwrap_or(100);
+    let n: usize = match std::env::args().nth(1).and_then(|a| a.parse().ok()) {
+        Some(n) if n > 0 => n,
+        _ => {
+            eprintln!("usage: deltablue SIZE");
+            std::process::exit(2);
+        }
+    };
     let chain = chain_test(n);
     let projection = projection_test(n);
     println!("verified");

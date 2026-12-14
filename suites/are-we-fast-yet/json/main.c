@@ -822,8 +822,9 @@ static size_t document(char *text, long n) {
 }
 
 int main(int argc, char **argv) {
-    long parses = argc > 1 ? atol(argv[1]) : 0;
-    if (parses <= 0) {
+    char *end;
+    long parses = argc > 1 ? strtol(argv[1], &end, 10) : 0;
+    if (parses <= 0 || *end != '\0') {
         fprintf(stderr, "usage: json NUMBER-OF-PARSES\n");
         return 2;
     }

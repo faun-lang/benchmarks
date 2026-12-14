@@ -653,8 +653,9 @@ static long expected_collisions(int32_t num_aircrafts) {
 }
 
 int main(int argc, char **argv) {
-    int32_t num_aircrafts = argc > 1 ? atoi(argv[1]) : 0;
-    if (num_aircrafts <= 0 || num_aircrafts % 2 != 0) {
+    char *end;
+    long num_aircrafts = argc > 1 ? strtol(argv[1], &end, 10) : 0;
+    if (num_aircrafts <= 0 || num_aircrafts % 2 != 0 || num_aircrafts > INT32_MAX || *end != '\0') {
         fprintf(stderr, "usage: cd EVEN-NUMBER-OF-AIRCRAFT\n");
         return 2;
     }

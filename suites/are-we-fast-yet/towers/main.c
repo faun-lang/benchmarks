@@ -86,11 +86,12 @@ static int32_t benchmark(Towers *t, int64_t run) {
 static bool verify_result(int32_t result) { return result == 8191; }
 
 int main(int argc, char **argv) {
-    if (argc < 2) {
+    char *end;
+    int64_t iterations = argc > 1 ? strtoll(argv[1], &end, 10) : 0;
+    if (iterations <= 0 || *end != '\0') {
         fprintf(stderr, "usage: towers ITERATIONS\n");
         return 2;
     }
-    int64_t iterations = strtoll(argv[1], NULL, 10);
     Towers towers;
     int64_t total = 0;
     for (int64_t run = 0; run < iterations; run += 1) {
