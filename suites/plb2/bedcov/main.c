@@ -212,7 +212,7 @@ int main(int argc, char *argv[])
 	intv_t *a1, *a2, *b = 0;
 	stype_t tot_cov = 0;
 
-	if (argc < 2) {
+	if (argc < 2 || atoi(argv[1]) <= 0) {
 		fprintf(stderr, "usage: bedcov INTERVALS\n");
 		return 2;
 	}
