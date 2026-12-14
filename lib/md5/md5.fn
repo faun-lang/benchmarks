@@ -68,9 +68,7 @@ word_bytes(word) -> (
 padded : (List(U8), Nat) -> List(U8)
 padded(tail, length) -> (
   zeroes = (119 - length % 64) % 64
-  tail.append(0x80)
-    .concat(List.repeat(0, zeroes))
-    .concat(length_bytes(U64.of_nat(length * 8)))
+  [*tail, 0x80, *List.repeat(0, zeroes), *length_bytes(U64.of_nat(length * 8))]
 )
 
 length_bytes : U64 -> List(U8)
