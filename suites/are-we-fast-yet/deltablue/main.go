@@ -561,14 +561,7 @@ func projectionTest(n int) int {
 }
 
 func main() {
-	n := 0
-	if len(os.Args) > 1 {
-		n, _ = strconv.Atoi(os.Args[1])
-	}
-	if n <= 0 {
-		fmt.Fprintln(os.Stderr, "usage: deltablue SIZE")
-		os.Exit(2)
-	}
+	n, _ := strconv.Atoi(os.Args[1])
 	chain := chainTest(n)
 	projection := projectionTest(n)
 	fmt.Println("verified")

@@ -66,14 +66,7 @@ fn sum_tree(pool: &[TNode], n: u32, p: i64) -> i64 {
 }
 
 fn main() {
-    let Some(depth) = std::env::args()
-        .nth(1)
-        .and_then(|n| n.parse::<i64>().ok())
-        .filter(|&n| n >= 0)
-    else {
-        eprintln!("usage: tree SIZE");
-        std::process::exit(2);
-    };
+    let depth: i64 = std::env::args().nth(1).unwrap().parse().unwrap();
     let mut pool: Vec<TNode> = Vec::with_capacity(1usize << (depth + 1));
     pool.push(TNode { v: 0, l: 0, r: 0 }); // Index 0 is the null sentinel.
     let root = build(&mut pool, depth, 12345);

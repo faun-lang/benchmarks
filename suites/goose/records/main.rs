@@ -47,14 +47,7 @@ fn word(seed: u64) -> String {
 }
 
 fn main() {
-    let Some(n) = std::env::args()
-        .nth(1)
-        .and_then(|n| n.parse::<i64>().ok())
-        .filter(|&n| n >= 0)
-    else {
-        eprintln!("usage: records SIZE");
-        std::process::exit(2);
-    };
+    let n: i64 = std::env::args().nth(1).unwrap().parse().unwrap();
     let mut log: Vec<Event> = Vec::new();
     let mut r: u64 = 12345;
     for _ in 0..n {

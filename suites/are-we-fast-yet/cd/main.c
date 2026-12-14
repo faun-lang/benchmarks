@@ -653,12 +653,7 @@ static long expected_collisions(int32_t num_aircrafts) {
 }
 
 int main(int argc, char **argv) {
-    char *end;
-    long num_aircrafts = argc > 1 ? strtol(argv[1], &end, 10) : 0;
-    if (num_aircrafts <= 0 || num_aircrafts % 2 != 0 || num_aircrafts > INT32_MAX || *end != '\0') {
-        fprintf(stderr, "usage: cd EVEN-NUMBER-OF-AIRCRAFT\n");
-        return 2;
-    }
+    long num_aircrafts = strtol(argv[1], NULL, 10);
     size_t collisions = benchmark(num_aircrafts);
     long expected = expected_collisions(num_aircrafts);
     printf("%zu collisions\n", collisions);

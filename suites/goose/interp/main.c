@@ -71,12 +71,7 @@ static Ref build(int depth, uint64_t seed) {
 }
 
 int main(int argc, char **argv) {
-    char *end;
-    long long depth = argc > 1 ? strtoll(argv[1], &end, 10) : -1;
-    if (argc < 2 || *end || depth < 0) {
-        fprintf(stderr, "usage: interp SIZE\n");
-        return 2;
-    }
+    long long depth = strtoll(argv[1], NULL, 10);
     long long total = 0, count_out = 0;
     Ref root = build((int)depth, 12345);
     count_out = count;

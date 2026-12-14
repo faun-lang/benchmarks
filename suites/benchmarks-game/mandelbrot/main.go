@@ -19,9 +19,8 @@ var n = 0
 
 func main() {
 	flag.Parse()
-	var err error
-	if n, err = strconv.Atoi(flag.Arg(0)); err != nil {
-		os.Exit(2)
+	if flag.NArg() > 0 {
+		n, _ = strconv.Atoi(flag.Arg(0))
 	}
 
 	out := bufio.NewWriter(os.Stdout)

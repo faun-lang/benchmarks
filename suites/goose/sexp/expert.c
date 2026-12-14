@@ -129,12 +129,7 @@ static long long walk(uint32_t i, long long p) {
 }
 
 int main(int argc, char **argv) {
-    char *end;
-    long long n = argc > 1 ? strtoll(argv[1], &end, 10) : -1;
-    if (argc < 2 || *end || n < 0) {
-        fprintf(stderr, "usage: sexp SIZE\n");
-        return 2;
-    }
+    long long n = strtoll(argv[1], NULL, 10);
     uint64_t seed = 12345;
     for (long long i = 0; i < n; i++) seed = gen(DEPTH, seed);
     pool_push_back((Node){ 1, 0, 0, 0, 0, 0 });    // index 0 is the null sentinel

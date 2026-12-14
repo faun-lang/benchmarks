@@ -484,14 +484,7 @@ func (a *LoopTesterApp) findLoops(lsg *LoopStructureGraph) {
 }
 
 func main() {
-	findLoopIterations := 0
-	if len(os.Args) > 1 {
-		findLoopIterations, _ = strconv.Atoi(os.Args[1])
-	}
-	if findLoopIterations <= 0 {
-		fmt.Fprintln(os.Stderr, "usage: havlak FIND-LOOP-ITERATIONS")
-		os.Exit(2)
-	}
+	findLoopIterations, _ := strconv.Atoi(os.Args[1])
 	dummyLoops := 1500
 
 	app := &LoopTesterApp{&ControlFlowGraph{}, newLoopStructureGraph(0)}

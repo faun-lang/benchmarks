@@ -46,11 +46,7 @@ int main(int argc, char *argv[])
 {
 	int n = 1500;
 	double **a, **b, **c;
-	if (argc < 2 || atoi(argv[1]) <= 0) {
-		fprintf(stderr, "usage: matmul N\n");
-		return 2;
-	}
-	n = atoi(argv[1]);
+	if (argc > 1) n = atoi(argv[1]);
 	a = mat_gen(n);
 	b = mat_gen(n);
 	c = mat_mul(n, n, a, n, b);

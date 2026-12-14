@@ -80,12 +80,7 @@ static long long quit_contrib(const Base *b) {
 static const BaseVtable quit_vtable = {destroy, quit_contrib};
 
 int main(int argc, char **argv) {
-    char *end;
-    long long n = argc > 1 ? strtoll(argv[1], &end, 10) : -1;
-    if (argc < 2 || *end || n < 0) {
-        fprintf(stderr, "usage: records SIZE\n");
-        return 2;
-    }
+    long long n = strtoll(argv[1], NULL, 10);
     Base **log = NULL;
     size_t log_size = 0, log_cap = 0;
     uint64_t r = 12345;

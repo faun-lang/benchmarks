@@ -28,14 +28,7 @@ const DEG: i64 = 8;
 const SOURCES: i64 = 4;
 
 fn main() {
-    let Some(v) = std::env::args()
-        .nth(1)
-        .and_then(|n| n.parse::<i64>().ok())
-        .filter(|&n| n >= 0)
-    else {
-        eprintln!("usage: graph SIZE");
-        std::process::exit(2);
-    };
+    let v: i64 = std::env::args().nth(1).unwrap().parse().unwrap();
     let nv = v;
     let ne = nv * DEG;
     let mut r: u64 = 12345;

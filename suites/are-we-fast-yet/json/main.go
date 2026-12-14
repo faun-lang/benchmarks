@@ -847,14 +847,7 @@ func document(n int) string {
 }
 
 func main() {
-	parses := 0
-	if len(os.Args) > 1 {
-		parses, _ = strconv.Atoi(os.Args[1])
-	}
-	if parses <= 0 {
-		fmt.Fprintln(os.Stderr, "usage: json NUMBER-OF-PARSES")
-		os.Exit(2)
-	}
+	parses, _ := strconv.Atoi(os.Args[1])
 	count := 0
 	for i := 1; i <= parses; i++ {
 		result, err := Parse(document(i))

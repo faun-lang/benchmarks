@@ -143,14 +143,7 @@ fn handle(seed: u64) -> (u64, i64) {
 }
 
 fn main() {
-    let Some(n) = std::env::args()
-        .nth(1)
-        .and_then(|n| n.parse::<i64>().ok())
-        .filter(|&n| n >= 0)
-    else {
-        eprintln!("usage: respond SIZE");
-        std::process::exit(2);
-    };
+    let n: i64 = std::env::args().nth(1).unwrap().parse().unwrap();
     let mut seed: u64 = 12345;
     let mut h: u64 = 0;
     let mut bytes: i64 = 0;

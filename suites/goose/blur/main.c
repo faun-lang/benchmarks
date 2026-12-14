@@ -39,12 +39,7 @@ static void blur(const uint8_t *src, uint8_t *dst, long long W) {
 }
 
 int main(int argc, char **argv) {
-    char *end;
-    long long n = argc > 1 ? strtoll(argv[1], &end, 10) : -1;
-    if (argc < 2 || *end || n < 0) {
-        fprintf(stderr, "usage: blur SIZE\n");
-        return 2;
-    }
+    long long n = strtoll(argv[1], NULL, 10);
     long long W = n;
     uint8_t *a = NULL, *b = NULL;
     size_t a_size = 0, a_cap = 0, b_size = 0, b_cap = 0;

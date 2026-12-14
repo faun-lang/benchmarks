@@ -284,14 +284,7 @@ func (s *Scheduler) start() bool {
 }
 
 func main() {
-	runs := 0
-	if len(os.Args) > 1 {
-		runs, _ = strconv.Atoi(os.Args[1])
-	}
-	if runs <= 0 {
-		fmt.Fprintln(os.Stderr, "usage: richards RUNS")
-		os.Exit(2)
-	}
+	runs, _ := strconv.Atoi(os.Args[1])
 	verified := true
 	queued, held := 0, 0
 	for i := 0; i < runs; i++ {

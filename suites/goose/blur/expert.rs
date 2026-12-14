@@ -56,14 +56,7 @@ fn blur(src: &[u8], dst: &mut [u8], w: usize) {
 }
 
 fn main() {
-    let Some(n) = std::env::args()
-        .nth(1)
-        .and_then(|n| n.parse::<i64>().ok())
-        .filter(|&n| n >= 0)
-    else {
-        eprintln!("usage: blur SIZE");
-        std::process::exit(2);
-    };
+    let n: i64 = std::env::args().nth(1).unwrap().parse().unwrap();
     let w = n as usize;
     let mut a: Vec<u8> = Vec::new();
     let mut b: Vec<u8> = Vec::new();

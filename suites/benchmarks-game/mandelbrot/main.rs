@@ -73,7 +73,7 @@ fn main() {
         .nth(1)
         .and_then(|s| s.into_string().ok())
         .and_then(|n| n.parse().ok())
-        .unwrap_or_else(|| std::process::exit(2));
+        .unwrap_or(200);
     let inv = 2.0 / size as f64;
     let mut xvals = vec![0.0; size];
     let mut yvals = vec![0.0; size];

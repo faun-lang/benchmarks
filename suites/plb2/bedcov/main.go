@@ -278,14 +278,9 @@ const (
 )
 
 func main() {
-	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: bedcov INTERVALS")
-		os.Exit(2)
-	}
-	numIntervals, err := strconv.Atoi(os.Args[1])
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "usage: bedcov INTERVALS")
-		os.Exit(2)
+	numIntervals := 1000000
+	if len(os.Args) > 1 {
+		numIntervals, _ = strconv.Atoi(os.Args[1])
 	}
 	var rng = &SplitMix32{state: 11} // Fixed seed, to get deterministic (always the same) result.
 	tree := MakeImplicitIntervalTree(GenerateIntervals(numIntervals, rng, IntervalStartBits, IntervalLengthBits))

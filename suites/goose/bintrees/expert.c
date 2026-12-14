@@ -56,12 +56,7 @@ static long long tree_check(int depth) {
 }
 
 int main(int argc, char **argv) {
-    char *end;
-    long long maxdepth = argc > 1 ? strtoll(argv[1], &end, 10) : -1;
-    if (argc < 2 || *end || maxdepth < 0) {
-        fprintf(stderr, "usage: bintrees SIZE\n");
-        return 2;
-    }
+    long long maxdepth = strtoll(argv[1], NULL, 10);
     emit(tree_check(maxdepth + 1));        // The stretch tree.
     NodeVec lived = {0};
     push_back(&lived, (Node){0, 0});

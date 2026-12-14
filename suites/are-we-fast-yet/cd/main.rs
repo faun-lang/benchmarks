@@ -871,13 +871,7 @@ fn expected_collisions(num_aircrafts: i32) -> Option<usize> {
 }
 
 fn main() {
-    let num_aircrafts: i32 = match std::env::args().nth(1).and_then(|a| a.parse().ok()) {
-        Some(n) if n > 0 && n % 2 == 0 => n,
-        _ => {
-            eprintln!("usage: cd EVEN-NUMBER-OF-AIRCRAFT");
-            std::process::exit(2);
-        }
-    };
+    let num_aircrafts: i32 = std::env::args().nth(1).unwrap().parse().unwrap();
     let collisions = benchmark(num_aircrafts);
     println!("{collisions} collisions");
     match expected_collisions(num_aircrafts) {
