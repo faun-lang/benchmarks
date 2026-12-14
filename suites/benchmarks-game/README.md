@@ -6,16 +6,20 @@ Programs from [the Computer Language Benchmarks Game](https://benchmarksgame-tea
 | -------------------------------- | ------------------------------------- |
 | [binary-trees](binary-trees)     | trees made and freed a node at a time |
 | [fannkuch-redux](fannkuch-redux) | a small array, permuted and flipped   |
+| [fasta](fasta)                   | a random generator, and writing bytes |
 | [k-nucleotide](k-nucleotide)     | hash maps keyed by packed bases       |
+| [mandelbrot](mandelbrot)         | float arithmetic in an early-out loop |
 | [n-body](n-body)                 | float arithmetic on a few records     |
+| [pidigits](pidigits)             | integers thousands of digits long     |
 | [spectral-norm](spectral-norm)   | float arithmetic over lists           |
 
 What differs from the game:
 
 - One thread, as everywhere here, where many of the game's programs use every core.
-- k-nucleotide reads the output of the game's own fasta, which [`tools/fasta.c`](../../tools/fasta.c) is. Its C uses klib's `khash.h` and brings its own cheap hash function, where Rust, Go and Faun use their default.
+- k-nucleotide reads the output of [fasta](fasta)'s C, which is the game's. Its C uses klib's `khash.h` and brings its own cheap hash function, where Rust, Go and Faun use their default.
+- pidigits' C writes its own big integers, as Rust's does, where the game's uses GMP.
 
-These paths stay as they are: Faun's own repo reads `benchmarks-game/<name>/main.fn` and `main.c` from here for its ratchet.
+These paths stay as they are: Faun's own repo reads `suites/benchmarks-game/<name>/main.fn` and `main.c` from here for its ratchet.
 
 ## License
 
