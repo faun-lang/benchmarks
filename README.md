@@ -4,6 +4,8 @@ Programs in [Faun](https://github.com/faun-lang/faun), each beside the same prog
 
 [The site](https://faun-lang.github.io/examples/) has the tour on one page to scroll through, and every suite's measurements on others. [RESULTS.md](RESULTS.md) has the numbers as tables, and [`results`](results) every published run's samples.
 
+Every language is compiled ahead of time to a native program, so the times are of each language and its compiler doing the work, starting up included. A program uses a library only where that language's people would, a common one such as GMP for big integers, and its README names it. [METHODOLOGY.md](METHODOLOGY.md) says why, and what is measured.
+
 Whether a change to the compiler made its programs better is a different question, which `just eval` answers in Faun's own repo.
 
 ## Suites

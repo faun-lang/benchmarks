@@ -8,6 +8,7 @@ results, each suite, playlist and program, the methodology and the history.
 None of it is committed."""
 
 import json
+import math
 import re
 import shutil
 import statistics
@@ -129,17 +130,36 @@ def times(ratio):
     return f"{ratio:.1f}×" if ratio < 10 else f"{ratio:,.0f}×"
 
 
+# Bars are drawn on a log scale once the largest value is this many times the
+# least, so that the shortest bars still show. Below it a bar's length is its
+# value, which reads more plainly.
+LOG_FROM = 20
+
+
+def scale(values):
+    """Where a value falls along a bar, from 0 to 100, and whether that is a
+    log scale. On a log scale the least value's bar is still half the way to
+    the next doubling, so that it shows."""
+    known = [value for value in values if value]
+    least, most = min(known, default=1), max(known, default=1)
+    if most < LOG_FROM * least:
+        return (lambda value: round(100 * value / most, 2)), False
+    start = least / 2
+    span = math.log(most / start)
+    return (lambda value: round(100 * math.log(value / start) / span, 2)), True
+
+
 def rows(found):
     """Languages from the least value to the most, each as a multiple of the
     least, and as a share of the most for its bar."""
     least = min(found.values(), default=0)
-    most = max(found.values(), default=0)
+    at, _ = scale(found.values())
     return [
         {
             "language": language,
             "name": LANGUAGES[language]["name"],
             "times": times(value / least) if value > least else "",
-            "width": round(100 * value / most, 2),
+            "width": at(value),
         }
         for language, value in sorted(found.items(), key=lambda item: item[1])
     ]
@@ -156,15 +176,15 @@ def chart(metric, entries):
     if not samples:
         return None
     medians = {name: statistics.median(found) for name, found in samples.items()}
-    # A bar ends at its median, so the highest sample sets the scale.
-    most = max(max(found) for found in samples.values())
+    # A bar ends at its median, so every sample bears on the scale.
+    at, log = scale(sample for found in samples.values() for sample in found)
     column = Column(units, medians.values())
     shown = rows(medians)
     for row in shown:
         found, median = sorted(samples[row["language"]]), medians[row["language"]]
-        places = [round(100 * sample / most, 2) for sample in found]
+        places = [at(sample) for sample in found]
         row["value"] = column.write(median)
-        row["median"] = round(100 * median / most, 2)
+        row["median"] = at(median)
         # Sizes have one value, and no spread to draw.
         row["samples"] = places if len(places) > 1 else []
         row["highest"] = places[-1]
@@ -172,6 +192,7 @@ def chart(metric, entries):
     return {
         "label": column.headed(label),
         "meaning": meaning,
+        "log": log,
         "rows": shown,
         "medians": medians,
     }
@@ -248,9 +269,10 @@ def overview(metric, entries, groups, languages):
             mean = {language: suite_mean(by) for language, by in found.items()}
             means.append(mean)
             shown.append(group | {"cells": cells(mean, languages), "rows": rows_shown})
+    at, log = scale([1, widest])
     for group in shown:
         for row in group["rows"]:
-            row["width"] = round(100 * row.pop("featured") / widest, 2)
+            row["width"] = at(row.pop("featured"))
     overall = {
         language: mean_of_means(
             [[mean[language]] for mean in means if language in mean]
@@ -259,6 +281,7 @@ def overview(metric, entries, groups, languages):
         if any(language in mean for mean in means)
     }
     summary = rows(overall)
+    _, summary_log = scale(overall.values())
     for row in summary:
         # Its value is a multiple already.
         row["value"], row["times"] = times(overall[row["language"]]), ""
@@ -267,7 +290,9 @@ def overview(metric, entries, groups, languages):
         "label": label,
         "meaning": meaning,
         "summary": summary,
+        "summary_log": summary_log,
         "groups": shown,
+        "log": log,
     }
 
 

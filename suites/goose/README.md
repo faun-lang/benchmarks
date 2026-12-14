@@ -43,7 +43,7 @@ The C and Rust are Goose's programs, spelled as Goose's are. What differs from G
 - particles has only its elementwise C++ and Rust. Goose's per-component and split-array ones, and graph's arenas, are left out.
 - words' `main.c` uses klib's `khash.h`, since C has no hash map, where the C++ uses `std::unordered_map`.
 - Rust spells sexp's and calc's `gen` as `r#gen`, since edition 2024 reserves the word.
-- The sizes are Goose's small and medium ones.
+- The sizes are Goose's small and medium ones, but for the full sizes of `interp`, `bintrees` and `blur`, which are raised to 24, 19 and 4096 so that their data outgrows the caches. At Goose's sizes it fit in them.
 - `calc` leaves out the count of nodes built, which a parser that returns early does not keep, and `sexp` the length of an error that never happens.
 - `words` is measured against Goose's program that uses its standard dictionary, not the one with a table written by hand.
 - `lru` is left out. It is a cache whose entries are unlinked and linked again where they lie, and a cache in Faun, which has no links to change, would be another program.
