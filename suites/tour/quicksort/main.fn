@@ -4,7 +4,7 @@ sort : List(a) -> List(a) where Ordered(a)
 sort([]) -> []
 sort([pivot, *rest]) -> (
   (smaller, larger) = rest.partition(|x| x < pivot)
-  sort(smaller).concat([pivot, *sort(larger)])
+  [*sort(smaller), pivot, *sort(larger)]
 )
 
 main!(host) -> (
