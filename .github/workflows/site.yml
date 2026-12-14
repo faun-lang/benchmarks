@@ -7,7 +7,6 @@ on:
     branches: [main]
     paths:
       - results/**
-      - history/**
       - suites/**
       - languages.toml
       - playlists.toml

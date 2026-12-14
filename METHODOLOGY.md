@@ -2,9 +2,11 @@
 
 The same small programs are written in each language, checked to print the same output, and measured on one machine while nothing else is running.
 
+The benchmarks are kept by the author of Faun, one of the languages measured. So that this does not tilt them, a program taken from elsewhere is kept as its authors wrote it, every language does the same work by the same algorithm on one thread, Faun's programs get no hints the others are denied, and where Faun is slow the compiler is what changes, not the program. The rules below say this in full.
+
 ## Where the programs come from
 
-Each [suite](suites) says where its programs come from and how they differ from the source: the tour is this repo's own, and the rest follow the benchmarks game, Goose, Koka, Are We Fast Yet and plb2, and formats measures digests and JSON. Inputs are made from fixed seeds by [`inputs.py`](inputs.py) and [fasta](suites/benchmarks-game/fasta)'s C.
+Each [suite](suites) says where its programs come from and how they differ from the source: the everyday programs are this repo's own, and the rest follow the benchmarks game, Goose, Koka, Are We Fast Yet and plb2, and formats measures digests and JSON. Inputs are made from fixed seeds by [`inputs.py`](inputs.py) and [fasta](suites/benchmarks-game/fasta)'s C.
 
 A suite taken from elsewhere keeps its source's programs as they are spelled there, in every language the source has, so that each is the program its authors wrote and not a port of ours. They are changed only where this repo runs them differently, such as taking the size as an argument, or to fix a bug, and the suite's README lists each change. Where the source has no program in a language, the suite's README says whose program stands in.
 
@@ -16,7 +18,7 @@ Every library comes through the flake, from nixpkgs, a pinned flake input, or a 
 
 ## Compiled ahead of time
 
-Every language here is compiled ahead of time to a native program, Goose's by way of C. None is interpreted and none has a JIT to warm up, so a program runs at full speed from its first instruction. Its time is the whole run, from its start to its exit, starting up included. Starting up is small: the [greeting](suites/tour/greeting), which does nothing else, takes under a millisecond in every language, where the other programs at full size take from a tenth of a second to several seconds.
+Every language here is compiled ahead of time to a native program, Goose's by way of C. None is interpreted and none has a JIT to warm up, so a program runs at full speed from its first instruction. Its time is the whole run, from its start to its exit, starting up included. Starting up is small: the [greeting](suites/everyday/greeting), which does nothing else, takes under a millisecond in every language, where the other programs at full size take from a tenth of a second to several seconds.
 
 ## Rules for programs
 
@@ -27,7 +29,7 @@ Every language here is compiled ahead of time to a native program, Goose's by wa
 - No run is a computation that could be worked out once for all. Faun works out a pure computation on constants only once, when it compiles the program, and would then repeat nothing: so a program that does the same work several times varies each run's input, by the run's number or by what the run before left, in every language. Koka's cfold starts each round's numbers from its number, and Are We Fast Yet's json, towers, richards and havlak do likewise.
 - A library only as [Libraries](#libraries) says. C has no hash map, so its k-nucleotide, word-frequency and access-log use klib's `khash.h`, and Goose's words in C does too, where Goose's C++ uses the standard map. The game's k-nucleotide C also brings its own cheap hash function, where Rust, Go and Faun use their default.
 - A program handles a missing or malformed argument however reads simplest, with a default, by exiting 0 or with an error, and programs need not agree, since the harness always passes one. A program from elsewhere reads it as its source does, where its source reads one.
-- A tour program is something people write themselves. Where a library is what anyone would use, as for JSON, the tour has no program of writing it by hand. Quicksort and the binary search tree are the exceptions. Anyone would use a library's, but they show a language well in a few lines.
+- An everyday program is something people write themselves. Where a library is what anyone would use, as for JSON, there is no everyday program of writing it by hand. Quicksort and the binary search tree are the exceptions. Anyone would use a library's, but they show a language well in a few lines.
 
 ## What is measured
 
@@ -59,20 +61,6 @@ The site draws a chart for each program and each measure, with a bar for each la
 ## Machines
 
 Every run so far was on one x86-64 machine, which the site's footer and the methodology page name. Each file in [`results`](results) names its machine, and the report and the site show the newest run's machine alone, never times from two machines side by side. A run on another machine can be published beside the others, and `just site FILE` shows it. That waits on Faun: its native targets are x86-64 Linux and AArch64 macOS, and the measuring reads Linux's counters, so an Arm machine needs Faun to build for AArch64 Linux first.
-
-## History
-
-The history follows Faun alone, from one compiler to the next. A time would have to come from one quiet machine, and that machine would have to be kept, so it counts instead:
-
-- **Instructions**, of the program and of the compiler, as [Valgrind](https://valgrind.org/) counts them. They are the same on any machine, however busy, to within a few thousandths of a percent for the compiler.
-- **Memory**, the median peak of five runs. It depends on the machine: GitHub's reports about a tenth more for the compiler than the one the benchmarks run on. So it is compared only between compilers counted on the same kind, which each file names.
-- The **size** of the program.
-
-It counts the programs of the tour and the benchmarks game, the suites whose `suite.toml` says `history = true`, at their `quick` size. The greeting has none, and is left out, since it does so little that the machine shows in its instructions. Fewer instructions is usually faster, but not always, since some take longer than others and memory takes longest of all. That is what the benchmarks' times are for.
-
-A job on GitHub looks each night for a new commit to Faun, and counts it when there is one. The counts are in [`history`](history), a file for each compiler, named by its date and commit. `just history COMMIT` counts any other.
-
-A program is compared with itself only while its source and its size stay the same. The line for all of them together moves by how the programs that two compilers share have changed, so adding or rewriting one doesn't move it, and nor does memory counted on another kind of machine.
 
 ## Quiet
 

@@ -13,7 +13,7 @@ C, Rust and Go are plb2's own programs, as rustfmt and gofmt lay them out. What 
 - A program takes its size as an argument: the times the puzzles are solved, how many intervals, and n. plb2's Rust and Go have theirs compiled in.
 - matmul's full size is 2000, not 1500, and every language prints six decimals, as plb2's C does.
 - Two bugs are fixed: plb2's Rust bedcov made one interval fewer than asked, and its Go found a node's parent wrongly in the tree's index.
-- sudoku is beside the tour's own [solver](../tour/sudoku), which reads its puzzles.
+- sudoku is beside the everyday programs' own [solver](../everyday/sudoku), which reads its puzzles.
 - nqueen is left out, for Koka's [nqueens](../koka/nqueens).
 - Faun searches and walks the tree by recursion where the others keep a stack of their own.
 - C keeps plb2's `static inline` and Rust's sudoku its `#[inline(always)]`, though the [rules](../../METHODOLOGY.md#rules-for-programs) here give no hints to the compiler.

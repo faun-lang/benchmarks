@@ -35,7 +35,9 @@ from inputs import GENERATORS
 from quiet import Guard, last_core
 
 ROOT = Path(__file__).resolve().parent
-BUILD = ROOT / "build"
+# BENCH_BUILD lets bench.py run from a read-only checkout, such as a flake
+# input, which Faun's history does.
+BUILD = Path(os.environ.get("BENCH_BUILD", ROOT / "build"))
 RESULTS = ROOT / "results"
 LANGUAGES = tomllib.loads((ROOT / "languages.toml").read_text())["languages"]
 # A folder for each source of programs, and in it one for each program.
