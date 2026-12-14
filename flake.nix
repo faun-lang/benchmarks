@@ -77,19 +77,6 @@
           ];
           GRAMMARS = grammars;
         };
-        # What counting a Faun compiler takes. `--override-input faun` gives it
-        # another than the one the results are published for.
-        history = pkgs.mkShell {
-          packages = [
-            python
-            pkgs.just
-            pkgs.valgrind
-            faunCompiler
-          ];
-          hardeningDisable = [ "all" ];
-          FAUN_COMMIT = faun.rev;
-          FAUN_DATE = faun.lastModifiedDate;
-        };
         default = pkgs.mkShell {
           GRAMMARS = grammars;
           packages = with pkgs; [

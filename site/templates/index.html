@@ -1,106 +1,42 @@
 {% extends "base.html" %}
 {% import "macros.html" as macros %}
-{% block head %}<script src="{{ get_url(path='site.js') }}" defer></script>{% endblock %}
 {% block content %}
-{% set tour = data.suites | filter(attribute="id", value="tour") | first %}
-<div class="browse">
-  <nav class="index" aria-label="Examples">
-    <input id="find" type="search" placeholder="find an example" aria-label="Find an example" hidden>
-    {% for topic in tour.topics %}
-    <section>
-      <a class="topic" href="#{{ topic.id }}">{{ topic.name }}</a>
-      <ul>
-        {% for key in topic.programs -%}
-        {% set name = key | split(pat="/") | last -%}
-        <li data-example="{{ name }}"><a href="#{{ name }}">{{ data.programs[key].title }}</a></li>
-        {% endfor %}
-      </ul>
-    </section>
+<main>
+<div class="text">
+  <h1>Compiled-language benchmarks</h1>
+  <p>
+    The same programs in C, Rust, Go, Goose and Faun, each checked to print the same
+    output, and measured: how long each takes to run and to compile, how much memory
+    it takes, and how large it is. Every language is compiled ahead of time to a
+    native program, so the times are of each language and its compiler doing the
+    work, starting up included.
+  </p>
+  <p>
+    The benchmarks are kept by the author of Faun, one of the languages measured.
+    <a href="{{ get_url(path='@/methodology.md') }}">The methodology</a> says how the
+    comparison is kept fair: programs from outside suites are kept as their authors
+    wrote them, every language does the same work by the same algorithm on one
+    thread, and every program is measured on one quiet machine.
+  </p>
+  <p>
+    A number is how many times the best language's it is, so 1× is the best and lower
+    is better. A suite counts the same however many programs it has. C+ and Rust+ are
+    the expert C and Rust of Goose's suite.
+  </p>
+  {{ macros::preview(shown=data.preview) }}
+  <h2>Suites</h2>
+  <ul>
+    {% for suite in data.suites -%}
+    <li><a href="{{ get_url(path='@/' ~ suite.id ~ '/_index.md') }}">{{ suite.name }}</a>: {{ suite.description }}</li>
     {% endfor %}
-  </nav>
-
-  <main>
-    <div class="text">
-      <h1>Faun by example</h1>
-      <p>
-        Small programs in Faun, each beside the same program in Go, Rust or C, with what
-        they take to run and to build.
-      </p>
-      <p>
-        <a href="{{ get_url(path='@/benchmarks.md') }}">The benchmarks</a> have more: the
-        benchmarks game's programs, and suites from Goose, Koka, Are We Fast Yet and plb2.
-      </p>
-      {{ macros::preview(shown=data.preview) }}
-    </div>
-
-    <p id="none" hidden>No example matches that.</p>
-
-    {% for topic in tour.topics %}
-    <section class="topic" id="{{ topic.id }}" aria-label="{{ topic.name }}">
-      {% for key in topic.programs %}
-      {% set slug = key | split(pat="/") | last %}
-      {% set example = data.programs[key] %}
-      <article class="example" id="{{ slug }}" data-search="{{ example.search }}">
-        <h2><a href="#{{ slug }}">{{ example.title }}</a></h2>
-        <div class="text">{{ example.lead | markdown | safe }}</div>
-        <div class="sources">
-          {% for source in example.sources -%}
-          {% if source.language == "faun" -%}
-          <div>
-            <p class="muted"><strong>Faun</strong> <a href="{{ source.url }}" title="Lines neither blank nor only a comment">{{ source.lines }} lines of code</a></p>
-            {{ macros::source(source=source) }}
-          </div>
-          {%- endif %}
-          {%- endfor %}
-          <div>
-            <fieldset class="choices">
-              <legend>Compare {{ example.title }} with</legend>
-              <span class="muted">vs.</span>
-              {% for source in example.sources | reverse -%}
-              {% if source.language != "faun" -%}
-              <label><input type="radio" name="vs-{{ slug }}" class="vs-{{ source.language }}"{% if source.language == "rust" %} checked{% endif %}>{{ source.name }}</label>
-              {% endif -%}
-              {% endfor %}
-              {% for source in example.sources -%}
-              {% if source.language != "faun" -%}
-              <a class="muted" data-language="{{ source.language }}" href="{{ source.url }}" title="Lines neither blank nor only a comment">{{ source.lines }} lines of code</a>
-              {% endif -%}
-              {% endfor %}
-            </fieldset>
-            {% for source in example.sources -%}
-            {% if source.language != "faun" -%}
-            <div data-language="{{ source.language }}">{{ macros::source(source=source) }}</div>
-            {%- endif %}
-            {%- endfor %}
-          </div>
-        </div>
-        {% if example.costs -%}
-        <div class="scroll">
-          <table class="costs">
-            <thead>
-              <tr>
-                <td></td>
-                {% for column in example.costs.columns %}<th scope="col" title="{{ column.meaning }}">{{ column.label }}</th>{% endfor %}
-              </tr>
-            </thead>
-            <tbody>
-              {% for row in example.costs.rows -%}
-              <tr class="{{ row.language }}">
-                <th scope="row">{{ row.name }}</th>
-                {% for cell in row.cells %}<td>{% if cell.best %}<strong>{{ cell.value }}</strong>{% else %}{{ cell.value }}{% endif %}</td>{% endfor %}
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-        <p class="muted"><a href="{{ get_url(path='@/' ~ key ~ '.md') }}">See graphs</a></p>
-        {%- else -%}
-        <p class="muted unmeasured">Not measured yet.</p>
-        {%- endif %}
-      </article>
-      {% endfor %}
-    </section>
+  </ul>
+  <p>Programs from several suites, seen together:</p>
+  <ul>
+    {% for playlist in data.playlists -%}
+    <li><a href="{{ get_url(path='@/playlists/' ~ playlist.id ~ '.md') }}">{{ playlist.name }}</a>: {{ playlist.description }}</li>
     {% endfor %}
-  </main>
+  </ul>
 </div>
+{{ macros::metrics(metrics=data.metrics, languages=data.languages, programs=false) }}
+</main>
 {% endblock %}

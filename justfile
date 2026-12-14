@@ -64,10 +64,6 @@ serve port=free_port *results:
     python3 site_data.py {{ results }}
     zola --root site serve --port {{ port }} --base-url / --no-port-append
 
-# Count what a Faun compiler does, for the history: the newest, or the commit given
-history commit="":
-    nix develop .#history --override-input faun github:faun-lang/faun/{{ commit }} --no-write-lock-file --command python3 history.py
-
 # Move to the newest Faun
 update-faun:
     nix flake update faun

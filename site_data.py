@@ -3,9 +3,9 @@
     site_data.py            the newest results in results/
     site_data.py RESULTS    the results given
 
-Writes site/data.json, and a page in site/content for the tour, the overall
-results, each suite, playlist and program, the methodology and the history.
-None of it is committed."""
+Writes site/data.json, and a page in site/content for the overall results,
+each suite, playlist and program, and the methodology. None of it is
+committed."""
 
 import json
 import math
@@ -38,28 +38,12 @@ from bench import (
     written_in,
 )
 from highlight import highlighted
-from history_data import history
 
 SITE = ROOT / "site"
-REPOSITORY = "https://github.com/faun-lang/examples"
-
-# The language set against each of the others.
-FEATURED = "faun"
+REPOSITORY = "https://github.com/faun-lang/benchmarks"
 
 # The grammar that colours a source, by its file's extension. Goose has none.
 GRAMMARS = {".c": "c", ".rs": "rust", ".go": "go", ".fn": "faun"}
-
-# What is set under a program's source, of METRICS, by names short enough for
-# the six to fit beside each other.
-COSTS = {
-    "time": "run time",
-    "memory": "memory",
-    "compile-time": "compile time",
-    "binary": "binary",
-    "lines": "lines",
-    "source": "gzip",
-}
-
 
 # What the site can show: its name, what it means, the units it can be in, and
 # where an entry keeps it.
@@ -246,7 +230,6 @@ def overview(metric, entries, groups, languages):
     topic of one, and its mean is the suite's mean of its programs."""
     name, label, meaning, _, _ = metric
     shown, means = [], []
-    widest = 1
     for group, programs in groups:
         rows_shown, found = [], {}
         for program in programs:
@@ -255,24 +238,18 @@ def overview(metric, entries, groups, languages):
                 continue
             for language, ratio in ratios.items():
                 found.setdefault(language, {})[program] = ratio
-            widest = max(widest, ratios.get(FEATURED, 1))
             rows_shown.append(
                 {
                     "program": program,
                     "title": title_of(program),
                     "page": page_of(program),
                     "cells": cells(ratios, languages),
-                    "featured": ratios.get(FEATURED, 0),
                 }
             )
         if rows_shown:
             mean = {language: suite_mean(by) for language, by in found.items()}
             means.append(mean)
             shown.append(group | {"cells": cells(mean, languages), "rows": rows_shown})
-    at, log = scale([1, widest])
-    for group in shown:
-        for row in group["rows"]:
-            row["width"] = at(row.pop("featured"))
     overall = {
         language: mean_of_means(
             [[mean[language]] for mean in means if language in mean]
@@ -292,7 +269,6 @@ def overview(metric, entries, groups, languages):
         "summary": summary,
         "summary_log": summary_log,
         "groups": shown,
-        "log": log,
     }
 
 
@@ -329,43 +305,6 @@ def source(program, language):
         "lines": lines_of_code(path.read_text(), spec["comment"]),
         "url": f"{REPOSITORY}/blob/main/{path.relative_to(ROOT).as_posix()}",
         "html": highlighted(text, grammar) if grammar else escape(text, quote=False),
-    }
-
-
-def costs(entries, languages):
-    """What each language's program takes: a row a language, the best of each
-    column marked."""
-    columns = []
-    for name, _, meaning, units, where in METRICS:
-        medians = {
-            language: statistics.median(found)
-            for language, entry in entries.items()
-            if name in COSTS and (found := samples_of(entry, where))
-        }
-        if medians:
-            column = Column(units, medians.values())
-            columns.append((column, column.headed(COSTS[name]), meaning, medians))
-    if not columns:
-        return None
-    return {
-        "columns": [
-            {"label": label, "meaning": meaning} for _, label, meaning, _ in columns
-        ],
-        "rows": [
-            {
-                "language": language,
-                "name": LANGUAGES[language]["name"],
-                "cells": [
-                    {
-                        "value": column.write(medians.get(language)),
-                        "best": medians.get(language) == min(medians.values()),
-                    }
-                    for column, _, _, medians in columns
-                ],
-            }
-            # The language the page is about comes first.
-            for language in sorted(languages, key=lambda language: language != FEATURED)
-        ],
     }
 
 
@@ -478,7 +417,6 @@ def data(results):
             for language in languages
         ],
         "hardware": hardware(results),
-        "history": history({program: title_of(program) for program in entries}),
         "suites": list(suites.values()),
         "playlists": list(playlists.values()),
         # Every suite's programs as one group each, for the overall page.
@@ -502,23 +440,12 @@ def data(results):
                 "title": title_of(program),
                 "suite": suites[suite_of(program)]["name"],
                 "suite_page": f"{suite_of(program)}/_index.md",
-                "lead": lead(program),
-                "search": " ".join(
-                    [
-                        program,
-                        title_of(program),
-                        PROGRAMS[program].get("topic", ""),
-                        lead(program),
-                    ]
-                    + PROGRAMS[program].get("tags", [])
-                ).lower(),
                 "size": PROGRAMS[program].get(results["sizes"]),
                 "charts": [
                     found
                     for metric in METRICS
                     if (found := chart(metric, entries[program]))
                 ],
-                "costs": costs(entries[program], written_in(program, languages)),
                 "sources": [
                     source(program, language)
                     for language in written_in(program, LANGUAGES)
@@ -531,11 +458,6 @@ def data(results):
 
 def slug(text):
     return re.sub(r"[^a-z0-9]+", "-", text.lower())
-
-
-def lead(program):
-    """The first paragraph of a program's README."""
-    return (folder_of(program) / "README.md").read_text().split("\n\n")[1].strip()
 
 
 def page(markdown, output, template, weight=0, extra=None):
@@ -569,12 +491,6 @@ def main():
     shutil.rmtree(content, ignore_errors=True)
     content.mkdir()
     (content / "_index.md").write_text('+++\nsort_by = "weight"\n+++\n')
-    (content / "benchmarks.md").write_text(
-        '+++\ntitle = "Benchmarks"\ntemplate = "benchmarks.html"\nweight = 1000\n+++\n'
-    )
-    (content / "history.md").write_text(
-        '+++\ntitle = "History"\ntemplate = "history.html"\nweight = 1002\n+++\n'
-    )
     page(ROOT / "METHODOLOGY.md", content / "methodology.md", "methodology.html", 1001)
     for weight, suite in enumerate(SUITES):
         # A suite's README is its page, and each program's README is one below it.

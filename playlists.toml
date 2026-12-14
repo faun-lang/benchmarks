@@ -22,4 +22,4 @@ tags = ["strings", "hash map"]
 name = "In place"
 description = "Programs that change a value where it lies, where Faun must find that nothing else holds it to do the same."
 tags = ["in place"]
-programs = ["tour/game-of-life", "tour/primes"]
+programs = ["everyday/game-of-life", "everyday/primes"]

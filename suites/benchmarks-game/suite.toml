@@ -1,11 +1,9 @@
 name = "Benchmarks game"
-description = "Programs from the Computer Language Benchmarks Game, its C, Rust and Go beside Faun."
+description = "Programs from the Computer Language Benchmarks Game, its C, Rust and Go, and the same in Faun."
 upstream = "https://benchmarksgame-team.pages.debian.net/benchmarksgame/"
 license = "LICENSE"
 languages = ["c", "rust", "go", "faun"]
 order = 2
-# Counted for the history, each night Faun changes.
-history = true
 
 [programs.binary-trees]
 tags = ["trees", "allocation", "recursion", "allocation"]

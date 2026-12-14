@@ -1,4 +1,4 @@
-# Faun examples
+# Benchmarks
 
 Read [README.md](README.md) and [METHODOLOGY.md](METHODOLOGY.md#rules-for-programs) before adding or changing a program.
 
@@ -8,7 +8,7 @@ Consolidate and simplify. Prefer fewer commands, scripts and recipes. When two p
 
 ## Layout
 
-A program is `suite/program`: a folder in [`suites`](suites), listed in that suite's `suite.toml`. Languages are defined once, in [`languages.toml`](languages.toml), and playlists in [`playlists.toml`](playlists.toml) are views over the suites, never folders. Keep `suites/benchmarks-game/<name>/main.fn` and `main.c` where they are: Faun's ratchet reads them from here.
+A program is `suite/program`: a folder in [`suites`](suites), listed in that suite's `suite.toml`. Languages are defined once, in [`languages.toml`](languages.toml), and playlists in [`playlists.toml`](playlists.toml) are views over the suites, never folders. Keep `suites/benchmarks-game/<name>/main.fn` and `main.c` where they are: Faun's ratchet reads them from here. Faun's site and its compiler history read `suites/everyday` (each program's `README.md` and `main.fn`, and the topics in `suite.toml`) and import `bench.py`, from a read-only copy of this repo, so keep that layout and what `bench.py` exports, and keep importing it free of writes.
 
 ## Writing Faun
 

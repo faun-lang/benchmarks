@@ -34,22 +34,9 @@
 {%- endif %}
 {% endmacro %}
 
-{# An example's source in one language. #}
+{# A program's source in one language. #}
 {% macro source(source) %}
 <pre tabindex="0" aria-label="{{ source.name }} source"><code>{{ source.html | safe }}</code></pre>
-{% endmacro %}
-
-{# A line over time, from zero. The line stretches to its box, and the dots are
-   laid over it, so that they stay round. Each leads to its Faun commit. #}
-{% macro line(found, label) %}
-<div class="line" role="img" aria-label="{{ label }}">
-  <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
-    {% for points in found.lines %}<polyline points="{{ points }}"/>{% endfor %}
-  </svg>
-  {% for point in found.points -%}
-  <a href="https://github.com/faun-lang/faun/commit/{{ point.commit }}" style="left:{{ point.x / 10 }}%;top:{{ point.y }}%" title="{{ point.date }}, {{ point.commit | truncate(length=7, end='') }}: {{ point.value }}" aria-label="{{ point.date }}: {{ point.value }}"></a>
-  {%- endfor %}
-</div>
 {% endmacro %}
 
 {# Each metric's tables: the mean of every group's mean as a chart, then a
@@ -81,7 +68,6 @@
       <tr>
         <td></td>
         {% for language in languages %}<th scope="col">{{ language.name }}</th>{% endfor %}
-        <td class="wide"></td>
       </tr>
     </thead>
     {% for group in metric.groups %}
@@ -89,21 +75,19 @@
       <tr class="mean">
         <th scope="rowgroup">{% if group.page %}<a href="{{ get_url(path='@/' ~ group.page) }}">{{ group.name }}</a>{% else %}{{ group.name }}{% endif %}</th>
         {% for cell in group.cells %}<td class="{{ cell.language }}">{{ cell.times }}</td>{% endfor %}
-        <td class="wide"></td>
       </tr>
       {% if programs -%}
       {% for row in group.rows -%}
       <tr>
         <th scope="row"><a href="{{ get_url(path='@/' ~ row.page) }}">{{ row.title }}</a></th>
         {% for cell in row.cells %}<td class="{{ cell.language }}{% if cell.best %} best{% endif %}">{{ cell.times }}</td>{% endfor %}
-        <td class="wide" aria-hidden="true"><i style="width:{{ row.width }}%"></i></td>
       </tr>
       {% endfor %}
       {%- endif %}
     </tbody>
     {% endfor %}
   </table>
-  <p class="muted">A bold row is the mean of {% if programs %}the programs below it{% else %}its suite's programs{% endif %}.{% if programs %} The bars are Faun's{% if metric.log %}, on a log scale{% endif %}.{% endif %}</p>
+  <p class="muted">A bold row is the mean of {% if programs %}the programs below it{% else %}its suite's programs{% endif %}.</p>
   {%- endif %}
 </section>
 {% endfor %}
