@@ -1,16 +1,48 @@
 # Interpreter: parse a small Lisp into trees, and walk them to run it.
 
+Problem = [UnexpectedEnd, UnexpectedToken(Str), UnknownName(Str), WrongOperands(Str), MissingArgument, MissingFunction, NoFunctions]
+
+Operator : [Add, Subtract, Multiply, Remainder, Less].(
+  apply : (Operator, U64, U64) -> U64
+  apply(Add, a, b) -> a + b
+  apply(Subtract, a, b) -> a - b
+  apply(Multiply, a, b) -> a * b
+  apply(Remainder, a, b) -> a % b
+  apply(Less, a, b) -> if a < b then 1 else 0
+)
+
 Expr : [
   Number(U64),
   Argument(Nat),
   If(Expr, Expr, Expr),
   Binary(Operator, Expr, Expr),
   Call(Nat, List(Expr))
-]
+].(
+  # What the expression comes to, given its function's arguments and the
+  # bodies of every function it can call.
+  evaluate : (Expr, List(U64), List(Expr)) -> Result(U64, Problem)
+  evaluate(Number(number), _, _) -> Ok(number)
+  evaluate(Argument(index), arguments, _) -> arguments.get(index).err_as(MissingArgument)
+  evaluate(If(condition, then_, else_), arguments, bodies) ->
+    if condition.evaluate(arguments, bodies)? != 0 then then_.evaluate(arguments, bodies)
+    else else_.evaluate(arguments, bodies)
+  evaluate(Binary(operator, a, b), arguments, bodies) ->
+    Ok(operator.apply(a.evaluate(arguments, bodies)?, b.evaluate(arguments, bodies)?))
+  evaluate(Call(function, parts), arguments, bodies) -> (
+    values = parts.try_map(|part| part.evaluate(arguments, bodies))?
+    bodies.get(function).err_as(MissingFunction)?.evaluate(values, bodies)
+  )
+)
 
-Operator : [Add, Subtract, Multiply, Remainder, Less]
+# Every function a source defines, in order.
+Program : List(Expr).(
+  from_str : Str -> Result(Program, Problem)
+  from_str(source) -> Ok(Program(definitions(tokens(source), [], [])?))
 
-Problem = [UnexpectedEnd, UnexpectedToken(Str), UnknownName(Str), WrongOperands(Str)]
+  # What the last function defined returns for `n`.
+  run : (Program, U64) -> Result(U64, Problem)
+  run(Program(bodies), n) -> bodies.last().err_as(NoFunctions)?.evaluate([n], bodies)
+)
 
 tokens : Str -> List(Str)
 tokens(source) -> source.split("(").join(" ( ").split(")").join(" ) ")
@@ -18,19 +50,19 @@ tokens(source) -> source.split("(").join(" ( ").split(")").join(" ) ")
 
 # The bodies of every function defined, in order. A body can call its own
 # function and those before it, which `functions` names.
-program : (List(Str), List(Str), List(Expr)) -> Result(List(Expr), Problem)
-program([], _, bodies) -> Ok(bodies)
-program(["(", "def", name, "(", *rest], functions, bodies) -> (
+definitions : (List(Str), List(Str), List(Expr)) -> Result(List(Expr), Problem)
+definitions([], _, bodies) -> Ok(bodies)
+definitions(["(", "def", name, "(", *rest], functions, bodies) -> (
   functions = functions.append(name)
   parameters = rest.take_while(|token| token != ")")
   (body, rest) = expr(rest.drop(parameters.len() + 1), functions, parameters)?
   rest is (
-    [")", *rest] then program(rest, functions, bodies.append(body))
+    [")", *rest] then definitions(rest, functions, bodies.append(body))
     [token, *_] then Err(UnexpectedToken(token))
     [] then Err(UnexpectedEnd)
   )
 )
-program([token, *_], _, _) -> Err(UnexpectedToken(token))
+definitions([token, *_], _, _) -> Err(UnexpectedToken(token))
 
 # The expression `tokens` starts with, and the tokens after it.
 expr : (List(Str), List(Str), List(Str)) -> Result((Expr, List(Str)), Problem)
@@ -65,34 +97,12 @@ applied(name, parts, functions) -> Ok(Call(found(functions, name)?, parts))
 found : (List(Str), Str) -> Result(Nat, Problem)
 found(names, name) -> names.find_index(|known| known == name).err_as(UnknownName(name))
 
-evaluate : (Expr, List(U64), List(Expr)) -> U64
-evaluate(Number(number), _, _) -> number
-evaluate(Argument(index), arguments, _) -> arguments.get(index).ok_or(0)
-evaluate(If(condition, then_, else_), arguments, bodies) ->
-  if evaluate(condition, arguments, bodies) != 0 then evaluate(then_, arguments, bodies)
-  else evaluate(else_, arguments, bodies)
-evaluate(Binary(operator, a, b), arguments, bodies) ->
-  operated(operator, evaluate(a, arguments, bodies), evaluate(b, arguments, bodies))
-evaluate(Call(function, parts), arguments, bodies) -> (
-  values = parts.map(|part| evaluate(part, arguments, bodies))
-  evaluate(bodies.get(function).ok_or(Number(0)), values, bodies)
-)
-
-operated : (Operator, U64, U64) -> U64
-operated(Add, a, b) -> a + b
-operated(Subtract, a, b) -> a - b
-operated(Multiply, a, b) -> a * b
-operated(Remainder, a, b) -> a % b
-operated(Less, a, b) -> if a < b then 1 else 0
-
 main!(host) -> (
   n = Nat.from_utf8(host.args.get(1).ok_or([])).and_then(|n| U64.from_nat(n))
   n is Ok(n) else return host.exit!(2)
   input = host.stdin.read_to_str!()
   input is Ok(source) else return host.exit!(1)
-  parsed = program(tokens(source), [], [])
-  parsed is Ok(bodies) else return host.exit!(1)
-  bodies.last() is Ok(body) else return host.exit!(1)
-  printed = host.println!("${evaluate(body, [n], bodies)}")
+  Program.from_str(source).and_then(|program| program.run(n)) is Ok(result) else return host.exit!(1)
+  printed = host.println!("${result}")
   host.exit!(if printed.is_ok() then 0 else 1)
 )
