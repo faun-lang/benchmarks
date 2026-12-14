@@ -1,75 +1,81 @@
 // String list: split a text into words that own their bytes, and scan them four times.
-// A C translation of Goose's bench/cpp/strlist.cpp (Apache-2.0), changed to take its size as an argument.
+// Goose's bench/cpp/strlist.cpp, VARIANT 0, in C (Apache-2.0): see the suite's README for what differs.
+// A list of strings: see bench/goose/strlist.goose.
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-typedef struct {
-    char *bytes;
-    size_t len, room;
-} Text;
-
-static void put(Text *text, char byte) {
-    if (text->len == text->room) {
-        text->room = text->room ? text->room * 2 : 16;
-        text->bytes = realloc(text->bytes, text->room);
-    }
-    text->bytes[text->len++] = byte;
-}
-
-typedef struct {
-    char *bytes;
-    size_t len;
-} Word;
-
-static uint64_t xs_next(uint64_t x) {
+static inline uint64_t xs_next(uint64_t x) {
     x ^= x << 13;
     x ^= x >> 7;
     x ^= x << 17;
     return x;
 }
 
+static inline uint64_t xs_mod(uint64_t x, uint64_t k) { return x % k; }
+
+// Matches goose's print(i64): decimal, one per line.
+static inline void emit(long long v) { printf("%lld\n", v); }
+
+// A string that owns its bytes, as std::string.
+typedef struct {
+    char *data;
+    size_t size, cap;
+} String;
+
+static void push_back(String *s, char c) {
+    if (s->size == s->cap) {
+        s->cap = s->cap ? s->cap * 2 : 1;
+        s->data = realloc(s->data, s->cap);
+    }
+    s->data[s->size++] = c;
+}
+
 int main(int argc, char **argv) {
-    if (argc < 2) {
+    char *end;
+    long long n = argc > 1 ? strtoll(argv[1], &end, 10) : -1;
+    if (argc < 2 || *end || n < 0) {
         fprintf(stderr, "usage: strlist SIZE\n");
         return 2;
     }
-    long long n = strtoll(argv[1], NULL, 10);
-    Text text = {0};
+    String text = {0};
     uint64_t r = 12345;
     for (long long i = 0; i < n; i++) {
         r = xs_next(r);
-        long long length = 3 + (long long)(r % 18);
-        for (long long j = 0; j < length; j++) {
+        long long wl = 3 + (long long)xs_mod(r, 18);
+        for (long long j = 0; j < wl; j++) {
             r = xs_next(r);
-            put(&text, (char)('a' + r % 26));
+            push_back(&text, (char)('a' + xs_mod(r, 26)));
         }
-        put(&text, ' ');
+        push_back(&text, ' ');
     }
-    Word *words = NULL;
-    size_t count = 0, room = 0;
-    for (size_t i = 0; i < text.len;) {
+    long long total = 0, count = 0;
+    const size_t tl = text.size;
+    String *words = NULL;
+    size_t words_size = 0, words_cap = 0;
+    for (size_t i = 0; i < tl;) {
         size_t start = i;
-        while (i < text.len && text.bytes[i] != ' ') i++;
-        if (count == room) {
-            room = room ? room * 2 : 16;
-            words = realloc(words, room * sizeof *words);
+        while (i < tl && text.data[i] != ' ') i++;
+        if (words_size == words_cap) {
+            words_cap = words_cap ? words_cap * 2 : 1;
+            words = realloc(words, words_cap * sizeof *words);
         }
-        char *copy = malloc(i - start);
-        memcpy(copy, text.bytes + start, i - start);
-        words[count++] = (Word){copy, i - start};
-        while (i < text.len && text.bytes[i] == ' ') i++;
+        String w = {malloc(i - start), i - start, i - start};
+        memcpy(w.data, text.data + start, i - start);
+        words[words_size++] = w;
+        while (i < tl && text.data[i] == ' ') i++;
     }
-    long long total = 0;
+    count = (long long)words_size;
     for (int p = 0; p < 4; p++)
-        for (size_t k = 0; k < count; k++) {
-            Word w = words[k];
-            total += (long long)w.len + (unsigned char)w.bytes[0] + (unsigned char)w.bytes[w.len - 1];
+        for (size_t k = 0; k < words_size; k++) {
+            const String *w = &words[k];
+            total += (long long)w->size + (unsigned char)w->data[0] + (unsigned char)w->data[w->size - 1];
         }
-    printf("%zu\n%lld\n", count, total);
-    for (size_t k = 0; k < count; k++) free(words[k].bytes);
+    emit(count);
+    emit(total);
+    for (size_t k = 0; k < words_size; k++) free(words[k].data);
     free(words);
-    free(text.bytes);
+    free(text.data);
     return 0;
 }

@@ -81,10 +81,13 @@ impl Towers {
 }
 
 fn main() {
-    let iterations: u64 = std::env::args()
-        .nth(1)
-        .and_then(|size| size.parse().ok())
-        .expect("usage: towers ITERATIONS");
+    let iterations: u64 = match std::env::args().nth(1).and_then(|a| a.parse().ok()) {
+        Some(n) if n > 0 => n,
+        _ => {
+            eprintln!("usage: towers ITERATIONS");
+            std::process::exit(2);
+        }
+    };
     let mut towers = Towers::default();
     let mut total: i64 = 0;
     for run in 0..iterations {

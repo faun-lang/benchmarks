@@ -24,7 +24,9 @@ Each [suite](suites) says where its programs come from and how they differ from 
 - **Instructions:** run in user space. They hold still on a busy machine, so they are good for following one language over time. They are not seconds, so compare languages by time.
 - **Memory:** peak resident memory. The kernel's count can be off by about a quarter of a megabyte. C and Rust load the C library, which is most of what the greeting shows; Faun has none.
 - **Binary:** the stripped program's size. C and Rust link the C library dynamically, so it is not counted; Go's and Faun's programs stand alone.
-- **Source:** comments removed, white space collapsed, and the rest compressed by gzip at its lowest level, as the benchmarks game scores it. It stands for how long and intricate a program is, since long names and repeated lines compress to little.
+- **Source**, two ways:
+  - **Lines:** those that are neither blank nor only a comment. It is the count most people mean, but it rewards long lines.
+  - **Gzip:** comments removed, white space collapsed, and the rest compressed by gzip at its lowest level, as the benchmarks game scores it. It stands for how long and intricate a program is, since long names and repeated lines compress to little.
 
 **Compiling**, on every CPU, as compilers are used:
 

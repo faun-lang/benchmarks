@@ -2,4 +2,4 @@
 
 Writes three DNA records sixty bases to a line: the first repeats a fixed sequence, and the other two draw bases at given frequencies from a linear congruential generator. It measures writing output a byte at a time and a small table lookup per byte.
 
-The size is a third of the bases in the second record. Its output is the input of [k-nucleotide](../k-nucleotide). C and Rust draw each number in single precision, as the game's C does. Faun compares whole numbers instead, which picks the same bases.
+The size is a third of the bases in the second record. Its output is the input of [k-nucleotide](../k-nucleotide). C draws each number in single precision and Go in double. Rust and Faun compare whole numbers instead, which picks the same bases.

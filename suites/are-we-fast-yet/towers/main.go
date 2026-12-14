@@ -77,12 +77,13 @@ func verifyResult(result int) bool {
 }
 
 func main() {
-	if len(os.Args) < 2 {
-		log.Fatal("usage: towers ITERATIONS")
+	iterations := 0
+	if len(os.Args) > 1 {
+		iterations, _ = strconv.Atoi(os.Args[1])
 	}
-	iterations, err := strconv.Atoi(os.Args[1])
-	if err != nil {
-		log.Fatal(err)
+	if iterations <= 0 {
+		fmt.Fprintln(os.Stderr, "usage: towers ITERATIONS")
+		os.Exit(2)
 	}
 	var t towers
 	total := 0

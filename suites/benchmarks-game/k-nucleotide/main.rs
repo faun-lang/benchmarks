@@ -1,86 +1,149 @@
-// K-nucleotide: count the runs of bases in a DNA sequence with a hash map,
-// each run keyed by its bases packed two bits apiece.
+// The Computer Language Benchmarks Game
+// https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
+//
+// contributed by Renat Galimov
 
-use std::cmp::Reverse;
 use std::collections::HashMap;
-use std::io::{self, BufRead};
+use std::string::String;
+use std::vec::Vec;
 
-const BASES: [char; 4] = ['A', 'C', 'G', 'T'];
+fn count_nucleotides(input: &Vec<u8>, length: usize) -> HashMap<Vec<u8>, usize> {
+    let mut nucleotides = HashMap::<Vec<u8>, usize>::new();
 
-fn code(base: u8) -> u64 {
-    match base.to_ascii_uppercase() {
-        b'A' => 0,
-        b'C' => 1,
-        b'G' => 2,
-        b'T' => 3,
-        other => panic!("not a base: {other}"),
+    if input.len() < length {
+        return nucleotides;
     }
+
+    let mut position = 0;
+    let end = input.len() - length;
+
+    while position <= end {
+        *nucleotides
+            .entry(input[position..position + length].to_vec())
+            .or_insert(0) += 1;
+        position += 1;
+    }
+
+    nucleotides
 }
 
-/// The bases of the sequence named `>THREE`, as their codes.
-fn read_third(input: impl BufRead) -> io::Result<Vec<u8>> {
-    let mut codes = Vec::new();
-    let mut found = false;
-    for line in input.lines() {
-        let line = line?;
-        if found {
-            codes.extend(line.bytes().map(|base| code(base) as u8));
-        } else {
-            found = line.starts_with(">THREE");
+fn read_input() -> Vec<u8> {
+    let stdin = std::io::stdin();
+
+    let mut input = String::new();
+
+    while stdin.read_line(&mut input).unwrap() > 0 {
+        if input.contains("THREE") {
+            input.clear();
+            break;
         }
+        input.clear();
     }
-    Ok(codes)
-}
 
-/// How often each run of `k` bases occurs.
-fn count(codes: &[u8], k: usize) -> HashMap<u64, u32> {
-    let mask = (1 << (2 * k)) - 1;
-    let mut counts = HashMap::new();
-    let mut key = 0;
-    for (i, &code) in codes.iter().enumerate() {
-        key = (key << 2 | u64::from(code)) & mask;
-        if i + 1 >= k {
-            *counts.entry(key).or_insert(0) += 1;
+    let mut data = Vec::<u8>::new();
+
+    loop {
+        let mut input = String::new();
+        let bytes_read = stdin.read_line(&mut input).unwrap();
+
+        if bytes_read == 0 {
+            break;
         }
+
+        let mut input_bytes = input.to_uppercase().into_bytes();
+
+        loop {
+            match input_bytes.last() {
+                Some(&b'\r') | Some(&b'\n') => {
+                    input_bytes.pop();
+                }
+                _ => break,
+            }
+        }
+
+        data.append(&mut input_bytes);
     }
-    counts
+
+    data
 }
 
-fn name(key: u64, k: usize) -> String {
-    (0..k)
-        .rev()
-        .map(|i| BASES[(key >> (2 * i) & 3) as usize])
-        .collect()
-}
+fn print_percents(mut items: HashMap<Vec<u8>, usize>) {
+    let mut sorted_items = Vec::<(Vec<u8>, usize)>::new();
 
-fn print_shares(codes: &[u8], k: usize) {
-    let total = (codes.len() + 1 - k) as f64;
-    let mut counts: Vec<_> = count(codes, k).into_iter().collect();
-    counts.sort_by_key(|&(key, count)| (Reverse(count), key));
-    for (key, count) in counts {
-        println!("{} {:.3}", name(key, k), 100.0 * f64::from(count) / total);
+    let mut total_count = 0;
+
+    for (key, value) in items.drain() {
+        total_count += value;
+        sorted_items.push((key, value));
     }
-    println!();
+
+    sorted_items.sort_by_key(|item| item.1);
+
+    for item in sorted_items.iter().rev() {
+        let count = (item.1 * 100) as f64 / total_count as f64;
+        println!("{} {:.3}", std::str::from_utf8(&item.0).unwrap(), count);
+    }
 }
 
-fn print_occurrences(codes: &[u8], run: &str) {
-    let key = run.bytes().fold(0, |key, base| key << 2 | code(base));
-    let counts = count(codes, run.len());
-    println!("{}\t{run}", counts.get(&key).unwrap_or(&0));
+fn print_count(pattern: &str, items: HashMap<Vec<u8>, usize>) {
+    let count = match items.get(pattern.as_bytes()) {
+        Some(count) => *count,
+        _ => 0,
+    };
+
+    println!("{}\t{}", count, pattern);
 }
 
-fn main() -> io::Result<()> {
-    let codes = read_third(io::stdin().lock())?;
-    print_shares(&codes, 1);
-    print_shares(&codes, 2);
-    for run in [
+fn main() {
+    let data = read_input();
+
+    let mut results = HashMap::<usize, HashMap<Vec<u8>, usize>>::new();
+
+    for k in vec![1, 2, 3, 4, 6, 12, 18] {
+        results.insert(k, count_nucleotides(&data, k));
+    }
+
+    print_percents(
+        results
+            .remove(&1)
+            .unwrap_or_else(|| HashMap::<Vec<u8>, usize>::new()),
+    );
+    println!("");
+    print_percents(
+        results
+            .remove(&2)
+            .unwrap_or_else(|| HashMap::<Vec<u8>, usize>::new()),
+    );
+    println!("");
+
+    print_count(
         "GGT",
+        results
+            .remove(&3)
+            .unwrap_or_else(|| HashMap::<Vec<u8>, usize>::new()),
+    );
+    print_count(
         "GGTA",
+        results
+            .remove(&4)
+            .unwrap_or_else(|| HashMap::<Vec<u8>, usize>::new()),
+    );
+    print_count(
         "GGTATT",
+        results
+            .remove(&6)
+            .unwrap_or_else(|| HashMap::<Vec<u8>, usize>::new()),
+    );
+    print_count(
         "GGTATTTTAATT",
+        results
+            .remove(&12)
+            .unwrap_or_else(|| HashMap::<Vec<u8>, usize>::new()),
+    );
+    print_count(
         "GGTATTTTAATTTATAGT",
-    ] {
-        print_occurrences(&codes, run);
-    }
-    Ok(())
+        results
+            .remove(&18)
+            .unwrap_or_else(|| HashMap::<Vec<u8>, usize>::new()),
+    );
 }

@@ -1,10 +1,13 @@
 // Push: push records onto an array, keeping the place of every 64th.
-// After Goose's bench/rust/push.rs (Apache-2.0), changed to take its size as an argument.
-
-struct Item {
-    key: i32,
-    val: i32,
-}
+// Goose's bench/rust/push.rs (Apache-2.0): see the suite's README for what differs.
+// Growth while holding element pointers: see bench/goose/push.goose. Safe Rust
+// has no answer to this at all -- a `&Item` into `items` borrows the vector for
+// as long as it is held, so the next `push` will not compile, and no std
+// container gives both pointer stability and O(1) append. The marks are
+// therefore indices, which is not a performance choice but the only shape the
+// language admits. The capacity is reserved because N is a known constant here
+// and a Rust programmer would write that; it keeps the benchmark about the
+// pointers-versus-indices question rather than about reallocation.
 
 fn xs_next(x: u64) -> u64 {
     let mut v = x;
@@ -14,21 +17,31 @@ fn xs_next(x: u64) -> u64 {
     v
 }
 
-// Reduction into [0, k), as C's uint64_t modulo.
+// Reduction into [0, k), as C's uint64_t modulo; the result fits an i64.
 fn xs_mod(x: u64, k: i64) -> i64 {
     (x % k as u64) as i64
 }
 
+// Matches goose's print(i64) and bench.h's emit(): decimal, one per line.
 fn emit(v: i64) {
     println!("{}", v);
 }
 
+struct Item {
+    key: i32,
+    val: i32,
+}
+
 fn main() {
-    let n: i64 = std::env::args()
+    let Some(n) = std::env::args()
         .nth(1)
-        .and_then(|size| size.parse().ok())
-        .expect("usage: push SIZE");
-    let mut items: Vec<Item> = Vec::new();
+        .and_then(|n| n.parse::<i64>().ok())
+        .filter(|&n| n >= 0)
+    else {
+        eprintln!("usage: push SIZE");
+        std::process::exit(2);
+    };
+    let mut items: Vec<Item> = Vec::with_capacity(n as usize);
     let mut marks: Vec<usize> = Vec::new();
     let mut r: u64 = 12345;
     for i in 0..n {

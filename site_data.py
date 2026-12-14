@@ -28,6 +28,7 @@ from bench import (
     does_work,
     folder_of,
     latest,
+    lines_of_code,
     mean_of_means,
     members,
     published,
@@ -48,13 +49,14 @@ FEATURED = "faun"
 GRAMMARS = {".c": "c", ".rs": "rust", ".go": "go", ".fn": "faun"}
 
 # What is set under a program's source, of METRICS, by names short enough for
-# the five to fit beside each other.
+# the six to fit beside each other.
 COSTS = {
     "time": "run time",
     "memory": "memory",
     "compile-time": "compile time",
     "binary": "binary",
-    "source": "gzipped source",
+    "lines": "lines",
+    "source": "gzip",
 }
 
 
@@ -86,6 +88,13 @@ METRICS = [
         ("binary_bytes",),
     ),
     (
+        "lines",
+        "Source lines",
+        "Lines of source that are neither blank nor only a comment.",
+        COUNT[:1],
+        ("source_lines",),
+    ),
+    (
         "source",
         "Gzipped source",
         "The source without comments, compressed by gzip, as the benchmarks game does "
@@ -107,7 +116,8 @@ METRICS = [
 def samples_of(entry, where):
     """Every sample an entry has of a metric, or its one value."""
     if len(where) == 1:
-        return [entry[where[0]]]
+        # Runs from before a measure was kept have none of it.
+        return [] if entry.get(where[0]) is None else [entry[where[0]]]
     kind, metric = where
     return [sample[metric] for sample in entry[kind] if sample[metric] is not None]
 
@@ -291,7 +301,7 @@ def source(program, language):
     return {
         "language": language,
         "name": spec["name"],
-        "lines": len(text.splitlines()),
+        "lines": lines_of_code(path.read_text(), spec["comment"]),
         "url": f"{REPOSITORY}/blob/main/{path.relative_to(ROOT).as_posix()}",
         "html": highlighted(text, grammar) if grammar else escape(text, quote=False),
     }
