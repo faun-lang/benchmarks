@@ -12,6 +12,7 @@ import (
 	"flag"
 	"fmt"
 	"math"
+	"os"
 	"strconv"
 )
 
@@ -140,8 +141,9 @@ var (
 
 func main() {
 	flag.Parse()
-	if flag.NArg() > 0 {
-		n, _ = strconv.Atoi(flag.Arg(0))
+	var err error
+	if n, err = strconv.Atoi(flag.Arg(0)); err != nil {
+		os.Exit(2)
 	}
 
 	system := NewSystem([]Body{sun, jupiter, saturn, uranus, neptune})

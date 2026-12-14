@@ -31,7 +31,7 @@ What differs from the game:
 - One thread, as everywhere here. Rust's fannkuch-redux, k-nucleotide, mandelbrot and spectral-norm do in turn the work the game's hand to threads, and spectral-norm drops the `unsafe` that shared it out and an `#[inline(never)]`. k-nucleotide's C keeps the game's OpenMP pragmas, which do nothing, since it is built without OpenMP.
 - Rust is built for the 2024 edition, so fasta's `try!` is `?` and its `gen` is `r#gen`.
 - Rust and Go are laid out by `rustfmt` and `gofmt`, as `just check` asks. C is as the game has it.
-- The game's programs read their size as the game's do, so a missing or malformed one does not exit with code 2, as it does elsewhere here.
+- Rust and Go exit with code 2 when the size is missing or malformed, as everywhere here, where the game's fall back to a default or to 0. C keeps the game's own reading of it.
 - k-nucleotide reads the output of [fasta](fasta)'s C. Its C uses klib's `khash.h` with a cheap hash function of its own, as the game's does. Rust keys its map by byte vectors and Go by strings, as those two of the game's do, where Faun packs the bases into a 64-bit word.
 - Every binary-trees in Rust in the game takes its nodes from an arena crate, `typed_arena`, `toolshed` or `bumpalo`, so this repo's own, a `Box` a node, stays.
 - Every pidigits in C and Rust in the game uses GMP, so this repo's own stay, each writing its own big integers. Go's uses `math/big`.
