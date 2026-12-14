@@ -1,67 +1,83 @@
 // Graph: give each of V vertices a growing list of its edges, 8V in all,
 // then search breadth first from four vertices and add up the distances.
-// A C translation of Goose's bench/cpp/graph.cpp (Apache-2.0), its
-// vector<vector> row, changed to take its size as an argument.
+// Goose's bench/cpp/graph.cpp, VARIANT 0, in C (Apache-2.0): see the suite's README for what differs.
+// Incremental adjacency build plus BFS: see bench/goose/graph.goose.
+//   vector<vector<int32_t>> -- one container, one allocation and a 24-byte
+//   header per vertex.
+//
+// BFS distances are shortest paths, so the checksum does not depend on the
+// order edges come out of the adjacency structure.
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-typedef struct {
-    int32_t *to;
-    size_t count, room;
-} Edges;
-
-static uint64_t xs_next(uint64_t x) {
+static inline uint64_t xs_next(uint64_t x) {
     x ^= x << 13;
     x ^= x >> 7;
     x ^= x << 17;
     return x;
 }
 
+static inline uint64_t xs_mod(uint64_t x, uint64_t k) { return x % k; }
+
+static inline void emit(long long v) { printf("%lld\n", v); }
+
+static const long long DEG = 8;
+static const int SOURCES = 4;
+
+typedef struct {
+    int32_t *data;
+    size_t size, cap;
+} Edges;
+
 int main(int argc, char **argv) {
-    if (argc < 2) {
-        fprintf(stderr, "usage: graph VERTICES\n");
+    char *end;
+    long long n = argc > 1 ? strtoll(argv[1], &end, 10) : -1;
+    if (argc < 2 || *end || n < 0) {
+        fprintf(stderr, "usage: graph SIZE\n");
         return 2;
     }
-    uint64_t nv = strtoull(argv[1], NULL, 10), ne = nv * 8, r = 12345;
-    Edges *adj = calloc(nv, sizeof *adj);
-    for (uint64_t e = 0; e < ne; e++) {
+    const long long nv = n, ne = nv * DEG;
+    uint64_t r = 12345;
+
+    Edges *adj = calloc((size_t)nv, sizeof *adj);
+    for (long long e = 0; e < ne; e++) {
         r = xs_next(r);
-        Edges *edges = &adj[r % nv];
-        if (edges->count == edges->room) {
-            edges->room = edges->room ? edges->room * 2 : 1;
-            edges->to = realloc(edges->to, edges->room * sizeof *edges->to);
+        Edges *a = &adj[(size_t)xs_mod(r, (uint64_t)nv)];
+        if (a->size == a->cap) {
+            a->cap = a->cap ? a->cap * 2 : 1;
+            a->data = realloc(a->data, a->cap * sizeof *a->data);
         }
-        edges->to[edges->count++] = (int32_t)((r >> 24) % nv);
+        a->data[a->size++] = (int32_t)xs_mod(r >> 24, (uint64_t)nv);
     }
 
-    int32_t *dist = malloc(nv * sizeof *dist), *queue = malloc(nv * sizeof *queue);
+    int32_t *dist = calloc((size_t)nv, sizeof *dist);
+    int32_t *q = malloc((size_t)nv * sizeof *q);
+    size_t q_size = 0;
     long long total = 0;
     uint64_t seed = 999;
-    for (int source = 0; source < 4; source++) {
+    for (int s = 0; s < SOURCES; s++) {
         seed = xs_next(seed);
-        int32_t start = (int32_t)(seed % nv);
-        for (uint64_t v = 0; v < nv; v++) dist[v] = -1;
-        size_t head = 0, tail = 0;
-        dist[start] = 0;
-        queue[tail++] = start;
-        while (head < tail) {
-            int32_t u = queue[head++], d = dist[u];
-            const Edges *edges = &adj[u];
+        long long srcv = (long long)xs_mod(seed, (uint64_t)nv);
+        for (long long v = 0; v < nv; v++) dist[(size_t)v] = -1;
+        q_size = 0;
+        dist[(size_t)srcv] = 0;
+        q[q_size++] = (int32_t)srcv;
+        for (size_t qh = 0; qh < q_size; qh++) {
+            long long u = q[qh];
+            long long d = dist[(size_t)u];
             total += d;
-            for (size_t k = 0; k < edges->count; k++) {
-                int32_t w = edges->to[k];
-                if (dist[w] < 0) {
-                    dist[w] = d + 1;
-                    queue[tail++] = w;
-                }
+            for (size_t k = 0; k < adj[(size_t)u].size; k++) {
+                int32_t w = adj[(size_t)u].data[k];
+                if (dist[(size_t)w] < 0) { dist[(size_t)w] = (int32_t)(d + 1); q[q_size++] = w; }
             }
         }
     }
-    printf("%llu\n%lld\n", (unsigned long long)(nv + ne), total);
-    for (uint64_t v = 0; v < nv; v++) free(adj[v].to);
+    emit(nv + ne);
+    emit(total);
+    for (long long v = 0; v < nv; v++) free(adj[(size_t)v].data);
     free(adj);
     free(dist);
-    free(queue);
+    free(q);
     return 0;
 }

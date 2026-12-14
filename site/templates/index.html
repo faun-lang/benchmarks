@@ -47,7 +47,7 @@
           {% for source in example.sources -%}
           {% if source.language == "faun" -%}
           <div>
-            <p class="muted"><strong>Faun</strong> <a href="{{ source.url }}">{{ source.lines }} lines</a></p>
+            <p class="muted"><strong>Faun</strong> <a href="{{ source.url }}" title="Lines neither blank nor only a comment">{{ source.lines }} lines of code</a></p>
             {{ macros::source(source=source) }}
           </div>
           {%- endif %}
@@ -63,7 +63,7 @@
               {% endfor %}
               {% for source in example.sources -%}
               {% if source.language != "faun" -%}
-              <a class="muted" data-language="{{ source.language }}" href="{{ source.url }}">{{ source.lines }} lines</a>
+              <a class="muted" data-language="{{ source.language }}" href="{{ source.url }}" title="Lines neither blank nor only a comment">{{ source.lines }} lines of code</a>
               {% endif -%}
               {% endfor %}
             </fieldset>

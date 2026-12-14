@@ -1,11 +1,10 @@
 // Graph: lay the 8V edges of V vertices out in one array, each vertex's
 // together, by counting them and then filling them in. Then search breadth
 // first from four vertices and add up the distances.
-// After Goose's bench/rust/graph_csr.rs (Apache-2.0), changed to take its
-// size as an argument.
-
-const DEG: i64 = 8;
-const SOURCES: i64 = 4;
+// Goose's bench/rust/graph_csr.rs (Apache-2.0): see the suite's README for what differs.
+// The same graph built as CSR with the two-pass count-then-fill: the fastest
+// and most compact thing a Rust programmer writes, and the most code. Identical
+// in shape to bench/goose/graph_csr.goose and to the C++ CSR row.
 
 fn xs_next(x: u64) -> u64 {
     let mut v = x;
@@ -15,15 +14,29 @@ fn xs_next(x: u64) -> u64 {
     v
 }
 
+// Reduction into [0, k), as C's uint64_t modulo; the result fits an i64.
 fn xs_mod(x: u64, k: i64) -> i64 {
     (x % k as u64) as i64
 }
 
+// Matches goose's print(i64) and bench.h's emit(): decimal, one per line.
+fn emit(v: i64) {
+    println!("{}", v);
+}
+
+const DEG: i64 = 8;
+const SOURCES: i64 = 4;
+
 fn main() {
-    let nv: i64 = std::env::args()
+    let Some(v) = std::env::args()
         .nth(1)
-        .and_then(|vertices| vertices.parse().ok())
-        .expect("usage: graph VERTICES");
+        .and_then(|n| n.parse::<i64>().ok())
+        .filter(|&n| n >= 0)
+    else {
+        eprintln!("usage: graph SIZE");
+        std::process::exit(2);
+    };
+    let nv = v;
     let ne = nv * DEG;
     let mut r: u64 = 12345;
     let mut esrc: Vec<i32> = vec![0; ne as usize];
@@ -76,6 +89,6 @@ fn main() {
             }
         }
     }
-    println!("{}", nv + ne);
-    println!("{}", total);
+    emit(nv + ne);
+    emit(total);
 }

@@ -6,6 +6,7 @@
 // fixes that at 50 and varies the small graph's 1500, and to print what it
 // found. AWFY's Vector, Set and IdentityDictionary are written out for the
 // types used here.
+// Each search found again numbers its loops on from the last one's.
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -271,10 +272,11 @@ typedef struct {
     int32_t loop_counter;
 } LoopStructureGraph;
 
-static void lsg_init(LoopStructureGraph *lsg) {
+// The loops are numbered from loop_counter on.
+static void lsg_init(LoopStructureGraph *lsg, int32_t loop_counter) {
     lsg->root = simple_loop_new(NULL, true);
     vector_init(&lsg->loops, 0);
-    lsg->loop_counter = 0;
+    lsg->loop_counter = loop_counter;
     set_nesting_level(lsg->root, 0);
     lsg->root->counter = lsg->loop_counter++;
     vector_append(&lsg->loops, lsg->root);
@@ -578,26 +580,30 @@ static void construct_cfg(ControlFlowGraph *cfg, int32_t par_loops, int32_t ppar
 }
 
 int main(int argc, char **argv) {
-    if (argc < 2) return 2;
-    int32_t find_loop_iterations = (int32_t)atol(argv[1]);
+    char *end;
+    long find_loop_iterations = argc > 1 ? strtol(argv[1], &end, 10) : 0;
+    if (find_loop_iterations <= 0 || find_loop_iterations > INT32_MAX || *end != '\0') {
+        fprintf(stderr, "usage: havlak FIND-LOOP-ITERATIONS\n");
+        return 2;
+    }
     int32_t dummy_loops = 1500;
 
     ControlFlowGraph cfg = {0};
     vector_init(&cfg.basic_block_map, 0);
     LoopStructureGraph lsg;
-    lsg_init(&lsg);
+    lsg_init(&lsg, 0);
     create_node(&cfg, 0);
 
     construct_simple_cfg(&cfg);
     for (int32_t i = 0; i < dummy_loops; i++) find_loops(&cfg, &lsg);
     construct_cfg(&cfg, 10, 10, 5);
     find_loops(&cfg, &lsg);
-    int64_t found = 0;
+    int32_t found = 0;
     for (int32_t i = 0; i < find_loop_iterations; i++) {
         LoopStructureGraph l;
-        lsg_init(&l);
+        lsg_init(&l, found);
         find_loops(&cfg, &l);
-        found += (int64_t)vector_size(&l.loops);
+        found = l.loop_counter;
         lsg_destroy(&l);
     }
     calculate_nesting_level(&lsg);
@@ -609,7 +615,7 @@ int main(int argc, char **argv) {
     printf("loops: %d\n", loops);
     printf("blocks: %d\n", nodes);
     printf("deepest nesting: %d\n", lsg.root->nesting_level);
-    printf("loops found again: %lld\n", (long long)found);
+    printf("loops found again: %d\n", found);
 
     for (size_t i = 0; i < vector_size(&cfg.basic_block_map); i++) {
         BasicBlock *bb = vector_at(&cfg.basic_block_map, i);

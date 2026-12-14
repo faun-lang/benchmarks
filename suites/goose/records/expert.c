@@ -1,84 +1,119 @@
 // Records: build a log of events of four kinds, their text in a buffer of 15 bytes, and add it up four times.
-// A C translation of Goose's bench/cpp/records.cpp (Apache-2.0), changed to take its size as an argument.
+// Goose's bench/cpp/records.cpp, VARIANT 2, in C (Apache-2.0): see the suite's README for what differs.
+// Variant records: see bench/goose/records_var.goose. Every row here has to
+// pad each element out to the largest variant; the string payload either adds
+// an allocation (std::string) or forces a fixed-capacity buffer on everyone.
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-typedef struct {
-    enum { TICK, MOVE, SAY, QUIT } kind;
-    union {
-        struct { int32_t id; int16_t dx, dy; } move;
-        struct { int32_t id; uint8_t len; char text[15]; } say;
-        struct { int32_t id; uint8_t code; } quit;
-    };
-} Event;
-
-static uint64_t xs_next(uint64_t x) {
+static inline uint64_t xs_next(uint64_t x) {
     x ^= x << 13;
     x ^= x >> 7;
     x ^= x << 17;
     return x;
 }
 
-// A word of 4 to 15 letters written to `text`, and its length.
-static size_t word(uint64_t seed, char *text) {
-    uint64_t r = xs_next(seed);
-    size_t n = 4 + r % 12;
-    for (size_t i = 0; i < n; i++) {
-        r = xs_next(r);
-        text[i] = (char)('a' + r % 26);
+static inline uint64_t xs_mod(uint64_t x, uint64_t k) { return x % k; }
+
+// Matches goose's print(i64): decimal, one per line.
+static inline void emit(long long v) { printf("%lld\n", v); }
+
+// A string that owns its bytes, as std::string.
+typedef struct {
+    char *data;
+    size_t size, cap;
+} String;
+
+static void push_back(String *s, char c) {
+    if (s->size == s->cap) {
+        s->cap = s->cap ? s->cap * 2 : 1;
+        s->data = realloc(s->data, s->cap);
     }
-    return n;
+    s->data[s->size++] = c;
 }
 
+static String word(uint64_t seed) {
+    String w = {0};
+    uint64_t r = xs_next(seed);
+    long long n = 4 + (long long)xs_mod(r, 12);
+    for (long long i = 0; i < n; i++) { r = xs_next(r); push_back(&w, (char)('a' + xs_mod(r, 26))); }
+    return w;
+}
+
+typedef struct {                              // The fixed-capacity stand-in.
+    unsigned char len;
+    char b[15];
+} Buf;
+
+static void set(Buf *buf, const String *s) { buf->len = (unsigned char)s->size; for (size_t i = 0; i < s->size; i++) buf->b[i] = s->data[i]; }
+
+typedef struct { int32_t id; int16_t dx, dy; } Move;
+typedef struct { int32_t id; Buf text; } Say;
+typedef struct { int32_t id; uint8_t code; } Quit;
+// std::variant<Tick, Move, Say, Quit>: the index of the one held, and a union
+// of them. Tick holds nothing.
+typedef struct {
+    size_t index;
+    union {
+        Move move;
+        Say say;
+        Quit quit;
+    };
+} Event;
+
 int main(int argc, char **argv) {
-    if (argc < 2) {
+    char *end;
+    long long n = argc > 1 ? strtoll(argv[1], &end, 10) : -1;
+    if (argc < 2 || *end || n < 0) {
         fprintf(stderr, "usage: records SIZE\n");
         return 2;
     }
-    long long n = strtoll(argv[1], NULL, 10);
     Event *log = NULL;
-    size_t len = 0, room = 0;
+    size_t log_size = 0, log_cap = 0;
     uint64_t r = 12345;
     for (long long i = 0; i < n; i++) {
         r = xs_next(r);
-        uint64_t k = r % 8;
-        int32_t id = (int32_t)((r >> 3) % 100000);
-        Event event;
+        uint64_t k = xs_mod(r, 8);
+        int32_t id = (int32_t)xs_mod(r >> 3, 100000);
+        Event e;
         if (k < 4) {
-            event.kind = MOVE;
-            event.move.id = id;
-            event.move.dx = (int16_t)((long long)((r >> 20) % 201) - 100);
-            event.move.dy = (int16_t)((long long)((r >> 40) % 201) - 100);
+            int16_t dx = (int16_t)((long long)xs_mod(r >> 20, 201) - 100);
+            int16_t dy = (int16_t)((long long)xs_mod(r >> 40, 201) - 100);
+            e = (Event){.index = 1, .move = {id, dx, dy}};
         } else if (k < 6) {
-            event.kind = SAY;
-            event.say.id = id;
-            event.say.len = word(r, event.say.text);
+            String t = word(r);
+            Say s; s.id = id; set(&s.text, &t);
+            e = (Event){.index = 2, .say = s};
+            free(t.data);
         } else if (k < 7) {
-            event.kind = QUIT;
-            event.quit.id = id;
-            event.quit.code = (uint8_t)((r >> 20) % 256);
+            uint8_t code = (uint8_t)xs_mod(r >> 20, 256);
+            e = (Event){.index = 3, .quit = {id, code}};
         } else {
-            event.kind = TICK;
+            e = (Event){.index = 0};
         }
-        if (len == room) {
-            room = room ? room * 2 : 16;
-            log = realloc(log, room * sizeof *log);
+        if (log_size == log_cap) {
+            log_cap = log_cap ? log_cap * 2 : 1;
+            log = realloc(log, log_cap * sizeof *log);
         }
-        log[len++] = event;
+        log[log_size++] = e;
     }
     long long total = 0;
-    for (int p = 0; p < 4; p++)
-        for (size_t i = 0; i < len; i++) {
+    for (int p = 0; p < 4; p++) {
+        for (size_t i = 0; i < log_size; i++) {
             const Event *e = &log[i];
-            switch (e->kind) {
-            case TICK: total += 1; break;
-            case MOVE: total += e->move.id + e->move.dx + e->move.dy; break;
-            case SAY: total += e->say.id + (long long)e->say.len + (unsigned char)e->say.text[0]; break;
-            case QUIT: total += e->quit.id + e->quit.code; break;
+            switch (e->index) {
+                case 0: total += 1; break;
+                case 1: { const Move *m = &e->move; total += m->id + m->dx + m->dy; break; }
+                case 2: { const Say *s = &e->say;
+                          total += s->id + s->text.len + (unsigned char)s->text.b[0];
+                          break; }
+                default: { const Quit *q = &e->quit; total += q->id + q->code; break; }
             }
         }
-    printf("%zu\n%lld\n", len, total);
+    }
+    emit((long long)log_size);
+    emit(total);
     free(log);
     return 0;
 }

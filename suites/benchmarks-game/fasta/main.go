@@ -1,16 +1,33 @@
-// Fasta: three DNA records, sixty bases to a line. The first repeats the ALU
-// sequence; the other two draw bases at given frequencies from one linear
-// congruential generator.
+/* The Computer Language Benchmarks Game
+   https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
+
+   Naive transliteration from Drake Diedrich's C program
+   contributed by Isaac Gouy
+*/
+
 package main
 
 import (
 	"bufio"
-	"log"
+	"flag"
 	"os"
 	"strconv"
+	"strings"
 )
 
-const alu = "GGCCGGGCGCGGTGGCTCACGCCTGTAATCCCAGCACTTTGG" +
+const IM = 139968
+const IA = 3877
+const IC = 29573
+const SEED = 42
+
+var seed = SEED
+
+func fastaRand(max float64) float64 {
+	seed = (seed*IA + IC) % IM
+	return max * float64(seed) / IM
+}
+
+var ALU = "GGCCGGGCGCGGTGGCTCACGCCTGTAATCCCAGCACTTTGG" +
 	"GAGGCCGAGGCGGGCGGATCACCTGAGGTCAGGAGTTCGAGA" +
 	"CCAGCCTGGCCAACATGGTGAAACCCCGTCTCTACTAAAAAT" +
 	"ACAAAAATTAGCCGGGCGTGGTGGCGCGCGCCTGTAATCCCA" +
@@ -18,78 +35,85 @@ const alu = "GGCCGGGCGCGGTGGCTCACGCCTGTAATCCCAGCACTTTGG" +
 	"AGGCGGAGGTTGCAGTGAGCCGAGATCGCGCCACTGCACTCC" +
 	"AGCCTGGGCGACAGAGCGAGACTCCGTCTCAAAAA"
 
-type share struct {
-	base byte
-	p    float64
+var iub = "acgtBDHKMNRSVWY"
+var iubP = []float64{
+	0.27, 0.12, 0.12, 0.27,
+	0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02,
 }
 
-var iub = []share{
-	{'a', 0.27}, {'c', 0.12}, {'g', 0.12}, {'t', 0.27},
-	{'B', 0.02}, {'D', 0.02}, {'H', 0.02}, {'K', 0.02},
-	{'M', 0.02}, {'N', 0.02}, {'R', 0.02}, {'S', 0.02},
-	{'V', 0.02}, {'W', 0.02}, {'Y', 0.02},
+var homosapiens = "acgt"
+var homosapiensP = []float64{
+	0.3029549426680,
+	0.1979883004921,
+	0.1975473066391,
+	0.3015094502008,
 }
 
-var homoSapiens = []share{
-	{'a', 0.3029549426680},
-	{'c', 0.1979883004921},
-	{'g', 0.1975473066391},
-	{'t', 0.3015094502008},
-}
+const LINELEN = 60
 
-const line = 60
-
-var seed uint32 = 42
-
-// The generator, drawing a number below one as the game's C does, in single
-// precision.
-func random() float64 {
-	seed = (seed*3877 + 29573) % 139968
-	return float64(float32(seed) / 139968)
-}
-
-// writeBases writes n bases from next, sixty to a line.
-func writeBases(out *bufio.Writer, n int, next func() byte) {
-	for i := range n {
-		out.WriteByte(next())
-		if i%line == line-1 {
-			out.WriteByte('\n')
+// slowest character-at-a-time output
+func repeatFasta(seq string, n int) {
+	_len := len(seq)
+	i := 0
+	var b strings.Builder
+	for i = 0; i < n; i++ {
+		b.WriteString(string(seq[i%_len]))
+		if i%LINELEN == LINELEN-1 {
+			b.WriteString("\n")
+			out.WriteString(b.String())
+			b.Reset()
 		}
 	}
-	if n%line != 0 {
-		out.WriteByte('\n')
+	if i%LINELEN != 0 {
+		b.WriteString("\n")
+		out.WriteString(b.String())
 	}
 }
 
-// pick finds the first base whose share of the cumulative frequencies holds v.
-func pick(table []share, v float64) byte {
-	for _, s := range table[:len(table)-1] {
-		v -= s.p
-		if v < 0 {
-			return s.base
+func randomFasta(seq string, probability []float64, n int) {
+	_len := len(seq)
+	i, j := 0, 0
+	var b strings.Builder
+	for i = 0; i < n; i++ {
+		v := fastaRand(1.0)
+		/* slowest idiomatic linear lookup.  Fast if len is short though. */
+		for j = 0; j < _len-1; j++ {
+			v -= probability[j]
+			if v < 0 {
+				break
+			}
+		}
+		b.WriteString(string(seq[j]))
+		if i%LINELEN == LINELEN-1 {
+			b.WriteString("\n")
+			out.WriteString(b.String())
+			b.Reset()
 		}
 	}
-	return table[len(table)-1].base
+	if i%LINELEN != 0 {
+		b.WriteString("\n")
+		out.WriteString(b.String())
+	}
 }
+
+var out = bufio.NewWriter(os.Stdout)
 
 func main() {
-	if len(os.Args) < 2 {
-		log.Fatal("usage: fasta N")
+	flag.Parse()
+	n := 1000
+	var err error
+	if n, err = strconv.Atoi(flag.Arg(0)); err != nil {
+		os.Exit(2)
 	}
-	n, err := strconv.Atoi(os.Args[1])
-	if err != nil {
-		log.Fatal(err)
-	}
-	out := bufio.NewWriter(os.Stdout)
-	defer out.Flush()
+
 	out.WriteString(">ONE Homo sapiens alu\n")
-	at := 0
-	writeBases(out, 2*n, func() byte {
-		at++
-		return alu[(at-1)%len(alu)]
-	})
+	repeatFasta(ALU, n*2)
+
 	out.WriteString(">TWO IUB ambiguity codes\n")
-	writeBases(out, 3*n, func() byte { return pick(iub, random()) })
+	randomFasta(iub, iubP, n*3)
+
 	out.WriteString(">THREE Homo sapiens frequency\n")
-	writeBases(out, 5*n, func() byte { return pick(homoSapiens, random()) })
+	randomFasta(homosapiens, homosapiensP, n*5)
+
+	out.Flush()
 }

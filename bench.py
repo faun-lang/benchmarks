@@ -274,8 +274,8 @@ def check_missing_file(program, language):
         raise SystemExit(f"{program} in {language} mishandled a missing file: {done}")
 
 
-def stripped(source, comment):
-    """`source` without its comments, each run of white space one space."""
+def uncommented(source, comment):
+    """`source` without its comments."""
     if comment == "//":
         # Strings and characters are matched first, so a comment's mark in one
         # is kept.
@@ -288,7 +288,12 @@ def stripped(source, comment):
         )
     else:
         source = without_faun_comments(source)
-    return re.sub(r"\s+", " ", source).strip()
+    return source
+
+
+def stripped(source, comment):
+    """`source` without its comments, each run of white space one space."""
+    return re.sub(r"\s+", " ", uncommented(source, comment)).strip()
 
 
 def without_faun_comments(source):
@@ -325,6 +330,17 @@ def source_bytes(program, language):
     source = (folder_of(program) / spec["source"]).read_text()
     # Level 1, as the benchmarks game compresses them.
     return len(gzip.compress(stripped(source, spec["comment"]).encode(), 1, mtime=0))
+
+
+def lines_of_code(source, comment):
+    """How many lines of `source` hold something besides comments."""
+    return sum(1 for line in uncommented(source, comment).splitlines() if line.strip())
+
+
+def source_lines(program, language):
+    spec = LANGUAGES[language]
+    source = (folder_of(program) / spec["source"]).read_text()
+    return lines_of_code(source, spec["comment"])
 
 
 def first_line(path):
@@ -554,6 +570,7 @@ def run(args, programs, languages, progress):
                     "fingerprint": keys[language],
                     "size": PROGRAMS[program].get(which),
                     "source_bytes": source_bytes(program, language),
+                    "source_lines": source_lines(program, language),
                     "binary_bytes": binary(program, language).stat().st_size,
                     "compile": progress.of(keys[language], "compile"),
                     "run": progress.of(keys[language], "run"),
@@ -809,7 +826,8 @@ def report(results):
         f"{results['date'][:10]}, {machine['cpu']}, Linux {machine['kernel']}, "
         f"{results['sizes']} sizes. [README.md](README.md) says what is measured. "
         "Each figure is the median of its samples. `Times` is the time as a multiple "
-        "of the fastest, `RSS` the peak memory, and `Gzip` the source compressed.",
+        "of the fastest, `RSS` the peak memory, `Lines` the source's lines that are "
+        "neither blank nor only comment, and `Gzip` the source compressed.",
     ]
     if not results["guarded"]:
         others = statistics.mean(
@@ -869,16 +887,17 @@ def program_tables(program, entries):
             wall / fastest,
             middle(ran, "instructions"),
             middle(ran, "rss_bytes"),
-            entry["binary_bytes"],
+            entry.get("source_lines"),
             entry["source_bytes"],
         ]
         rows.append((name, ran_in))
         measures = ("wall_ns", "cpu_ns", "instructions", "cgroup_bytes")
-        compiles.append((name, [middle(compiled, measure) for measure in measures]))
+        built = [middle(compiled, measure) for measure in measures]
+        compiles.append((name, [*built, entry["binary_bytes"]]))
     measured_at = next(iter(entries.values()))["size"]
     return [
         f"### {program}" + (f", {measured_at:,}" if measured_at else ""),
-        "Running:",
+        "Running, and the source:",
         table(
             *columns(
                 rows,
@@ -887,20 +906,21 @@ def program_tables(program, entries):
                     ("Times", RATIO),
                     ("Instr.", COUNT),
                     ("RSS", SIZE),
-                    ("Binary", SIZE),
+                    ("Lines", COUNT[:1]),
                     ("Gzip", SIZE[:1]),
                 ],
             )
         ),
-        "Compiling:",
+        "Compiling, and the binary:",
         table(
             *columns(
                 compiles,
                 [
                     ("Time", TIME),
-                    ("CPU time", TIME),
-                    ("Instructions", COUNT),
+                    ("CPU", TIME),
+                    ("Instr.", COUNT),
                     ("Memory", SIZE),
+                    ("Binary", SIZE),
                 ],
             )
         ),

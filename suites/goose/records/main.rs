@@ -1,5 +1,28 @@
 // Records: build a log of events of four kinds, and add it up four times.
-// After Goose's bench/rust/records.rs (Apache-2.0), changed to take its size as an argument.
+// Goose's bench/rust/records.rs (Apache-2.0): see the suite's README for what differs.
+// Variant records: see bench/goose/records_var.goose. A Rust `enum` is the
+// single obvious way to write this, and it is a good one -- the discriminant is
+// a byte and the compiler finds a niche for it inside the `String` payload -- but
+// it is still a fixed enum: every element of the `Vec` is as large as the
+// largest variant, and the `Say` text is a separate heap allocation on top.
+
+fn xs_next(x: u64) -> u64 {
+    let mut v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    v
+}
+
+// Reduction into [0, k), as C's uint64_t modulo; the result fits an i64.
+fn xs_mod(x: u64, k: i64) -> i64 {
+    (x % k as u64) as i64
+}
+
+// Matches goose's print(i64) and bench.h's emit(): decimal, one per line.
+fn emit(v: i64) {
+    println!("{}", v);
+}
 
 const PASSES: i64 = 4;
 
@@ -23,28 +46,15 @@ fn word(seed: u64) -> String {
     w
 }
 
-fn xs_next(x: u64) -> u64 {
-    let mut v = x;
-    v ^= v << 13;
-    v ^= v >> 7;
-    v ^= v << 17;
-    v
-}
-
-// Reduction into [0, k), as C's uint64_t modulo.
-fn xs_mod(x: u64, k: i64) -> i64 {
-    (x % k as u64) as i64
-}
-
-fn emit(v: i64) {
-    println!("{}", v);
-}
-
 fn main() {
-    let n: i64 = std::env::args()
+    let Some(n) = std::env::args()
         .nth(1)
-        .and_then(|size| size.parse().ok())
-        .expect("usage: records SIZE");
+        .and_then(|n| n.parse::<i64>().ok())
+        .filter(|&n| n >= 0)
+    else {
+        eprintln!("usage: records SIZE");
+        std::process::exit(2);
+    };
     let mut log: Vec<Event> = Vec::new();
     let mut r: u64 = 12345;
     for _ in 0..n {
