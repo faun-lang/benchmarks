@@ -1,6 +1,6 @@
 # Benchmarks game
 
-Programs from [the Computer Language Benchmarks Game](https://benchmarksgame-team.pages.debian.net/benchmarksgame/), with its C programs, beside Rust, Go and Faun written as the rest of this repo is.
+Programs from [the Computer Language Benchmarks Game](https://benchmarksgame-team.pages.debian.net/benchmarksgame/): its own C, Rust and Go, beside Faun.
 
 | Program                          | What it stresses                      |
 | -------------------------------- | ------------------------------------- |
@@ -13,11 +13,28 @@ Programs from [the Computer Language Benchmarks Game](https://benchmarksgame-tea
 | [pidigits](pidigits)             | integers thousands of digits long     |
 | [spectral-norm](spectral-norm)   | float arithmetic over lists           |
 
+The game keeps several programs for each language, numbered. Each here is the one closest to this repo's rules, one thread and the standard library with no intrinsics or `unsafe`, and keeps the game's header, which names who wrote it:
+
+| Program        | C           | Rust        | Go |
+| -------------- | ----------- | ----------- | -- |
+| binary-trees   | #1          | this repo's | #1 |
+| fannkuch-redux | #1          | #2          | #8 |
+| fasta          | #8          | #1          | #8 |
+| k-nucleotide   | #1          | #1          | #8 |
+| mandelbrot     | #8          | #1          | #8 |
+| n-body         | #1          | #1          | #1 |
+| pidigits       | this repo's | this repo's | #7 |
+| spectral-norm  | #8          | #3          | #8 |
+
 What differs from the game:
 
-- One thread, as everywhere here, where many of the game's programs use every core.
-- k-nucleotide reads the output of [fasta](fasta)'s C, which is the game's. Its C uses klib's `khash.h` and brings its own cheap hash function, where Rust, Go and Faun use their default.
-- pidigits' C writes its own big integers, as Rust's does, where the game's uses GMP.
+- One thread, as everywhere here. Rust's fannkuch-redux, k-nucleotide, mandelbrot and spectral-norm do in turn the work the game's hand to threads, and spectral-norm drops the `unsafe` that shared it out and an `#[inline(never)]`. k-nucleotide's C keeps the game's OpenMP pragmas, which do nothing, since it is built without OpenMP.
+- Rust is built for the 2024 edition, so fasta's `try!` is `?` and its `gen` is `r#gen`.
+- Rust and Go are laid out by `rustfmt` and `gofmt`, as `just check` asks. C is as the game has it.
+- The game's programs read their size as the game's do, so a missing or malformed one does not exit with code 2, as it does elsewhere here.
+- k-nucleotide reads the output of [fasta](fasta)'s C. Its C uses klib's `khash.h` with a cheap hash function of its own, as the game's does. Rust keys its map by byte vectors and Go by strings, as those two of the game's do, where Faun packs the bases into a 64-bit word.
+- Every binary-trees in Rust in the game takes its nodes from an arena crate, `typed_arena`, `toolshed` or `bumpalo`, so this repo's own, a `Box` a node, stays.
+- Every pidigits in C and Rust in the game uses GMP, so this repo's own stay, each writing its own big integers. Go's uses `math/big`.
 
 These paths stay as they are: Faun's own repo reads `suites/benchmarks-game/<name>/main.fn` and `main.c` from here for its ratchet.
 

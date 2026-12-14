@@ -1,69 +1,109 @@
-// Pidigits: the first N digits of pi by the unbounded spigot, ten to a line.
+/* The Computer Language Benchmarks Game
+ * https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
+ *
+ * based on pidigits.c (by Paolo Bonzini & Sean Bartlett,
+ *                      modified by Michael Mellor)
+ *
+ * contributed by The Go Authors.
+ * line printer hack by Sean Lake
+ * make pidigits.go use "math/big"
+ * modified by Bert Gijsbers
+ */
+
 package main
 
 import (
 	"bufio"
+	"flag"
 	"fmt"
 	"math/big"
 	"os"
 	"strconv"
 )
 
-type spigot struct {
-	num, acc, den *big.Int
+var n = 0
+var silent = false
+
+var (
+	tmp1  = big.NewInt(0)
+	tmp2  = big.NewInt(0)
+	y2    = big.NewInt(1)
+	bigk  = big.NewInt(0)
+	accum = big.NewInt(0)
+	denom = big.NewInt(1)
+	numer = big.NewInt(1)
+	ten   = big.NewInt(10)
+	three = big.NewInt(3)
+	four  = big.NewInt(4)
+)
+
+func next_term(k int64) int64 {
+	for {
+		k++
+		y2.SetInt64(k*2 + 1)
+		bigk.SetInt64(k)
+
+		tmp1.Lsh(numer, 1)
+		accum.Add(accum, tmp1)
+		accum.Mul(accum, y2)
+		denom.Mul(denom, y2)
+		numer.Mul(numer, bigk)
+
+		if accum.Cmp(numer) > 0 {
+			return k
+		}
+	}
 }
 
-func (s *spigot) nextTerm(k int64) {
-	k2 := big.NewInt(2*k + 1)
-	s.acc.Add(s.acc, new(big.Int).Lsh(s.num, 1))
-	s.acc.Mul(s.acc, k2)
-	s.den.Mul(s.den, k2)
-	s.num.Mul(s.num, big.NewInt(k))
+func extract_digit(nth *big.Int) int64 {
+	tmp1.Mul(nth, numer)
+	tmp2.Add(tmp1, accum)
+	tmp1.Div(tmp2, denom)
+	return tmp1.Int64()
 }
 
-func (s *spigot) extractDigit(nth int64) int64 {
-	t := new(big.Int).Mul(s.num, big.NewInt(nth))
-	t.Add(t, s.acc)
-	return t.Quo(t, s.den).Int64()
+func next_digit(k int64) (int64, int64) {
+	for {
+		k = next_term(k)
+		d3 := extract_digit(three)
+		d4 := extract_digit(four)
+		if d3 == d4 {
+			return d3, k
+		}
+	}
 }
 
-func (s *spigot) eliminateDigit(d int64) {
-	s.acc.Sub(s.acc, new(big.Int).Mul(s.den, big.NewInt(d)))
-	s.acc.Mul(s.acc, big.NewInt(10))
-	s.num.Mul(s.num, big.NewInt(10))
+func eliminate_digit(d int64) {
+	tmp1.SetInt64(d)
+	accum.Sub(accum, tmp1.Mul(denom, tmp1))
+	accum.Mul(accum, ten)
+	numer.Mul(numer, ten)
+}
+
+func init() {
+	flag.Parse()
+	if flag.NArg() > 0 {
+		n, _ = strconv.Atoi(flag.Arg(0))
+	}
 }
 
 func main() {
-	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: pidigits N")
-		os.Exit(2)
+	w := bufio.NewWriter(os.Stdout)
+	defer w.Flush()
+	line := make([]byte, 0, 10)
+	var d, k int64
+	for i := 1; i <= n; i++ {
+		d, k = next_digit(k)
+		line = append(line, byte(d)+'0')
+		if len(line) == 10 {
+			if silent != true {
+				fmt.Fprintf(w, "%s\t:%d\n", string(line), i)
+			}
+			line = line[:0]
+		}
+		eliminate_digit(d)
 	}
-	n, err := strconv.Atoi(os.Args[1])
-	if err != nil || n < 0 {
-		fmt.Fprintln(os.Stderr, "usage: pidigits N")
-		os.Exit(2)
-	}
-	out := bufio.NewWriter(os.Stdout)
-	defer out.Flush()
-	s := spigot{big.NewInt(1), big.NewInt(0), big.NewInt(1)}
-	line := ""
-	for i, k := 0, int64(1); i < n; k++ {
-		s.nextTerm(k)
-		if s.num.Cmp(s.acc) > 0 {
-			continue
-		}
-		d := s.extractDigit(3)
-		if d != s.extractDigit(4) {
-			continue
-		}
-		line += strconv.FormatInt(d, 10)
-		i++
-		if i%10 == 0 {
-			fmt.Fprintf(out, "%s\t:%d\n", line, i)
-			line = ""
-		} else if i == n {
-			fmt.Fprintf(out, "%-10s\t:%d\n", line, i)
-		}
-		s.eliminateDigit(d)
+	if len(line) > 0 && silent != true {
+		fmt.Fprintf(w, "%-10s\t:%d\n", string(line), n)
 	}
 }
