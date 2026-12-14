@@ -11,6 +11,7 @@ import (
 	"flag"
 	"fmt"
 	"math"
+	"os"
 	"strconv"
 )
 
@@ -45,8 +46,9 @@ func eval_AtA_times_u(N int, u, AtAu Vec) {
 func main() {
 	N := 100
 	flag.Parse()
-	if flag.NArg() > 0 {
-		N, _ = strconv.Atoi(flag.Arg(0))
+	var err error
+	if N, err = strconv.Atoi(flag.Arg(0)); err != nil {
+		os.Exit(2)
 	}
 
 	u := make(Vec, N)

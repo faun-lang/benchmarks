@@ -146,7 +146,7 @@ fn main() {
         .nth(1)
         .and_then(|s| s.into_string().ok())
         .and_then(|n| n.parse().ok())
-        .unwrap_or(1000);
+        .unwrap_or_else(|| std::process::exit(2));
     let mut bodies = BODIES;
 
     offset_momentum(&mut bodies);

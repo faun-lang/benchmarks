@@ -101,8 +101,9 @@ var out = bufio.NewWriter(os.Stdout)
 func main() {
 	flag.Parse()
 	n := 1000
-	if flag.NArg() > 0 {
-		n, _ = strconv.Atoi(flag.Arg(0))
+	var err error
+	if n, err = strconv.Atoi(flag.Arg(0)); err != nil {
+		os.Exit(2)
 	}
 
 	out.WriteString(">ONE Homo sapiens alu\n")
