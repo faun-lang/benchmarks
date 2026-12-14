@@ -132,7 +132,7 @@ fn main() {
     let n: i32 = std::env::args()
         .nth(1)
         .and_then(|s| s.parse().ok())
-        .expect("usage: rbtree N");
+        .unwrap_or_else(|| std::process::exit(2));
     let t = make_tree(n);
     let count = fold(&t, 0, &|_, v, r: i32| if v { r + 1 } else { r });
     println!("{count}");

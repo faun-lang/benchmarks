@@ -158,7 +158,7 @@ fn main() {
     let n: i64 = std::env::args()
         .nth(1)
         .and_then(|s| s.parse().ok())
-        .expect("usage: rbtree-ck N");
+        .unwrap_or_else(|| std::process::exit(2));
     let trees = make_trees(5, n);
     let last = trees.last().unwrap();
     let count = fold(last, 0, &|_, v, r: i64| if v { r + 1 } else { r });

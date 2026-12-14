@@ -72,7 +72,8 @@ void test(int n) {
 
 int main(int argc, char* argv[]) {
     int n;
-    if (argc < 2) {
+    char *end = "";
+    if (argc < 2 || (strtol(argv[1], &end, 10), end == argv[1] || *end)) {
         printf("Please provide a natural number as an argument.\n");
         return 2;
     } else {

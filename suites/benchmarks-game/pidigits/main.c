@@ -36,6 +36,8 @@ void next_term(ui k) {
 }
 
 int main(int argc, char **argv) {
+   // A missing or malformed size exits 2, as everywhere here.
+   { char *end = ""; if (argc < 2 || (strtol(argv[1], &end, 10), end == argv[1] || *end)) exit(2); }
    ui d, k, i;
    int n = atoi(argv[1]);
 
