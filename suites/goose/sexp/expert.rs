@@ -1,5 +1,29 @@
 // S-expressions: write out a text, parse it into one array of nodes, and walk them four times.
-// After Goose's bench/rust/sexp_arena.rs (Apache-2.0), changed to take its size as an argument.
+// Goose's bench/rust/sexp_arena.rs (Apache-2.0): see the suite's README for what differs.
+// The same parse into one arena with u32 links and `&str` symbols borrowed from
+// the source text: the performance-conscious safe Rust, and the closest
+// analogue of what Goose does by default. The borrow works only because `text`
+// is finished before parsing starts and never grows again -- a parser that
+// interned or rewrote text while building nodes could not be written this way,
+// and would be back to owned `String`s or offsets.
+
+fn xs_next(x: u64) -> u64 {
+    let mut v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    v
+}
+
+// Reduction into [0, k), as C's uint64_t modulo; the result fits an i64.
+fn xs_mod(x: u64, k: i64) -> i64 {
+    (x % k as u64) as i64
+}
+
+// Matches goose's print(i64) and bench.h's emit(): decimal, one per line.
+fn emit(v: i64) {
+    println!("{}", v);
+}
 
 const DEPTH: i64 = 4;
 const PASSES: i64 = 4;
@@ -33,7 +57,7 @@ fn emit_num(text: &mut String, v: i64) {
     }
 }
 
-fn generate(text: &mut String, depth: i64, seed: u64) -> u64 {
+fn r#gen(text: &mut String, depth: i64, seed: u64) -> u64 {
     let mut r = xs_next(seed);
     if depth == 0 || xs_mod(r, 4) == 0 {
         if xs_mod(r >> 8, 2) == 0 {
@@ -47,7 +71,7 @@ fn generate(text: &mut String, depth: i64, seed: u64) -> u64 {
     text.push('(');
     let kids = 2 + xs_mod(r >> 24, 4);
     for _ in 0..kids {
-        r = generate(text, depth - 1, r);
+        r = r#gen(text, depth - 1, r);
     }
     text.push(')');
     text.push(' ');
@@ -134,32 +158,19 @@ fn walk_chain(pool: &[Node], c: u32, p: i64) -> i64 {
     }
 }
 
-fn xs_next(x: u64) -> u64 {
-    let mut v = x;
-    v ^= v << 13;
-    v ^= v >> 7;
-    v ^= v << 17;
-    v
-}
-
-// Reduction into [0, k), as C's uint64_t modulo.
-fn xs_mod(x: u64, k: i64) -> i64 {
-    (x % k as u64) as i64
-}
-
-fn emit(v: i64) {
-    println!("{}", v);
-}
-
 fn main() {
-    let n: i64 = std::env::args()
+    let Some(n) = std::env::args()
         .nth(1)
-        .and_then(|size| size.parse().ok())
-        .expect("usage: sexp SIZE");
+        .and_then(|n| n.parse::<i64>().ok())
+        .filter(|&n| n >= 0)
+    else {
+        eprintln!("usage: sexp SIZE");
+        std::process::exit(2);
+    };
     let mut text = String::new();
     let mut seed: u64 = 12345;
     for _ in 0..n {
-        seed = generate(&mut text, DEPTH, seed);
+        seed = r#gen(&mut text, DEPTH, seed);
     }
     let mut pos = 0usize;
     let mut pool: Vec<Node> = Vec::new();

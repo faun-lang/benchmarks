@@ -1,7 +1,9 @@
 // Sum: build a flat array of numbers, and scan it eight times.
-// After Goose's bench/rust/sum.rs (Apache-2.0), changed to take its size as an argument.
-
-const PASSES: i64 = 8;
+// Goose's bench/rust/sum.rs (Apache-2.0): see the suite's README for what differs.
+// Control: see bench/goose/sum.goose. Collecting a mapped range is the way a
+// Rust programmer writes "build a vector of N values", and because `Range` is
+// `TrustedLen` the allocation is exact -- so Rust gets the C++ `reserve` row's
+// behaviour from the idiomatic spelling, with nothing to remember.
 
 fn xs_next(x: u64) -> u64 {
     let mut v = x;
@@ -11,20 +13,27 @@ fn xs_next(x: u64) -> u64 {
     v
 }
 
-// Reduction into [0, k), as C's uint64_t modulo.
+// Reduction into [0, k), as C's uint64_t modulo; the result fits an i64.
 fn xs_mod(x: u64, k: i64) -> i64 {
     (x % k as u64) as i64
 }
 
+// Matches goose's print(i64) and bench.h's emit(): decimal, one per line.
 fn emit(v: i64) {
     println!("{}", v);
 }
 
+const PASSES: i64 = 8;
+
 fn main() {
-    let n: i64 = std::env::args()
+    let Some(n) = std::env::args()
         .nth(1)
-        .and_then(|size| size.parse().ok())
-        .expect("usage: sum SIZE");
+        .and_then(|n| n.parse::<i64>().ok())
+        .filter(|&n| n >= 0)
+    else {
+        eprintln!("usage: sum SIZE");
+        std::process::exit(2);
+    };
     let mut r: u64 = 12345;
     let data: Vec<i32> = (0..n)
         .map(|_| {
