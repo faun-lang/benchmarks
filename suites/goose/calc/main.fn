@@ -117,8 +117,7 @@ factor(['(', *rest]) -> sum(rest)? is (
 )
 factor(text is [first, *_]) if first.is_digit() then (
   digits = text.take_while(.is_digit())
-  value = digits.fold(0, |n, digit| n * 10 + U64.of_u8(digit - '0'))
-  Ok((Number(value), text.drop(digits.len())))
+  Ok((Number(U64.from_utf8(digits).err_as(UnexpectedToken)?), text.drop(digits.len())))
 )
 factor(_) -> Err(UnexpectedToken)
 
