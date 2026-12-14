@@ -18,5 +18,5 @@ Read Faun's language docs at the revision `flake.lock` pins, not a local checkou
 - Name things as `notes/forms/naming.md` does: `new`, `len`, `to_x`, `from_x`.
 - Use the standard library before writing a helper. Code that several programs share goes in [`lib`](lib).
 - Write the program plainly. Where it is slow, the compiler is what should change: report the gap rather than work around it in the program.
-- A missing or malformed argument ends the program with a nonzero status and a message saying why. A program from elsewhere does as its source does, unless its suite has changed it to exit with code 2.
+- Handle a missing or malformed argument however reads simplest: a default, exiting 0, or exiting with an error. Programs need not agree, since the harness always passes one.
 - Keep the header comment to a few lines. The README has the detail.

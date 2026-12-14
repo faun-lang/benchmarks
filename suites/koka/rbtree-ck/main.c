@@ -146,8 +146,7 @@ static List *make_trees(int64_t freq, int64_t n) {
 }
 
 int main(int argc, char **argv) {
-    char *end = "";
-    if (argc < 2 || (strtol(argv[1], &end, 10), end == argv[1] || *end)) {
+    if (argc < 2) {
         fprintf(stderr, "usage: rbtree-ck N\n");
         return 2;
     }

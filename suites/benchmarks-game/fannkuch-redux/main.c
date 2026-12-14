@@ -76,8 +76,6 @@ int fannkuchredux(int n)
 
 int main(int argc, char *argv[])
 {
-    // A missing or malformed size exits 2, as everywhere here.
-    { char *end = ""; if (argc < 2 || (strtol(argv[1], &end, 10), end == argv[1] || *end)) exit(2); }
     int n = argc > 1 ? atoi(argv[1]) : 7;
     printf("Pfannkuchen(%d) = %d\n", n, fannkuchredux(n));
     return 0;
