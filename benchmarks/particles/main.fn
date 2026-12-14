@@ -1,5 +1,9 @@
 # Particles: drop particles under gravity for 200 steps, bouncing off the floor.
 
+package {uses: {rng: "../../lib/rng/rng"}}
+
+import rng {seeds}
+
 Vec3 : {x: F32, y: F32, z: F32}.(
   of : (F32, F32, F32) -> Vec3
   of(x, y, z) -> Vec3({x, y, z})
@@ -12,13 +16,6 @@ Particle = {position: Vec3, velocity: Vec3}
 
 gravity : Vec3
 gravity = Vec3.of(0.0, -0.0625, 0.0)
-
-next : U64 -> U64
-next(x) -> (
-  x = x ^ (x << 13)
-  x = x ^ (x >> 7)
-  x ^ (x << 17)
-)
 
 # A place below 1024 on each axis, and a speed below 8 either way. Every
 # number is a multiple of a sixteenth, so no sum of them is rounded.
@@ -51,7 +48,7 @@ sixteenths(coordinate) -> (coordinate * 16.0).integer_part().ok_or(0)
 
 main!(host) -> (
   Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(count) else return host.exit!(2)
-  particles = List.range(count).trail(12345, |seed, _| next(seed)).map(particle)
+  particles = seeds(12345, count).map(particle)
   particles = 200.times(particles, |particles| particles.map(stepped))
   host.println!("${particles.len()}")
   checksum = particles.map(|{position, *}| sixteenths(position.x) + sixteenths(position.y) + sixteenths(position.z)).sum()

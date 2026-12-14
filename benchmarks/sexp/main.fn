@@ -1,15 +1,12 @@
 # Sexp: parse the text of nested lists into trees, and walk them four times.
 
+package {uses: {rng: "../../lib/rng/rng"}}
+
+import rng {next, seeds, letter}
+
 Sexp : [Symbol(Str), Number(Nat), Nested(List(Sexp))]
 
 Problem = [UnexpectedEnd, Unclosed]
-
-next : U64 -> U64
-next(x) -> (
-  x = x ^ (x << 13)
-  x = x ^ (x >> 7)
-  x ^ (x << 17)
-)
 
 # `text` with a form written after it, and the seed for the next: a symbol
 # or a number, or as far as `depth` allows a list of two to five forms.
@@ -27,7 +24,7 @@ written(text, depth, seed) -> (
 # A symbol of 3 to 14 letters, or a number below 100,000.
 atom : U64 -> List(U8)
 atom(seed) if (seed >> 8) % 2 == 0 then
-  List.range(3 + (seed % 12).to_nat()).trail(seed, |seed, _| next(seed)).map(|seed| 'a' + U8.wrap(seed % 26))
+  seeds(seed, 3 + (seed % 12).to_nat()).map(letter)
 atom(seed) -> ((seed >> 16) % 100000).to_str().to_utf8()
 
 # The form `text` starts with, and the text after it.
