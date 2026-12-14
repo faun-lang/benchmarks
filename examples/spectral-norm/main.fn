@@ -2,30 +2,26 @@
 # of the same name: ten rounds of the power method on its leading `n` by `n`
 # corner, each multiplying by the matrix and then by its transpose.
 #
-# This is the floating-point benchmark of long lists rather than small
-# records: every multiplication walks a list of `n` `F64`s once for each of
-# its `n` rows, and builds the next list from what each row sums to. It
-# measures `F64` arithmetic, chiefly the division each entry takes, the fold
-# over a list carrying a column beside its sum, the function passed for the
-# matrix or its transpose, and building and freeing the lists the rounds
-# pass on.
-#
-# The first argument is `n`. The line printed is the norm to nine decimal
-# places, the game's own output.
+# Every multiplication walks a list of `n` `F64`s once for each of its `n`
+# rows, so this measures `F64` division and folds over long lists. The first
+# argument is `n`; what is printed is the norm to nine decimal places.
 
-# The matrix's entry at row `i` and column `j`, counting from zero.
-entry : (U64, U64) -> F64
+# The matrix's entry at row `i` and column `j`, counting from zero. The
+# indices are floats, as Chapel's and Haskell's programs take them: each
+# is whole and below `2^53`, so exact, and the entry is the one integers
+# would give.
+entry : (F64, F64) -> F64
 entry(i, j) -> (
   diagonal = i + j
-  1.0 / F64.of_nat((diagonal * (diagonal + 1) / 2 + i + 1).to_nat())
+  1.0 / (diagonal * (diagonal + 1.0) * 0.5 + i + 1.0)
 )
 
 # `u` multiplied by the matrix whose entries `at` gives by row and column:
 # each row's entries times `u`, summed left to right.
-times : (List(F64), (U64, U64) -> F64) -> List(F64)
+times : (List(F64), (F64, F64) -> F64) -> List(F64)
 times(u, at) -> List.range(u.len()).map(|i| (
-  row = U64.of_nat(i)
-  (_, sum) = u.fold((U64.zero, 0.0), |(column, sum), x| (column + 1, sum + at(row, column) * x))
+  row = F64.of_nat(i)
+  (_, sum) = u.fold((0.0, 0.0), |(column, sum), x| (column + 1.0, sum + at(row, column) * x))
   sum
 ))
 
@@ -49,11 +45,8 @@ norm(n) -> (
   (vbv / vv).sqrt()
 )
 
-app : {args: List(List(U8))} -> Result(Str, [OutOfBounds, Malformed])
-app(input) -> (
-  n = Nat.from_utf8(input.args.get(1)?)?
-  Ok(norm(n).to_fixed(9))
+main!(host) -> (
+  Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(n) else return host.exit!(2)
+  host.print_lines!([norm(n).to_fixed(9)])
+  host.exit!(0)
 )
-
-# The game's output, or an empty line where the argument is no size.
-main!(host) -> host.run!(|{args, *}| app({args}).ok_or(""))
