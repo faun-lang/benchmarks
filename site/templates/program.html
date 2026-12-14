@@ -8,9 +8,6 @@
   <p class="muted"><a href="{{ get_url(path='@/' ~ program.suite_page) }}">{{ program.suite }}</a></p>
   <h1>{{ page.title }}</h1>
   {{ page.content | safe }}
-  {% if page.extra.program is starting_with("tour/") -%}
-  <p><a href="{{ get_url(path='@/_index.md') }}#{{ page.extra.program | split(pat='/') | last }}">Read the code beside the others</a></p>
-  {%- endif %}
 </div>
 
 <h2>Measurements</h2>

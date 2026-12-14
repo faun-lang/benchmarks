@@ -9,7 +9,7 @@
   // What was chosen before, or the system's where storage can't be read.
   function stored() {
     try {
-      const theme = localStorage.getItem("faun-examples:theme");
+      const theme = localStorage.getItem("benchmarks:theme");
       if (THEMES.includes(theme)) return theme;
     } catch {}
     return "system";
@@ -36,7 +36,7 @@
       apply(theme);
       show();
       try {
-        localStorage.setItem("faun-examples:theme", theme);
+        localStorage.setItem("benchmarks:theme", theme);
       } catch {}
     });
   });

@@ -1,11 +1,10 @@
-/* The examples' own layout. paper.css owns the type, the palette and the
+/* The site's own layout. paper.css owns the type, the palette and the
    line grid: one face, and every gap a whole number of rows. This
    file places the charts and the sources on that grid. */
 
 :root {
-  /* Faun is the one series with a colour. The rest are told apart by name. */
-  --featured: var(--caret);
-  --others: light-dark(#c9c9c3, #55554f);
+  /* Every language's bars are one colour, told apart by name. */
+  --bar: var(--caret);
   --code-string: light-dark(#0a6640, #7cc99a);
   --code-constant: light-dark(#9a3c00, #f0a070);
   --code-keyword: light-dark(#8a2386, #d99ae0);
@@ -77,18 +76,12 @@ dd { margin: 0; }
 .choices label:has(:checked) {
   color: var(--ink);
   font-weight: var(--weight-strong);
-  text-decoration: underline 2px var(--featured);
+  text-decoration: underline 2px var(--bar);
   text-underline-offset: 6px;
 }
 .choices label:has(:focus-visible) { outline: 2px solid var(--caret); outline-offset: 2px; }
 .choices input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 
-.measure { display: none; }
-body:has(#measure-instructions:checked) [data-measure="instructions"],
-body:has(#measure-memory:checked) [data-measure="memory"],
-body:has(#measure-binary:checked) [data-measure="binary"],
-body:has(#measure-compile-instructions:checked) [data-measure="compile-instructions"],
-body:has(#measure-compile-memory:checked) [data-measure="compile-memory"] { display: block; }
 .metric { display: none; }
 body:has(#metric-time:checked) [data-metric="time"],
 body:has(#metric-memory:checked) [data-metric="memory"],
@@ -108,14 +101,12 @@ body:has(#metric-instructions:checked) [data-metric="instructions"] { display: b
 .chart { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .chart :is(th, td) { padding: 0; border: 0; }
 .chart th { width: 6ch; font-weight: var(--weight-regular); text-align: left; }
-.chart .faun :is(th, span) { font-weight: var(--weight-strong); }
 /* What is kept clear on the right is room for the longest bar's value. */
 .plot { position: relative; height: var(--row); margin-right: 17ch; }
 .plot i { position: absolute; }
 .plot span { position: absolute; padding-left: 1ch; white-space: nowrap; }
 .plot small { font-weight: var(--weight-regular); }
-.bar { top: 4px; bottom: 4px; min-width: 2px; background: var(--others); }
-.faun .bar { background: var(--featured); }
+.bar { top: 4px; bottom: 4px; min-width: 2px; background: var(--bar); }
 .range { top: calc(50% - 0.5px); height: 1px; background: var(--ink); }
 .sample {
   top: calc(50% - 2.5px);
@@ -127,99 +118,16 @@ body:has(#metric-instructions:checked) [data-metric="instructions"] { display: b
 }
 .text > .chart { margin-bottom: var(--row); }
 
-/* A count over time. Its floor is zero, and its ceiling the highest it was. */
-.line { position: relative; height: calc(var(--row) * 2); margin-right: 5px; border-bottom: 1px solid var(--rule); }
-.line svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.line polyline { fill: none; stroke: var(--featured); stroke-width: 2; vector-effect: non-scaling-stroke; }
-.line a {
-  position: absolute;
-  width: 7px;
-  height: 7px;
-  margin: -3.5px 0 0 -3.5px;
-  border-radius: 50%;
-  background: var(--featured);
-}
-/* Easier to point at than to see. */
-.line a::after { content: ""; position: absolute; inset: -8px; }
-.line a:hover { outline: 2px solid var(--ink); }
-.overall { max-width: 110ch; }
-.overall .line { height: calc(var(--row) * 7); }
-.ends { display: flex; justify-content: space-between; }
-.measure .charts { row-gap: calc(var(--row) * 2); }
-.measure .charts p { margin-bottom: calc(var(--row) / 2); }
-
-/* The examples: a list to find one by, and all of them to scroll through. */
-.browse { display: grid; grid-template-columns: 19ch minmax(0, 1fr); gap: 5ch; }
-.index {
-  position: sticky;
-  top: 0;
-  align-self: start;
-  max-height: 100vh;
-  margin-left: -2ch;
-  padding: 2px 0 var(--row) 2ch;
-  overflow-y: auto;
-}
-.index ul { margin: 0 0 var(--row); padding: 0; list-style: none; }
-.index a { color: var(--ink-muted); text-decoration: none; }
-.index a:hover { color: var(--ink); }
-.index .topic { color: var(--ink); font-weight: var(--weight-strong); }
-#find {
-  width: 100%;
-  height: var(--row);
-  margin-bottom: var(--row);
-  padding: 0;
-  border: 0;
-  border-bottom: 1px solid var(--boundary);
-  color: var(--ink);
-}
-#find:focus { border-color: var(--caret); box-shadow: 0 1px var(--caret); }
-#find::placeholder { color: var(--ink-muted); opacity: 1; }
-
-.example { padding-top: 1px; }
-.example h2 { margin-top: var(--row); }
-.example + .example h2, .topic + .topic h2 { margin-top: calc(var(--row) * 3); }
-.example h2 a { color: inherit; text-decoration: none; }
-
-.sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 3ch; }
-.sources p { margin: 0; }
-.sources .choices { flex-wrap: nowrap; column-gap: 2ch; white-space: nowrap; }
-.sources strong { margin-right: 1ch; color: var(--ink); }
-.sources pre {
-  /* Thirty lines, and the rest by scrolling. */
-  max-height: calc(14px * 1.6 * 30 + var(--row));
-  margin: 0;
-  padding: calc(var(--row) / 2) 2ch;
-  overflow: auto;
-  overflow-wrap: normal;
-  background: var(--paper-inset);
-  font-size: 14px;
-  tab-size: 4;
-}
-
-[data-language] { display: none; }
-.example:has(.vs-c:checked) [data-language="c"],
-.example:has(.vs-rust:checked) [data-language="rust"],
-.example:has(.vs-go:checked) [data-language="go"] { display: block; }
-
-.unmeasured { margin-top: var(--row); }
-.scroll { margin-block: var(--row); overflow-x: auto; }
-.costs, .times { border-collapse: collapse; }
-:is(.costs, .times) :is(th, td) { padding: 0; font-weight: var(--weight-regular); text-align: right; white-space: nowrap; }
-:is(.costs, .times) thead th { color: var(--ink-muted); }
-:is(.costs, .times) tbody th { text-align: left; }
-.costs .faun th { color: light-dark(#1f6fbd, #6bb4ff); }
-.costs :is(th, td) + :is(th, td) { padding-left: 2ch; }
-
-/* The benchmarks: a line an example. */
-.times { width: 100%; max-width: 110ch; margin-bottom: var(--row); }
-.times :is(th, td):not(:first-child):not(.wide) { width: 8ch; }
+/* The tables of multiples: a row a program, and a bold one a group's mean. */
+.times { width: 100%; max-width: 90ch; margin-bottom: var(--row); border-collapse: collapse; }
+.times :is(th, td) { padding: 0; font-weight: var(--weight-regular); text-align: right; white-space: nowrap; }
+.times thead th { color: var(--ink-muted); }
+.times tbody th { padding-right: 3ch; text-align: left; }
+.times :is(th, td):not(:first-child) { width: 8ch; }
 .times tbody::before { content: ""; display: block; height: var(--row); }
 .times .mean { color: var(--ink-muted); }
 .times .mean th { color: var(--ink); font-weight: var(--weight-strong); }
 .times .best { font-weight: var(--weight-strong); }
-.times tr:not(.mean) .faun { color: light-dark(#1f6fbd, #6bb4ff); }
-.times .wide { width: 45%; padding-left: 3ch; }
-.times i { display: block; height: calc(var(--row) - 10px); margin-block: 5px; background: var(--featured); }
 
 pre .comment { color: var(--ink-muted); }
 pre .string { color: var(--code-string); }
@@ -234,19 +142,6 @@ footer { margin-top: calc(var(--row) * 2); }
   /* The longest heading fits a phone at half again the text. */
   main :is(h1, h2) { font-size: calc(var(--text) * 1.5); }
   body { padding-inline: 2ch; }
-  .sources { grid-template-columns: minmax(0, 1fr); gap: var(--row) 0; }
-  .times .wide { display: none; }
   .times { font-size: 14px; }
-  .times :is(th, td):not(:first-child):not(.wide) { width: 6ch; }
-}
-
-/* Too narrow for the list beside two programs, so it goes above them. */
-@media (width < 72rem) {
-  .browse { display: block; }
-  .index { position: static; max-height: none; margin-left: 0; padding: 0; }
-  .index { margin-bottom: calc(var(--row) * 2); }
-  .index section { margin-bottom: calc(var(--row) / 2); }
-  .index ul { display: inline; margin: 0; }
-  .index li { display: inline; }
-  .index li::before { content: "  "; white-space: pre; }
+  .times :is(th, td):not(:first-child) { width: 6ch; }
 }

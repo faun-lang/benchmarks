@@ -1,10 +1,8 @@
-name = "Tour"
-description = "This repo's own small programs, each in C, Rust, Go and Faun, grouped by topic. The site shows them one after another."
+name = "Everyday programs"
+description = "This repo's own small programs of everyday kinds, each in C, Rust, Go and Faun, grouped by topic."
 license = "../../LICENSE"
 languages = ["c", "rust", "go", "faun"]
 order = 1
-# Counted for the history, each night Faun changes.
-history = true
 
 [programs.greeting]
 topic = "Start here"

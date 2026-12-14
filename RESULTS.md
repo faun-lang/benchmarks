@@ -16,34 +16,34 @@ Faun's time, instructions and peak memory as a multiple of each other language's
 
 Time:
 
-|                 | C    | C+   | Rust | Rust+ | Go   | Goose |
-| --------------- | ---- | ---- | ---- | ----- | ---- | ----- |
-| Tour            | 2.67 | -    | 2.60 | -     | 2.08 | -     |
-| Benchmarks game | 1.55 | -    | 1.39 | -     | 1.00 | -     |
-| Goose           | 2.38 | 4.16 | 2.07 | 3.99  | -    | 3.60  |
-| mean            | 2.15 | 4.16 | 1.95 | 3.99  | 1.44 | 3.60  |
+|                   | C    | C+   | Rust | Rust+ | Go   | Goose |
+| ----------------- | ---- | ---- | ---- | ----- | ---- | ----- |
+| Everyday programs | 2.67 | -    | 2.60 | -     | 2.08 | -     |
+| Benchmarks game   | 1.55 | -    | 1.39 | -     | 1.00 | -     |
+| Goose             | 2.38 | 4.16 | 2.07 | 3.99  | -    | 3.60  |
+| mean              | 2.15 | 4.16 | 1.95 | 3.99  | 1.44 | 3.60  |
 
 Instructions:
 
-|                 | C    | C+   | Rust | Rust+ | Go   | Goose |
-| --------------- | ---- | ---- | ---- | ----- | ---- | ----- |
-| Tour            | 4.48 | -    | 3.88 | -     | 2.59 | -     |
-| Benchmarks game | 2.36 | -    | 1.96 | -     | 1.34 | -     |
-| Goose           | 2.55 | 4.38 | 2.22 | 3.62  | -    | 4.40  |
-| mean            | 3.00 | 4.38 | 2.57 | 3.62  | 1.86 | 4.40  |
+|                   | C    | C+   | Rust | Rust+ | Go   | Goose |
+| ----------------- | ---- | ---- | ---- | ----- | ---- | ----- |
+| Everyday programs | 4.48 | -    | 3.88 | -     | 2.59 | -     |
+| Benchmarks game   | 2.36 | -    | 1.96 | -     | 1.34 | -     |
+| Goose             | 2.55 | 4.38 | 2.22 | 3.62  | -    | 4.40  |
+| mean              | 3.00 | 4.38 | 2.57 | 3.62  | 1.86 | 4.40  |
 
 Memory:
 
-|                 | C    | C+   | Rust | Rust+ | Go   | Goose |
-| --------------- | ---- | ---- | ---- | ----- | ---- | ----- |
-| Tour            | 8.44 | -    | 8.94 | -     | 4.80 | -     |
-| Benchmarks game | 0.30 | -    | 0.29 | -     | 0.29 | -     |
-| Goose           | 0.98 | 1.37 | 0.96 | 1.31  | -    | 1.52  |
-| mean            | 1.35 | 1.37 | 1.36 | 1.31  | 1.18 | 1.52  |
+|                   | C    | C+   | Rust | Rust+ | Go   | Goose |
+| ----------------- | ---- | ---- | ---- | ----- | ---- | ----- |
+| Everyday programs | 8.44 | -    | 8.94 | -     | 4.80 | -     |
+| Benchmarks game   | 0.30 | -    | 0.29 | -     | 0.29 | -     |
+| Goose             | 0.98 | 1.37 | 0.96 | 1.31  | -    | 1.52  |
+| mean              | 1.35 | 1.37 | 1.36 | 1.31  | 1.18 | 1.52  |
 
-## Tour
+## Everyday programs
 
-[Tour](suites/tour), as its README says. Measured 2026-12-07 with faun 0.1.0 (6585551). Faun's figures as a multiple of each other language's:
+[Everyday programs](suites/everyday), as its README says. Measured 2026-12-07 with faun 0.1.0 (6585551). Faun's figures as a multiple of each other language's:
 
 Time:
 
@@ -126,7 +126,7 @@ Memory:
 | game-of-life       | 0.06   | 0.06   | 0.02   |
 | mean               | 8.44   | 8.94   | 4.80   |
 
-### tour/greeting
+### everyday/greeting
 
 Running, and the source:
 
@@ -146,7 +146,7 @@ Compiling, and the binary:
 | Go   | 70        | 127      | 579        | 38.31       | 1,609.9     |
 | Faun | 19        | 19       | 150        | 9.16        | 6.6         |
 
-### tour/fizzbuzz, 10,000,000
+### everyday/fizzbuzz, 10,000,000
 
 Running, and the source:
 
@@ -166,7 +166,7 @@ Compiling, and the binary:
 | Go   | 66        | 123      | 0.63       | 41.9        | 1,667.2     |
 | Faun | 24        | 24       | 0.20       | 10.6        | 9.6         |
 
-### tour/shapes, 5,000,000
+### everyday/shapes, 5,000,000
 
 Running, and the source:
 
@@ -186,7 +186,7 @@ Compiling, and the binary:
 | Go   | 77        | 144      | 0.66       | 42.9        | 1,696       |
 | Faun | 30        | 30       | 0.28       | 13.9        | 18          |
 
-### tour/quicksort, 3,000,000
+### everyday/quicksort, 3,000,000
 
 Running, and the source:
 
@@ -206,7 +206,7 @@ Compiling, and the binary:
 | Go   | 75        | 144      | 0.64       | 42.5        | 1,675       |
 | Faun | 32        | 32       | 0.29       | 12.9        | 19          |
 
-### tour/error-handling, 5,000,000
+### everyday/error-handling, 5,000,000
 
 Running, and the source:
 
@@ -226,7 +226,7 @@ Compiling, and the binary:
 | Go   | 81        | 157      | 0.68       | 43.7        | 1,700       |
 | Faun | 39        | 39       | 0.38       | 15.6        | 24          |
 
-### tour/shopping-cart, 5,000,000
+### everyday/shopping-cart, 5,000,000
 
 Running, and the source:
 
@@ -246,7 +246,7 @@ Compiling, and the binary:
 | Go   | 78        | 156      | 0.69       | 41.8        | 1,704       |
 | Faun | 34        | 34       | 0.32       | 14.7        | 22          |
 
-### tour/support-ticket, 3,000,000
+### everyday/support-ticket, 3,000,000
 
 Running, and the source:
 
@@ -266,7 +266,7 @@ Compiling, and the binary:
 | Go   | 70        | 137      | 0.66       | 42.0        | 1,692       |
 | Faun | 48        | 48       | 0.50       | 17.7        | 28          |
 
-### tour/group-by, 60,000
+### everyday/group-by, 60,000
 
 Running, and the source:
 
@@ -286,7 +286,7 @@ Compiling, and the binary:
 | Go   | 90        | 228      | 0.96       | 53.5        | 1,733       |
 | Faun | 63        | 63       | 0.68       | 21.9        | 47          |
 
-### tour/dynamic-dispatch, 200,000,000
+### everyday/dynamic-dispatch, 200,000,000
 
 Running, and the source:
 
@@ -306,7 +306,7 @@ Compiling, and the binary:
 | Go   | 79        | 152      | 0.67       | 43.2        | 1,786       |
 | Faun | 34        | 34       | 0.32       | 14.9        | 19          |
 
-### tour/expression-problem, 22
+### everyday/expression-problem, 22
 
 Running, and the source:
 
@@ -326,7 +326,7 @@ Compiling, and the binary:
 | Go   | 74        | 144      | 0.63       | 39.4        | 1,671       |
 | Faun | 27        | 27       | 0.24       | 11.6        | 15          |
 
-### tour/binary-search-tree, 2,000,000
+### everyday/binary-search-tree, 2,000,000
 
 Running, and the source:
 
@@ -346,7 +346,7 @@ Compiling, and the binary:
 | Go   | 76        | 144      | 0.64       | 41.4        | 1,684       |
 | Faun | 32        | 31       | 0.27       | 13.0        | 18          |
 
-### tour/shortest-path, 5,000
+### everyday/shortest-path, 5,000
 
 Running, and the source:
 
@@ -366,7 +366,7 @@ Compiling, and the binary:
 | Go   | 78        | 143      | 0.62       | 38.7        | 1,667       |
 | Faun | 26        | 26       | 0.22       | 11.5        | 13          |
 
-### tour/run-length, 2,000,000
+### everyday/run-length, 2,000,000
 
 Running, and the source:
 
@@ -386,7 +386,7 @@ Compiling, and the binary:
 | Go   | 77        | 144      | 0.63       | 42.1        | 1,675       |
 | Faun | 25        | 25       | 0.21       | 11.1        | 11          |
 
-### tour/edit-distance, 2,000,000
+### everyday/edit-distance, 2,000,000
 
 Running, and the source:
 
@@ -406,7 +406,7 @@ Compiling, and the binary:
 | Go   | 77        | 141      | 0.63       | 42.7        | 1,675       |
 | Faun | 35        | 36       | 0.35       | 14.1        | 18          |
 
-### tour/word-frequency, 10,000,000
+### everyday/word-frequency, 10,000,000
 
 Running, and the source:
 
@@ -426,7 +426,7 @@ Compiling, and the binary:
 | Go   | 86        | 184      | 0.81       | 45.0        | 1,696       |
 | Faun | 43        | 43       | 0.43       | 15.4        | 25          |
 
-### tour/calculator, 5,000,000
+### everyday/calculator, 5,000,000
 
 Running, and the source:
 
@@ -446,7 +446,7 @@ Compiling, and the binary:
 | Go   | 76        | 151      | 0.66       | 42.6        | 1,688       |
 | Faun | 62        | 62       | 0.69       | 21.5        | 40          |
 
-### tour/access-log, 3,000,000
+### everyday/access-log, 3,000,000
 
 Running, and the source:
 
@@ -466,7 +466,7 @@ Compiling, and the binary:
 | Go   | 70        | 148      | 0.78       | 42.1        | 1,712       |
 | Faun | 56        | 56       | 0.61       | 20.7        | 34          |
 
-### tour/interpreter, 4,000
+### everyday/interpreter, 4,000
 
 Running, and the source:
 
@@ -486,7 +486,7 @@ Compiling, and the binary:
 | Go   | 78        | 161      | 0.70       | 38.7        | 1,725       |
 | Faun | 49        | 48       | 0.48       | 18.6        | 36          |
 
-### tour/primes, 100,000,000
+### everyday/primes, 100,000,000
 
 Running, and the source:
 
@@ -506,7 +506,7 @@ Compiling, and the binary:
 | Go   | 71        | 131      | 0.60       | 38.7        | 1,675       |
 | Faun | 25        | 25       | 0.21       | 10.8        | 12          |
 
-### tour/sudoku, 10,000
+### everyday/sudoku, 10,000
 
 Running, and the source:
 
@@ -526,7 +526,7 @@ Compiling, and the binary:
 | Go   | 65        | 122      | 0.63       | 42.3        | 1,671       |
 | Faun | 27        | 27       | 0.24       | 12.1        | 11          |
 
-### tour/game-of-life, 20,000
+### everyday/game-of-life, 20,000
 
 Running, and the source:
 
