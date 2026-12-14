@@ -1,5 +1,28 @@
 // Interpreter: build an expression tree in one array, and evaluate it eight times.
-// After Goose's bench/rust/interp_arena.rs (Apache-2.0), changed to take its size as an argument.
+// Goose's bench/rust/interp_arena.rs (Apache-2.0): see the suite's README for what differs.
+// The same interpreter over one arena with u32 links. The enum stays -- Rust's
+// tagged unions are safe and free -- but the children become indices, which is
+// the only way to put the nodes in one contiguous block in safe Rust. A node is
+// 12 bytes here against Goose's 5 for a leaf and 9 for a binary node, because a
+// fixed enum pays max-payload-plus-alignment for every node.
+
+fn xs_next(x: u64) -> u64 {
+    let mut v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    v
+}
+
+// Reduction into [0, k), as C's uint64_t modulo; the result fits an i64.
+fn xs_mod(x: u64, k: i64) -> i64 {
+    (x % k as u64) as i64
+}
+
+// Matches goose's print(i64) and bench.h's emit(): decimal, one per line.
+fn emit(v: i64) {
+    println!("{}", v);
+}
 
 const PASSES: i64 = 8;
 const M: i64 = 1000003;
@@ -42,28 +65,15 @@ fn eval(pool: &[Node], i: u32, p: i64) -> i64 {
     }
 }
 
-fn xs_next(x: u64) -> u64 {
-    let mut v = x;
-    v ^= v << 13;
-    v ^= v >> 7;
-    v ^= v << 17;
-    v
-}
-
-// Reduction into [0, k), as C's uint64_t modulo.
-fn xs_mod(x: u64, k: i64) -> i64 {
-    (x % k as u64) as i64
-}
-
-fn emit(v: i64) {
-    println!("{}", v);
-}
-
 fn main() {
-    let depth: i64 = std::env::args()
+    let Some(depth) = std::env::args()
         .nth(1)
-        .and_then(|size| size.parse().ok())
-        .expect("usage: interp DEPTH");
+        .and_then(|n| n.parse::<i64>().ok())
+        .filter(|&n| n >= 0)
+    else {
+        eprintln!("usage: interp SIZE");
+        std::process::exit(2);
+    };
     let mut pool: Vec<Node> = Vec::new();
     let root = build(&mut pool, depth, 12345);
     let mut total: i64 = 0;

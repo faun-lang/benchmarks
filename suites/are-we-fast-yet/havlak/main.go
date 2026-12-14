@@ -6,6 +6,7 @@
 // where AWFY fixes that at 50 and varies the small graph's 1500, and to print
 // what it found. Sets are slices searched before each addition, and AWFY's
 // IdentityDictionary is written out for blocks.
+// Each search found again numbers its loops on from the last one's.
 package main
 
 import (
@@ -188,8 +189,9 @@ type LoopStructureGraph struct {
 	loopCounter int
 }
 
-func newLoopStructureGraph() *LoopStructureGraph {
-	lsg := &LoopStructureGraph{root: newSimpleLoop(nil, true)}
+// The loops are numbered from loopCounter on.
+func newLoopStructureGraph(loopCounter int) *LoopStructureGraph {
+	lsg := &LoopStructureGraph{root: newSimpleLoop(nil, true), loopCounter: loopCounter}
 	lsg.root.setNestingLevel(0)
 	lsg.root.counter = lsg.loopCounter
 	lsg.loopCounter++
@@ -482,16 +484,17 @@ func (a *LoopTesterApp) findLoops(lsg *LoopStructureGraph) {
 }
 
 func main() {
-	if len(os.Args) < 2 {
-		os.Exit(2)
+	findLoopIterations := 0
+	if len(os.Args) > 1 {
+		findLoopIterations, _ = strconv.Atoi(os.Args[1])
 	}
-	findLoopIterations, err := strconv.Atoi(os.Args[1])
-	if err != nil {
+	if findLoopIterations <= 0 {
+		fmt.Fprintln(os.Stderr, "usage: havlak FIND-LOOP-ITERATIONS")
 		os.Exit(2)
 	}
 	dummyLoops := 1500
 
-	app := &LoopTesterApp{&ControlFlowGraph{}, newLoopStructureGraph()}
+	app := &LoopTesterApp{&ControlFlowGraph{}, newLoopStructureGraph(0)}
 	app.cfg.createNode(0)
 	app.constructSimpleCFG()
 	for i := 0; i < dummyLoops; i++ {
@@ -501,9 +504,9 @@ func main() {
 	app.findLoops(app.lsg)
 	found := 0
 	for i := 0; i < findLoopIterations; i++ {
-		l := newLoopStructureGraph()
+		l := newLoopStructureGraph(found)
 		app.findLoops(l)
-		found += len(l.loops)
+		found = l.loopCounter
 	}
 	app.lsg.calculateNestingLevel()
 

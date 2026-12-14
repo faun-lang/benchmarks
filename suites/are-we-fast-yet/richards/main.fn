@@ -115,10 +115,10 @@ Scheduler : {
 
   schedule : (Scheduler, Ref) -> Scheduler
   schedule(sched, Null) -> sched
-  schedule(sched is Scheduler(s), At(id)) -> (
+  schedule(sched, At(id)) -> (
     t = sched.task(id)
     if t.holding | (!t.pending & t.waiting) return schedule(sched, t.link)
-    (sched, next) = Scheduler({current: id, *s}).run(t)
+    (sched, next) = Scheduler({current: id, *sched}).run(t)
     schedule(sched, next)
   )
 
@@ -230,18 +230,18 @@ Scheduler : {
   # Sends a packet to the task it names, from the current task. The task
   # receiving it runs next where it had nothing queued and comes first.
   queue_packet : (Scheduler, Nat) -> (Scheduler, Ref)
-  queue_packet(sched is Scheduler(s), id) -> (
+  queue_packet(sched is Scheduler({current, *}), id) -> (
     to = sched.packet(id).identity
-    sched = Scheduler({queued: s.queued + 1, *s}).with_packet(id, |p| {link: Null, identity: s.current, *p})
+    sched = Scheduler({queued: sched.queued + 1, *sched}).with_packet(id, |p| {link: Null, identity: current, *p})
     t = sched.task(to)
     t.input is (
       Null then (
-        next = if t.priority > sched.task(s.current).priority then to else s.current
+        next = if t.priority > sched.task(current).priority then to else current
         (sched.with_task(to, |t| {input: At(id), pending: True, *t}), At(next))
       )
       At(_) then (
         (sched, input) = sched.appended(id, t.input)
-        (sched.with_task(to, |t| {input, *t}), At(s.current))
+        (sched.with_task(to, |t| {input, *t}), At(current))
       )
     )
   )

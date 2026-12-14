@@ -1,8 +1,34 @@
 // Respond: for each of N requests write a response as JSON straight into
 // one buffer used again and again, without building the response itself.
-// After Goose's bench/rust/respond_stream.rs (Apache-2.0), changed to take
-// its size as an argument.
+// Goose's bench/rust/respond_stream.rs (Apache-2.0): see the suite's README for what differs.
+// The same responses rendered straight into the output buffer as they are
+// generated, with no response object in between: see
+// bench/goose/respond_stream.goose. One `String` is reused across every request
+// and only `clear()`ed between them, so after the first few requests the whole
+// benchmark runs without touching the allocator at all, and the escaping is done
+// as each character is produced rather than over a stored name.
+//
+// The RNG is consumed in exactly the order respond_dto.rs consumes it, so the
+// bytes -- and the checksum -- are identical; the gap between the two rows is
+// what building the DTO costs.
 
+fn xs_next(x: u64) -> u64 {
+    let mut v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    v
+}
+
+// Reduction into [0, k), as C's uint64_t modulo; the result fits an i64.
+fn xs_mod(x: u64, k: i64) -> i64 {
+    (x % k as u64) as i64
+}
+
+// Matches goose's print(i64) and bench.h's emit(): decimal, one per line.
+fn emit(v: i64) {
+    println!("{}", v);
+}
 use std::fmt::Write;
 
 // A user name of 3..10 letters; one in eight carries a quote or a backslash, and
@@ -71,23 +97,15 @@ fn handle(out: &mut String, seed: u64) -> (u64, i64) {
     (fnv(out.as_bytes()), out.len() as i64)
 }
 
-fn xs_next(x: u64) -> u64 {
-    let mut v = x;
-    v ^= v << 13;
-    v ^= v >> 7;
-    v ^= v << 17;
-    v
-}
-
-fn xs_mod(x: u64, k: i64) -> i64 {
-    (x % k as u64) as i64
-}
-
 fn main() {
-    let n: i64 = std::env::args()
+    let Some(n) = std::env::args()
         .nth(1)
-        .and_then(|size| size.parse().ok())
-        .expect("usage: respond REQUESTS");
+        .and_then(|n| n.parse::<i64>().ok())
+        .filter(|&n| n >= 0)
+    else {
+        eprintln!("usage: respond SIZE");
+        std::process::exit(2);
+    };
     let mut out = String::new();
     let mut seed: u64 = 12345;
     let mut h: u64 = 0;
@@ -98,7 +116,7 @@ fn main() {
         h ^= hh.wrapping_mul(31).wrapping_add(i as u64);
         bytes += l;
     }
-    println!("{}", n);
-    println!("{}", bytes);
+    emit(n);
+    emit(bytes);
     println!("{}", h);
 }

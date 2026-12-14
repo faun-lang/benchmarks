@@ -28,10 +28,13 @@ fn verify_result(result: i32) -> bool {
 }
 
 fn main() {
-    let iterations: u64 = std::env::args()
-        .nth(1)
-        .and_then(|size| size.parse().ok())
-        .expect("usage: sieve ITERATIONS");
+    let iterations: u64 = match std::env::args().nth(1).and_then(|a| a.parse().ok()) {
+        Some(n) if n > 0 => n,
+        _ => {
+            eprintln!("usage: sieve ITERATIONS");
+            std::process::exit(2);
+        }
+    };
     let mut total: i64 = 0;
     for _ in 0..iterations {
         let result = benchmark();

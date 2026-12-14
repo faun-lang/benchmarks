@@ -1,5 +1,5 @@
 name = "Benchmarks game"
-description = "Programs from the Computer Language Benchmarks Game, with its C programs beside Rust, Go and Faun."
+description = "Programs from the Computer Language Benchmarks Game, its C, Rust and Go beside Faun."
 upstream = "https://benchmarksgame-team.pages.debian.net/benchmarksgame/"
 license = "LICENSE"
 languages = ["c", "rust", "go", "faun"]

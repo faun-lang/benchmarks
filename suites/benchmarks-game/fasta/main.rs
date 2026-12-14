@@ -1,93 +1,145 @@
-// Fasta: three DNA records, sixty bases to a line. The first repeats the ALU
-// sequence; the other two draw bases at given frequencies from one linear
-// congruential generator.
-use std::io::{BufWriter, Write};
+// The Computer Language Benchmarks Game
+// https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
+//
+// contributed by the Rust Project Developers
+// contributed by TeXitoi
 
-const ALU: &[u8] = b"GGCCGGGCGCGGTGGCTCACGCCTGTAATCCCAGCACTTTGG\
-GAGGCCGAGGCGGGCGGATCACCTGAGGTCAGGAGTTCGAGA\
-CCAGCCTGGCCAACATGGTGAAACCCCGTCTCTACTAAAAAT\
-ACAAAAATTAGCCGGGCGTGGTGGCGCGCGCCTGTAATCCCA\
-GCTACTCGGGAGGCTGAGGCAGGAGAATCGCTTGAACCCGGG\
-AGGCGGAGGTTGCAGTGAGCCGAGATCGCGCCACTGCACTCC\
-AGCCTGGGCGACAGAGCGAGACTCCGTCTCAAAAA";
+use std::cmp::min;
+use std::io;
 
-const IUB: &[(u8, f64)] = &[
-    (b'a', 0.27),
-    (b'c', 0.12),
-    (b'g', 0.12),
-    (b't', 0.27),
-    (b'B', 0.02),
-    (b'D', 0.02),
-    (b'H', 0.02),
-    (b'K', 0.02),
-    (b'M', 0.02),
-    (b'N', 0.02),
-    (b'R', 0.02),
-    (b'S', 0.02),
-    (b'V', 0.02),
-    (b'W', 0.02),
-    (b'Y', 0.02),
-];
+const LINE_LENGTH: usize = 60;
+const IM: u32 = 139968;
 
-const HOMO_SAPIENS: &[(u8, f64)] = &[
-    (b'a', 0.3029549426680),
-    (b'c', 0.1979883004921),
-    (b'g', 0.1975473066391),
-    (b't', 0.3015094502008),
-];
-
-const LINE: usize = 60;
-
-/// The generator, drawing a number below one as the game's C does, in
-/// single precision.
-struct Random(u32);
-
-impl Random {
-    fn next(&mut self) -> f64 {
-        self.0 = (self.0 * 3877 + 29573) % 139968;
-        (self.0 as f32 / 139968.0) as f64
+struct MyRandom {
+    last: u32,
+}
+impl MyRandom {
+    fn new() -> MyRandom {
+        MyRandom { last: 42 }
+    }
+    fn normalize(p: f32) -> u32 {
+        (p * IM as f32).floor() as u32
+    }
+    fn r#gen(&mut self) -> u32 {
+        self.last = (self.last * 3877 + 29573) % IM;
+        self.last
     }
 }
 
-/// `n` bases from `next`, sixty to a line.
-fn write_bases(out: &mut impl Write, n: usize, mut next: impl FnMut() -> u8) {
-    for i in 0..n {
-        out.write_all(&[next()]).unwrap();
-        if i % LINE == LINE - 1 {
-            out.write_all(b"\n").unwrap();
+struct AAGen<'a> {
+    rng: &'a mut MyRandom,
+    data: Vec<(u32, u8)>,
+}
+impl<'a> AAGen<'a> {
+    fn new<'b>(rng: &'b mut MyRandom, aa: &[(char, f32)]) -> AAGen<'b> {
+        let mut cum = 0.;
+        let data = aa
+            .iter()
+            .map(|&(ch, p)| {
+                cum += p;
+                (MyRandom::normalize(cum), ch as u8)
+            })
+            .collect();
+        AAGen {
+            rng: rng,
+            data: data,
         }
     }
-    if n % LINE != 0 {
-        out.write_all(b"\n").unwrap();
+}
+impl<'a> Iterator for AAGen<'a> {
+    type Item = u8;
+
+    fn next(&mut self) -> Option<u8> {
+        let r = self.rng.r#gen();
+        self.data
+            .iter()
+            .skip_while(|pc| pc.0 < r)
+            .map(|&(_, c)| c)
+            .next()
     }
 }
 
-/// The first base whose share of the cumulative frequencies holds `v`.
-fn pick(table: &[(u8, f64)], mut v: f64) -> u8 {
-    for &(base, p) in &table[..table.len() - 1] {
-        v -= p;
-        if v < 0.0 {
-            return base;
+fn make_fasta<W: io::Write, I: Iterator<Item = u8>>(
+    wr: &mut W,
+    header: &str,
+    mut it: I,
+    mut n: usize,
+) -> io::Result<()> {
+    wr.write_all(header.as_bytes())?;
+    let mut line = [0u8; LINE_LENGTH + 1];
+    while n > 0 {
+        let nb = min(LINE_LENGTH, n);
+        for i in (0..nb) {
+            line[i] = it.next().unwrap();
         }
+        n -= nb;
+        line[nb] = '\n' as u8;
+        wr.write_all(&line[..(nb + 1)])?;
     }
-    table[table.len() - 1].0
+    Ok(())
+}
+
+fn run<W: io::Write>(writer: &mut W) -> io::Result<()> {
+    let n: usize = std::env::args_os()
+        .nth(1)
+        .and_then(|s| s.into_string().ok())
+        .and_then(|n| n.parse().ok())
+        .unwrap_or_else(|| std::process::exit(2));
+
+    let rng = &mut MyRandom::new();
+    let alu = "GGCCGGGCGCGGTGGCTCACGCCTGTAATCCCAGCACTTTGG\
+        GAGGCCGAGGCGGGCGGATCACCTGAGGTCAGGAGTTCGAGA\
+        CCAGCCTGGCCAACATGGTGAAACCCCGTCTCTACTAAAAAT\
+        ACAAAAATTAGCCGGGCGTGGTGGCGCGCGCCTGTAATCCCA\
+        GCTACTCGGGAGGCTGAGGCAGGAGAATCGCTTGAACCCGGG\
+        AGGCGGAGGTTGCAGTGAGCCGAGATCGCGCCACTGCACTCC\
+        AGCCTGGGCGACAGAGCGAGACTCCGTCTCAAAAA";
+    let iub = &[
+        ('a', 0.27),
+        ('c', 0.12),
+        ('g', 0.12),
+        ('t', 0.27),
+        ('B', 0.02),
+        ('D', 0.02),
+        ('H', 0.02),
+        ('K', 0.02),
+        ('M', 0.02),
+        ('N', 0.02),
+        ('R', 0.02),
+        ('S', 0.02),
+        ('V', 0.02),
+        ('W', 0.02),
+        ('Y', 0.02),
+    ];
+    let homosapiens = &[
+        ('a', 0.3029549426680),
+        ('c', 0.1979883004921),
+        ('g', 0.1975473066391),
+        ('t', 0.3015094502008),
+    ];
+
+    make_fasta(
+        writer,
+        ">ONE Homo sapiens alu\n",
+        alu.as_bytes().iter().cycle().map(|c| *c),
+        n * 2,
+    )?;
+    make_fasta(
+        writer,
+        ">TWO IUB ambiguity codes\n",
+        AAGen::new(rng, iub),
+        n * 3,
+    )?;
+    make_fasta(
+        writer,
+        ">THREE Homo sapiens frequency\n",
+        AAGen::new(rng, homosapiens),
+        n * 5,
+    )?;
+
+    writer.flush()
 }
 
 fn main() {
-    let n: usize = std::env::args()
-        .nth(1)
-        .and_then(|n| n.parse().ok())
-        .expect("usage: fasta N");
-    let mut out = BufWriter::new(std::io::stdout().lock());
-    let mut random = Random(42);
-    out.write_all(b">ONE Homo sapiens alu\n").unwrap();
-    let mut at = 0;
-    write_bases(&mut out, 2 * n, || {
-        at += 1;
-        ALU[(at - 1) % ALU.len()]
-    });
-    out.write_all(b">TWO IUB ambiguity codes\n").unwrap();
-    write_bases(&mut out, 3 * n, || pick(IUB, random.next()));
-    out.write_all(b">THREE Homo sapiens frequency\n").unwrap();
-    write_bases(&mut out, 5 * n, || pick(HOMO_SAPIENS, random.next()));
+    run(&mut io::stdout()).unwrap()
 }

@@ -1,8 +1,35 @@
 // Respond: for each of N requests build a response, a name and a list of
 // items that each own a string, and write it as JSON into a new String.
-// After Goose's bench/rust/respond_dto.rs (Apache-2.0), changed to take its
-// size as an argument.
+// Goose's bench/rust/respond_dto.rs (Apache-2.0): see the suite's README for what differs.
+// A web service's hot loop: for each request build the typed response object --
+// an id, a user name, a list of line items -- render it as JSON, and throw both
+// away. See bench/goose/respond.goose.
+//
+// The DTO shape, which is what anyone writes when the response is a value the
+// rest of the program might touch: `String` for the name, `Vec<Item>` for the
+// lines, another `String` per sku. That is 2 + N allocations per request for the
+// object, one more for the rendered text, and all of them freed again before the
+// next request starts. Every sku and user name here is short enough for C++'s
+// small-string optimisation, so this row pays a real allocation for each where
+// the idiomatic C++ one does not: a `String` is always on the heap.
 
+fn xs_next(x: u64) -> u64 {
+    let mut v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    v
+}
+
+// Reduction into [0, k), as C's uint64_t modulo; the result fits an i64.
+fn xs_mod(x: u64, k: i64) -> i64 {
+    (x % k as u64) as i64
+}
+
+// Matches goose's print(i64) and bench.h's emit(): decimal, one per line.
+fn emit(v: i64) {
+    println!("{}", v);
+}
 use std::fmt::Write;
 
 struct Item {
@@ -115,23 +142,15 @@ fn handle(seed: u64) -> (u64, i64) {
     (fnv(out.as_bytes()), out.len() as i64)
 }
 
-fn xs_next(x: u64) -> u64 {
-    let mut v = x;
-    v ^= v << 13;
-    v ^= v >> 7;
-    v ^= v << 17;
-    v
-}
-
-fn xs_mod(x: u64, k: i64) -> i64 {
-    (x % k as u64) as i64
-}
-
 fn main() {
-    let n: i64 = std::env::args()
+    let Some(n) = std::env::args()
         .nth(1)
-        .and_then(|size| size.parse().ok())
-        .expect("usage: respond REQUESTS");
+        .and_then(|n| n.parse::<i64>().ok())
+        .filter(|&n| n >= 0)
+    else {
+        eprintln!("usage: respond SIZE");
+        std::process::exit(2);
+    };
     let mut seed: u64 = 12345;
     let mut h: u64 = 0;
     let mut bytes: i64 = 0;
@@ -141,7 +160,7 @@ fn main() {
         h ^= hh.wrapping_mul(31).wrapping_add(i as u64);
         bytes += l;
     }
-    println!("{}", n);
-    println!("{}", bytes);
+    emit(n);
+    emit(bytes);
     println!("{}", h);
 }

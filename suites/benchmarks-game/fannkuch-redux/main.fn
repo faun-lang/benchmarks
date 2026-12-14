@@ -22,7 +22,7 @@ following : (Perm, Nat) -> Result((Perm, Nat), [Done])
 following({perm, *}, r) if r == perm.len() then Err(Done)
 following({perm, count}, r) -> (
   perm = perm.take(r + 1) is (
-    [first, *rest] then rest.append(first).concat(perm.drop(r + 1))
+    [first, *rest] then [*rest, first, *perm.drop(r + 1)]
     [] then perm
   )
   left = count.get(r).ok_or(1) - 1
