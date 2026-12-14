@@ -6,6 +6,18 @@ The same small programs are written in each language, checked to print the same 
 
 Each [suite](suites) says where its programs come from and how they differ from the source: the tour is this repo's own, and the rest follow the benchmarks game, Goose, Koka, Are We Fast Yet, plb2 and Lean, and formats measures digests and JSON. Inputs are made from fixed seeds by [`inputs.py`](inputs.py) and [fasta](suites/benchmarks-game/fasta)'s C.
 
+A suite taken from elsewhere keeps its source's programs as they are spelled there, in every language the source has, so that each is the program its authors wrote and not a port of ours. They are changed only where this repo runs them differently, such as taking the size as an argument, or to fix a bug, and the suite's README lists each change. Where the source has no program in a language, the suite's README says whose program stands in.
+
+## Libraries
+
+A program may use a library where the people who write that language would reach for one: a simple, common one, such as GMP for big integers in C, a well-known crate in Rust or module in Go, or one of Faun's own in the faun-lang organisation. Nothing niche, and nothing written for the benchmark. A suite taken from elsewhere uses what its source's program uses. Each program's README names any library it uses, and where one is used the numbers are partly the library's, as a big-integer program's are GMP's.
+
+Every library comes through the flake, from nixpkgs, a pinned flake input, or a Cargo or Go lockfile vendored by Nix, so that every build is the same and needs no network.
+
+## Compiled ahead of time
+
+Every language here is compiled ahead of time to a native program, Goose's by way of C. None is interpreted and none has a JIT to warm up, so a program runs at full speed from its first instruction. Its time is the whole run, from its start to its exit, starting up included. Starting up is small: the [greeting](suites/tour/greeting), which does nothing else, takes under a millisecond in every language, where the other programs at full size take from a tenth of a second to several seconds.
+
 ## Rules for programs
 
 - One program per language, written plainly, as one would in code others will read. Where one is slow, the compiler is what should change.
@@ -13,7 +25,7 @@ Each [suite](suites) says where its programs come from and how they differ from 
 - One thread. Go's garbage collector may start others, which share the one CPU.
 - No intrinsics, no `unsafe`, no hints to the compiler.
 - No run is a computation that could be worked out once for all. Faun works out a pure computation on constants only once, when it compiles the program, and would then repeat nothing: so a program that does the same work several times varies each run's input, by the run's number or by what the run before left, in every language. Koka's cfold starts each round's numbers from its number, and Are We Fast Yet's json, towers, richards and havlak do likewise.
-- The standard library only, except where a language has nothing for the job. C has no hash map, so its k-nucleotide, word-frequency and access-log use klib's `khash.h`. Its k-nucleotide also brings its own cheap hash function, where Rust, Go and Faun use their default.
+- A library only as [Libraries](#libraries) says. C has no hash map, so its k-nucleotide, word-frequency and access-log use klib's `khash.h`. Its k-nucleotide also brings its own cheap hash function, where Rust, Go and Faun use their default.
 - A tour program is something people write themselves. Where a library is what anyone would use, as for JSON, the tour has no program of writing it by hand. Quicksort and the binary search tree are the exceptions. Anyone would use a library's, but they show a language well in a few lines.
 
 ## What is measured
@@ -26,6 +38,8 @@ Each [suite](suites) says where its programs come from and how they differ from 
 - **Binary:** the stripped program's size. C and Rust link the C library dynamically, so it is not counted; Go's and Faun's programs stand alone.
 - **Source:** comments removed, white space collapsed, and the rest compressed by gzip at its lowest level, as the benchmarks game scores it. It stands for how long and intricate a program is, since long names and repeated lines compress to little.
 
+A program's `full` size is large enough that its data outgrows the machine's caches where the program is about memory, such as building trees or lists, so its time shows memory as well as arithmetic. Programs that work on a few values, such as n-body and fannkuch-redux, are small by nature.
+
 **Compiling**, on every CPU, as compilers are used:
 
 - **Time**, **CPU time** and **instructions:** of the compiler and every process it starts, the assembler and linker among them.
@@ -36,6 +50,12 @@ Every build starts from a fresh copy of the source that no cache has seen. Stand
 Every compiler builds for baseline x86-64 at its usual release setting. Nixpkgs' hardening flags are turned off, since C alone would pay for them.
 
 Each figure reported is the median of its samples. Beside it is how many times the best language's it is, the best being whichever did best on that program. A suite's figure is the geometric mean of its programs', or of its topics' means where it has topics, and the figure across suites the mean of the suites', so that a suite of many programs counts for no more than one of few. On a program's page the dots on a bar are its samples, joined from the lowest to the highest. That is the range of what was seen, not a confidence interval, so where two lines overlap, don't read much into the difference. The files in [`results`](results) keep every sample, and describe the machine.
+
+The site draws a chart for each program and each measure, with a bar for each language beside the others, none stacked on another, and times in seconds or a part of one. Where the largest value is more than twenty times the least, as binaries and memory often are, the bars are on a log scale, and the chart says so.
+
+## Machines
+
+Every run so far was on one x86-64 machine, which the site's footer and the methodology page name. Each file in [`results`](results) names its machine, and the report and the site show the newest run's machine alone, never times from two machines side by side. A run on another machine can be published beside the others, and `just site FILE` shows it. That waits on Faun: its native targets are x86-64 Linux and AArch64 macOS, and the measuring reads Linux's counters, so an Arm machine needs Faun to build for AArch64 Linux first.
 
 ## History
 

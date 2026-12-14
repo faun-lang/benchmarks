@@ -10,6 +10,13 @@
     1× is the best and lower is better. A suite counts the same however many programs
     it has.
   </p>
+  <p>
+    Every language is compiled ahead of time, so the times are of each language and
+    its compiler doing the work, starting up included. A program uses a library only
+    where that language's people would, a common one such as GMP for big integers, and
+    its page names it.
+    <a href="{{ get_url(path='@/methodology.md') }}">The methodology</a> says why.
+  </p>
   {{ macros::preview(shown=data.preview) }}
   <ul>
     {% for suite in data.suites -%}

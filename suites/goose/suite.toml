@@ -39,7 +39,7 @@ full = 20
 tags = ["trees", "recursion", "allocation"]
 check = 10
 quick = 16
-full = 20
+full = 24
 
 [programs.graph]
 tags = ["graph", "lists"]
@@ -81,7 +81,7 @@ full = 400_000
 tags = ["trees", "allocation"]
 check = 8
 quick = 15
-full = 17
+full = 19
 
 [programs.respond]
 tags = ["strings", "records", "json"]
@@ -93,4 +93,4 @@ full = 400_000
 tags = ["arrays", "in place"]
 check = 64
 quick = 1024
-full = 2048
+full = 4096
