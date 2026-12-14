@@ -34,7 +34,7 @@ What differs from the game:
 - Every program exits with code 2 when the size is missing or malformed, as everywhere here, where the game's fall back to a default, read it as 0, or crash. C does it by two lines at the top of `main`, and otherwise reads the size as the game's does.
 - k-nucleotide reads the output of [fasta](fasta)'s C. Its C uses klib's `khash.h` with a cheap hash function of its own, as the game's does. Rust keys its map by byte vectors and Go by strings, as those two of the game's do, where Faun packs the bases into a 64-bit word.
 - Libraries come from the flake: GMP from nixpkgs, linked by pidigits' `link` in [`suite.toml`](suite.toml), and Rust's crates from each program's `Cargo.lock`, which Cargo builds without the network. binary-trees' Rust uses `typed_arena`, and pidigits' Rust `rug` for GMP, its integers alone. A Rust program's compile time includes building its crates, as a fresh `cargo build` does.
-- pidigits is checked at 30 digits, where it was 27, since the game's C prints only whole lines of ten.
+- pidigits' C fills out a last line shorter than ten digits, which the game's leaves out, as the game's rules ask and every other language does.
 
 These paths stay as they are: Faun's own repo reads `suites/benchmarks-game/<name>/main.fn` and `main.c` from here for its ratchet.
 
