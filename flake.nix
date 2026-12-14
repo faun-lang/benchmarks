@@ -47,6 +47,16 @@
           cp -r ../stdlib $out/share/goose/stdlib
         '';
       };
+      # The crates of every Rust program with a Cargo.lock, in one folder that
+      # Cargo reads in place of crates.io, so builds need no network.
+      cargoVendor = pkgs.symlinkJoin {
+        name = "cargo-vendor";
+        paths = map (lockFile: pkgs.rustPlatform.importCargoLock { inherit lockFile; }) (
+          builtins.filter (path: baseNameOf path == "Cargo.lock") (
+            pkgs.lib.filesystem.listFilesRecursive ./suites
+          )
+        );
+      };
       # The page is coloured by tree-sitter, Faun by its own grammar.
       python = pkgs.python3.withPackages (python: [ python.tree-sitter ]);
       grammars = pkgs.linkFarm "grammars" {
@@ -94,9 +104,13 @@
             faunCompiler
             rustc
             rustfmt
+            cargo
             go
             gooseCompiler
+            # Libraries programs use, as METHODOLOGY.md allows.
+            gmp
           ];
+          CARGO_VENDOR = cargoVendor;
           # Nixpkgs' gcc turns on fortified calls, stack protectors and the like,
           # which a C compiler elsewhere would not, and which C alone would pay for.
           hardeningDisable = [ "all" ];
