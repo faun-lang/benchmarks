@@ -24,11 +24,11 @@ Problem = [UnexpectedEnd, Unclosed, Malformed]
 written : (List(U8), Nat, U64) -> (List(U8), U64)
 written(text, depth, seed) -> (
   seed = next(seed)
-  if depth == 0 | seed % 4 == 0 then (text.concat(atom(seed)).append(' '), seed)
+  if depth == 0 | seed % 4 == 0 then ([*text, *atom(seed), ' '], seed)
   else (
     forms = 2 + ((seed >> 24) % 4).to_nat()
     (text, seed) = forms.times((text.append('('), seed), |(text, seed)| written(text, depth - 1, seed))
-    (text.append(')').append(' '), seed)
+    ([*text, ')', ' '], seed)
   )
 )
 
