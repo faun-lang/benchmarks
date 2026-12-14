@@ -48,7 +48,7 @@ written(text, depth, seed) -> (
         2 then '*'
         _ then '/'
       )
-      written(text.concat([' ', operator, ' ']), depth - 1, next(seed))
+      written([*text, ' ', operator, ' '], depth - 1, next(seed))
     )
   )
 )
