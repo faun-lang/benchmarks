@@ -116,8 +116,11 @@ class Suites(unittest.TestCase):
 
     def test_only_takes_a_program_a_suite_or_a_playlist(self):
         self.assertEqual(chosen("goose/sum"), ["goose/sum"])
-        self.assertEqual(chosen("unionfind"), ["lean/unionfind"])
-        self.assertEqual(chosen("lean,goose/sum"), ["lean/unionfind", "goose/sum"])
+        self.assertEqual(chosen("bedcov"), ["plb2/bedcov"])
+        self.assertEqual(
+            chosen("plb2,goose/sum"),
+            ["plb2/sudoku", "plb2/bedcov", "plb2/matmul", "goose/sum"],
+        )
         self.assertEqual(chosen("allocation"), members(PLAYLISTS["allocation"]))
         self.assertEqual(chosen(""), list(PROGRAMS))
         with self.assertRaises(SystemExit):
@@ -153,7 +156,7 @@ class Means(unittest.TestCase):
         entries = {
             "goose/tree": {"c": entry(400), "faun": entry(100)},
             "goose/sum": {"c": entry(400), "faun": entry(100)},
-            "lean/unionfind": {"c": entry(100), "faun": entry(100)},
+            "plb2/bedcov": {"c": entry(100), "faun": entry(100)},
         }
         time = across_suites(entries)[3]
         self.assertIn("| Goose | 0.25 |", time)

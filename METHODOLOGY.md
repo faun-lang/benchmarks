@@ -4,7 +4,7 @@ The same small programs are written in each language, checked to print the same 
 
 ## Where the programs come from
 
-Each [suite](suites) says where its programs come from and how they differ from the source: the tour is this repo's own, and the rest follow the benchmarks game, Goose, Koka, Are We Fast Yet, plb2 and Lean, and formats measures digests and JSON. Inputs are made from fixed seeds by [`inputs.py`](inputs.py) and [fasta](suites/benchmarks-game/fasta)'s C.
+Each [suite](suites) says where its programs come from and how they differ from the source: the tour is this repo's own, and the rest follow the benchmarks game, Goose, Koka, Are We Fast Yet and plb2, and formats measures digests and JSON. Inputs are made from fixed seeds by [`inputs.py`](inputs.py) and [fasta](suites/benchmarks-game/fasta)'s C.
 
 A suite taken from elsewhere keeps its source's programs as they are spelled there, in every language the source has, so that each is the program its authors wrote and not a port of ours. They are changed only where this repo runs them differently, such as taking the size as an argument, or to fix a bug, and the suite's README lists each change. Where the source has no program in a language, the suite's README says whose program stands in.
 
