@@ -42,6 +42,8 @@ LANGUAGES = CONFIG["languages"]
 # The benchmark collection: programs measured as the examples are, which the
 # site does not show. It has ways of writing a program besides the languages.
 BENCHMARKS = ROOT / "benchmarks"
+# Faun code shared by programs, which each uses by a relative path.
+LIBRARY = ROOT / "lib"
 COLLECTION = tomllib.loads((ROOT / "benchmarks.toml").read_text())
 WRITTEN = LANGUAGES | COLLECTION["languages"]
 PROGRAMS = CONFIG["examples"] | COLLECTION["benchmarks"]
@@ -135,8 +137,11 @@ def build(example, language, nonce, which="check"):
     output.parent.mkdir(parents=True, exist_ok=True)
     output.unlink(missing_ok=True)
     with tempfile.TemporaryDirectory(prefix="bench-") as directory:
-        folder = Path(directory) / example
+        # The repo's layout is kept, so a program finds the shared library by
+        # its path from the program's folder.
+        folder = Path(directory) / folder_of(example).relative_to(ROOT)
         shutil.copytree(folder_of(example), folder)
+        shutil.copytree(LIBRARY, Path(directory) / LIBRARY.name)
         with open(folder / spec["source"], "a") as source:
             source.write(f"{spec['comment']} build {os.getpid()} {nonce}\n")
         size = str(PROGRAMS[example].get(which, ""))
@@ -330,6 +335,10 @@ def fingerprint(example, language, which, cpu):
         file for file in folder if file.suffix != ".md" and file.name not in others
     ]
     files += [ROOT / "quiet.py", ROOT / "tools/measure.c"]
+    # A program that uses the shared library depends on it too.
+    source = folder_of(example) / spec["source"]
+    if source.exists() and f"/{LIBRARY.name}/" in source.read_text():
+        files += sorted(LIBRARY.rglob("*.fn"))
     kind = PROGRAMS[example].get("input")
     made_by = None
     if kind == "fasta":

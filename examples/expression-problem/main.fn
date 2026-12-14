@@ -1,30 +1,31 @@
 # The expression problem: three kinds of expression, three operations on them.
 
-Expr : [Number(U64), Add(Expr, Expr), Multiply(Expr, Expr)]
+Expr : [Number(U64), Add(Expr, Expr), Multiply(Expr, Expr)].(
+  # How many parts the expression has, numbers and operations.
+  len : Expr -> Nat
+  len(Number(_)) -> 1
+  len(Add(a, b)) -> 1 + a.len() + b.len()
+  len(Multiply(a, b)) -> 1 + a.len() + b.len()
 
-count : Expr -> Nat
-count(Number(_)) -> 1
-count(Add(a, b)) -> 1 + count(a) + count(b)
-count(Multiply(a, b)) -> 1 + count(a) + count(b)
+  evaluate : Expr -> U64
+  evaluate(Number(n)) -> n
+  evaluate(Add(a, b)) -> a.evaluate() + b.evaluate()
+  evaluate(Multiply(a, b)) -> a.evaluate() * b.evaluate()
 
-evaluate : Expr -> U64
-evaluate(Number(n)) -> n
-evaluate(Add(a, b)) -> evaluate(a) + evaluate(b)
-evaluate(Multiply(a, b)) -> evaluate(a) * evaluate(b)
-
-simplify : Expr -> Expr
-simplify(Number(n)) -> Number(n)
-simplify(Add(a, b)) -> (simplify(a), simplify(b)) is (
-  (Number(0), b) then b
-  (a, Number(0)) then a
-  (a, b) then Add(a, b)
-)
-simplify(Multiply(a, b)) -> (simplify(a), simplify(b)) is (
-  (Number(0), _) then Number(0)
-  (_, Number(0)) then Number(0)
-  (Number(1), b) then b
-  (a, Number(1)) then a
-  (a, b) then Multiply(a, b)
+  simplify : Expr -> Expr
+  simplify(Number(n)) -> Number(n)
+  simplify(Add(a, b)) -> (a.simplify(), b.simplify()) is (
+    (Number(0), b) then b
+    (a, Number(0)) then a
+    (a, b) then Add(a, b)
+  )
+  simplify(Multiply(a, b)) -> (a.simplify(), b.simplify()) is (
+    (Number(0), _) then Number(0)
+    (_, Number(0)) then Number(0)
+    (Number(1), b) then b
+    (a, Number(1)) then a
+    (a, b) then Multiply(a, b)
+  )
 )
 
 # An expression `depth` deep, its shape and numbers picked by `seed`.
@@ -42,8 +43,8 @@ next(seed) -> seed * 6364136223846793005 + 1442695040888963407
 main!(host) -> (
   Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(depth) else return host.exit!(2)
   expr = build(depth, 1)
-  simple = simplify(expr)
-  host.println!("${count(expr)} parts make ${evaluate(expr)}")
-  host.println!("${count(simple)} parts make ${evaluate(simple)}")
+  simple = expr.simplify()
+  host.println!("${expr.len()} parts make ${expr.evaluate()}")
+  host.println!("${simple.len()} parts make ${simple.evaluate()}")
   host.exit!(0)
 )

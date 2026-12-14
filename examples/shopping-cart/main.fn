@@ -15,21 +15,24 @@ Cart : List({name: Str, quantity: Nat}).(
   to_str(Cart(items)) -> items.map(|item| "${item.name} ${item.quantity}").join(", ")
 )
 
-change : ((Cart, List(Cart)), Str) -> (Cart, List(Cart))
-change((cart, saved), line) -> line.split(" ") is (
-  ["add", name, quantity] then (cart.add(name, Nat.from_str(quantity).ok_or(0)), saved)
-  ["remove", name] then (cart.remove(name), saved)
-  ["save"] then (cart, [cart, *saved])
+# The cart in use, and those saved, the last saved first.
+Session = {cart: Cart, saved: List(Cart)}
+
+change : (Session, Str) -> Result(Session, [Malformed])
+change({cart, saved}, line) -> line.split(" ") is (
+  ["add", name, quantity] then Ok({cart: cart.add(name, Nat.from_str(quantity)?), saved})
+  ["remove", name] then Ok({cart: cart.remove(name), saved})
+  ["save"] then Ok({cart, saved: [cart, *saved]})
   ["undo"] then saved is (
-    [last, *rest] then (last, rest)
-    [] then (cart, [])
+    [last, *rest] then Ok({cart: last, saved: rest})
+    [] then Ok({cart, saved})
   )
-  _ then (cart, saved)
+  _ then Ok({cart, saved})
 )
 
 main!(host) -> (
   host.stdin.lines!() is Ok(lines) else return host.exit!(1)
-  (cart, saved) = lines.fold((Cart([]), []), change)
+  lines.try_fold({cart: Cart([]), saved: []}, change) is Ok({cart, saved}) else return host.exit!(1)
   host.println!("in the cart: ${cart}")
   host.println!("last saved: ${saved.first().ok_or(Cart([]))}")
   host.exit!(0)

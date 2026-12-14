@@ -34,6 +34,7 @@ $ just update-faun   # move to the newest Faun
 
 - [`examples`](examples) has a folder for each example: a README saying what it does, one program per language, and the output all must print.
 - [`benchmarks`](benchmarks) has a folder for each program of the benchmark collection, which [`benchmarks.toml`](benchmarks.toml) lists. Its [README](benchmarks/README.md) says what is in it and how to add to it.
+- [`lib`](lib) has Faun code that several programs use, such as the generator Goose's benchmarks draw their input from. Its [README](lib/README.md) says how a program uses it.
 - [`examples.toml`](examples.toml) holds each example's topic and sizes, and each language's build command.
 - [`METHODOLOGY.md`](METHODOLOGY.md) has the rules for programs, what each number counts, and how `just bench` waits for a quiet machine.
 - [`history`](history) has what each Faun compiler was counted to do, which [`history.py`](history.py) records. GitHub runs it each night that Faun has changed.
@@ -41,4 +42,4 @@ $ just update-faun   # move to the newest Faun
 
 ## Licenses
 
-The benchmarks game's programs are under its [revised BSD license](LICENSE-benchmarks-game), and `khash.h` is under the MIT license it carries. Goose's benchmarks in `benchmarks`, and the programs that follow them, are under its [Apache license](LICENSE-goose). Those that follow Koka's and Lean's are under their Apache licenses, [Koka's](LICENSE-koka) and [Lean's](LICENSE-lean), plb2's under [CC0](LICENSE-plb2) but for its sudoku's MIT license, and Are We Fast Yet's under the terms [LICENSE-are-we-fast-yet](LICENSE-are-we-fast-yet) collects for each. The rest is under [this one](LICENSE).
+The benchmarks game's programs are under its [revised BSD license](LICENSE-benchmarks-game), and `khash.h` is under the MIT license it carries. Goose's benchmarks in `benchmarks`, the programs that follow them, and `lib/rng`, are under its [Apache license](LICENSE-goose). Those that follow Koka's and Lean's are under their Apache licenses, [Koka's](LICENSE-koka) and [Lean's](LICENSE-lean), plb2's under [CC0](LICENSE-plb2) but for its sudoku's MIT license, and Are We Fast Yet's under the terms [LICENSE-are-we-fast-yet](LICENSE-are-we-fast-yet) collects for each. The rest is under [this one](LICENSE).
