@@ -2,7 +2,6 @@ name = "Goose"
 description = "Goose's benchmarks of building values in place, against plain and expert C and Rust and Goose itself."
 upstream = "https://github.com/aardappel/goose/tree/master/bench"
 license = "LICENSE"
-languages = ["c", "c-expert", "rust", "rust-expert", "goose", "faun"]
 order = 3
 
 [programs.sum]

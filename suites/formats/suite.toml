@@ -1,7 +1,6 @@
 name = "Formats"
 description = "Digests and JSON: work every program does on bytes and text, through the standard library where a language has one."
 license = "../../LICENSE"
-languages = ["c", "rust", "go", "faun"]
 order = 8
 
 [programs.md5]

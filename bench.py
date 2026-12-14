@@ -49,6 +49,17 @@ SUITES = dict(
         key=lambda item: item[1]["order"],
     )
 )
+# A suite's languages are those any of its programs is written in, in the
+# order of languages.toml.
+for suite, config in SUITES.items():
+    config["languages"] = [
+        language
+        for language, spec in LANGUAGES.items()
+        if any(
+            (ROOT / "suites" / suite / name / spec["source"]).exists()
+            for name in config["programs"]
+        )
+    ]
 # Every program by its `suite/program`, in the suites' order.
 PROGRAMS = {
     f"{suite}/{name}": spec
@@ -121,8 +132,8 @@ def suite_of(program):
 
 
 def written_in(program, languages):
-    """Those of `languages` a program is written in: its suite's, in the
-    suite's order, that its folder has a source for."""
+    """Those of `languages` a program is written in: its suite's, in their
+    order, that its folder has a source for."""
     return [
         language
         for language in SUITES[suite_of(program)]["languages"]

@@ -1,6 +1,6 @@
-# What is measured: each way a program can be written. A suite's
-# `languages` picks which of these it has, in the order its tables show them,
-# and a program is measured in each of those its folder has the `source` for.
+# What is measured: each way a program can be written, in the order the
+# tables show them. A program is measured in each language its folder has the
+# `source` for.
 # Adding a language is an entry here, its compiler in the flake's default
 # shell, and a source in each program's folder.
 #
