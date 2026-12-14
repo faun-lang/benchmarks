@@ -1,0 +1,103 @@
+# Towers: solve the towers of Hanoi for 13 disks, each disk a linked node, as many times as asked.
+# A Faun translation of Are We Fast Yet's benchmarks/C++/src/towers.h (MIT), changed to take its number of iterations as an argument and to build and move the tower on other piles in each run.
+
+import std.host {Host}
+
+# A pile of disks, each with its size and the pile beneath it.
+Pile : [Bottom, Disk(Nat, Pile)].(
+  # Whether a disk of `size` may go on top: only a smaller one may.
+  takes : (Pile, Nat) -> Bool
+  takes(Bottom, _) -> True
+  takes(Disk(top, _), size) -> size < top
+)
+
+# The three piles, and how many moves have been made.
+Towers : {piles: List(Pile), moves_done: Nat}.(
+  empty : Towers
+  empty = Towers({piles: [Bottom, Bottom, Bottom], moves_done: 0})
+
+  moves_done : Towers -> Nat
+  moves_done(Towers(towers)) -> towers.moves_done
+
+  push_disk : (Towers, Nat, Nat) -> Result(Towers, [BigOnSmall])
+  push_disk(Towers({piles, moves_done}), disk, pile) -> (
+    (top, piles) = piles.swap(pile, Bottom)
+    if !top.takes(disk) return Err(BigOnSmall)
+    Ok(Towers({piles: piles.put(pile, Disk(disk, top)), moves_done}))
+  )
+
+  pop_disk_from : (Towers, Nat) -> Result((Nat, Towers), [EmptyPile])
+  pop_disk_from(Towers({piles, moves_done}), pile) -> (
+    (top, piles) = piles.swap(pile, Bottom)
+    top is Disk(disk, rest) else return Err(EmptyPile)
+    Ok((disk, Towers({piles: piles.put(pile, rest), moves_done})))
+  )
+
+  move_top_disk : (Towers, Nat, Nat) -> Result(Towers, [BigOnSmall, EmptyPile])
+  move_top_disk(towers, from_pile, to_pile) -> (
+    (disk, towers) = towers.pop_disk_from(from_pile)?
+    Towers({piles, moves_done}) = towers.push_disk(disk, to_pile)?
+    Ok(Towers({piles, moves_done: moves_done + 1}))
+  )
+
+  # The tower on `pile` with disks from `disks` at the bottom to 0 on top.
+  build_tower_at : (Towers, Nat, Nat) -> Result(Towers, [BigOnSmall])
+  build_tower_at(towers, pile, disks) -> List.range(disks + 1).reverse().try_fold(towers, |towers, size| towers.push_disk(size, pile))
+
+  # The top `disks` disks moved from one pile to another, by way of the third.
+  move_disks : (Towers, Nat, Nat, Nat) -> Result(Towers, [BigOnSmall, EmptyPile])
+  move_disks(towers, 1, from_pile, to_pile) -> towers.move_top_disk(from_pile, to_pile)
+  move_disks(towers, disks, from_pile, to_pile) -> (
+    other_pile = 3 - from_pile - to_pile
+    towers = towers.move_disks(disks - 1, from_pile, other_pile)?
+    towers = towers.move_top_disk(from_pile, to_pile)?
+    towers.move_disks(disks - 1, other_pile, to_pile)
+  )
+)
+
+# How many moves it takes to build a tower of 13 disks on one pile and move
+# it to the next. Which pile turns with each run, so that no two runs are
+# alike.
+benchmark : Nat -> Result(Nat, [BigOnSmall, EmptyPile])
+benchmark(run) -> (
+  from_pile = run % 3
+  to_pile = (run + 1) % 3
+  towers = Towers.empty.build_tower_at(from_pile, 13)?
+  Ok(towers.move_disks(13, from_pile, to_pile)?.moves_done())
+)
+
+verify_result : Nat -> Bool
+verify_result(result) -> result == 8191
+
+# The results of the runs from `run` to `iterations` added to `total`, or
+# why not.
+inner_loop : (Nat, Nat, Nat) -> Result(Nat, [Incorrect, BigOnSmall, EmptyPile])
+inner_loop(run, iterations, total) -> (
+  if run == iterations return Ok(total)
+  result = benchmark(run)?
+  if !verify_result(result) return Err(Incorrect)
+  inner_loop(run + 1, iterations, total + result)
+)
+
+main! : Host => []
+main!(host) -> (
+  Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(iterations) else return host.exit!(2)
+  inner_loop(0, iterations, 0) is (
+    Ok(total) then (
+      host.print_lines!(["ok", "${total}"])
+      host.exit!(0)
+    )
+    Err(Incorrect) then (
+      host.println!("Benchmark failed with incorrect result")
+      host.exit!(1)
+    )
+    Err(BigOnSmall) then (
+      host.println!("Cannot put a big disk on a smaller one")
+      host.exit!(1)
+    )
+    Err(EmptyPile) then (
+      host.println!("Attempting to remove a disk from an empty pile")
+      host.exit!(1)
+    )
+  )
+)

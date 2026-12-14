@@ -4,7 +4,7 @@ Small programs in [Faun](https://github.com/faun-lang/faun), each beside the sam
 
 [The site](https://faun-lang.github.io/examples/) has them all on one page to scroll through, and the benchmarks on another. [RESULTS.md](RESULTS.md) has the numbers as tables, and [`results`](results) every published run's samples.
 
-[`benchmarks`](benchmarks) has more programs, measured the same way but not shown on the site: a collection to test Faun against, which starts with Goose's benchmarks.
+[`benchmarks`](benchmarks) has more programs, measured the same way but not shown on the site: a collection to test Faun against, which starts with Goose's benchmarks and adds Koka's, Lean's, Are We Fast Yet's and plb2's.
 
 Whether a change to the compiler made its programs better is a different question, which `just eval` answers in Faun's own repo.
 
@@ -41,4 +41,4 @@ $ just update-faun   # move to the newest Faun
 
 ## Licenses
 
-The benchmarks game's programs are under its [revised BSD license](LICENSE-benchmarks-game), and `khash.h` is under the MIT license it carries. Goose's benchmarks in `benchmarks`, and the programs that follow them, are under its [Apache license](LICENSE-goose). The rest is under [this one](LICENSE).
+The benchmarks game's programs are under its [revised BSD license](LICENSE-benchmarks-game), and `khash.h` is under the MIT license it carries. Goose's benchmarks in `benchmarks`, and the programs that follow them, are under its [Apache license](LICENSE-goose). Those that follow Koka's and Lean's are under their Apache licenses, [Koka's](LICENSE-koka) and [Lean's](LICENSE-lean), plb2's under [CC0](LICENSE-plb2) but for its sudoku's MIT license, and Are We Fast Yet's under the terms [LICENSE-are-we-fast-yet](LICENSE-are-we-fast-yet) collects for each. The rest is under [this one](LICENSE).

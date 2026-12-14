@@ -1,0 +1,5 @@
+# CD
+
+Simulates aircraft flying in pairs for 200 frames and finds every pair that comes within a set distance during a frame. Each frame it records where each aircraft was, marks every two-unit voxel that each flight crosses, and tests each pair of aircraft that share a voxel. It measures balanced trees keyed by points and numbers, small records of floats, and a recursive walk over voxels.
+
+The size is the number of aircraft, as AWFY's inner iterations are; AWFY runs 250, and above about 667 the extra aircraft fly beyond the map's edge, so they add only to the trees of positions and the frames. C, Rust and Go use AWFY's own red-black tree, with parent links: C with keys and values as unions, Rust with nodes in a vector naming each other by index, Go with generics. Faun uses the standard library's `SortedMap` and `SortedSet`, an AVL tree, returns the detector's state from each frame, and computes `sin` and `cos` with fdlibm's polynomials, since it has none; they differ from libm's in the last bit for 15 of the 200 times, which changes no count. The program prints the count of collisions and whether it is AWFY's.

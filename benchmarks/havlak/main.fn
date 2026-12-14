@@ -1,0 +1,369 @@
+# Havlak: finds the loops of a small control flow graph 1500 times, then those
+# of a graph of 5213 blocks N + 1 times.
+# A Faun translation of Are We Fast Yet's benchmarks/C++/src/havlak.h
+# (Apache-2.0, Google's loop recognition benchmark as AWFY adapted it), changed
+# to take as its size how many times the large graph's loops are found again,
+# where AWFY fixes that at 50 and varies the small graph's 1500, and to print
+# what it found. Blocks, loops and union-find nodes are lists that name each
+# other by index, AWFY's dictionary from blocks to numbers is a `Map`, its sets
+# are lists searched before each addition, and the finder is a value each step
+# returns changed.
+
+import std.host {Host}
+
+# A link to a block or a loop, or to none.
+Ref : [Null, At(Nat)]
+
+# What a block is to the loops: AWFY's BasicBlockClass.
+Class : [NonHeader, Reducible, SelfLoop, Irreducible, Dead].(
+  equals : (Class, Class) -> Bool
+)
+
+unvisited : Nat
+unvisited = 2147483647
+
+max_non_back_preds : Nat
+max_non_back_preds = 32 * 1024
+
+# A list with `n` added, where it is not there already: AWFY's Set.
+with_added : (List(Nat), Nat) -> List(Nat)
+with_added(set, n) -> if set.contains(n) then set else set.append(n)
+
+Block = {in_edges: List(Nat), out_edges: List(Nat)}
+
+no_block : Block
+no_block = {in_edges: [], out_edges: []}
+
+# A control flow graph, its blocks named by their places in the list.
+Cfg : {blocks: List(Block), start: Ref}.(
+  empty : Cfg
+  empty = Cfg({blocks: [], start: Null})
+
+  size : Cfg -> Nat
+  size(Cfg({blocks, *})) -> blocks.len()
+
+  block : (Cfg, Nat) -> Block
+  block(Cfg({blocks, *}), name) -> blocks.get(name).ok_or(no_block)
+
+  # The graph with a block of this name, made where there was none.
+  created : (Cfg, Nat) -> Cfg
+  created(Cfg({blocks, start}), name) -> (
+    blocks = grown(blocks, name)
+    Cfg({blocks, start: if blocks.len() == 1 then At(name) else start})
+  )
+
+  edge : (Cfg, Nat, Nat) -> Cfg
+  edge(cfg, from, to) -> (
+    Cfg({blocks, start}) = cfg.created(from).created(to)
+    blocks = blocks.update(from, |b| {out_edges: b.out_edges.append(to), *b})
+    Cfg({blocks: blocks.update(to, |b| {in_edges: b.in_edges.append(from), *b}), start})
+  )
+
+  diamond : (Cfg, Nat) -> (Cfg, Nat)
+  diamond(cfg, bb0) -> (cfg.edge(bb0, bb0 + 1).edge(bb0, bb0 + 2).edge(bb0 + 1, bb0 + 3).edge(bb0 + 2, bb0 + 3), bb0 + 3)
+
+  straight : (Cfg, Nat, Nat) -> (Cfg, Nat)
+  straight(cfg, start, n) -> (List.range(n).fold(cfg, |cfg, i| cfg.edge(start + i, start + i + 1)), start + n)
+
+  base_loop : (Cfg, Nat) -> (Cfg, Nat)
+  base_loop(cfg, from) -> (
+    (cfg, header) = cfg.straight(from, 1)
+    (cfg, diamond1) = cfg.diamond(header)
+    (cfg, d11) = cfg.straight(diamond1, 1)
+    (cfg, diamond2) = cfg.diamond(d11)
+    (cfg, footer) = cfg.straight(diamond2, 1)
+    cfg.edge(diamond2, d11).edge(diamond1, header).edge(footer, from).straight(footer, 1)
+  )
+
+  simple : Cfg -> Cfg
+  simple(cfg) -> (
+    (cfg, _) = cfg.created(0).base_loop(0)
+    cfg.created(1).edge(0, 2)
+  )
+
+  # Loops in loops: `par` trees, each of `ppar` loops around `pppar` base
+  # loops.
+  constructed : (Cfg, Nat, Nat, Nat) -> Cfg
+  constructed(cfg, par, ppar, pppar) -> (
+    (cfg, _) = List.range(par).fold((cfg, 2), |(cfg, n), _| (
+      cfg = cfg.created(n + 1).edge(2, n + 1)
+      (cfg, n) = List.range(ppar).fold((cfg, n + 1), |(cfg, n), _| (
+        top = n
+        (cfg, n) = cfg.straight(n, 1)
+        (cfg, n) = List.range(pppar).fold((cfg, n), |(cfg, n), _| cfg.base_loop(n))
+        (cfg, bottom) = cfg.straight(n, 1)
+        (cfg.edge(n, top), bottom)
+      ))
+      (cfg.edge(n, 1), n)
+    ))
+    cfg
+  )
+)
+
+grown : (List(Block), Nat) -> List(Block)
+grown(blocks, name) -> if name < blocks.len() then blocks else grown(blocks.append(no_block), name)
+
+SimpleLoop = {
+  blocks: List(Nat),
+  children: List(Nat),
+  parent: Ref,
+  header: Ref,
+  reducible: Bool,
+  root: Bool,
+  nesting: Nat,
+  counter: Nat,
+  depth: Nat,
+}
+
+simple_loop : (Ref, Bool, Nat) -> SimpleLoop
+simple_loop(header, reducible, counter) -> {
+  blocks: header is (
+    At(block) then [block]
+    Null then []
+  ),
+  children: [],
+  parent: Null,
+  header,
+  reducible,
+  root: False,
+  nesting: 0,
+  counter,
+  depth: 0,
+}
+
+# The loops found, the root first. Each is numbered by a counter that runs
+# on from `start`.
+Lsg : {loops: List(SimpleLoop), counter: Nat}.(
+  starting : Nat -> Lsg
+  starting(start) -> Lsg({loops: [{root: True, *simple_loop(Null, True, start)}], counter: start + 1})
+
+  len : Lsg -> Nat
+  len(Lsg({loops, *})) -> loops.len()
+
+  loop : (Lsg, Nat) -> SimpleLoop
+  loop(Lsg({loops, *}), l) -> loops.get(l).ok_or(simple_loop(Null, True, 0))
+
+  with_loop : (Lsg, Nat, SimpleLoop -> SimpleLoop) -> Lsg
+  with_loop(Lsg({loops, counter}), l, f) -> Lsg({loops: loops.update(l, f), counter})
+
+  created : (Lsg, Nat, Bool) -> (Lsg, Nat)
+  created(Lsg({loops, counter}), header, reducible) -> (Lsg({loops: loops.append(simple_loop(At(header), reducible, counter)), counter: counter + 1}), loops.len())
+
+  parented : (Lsg, Nat, Nat) -> Lsg
+  parented(lsg, l, parent) -> lsg.with_loop(l, |x| {parent: At(parent), *x}).with_loop(parent, |x| {children: with_added(x.children, l), *x})
+
+  block_added : (Lsg, Nat, Nat) -> Lsg
+  block_added(lsg, l, block) -> lsg.with_loop(l, |x| {blocks: with_added(x.blocks, block), *x})
+
+  # Every loop with no parent made a child of the root, and each loop's
+  # depth and nesting worked out from the root down.
+  nested : Lsg -> Lsg
+  nested(lsg) -> (
+    lsg = List.range(lsg.len()).fold(lsg, |lsg, l| (
+      x = lsg.loop(l)
+      if !x.root & (x.parent is Null) then lsg.parented(l, 0) else lsg
+    ))
+    lsg.nested_from(0, 0)
+  )
+
+  nested_from : (Lsg, Nat, Nat) -> Lsg
+  nested_from(lsg, l, depth) -> (
+    lsg = lsg.with_loop(l, |x| {depth, *x})
+    lsg.loop(l).children.fold(lsg, |lsg, child| (
+      lsg = lsg.nested_from(child, depth + 1)
+      nesting = lsg.loop(l).nesting.max(1 + lsg.loop(child).nesting)
+      lsg.with_loop(l, |x| {nesting, root: x.root | nesting == 0, *x})
+    ))
+  )
+)
+
+Node = {parent: Nat, bb: Ref, loop: Ref, dfs: Nat}
+
+no_node : Node
+no_node = {parent: 0, bb: Null, loop: Null, dfs: 0}
+
+Finder : {
+  cfg: Cfg,
+  lsg: Lsg,
+  non_back_preds: List(List(Nat)),
+  back_preds: List(List(Nat)),
+  number: Map(Nat, Nat),
+  header: List(Nat),
+  kind: List(Class),
+  last: List(Nat),
+  nodes: List(Node),
+}.(
+  node : (Finder, Nat) -> Node
+  node(Finder({nodes, *}), n) -> nodes.get(n).ok_or(no_node)
+
+  with_node : (Finder, Nat, Node -> Node) -> Finder
+  with_node(Finder(s), n, f) -> Finder({nodes: s.nodes.update(n, f), *s})
+
+  kind_of : (Finder, Nat) -> Class
+  kind_of(Finder({kind, *}), w) -> kind.get(w).ok_or(Dead)
+
+  with_kind : (Finder, Nat, Class) -> Finder
+  with_kind(Finder(s), w, class) -> Finder({kind: s.kind.put(w, class), *s})
+
+  with_header : (Finder, Nat, Nat) -> Finder
+  with_header(Finder(s), w, header) -> Finder({header: s.header.put(w, header), *s})
+
+  number_of : (Finder, Nat) -> Nat
+  number_of(Finder({number, *}), block) -> number.get(block).ok_or(unvisited)
+
+  non_back_preds_of : (Finder, Nat) -> List(Nat)
+  non_back_preds_of(Finder({non_back_preds, *}), w) -> non_back_preds.get(w).ok_or([])
+
+  with_non_back_pred : (Finder, Nat, Nat) -> Finder
+  with_non_back_pred(Finder(s), w, v) -> Finder({non_back_preds: s.non_back_preds.update(w, |set| with_added(set, v)), *s})
+
+  with_back_pred : (Finder, Nat, Nat) -> Finder
+  with_back_pred(Finder(s), w, v) -> Finder({back_preds: s.back_preds.update(w, |preds| preds.append(v)), *s})
+
+  is_ancestor : (Finder, Nat, Nat) -> Bool
+  is_ancestor(Finder({last, *}), w, v) -> w <= v & v <= last.get(w).ok_or(0)
+
+  # The node's set, with every node passed on the way made to point where
+  # the first one does.
+  find_set : (Finder, Nat) -> (Finder, Nat)
+  find_set(finder, start) -> (
+    (root, passed) = finder.walked(start, [])
+    parent = finder.node(start).parent
+    (passed.fold(finder, |finder, n| finder.with_node(n, |x| {parent, *x})), root)
+  )
+
+  walked : (Finder, Nat, List(Nat)) -> (Nat, List(Nat))
+  walked(finder, n, passed) -> (
+    parent = finder.node(n).parent
+    if n == parent return (n, passed)
+    finder.walked(parent, if parent != finder.node(parent).parent then passed.append(n) else passed)
+  )
+
+  # Numbers the blocks depth first from `block`, which is numbered
+  # `current`, and returns the last number given.
+  dfs : (Finder, Nat, Nat) -> (Finder, Nat)
+  dfs(finder is Finder(s), block, current) -> (
+    finder = Finder({number: s.number.insert(block, current), *s}).with_node(current, |_| {parent: current, bb: At(block), loop: Null, dfs: current})
+    (finder, last_id) = finder.cfg.block(block).out_edges.fold((finder, current), |(finder, last_id), target|
+      if finder.number_of(target) == unvisited then finder.dfs(target, last_id + 1) else (finder, last_id)
+    )
+    Finder(s) = finder
+    (Finder({last: s.last.put(current, last_id), *s}), last_id)
+  )
+
+  # Sorts each block's edges in into those from its ancestors, which close
+  # loops, and the rest.
+  edges_identified : Finder -> Finder
+  edges_identified(finder) -> List.range(finder.cfg.size()).fold(finder, |finder, w| (
+    finder = finder.with_header(w, 0).with_kind(w, NonHeader)
+    finder.node(w).bb is (
+      Null then finder.with_kind(w, Dead)
+      At(block) then finder.cfg.block(block).in_edges.fold(finder, |finder, from| (
+        v = finder.number_of(from)
+        if v == unvisited then finder
+        if finder.is_ancestor(w, v) then finder.with_back_pred(w, v)
+        else finder.with_non_back_pred(w, v)
+      ))
+    )
+  ))
+
+  # Each block from the last up: the loop it heads, if any.
+  headed : (Finder, Nat) -> Finder
+  headed(finder, w) -> (
+    (finder, going) = finder.step(w)
+    if !going | w == 0 then finder else finder.headed(w - 1)
+  )
+
+  step : (Finder, Nat) -> (Finder, Bool)
+  step(finder, w) -> finder.node(w).bb is (
+    Null then (finder, True)
+    At(block) then (
+      (finder, pool) = finder.step_d(w)
+      finder = if pool.is_empty() then finder else finder.with_kind(w, Reducible)
+      (finder, pool, going) = finder.worked(w, pool, pool, 0)
+      going else return (finder, False)
+      kind = finder.kind_of(w)
+      if pool.is_empty() & kind != SelfLoop return (finder, True)
+      Finder(s) = finder
+      (lsg, loop) = s.lsg.created(block, kind != Irreducible)
+      (Finder({lsg, *s}).attributes_set(w, pool, loop), True)
+    )
+  )
+
+  # The sets of the blocks closing loops into `w`.
+  step_d : (Finder, Nat) -> (Finder, List(Nat))
+  step_d(finder is Finder({back_preds, *}), w) -> back_preds.get(w).ok_or([]).fold((finder, []), |(finder, pool), v| (
+    if v == w return (finder.with_kind(w, SelfLoop), pool)
+    (finder, set) = finder.find_set(v)
+    (finder, pool.append(set))
+  ))
+
+  # The pool grown by the sets of the other blocks reaching each one in
+  # it, or false where one has too many.
+  worked : (Finder, Nat, List(Nat), List(Nat), Nat) -> (Finder, List(Nat), Bool)
+  worked(finder, w, pool, work, at) -> (
+    work.get(at) is Ok(x) else return (finder, pool, True)
+    preds = finder.non_back_preds_of(finder.node(x).dfs)
+    if preds.len() > max_non_back_preds return (finder, pool, False)
+    (finder, pool, work) = preds.fold((finder, pool, work), |(finder, pool, work), y| (
+      (finder, ydash) = finder.find_set(y)
+      d = finder.node(ydash).dfs
+      if !finder.is_ancestor(w, d) return (finder.with_kind(w, Irreducible).with_non_back_pred(w, d), pool, work)
+      if d != w & !pool.contains(ydash) then (finder, pool.append(ydash), work.append(ydash)) else (finder, pool, work)
+    ))
+    finder.worked(w, pool, work, at + 1)
+  )
+
+  attributes_set : (Finder, Nat, List(Nat), Nat) -> Finder
+  attributes_set(finder, w, pool, loop) -> pool.fold(finder.with_node(w, |x| {loop: At(loop), *x}), |finder, n| (
+    node = finder.node(n)
+    Finder(s) = finder.with_header(node.dfs, w).with_node(n, |x| {parent: w, *x})
+    (node.loop, node.bb) is (
+      (At(inner), _) then Finder({lsg: s.lsg.parented(inner, loop), *s})
+      (Null, At(block)) then Finder({lsg: s.lsg.block_added(loop, block), *s})
+      (Null, Null) then Finder(s)
+    )
+  ))
+)
+
+# The loops of the graph, added to those found already.
+find_loops : (Cfg, Lsg) -> Lsg
+find_loops(cfg, lsg) -> (
+  cfg.start is At(start) else return lsg
+  size = cfg.size()
+  finder = Finder({
+    cfg,
+    lsg,
+    non_back_preds: List.repeat([], size),
+    back_preds: List.repeat([], size),
+    number: List.range(size).fold(Map.empty, |number, block| number.insert(block, unvisited)),
+    header: List.repeat(0, size),
+    kind: List.repeat(NonHeader, size),
+    last: List.repeat(0, size),
+    nodes: List.repeat(no_node, size),
+  })
+  (finder, _) = finder.dfs(start, 0)
+  finder = finder.edges_identified().with_header(0, 0)
+  Finder({lsg, *}) = finder.headed(size - 1)
+  lsg
+)
+
+main! : Host => []
+main!(host) -> (
+  Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(find_loop_iterations) else return host.exit!(2)
+  cfg = Cfg.empty.created(0).simple()
+  lsg = List.range(1500).fold(Lsg.starting(0), |lsg, _| find_loops(cfg, lsg))
+  cfg = cfg.constructed(10, 10, 5)
+  lsg = find_loops(cfg, lsg).nested()
+  # Each search numbers its loops on from the last, so that no search is
+  # the same expression as another and none can be worked out once for all.
+  found = List.range(find_loop_iterations).fold(0, |found, _| find_loops(cfg, Lsg.starting(found)).counter)
+  loops = lsg.len()
+  blocks = cfg.size()
+  host.println!(if loops == 6102 & blocks == 5213 then "verified" else "wrong")
+  host.println!("loops: ${loops}")
+  host.println!("blocks: ${blocks}")
+  host.println!("deepest nesting: ${lsg.loop(0).nesting}")
+  host.println!("loops found again: ${found}")
+  host.exit!(0)
+)
