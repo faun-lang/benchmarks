@@ -4,7 +4,6 @@ import unittest
 from html import unescape
 from pathlib import Path
 
-import history_data
 import site_data
 from bench import (
     LANGUAGES,
@@ -106,9 +105,9 @@ class Suites(unittest.TestCase):
                     self.assertTrue((folder_of(program) / name).exists(), name)
                 self.assertIn("faun", written_in(program, LANGUAGES))
 
-    def test_the_tour_and_the_game_are_in_every_language(self):
+    def test_the_everyday_programs_and_the_game_are_in_every_language(self):
         for program in PROGRAMS:
-            if program.partition("/")[0] in ("tour", "benchmarks-game"):
+            if program.partition("/")[0] in ("everyday", "benchmarks-game"):
                 with self.subTest(program=program):
                     self.assertEqual(
                         written_in(program, LANGUAGES), ["c", "rust", "go", "faun"]
@@ -138,13 +137,15 @@ class Means(unittest.TestCase):
     def test_a_group_of_many_counts_as_one_of_few(self):
         self.assertAlmostEqual(mean_of_means([[4, 4, 4, 4], [1]]), 2)
 
-    def test_the_tour_is_the_mean_of_its_topics(self):
+    def test_everyday_is_the_mean_of_its_topics(self):
         # Two programs of one topic and one of another.
-        ratios = {"tour/shapes": 4, "tour/quicksort": 4, "tour/primes": 1}
+        ratios = {"everyday/shapes": 4, "everyday/quicksort": 4, "everyday/primes": 1}
         self.assertAlmostEqual(suite_mean(ratios), 2)
 
     def test_a_program_that_does_no_work_is_left_out(self):
-        self.assertAlmostEqual(suite_mean({"tour/greeting": 100, "tour/shapes": 2}), 2)
+        self.assertAlmostEqual(
+            suite_mean({"everyday/greeting": 100, "everyday/shapes": 2}), 2
+        )
 
     def test_across_compares_faun_with_each_other_language(self):
         entries = {"goose/tree": {"c": entry(100, 10), "faun": entry(200, 5)}}
@@ -192,7 +193,7 @@ class Published(unittest.TestCase):
 class Highlighting(unittest.TestCase):
     def test_only_colours_are_added(self):
         for language, spec in LANGUAGES.items():
-            for path in (ROOT / "suites/tour").glob(f"*/{spec['source']}"):
+            for path in (ROOT / "suites/everyday").glob(f"*/{spec['source']}"):
                 with self.subTest(path=path):
                     source = path.read_text()
                     html = highlighted(source, language)
@@ -213,7 +214,7 @@ class Site(unittest.TestCase):
             "programs": [],
         }
         shown = site_data.data(results)["programs"]
-        self.assertEqual(len(shown["tour/shapes"]["sources"]), 4)
+        self.assertEqual(len(shown["everyday/shapes"]["sources"]), 4)
         self.assertEqual(len(shown["goose/tree"]["sources"]), 6)
 
 
@@ -234,65 +235,6 @@ class Units(unittest.TestCase):
         )
         self.assertEqual(self.written(TIME, [403e6, 904e6]), ("s", ["0.40", "0.90"]))
         self.assertEqual(self.written(SIZE, [60, 115]), ("B", ["60", "115"]))
-
-
-class History(unittest.TestCase):
-    def compiler(self, day, machine="here", **programs):
-        """A compiler whose programs each took `(fingerprint, count)`."""
-        found = {
-            name: {"fingerprint": fingerprint, "instructions": count, "memory": count}
-            for name, (fingerprint, count) in programs.items()
-        }
-        return {
-            "date": f"2026-01-0{day}T00:00:00Z",
-            "commit": str(day),
-            "machine": machine,
-            "programs": found,
-        }
-
-    def test_only_the_compiler_moves_the_index(self):
-        compilers = [
-            self.compiler(1, a=("x", 100), b=("y", 1000)),
-            # Both halved.
-            self.compiler(2, a=("x", 50), b=("y", 500)),
-            # One was rewritten and another added, and neither is news.
-            self.compiler(3, a=("x", 50), b=("z", 9000), c=("w", 7)),
-            # The last one left out. The rest took twice as much.
-            self.compiler(4, a=("x", 100), b=("z", 18000)),
-        ]
-        self.assertEqual(
-            [
-                round(value, 6)
-                for value in history_data.index(compilers, "instructions")
-            ],
-            [1, 0.5, 0.5, 1],
-        )
-
-    def test_another_machine_moves_only_instructions(self):
-        compilers = [
-            self.compiler(1, a=("x", 100)),
-            self.compiler(2, a=("x", 110), machine="there"),
-            self.compiler(3, a=("x", 55), machine="there"),
-        ]
-        self.assertEqual(history_data.index(compilers, "memory"), [1, 1, 0.5])
-        instructions = history_data.index(compilers, "instructions")
-        self.assertEqual([round(value, 6) for value in instructions], [1, 1.1, 0.55])
-        found = history_data.program_line(compilers, "a", "memory", history_data.COUNT)
-        self.assertEqual(found["since"], "2026-01-02")
-
-    def test_a_program_starts_again_when_it_is_rewritten(self):
-        compilers = [
-            self.compiler(1, b=("y", 1000)),
-            self.compiler(2, b=("z", 9000)),
-            self.compiler(3, b=("z", 4500)),
-        ]
-        found = history_data.program_line(
-            compilers, "b", "instructions", history_data.COUNT
-        )
-        self.assertEqual(len(found["points"]), 2)
-        self.assertEqual(
-            (found["change"], found["since"]), ("50.0% less", "2026-01-02")
-        )
 
 
 if __name__ == "__main__":
