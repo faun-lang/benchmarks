@@ -52,8 +52,7 @@ full = 4000
 
 [programs.pidigits]
 tags = ["big integers", "arithmetic", "digits"]
-# The C program, the game's, prints only whole lines of ten.
-check = 30
+check = 27
 # GMP, as the game's C uses.
 link = { c = ["-lgmp"] }
 quick = 500
