@@ -51,7 +51,7 @@ fn main() {
     let n: i64 = std::env::args()
         .nth(1)
         .and_then(|size| size.parse().ok())
-        .expect("usage: tmap SIZE");
+        .unwrap_or_else(|| std::process::exit(2));
     let xs = insert_range(1, n);
     let mut x: u32 = 0;
     for _ in 0..1000 {

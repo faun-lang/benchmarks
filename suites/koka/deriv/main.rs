@@ -109,7 +109,7 @@ fn main() {
     let n: i64 = std::env::args()
         .nth(1)
         .and_then(|s| s.parse().ok())
-        .expect("usage: deriv N");
+        .unwrap_or_else(|| std::process::exit(2));
     let x = Rc::new(Var("x".to_string()));
     let mut e = powr(&x, &x);
     for i in 0..n {
