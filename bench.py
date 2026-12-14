@@ -354,6 +354,10 @@ def machine():
     """The computer, as the results describe it."""
     cpuinfo = Path("/proc/cpuinfo").read_text()
     cpu = re.search(r"model name\s*: (.*)", cpuinfo)
+    if not cpu and shutil.which("lscpu"):
+        # Arm's /proc/cpuinfo names no model, but lscpu knows its cores'.
+        listed = subprocess.run(["lscpu"], capture_output=True, text=True).stdout
+        cpu = re.search(r"Model name:\s*(.*)", listed)
     cores = set(re.findall(r"physical id\s*: (\d+).*?core id\s*: (\d+)", cpuinfo, re.S))
     memory = re.search(r"MemTotal:\s*(\d+)", Path("/proc/meminfo").read_text())
     cpus = "/sys/devices/system/cpu"
@@ -429,16 +433,26 @@ def published(folder=RESULTS):
     return sorted(found, key=lambda results: results["date"])
 
 
+def computer(results):
+    """Which kind of machine a run was on. Runs before `arch` was kept were
+    all on x86-64."""
+    return results["machine"].get("cpu"), results.get("arch", "x86_64")
+
+
 def latest(runs):
     """The newest of each program's measures in `runs`, each from the newest
     run to have it, with that run's date and Faun. A run may measure only a
-    suite or a program, so the newest alone may not have them all."""
+    suite or a program, so the newest alone may not have them all. Only runs
+    on the newest run's kind of machine are taken, since times from two
+    machines can't be set side by side."""
     if not runs:
         return None
     newest = runs[-1]
     merged = newest | {"versions": {}, "programs": []}
     seen = set()
     for results in reversed(runs):
+        if computer(results) != computer(newest):
+            continue
         found = {entry["program"] for entry in results["programs"]} - seen
         merged["programs"] += [
             entry | {"date": results["date"], "faun": results["versions"].get("faun")}
@@ -494,6 +508,7 @@ def run(args, programs, languages, progress):
                 if any(written_in(program, [language]) for program in programs)
             ]
         ),
+        "arch": platform.machine(),
         "sizes": which,
         "cpu": args.cpu,
         "guarded": not args.noisy,

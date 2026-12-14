@@ -22,7 +22,7 @@
 <div class="charts">
   {% for chart in program.charts %}
   <div>
-    <h3 title="{{ chart.meaning }}">{{ chart.label }}</h3>
+    <h3 title="{{ chart.meaning }}">{{ chart.label }}{% if chart.log %} <small class="muted">log scale</small>{% endif %}</h3>
     {{ macros::chart(rows=chart.rows, samples=true) }}
   </div>
   {% endfor %}

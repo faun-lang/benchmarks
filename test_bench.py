@@ -179,6 +179,12 @@ class Published(unittest.TestCase):
         self.assertEqual(found, {"a": "1", "b": "2", "c": "3"})
         self.assertEqual(merged["date"], "3")
 
+    def test_runs_on_another_machine_are_left_out(self):
+        other = self.run_of("2", "a") | {"arch": "aarch64"}
+        merged = latest([self.run_of("1", "a"), other, self.run_of("3", "c")])
+        found = {entry["program"]: entry["faun"] for entry in merged["programs"]}
+        self.assertEqual(found, {"a": "1", "c": "3"})
+
 
 class Highlighting(unittest.TestCase):
     def test_only_colours_are_added(self):
