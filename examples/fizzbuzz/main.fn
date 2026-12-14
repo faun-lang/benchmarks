@@ -1,3 +1,6 @@
+# FizzBuzz: count to a number, saying Fizz for threes, Buzz for fives
+# and FizzBuzz for both.
+
 fizzbuzz : Nat -> Str
 fizzbuzz(n) -> (n % 3, n % 5) is (
   (0, 0) then "FizzBuzz"
