@@ -1,7 +1,36 @@
 // Blur: 16 passes of a 3x3 blur over a square image of bytes, a row at a
 // time over slices, which leaves no bounds check in the inner loop.
-// After Goose's bench/rust/blur_windows.rs (Apache-2.0), changed to take its
-// size as an argument.
+// Goose's bench/rust/blur_windows.rs (Apache-2.0): see the suite's README for what differs.
+// The same blur written over row slices, which is how a Rust programmer gets rid
+// of the bounds checks without writing `unsafe`: slice the three source rows and
+// the interior of the destination row once per row, then walk them with
+// `windows(3)` zipped against the destination iterator. Every index inside the
+// inner loop is then into a slice whose length the compiler knows -- three, from
+// `windows`, and the zip stops at the shortest -- so nothing is checked per
+// pixel and the loop the backend sees is the one C++ writes directly. See
+// bench/goose/blur_rows.goose, which is the same rewrite in Goose.
+//
+// The cost is that the shape of the kernel is now expressed as an iterator
+// pipeline rather than as nine offsets from a centre pixel, which is the usual
+// trade for this idiom.
+
+fn xs_next(x: u64) -> u64 {
+    let mut v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    v
+}
+
+// Reduction into [0, k), as C's uint64_t modulo; the result fits an i64.
+fn xs_mod(x: u64, k: i64) -> i64 {
+    (x % k as u64) as i64
+}
+
+// Matches goose's print(i64) and bench.h's emit(): decimal, one per line.
+fn emit(v: i64) {
+    println!("{}", v);
+}
 
 const PASSES: i64 = 16;
 
@@ -26,28 +55,20 @@ fn blur(src: &[u8], dst: &mut [u8], w: usize) {
     }
 }
 
-fn xs_next(x: u64) -> u64 {
-    let mut v = x;
-    v ^= v << 13;
-    v ^= v >> 7;
-    v ^= v << 17;
-    v
-}
-
-fn xs_mod(x: u64, k: i64) -> i64 {
-    (x % k as u64) as i64
-}
-
 fn main() {
-    let width: i64 = std::env::args()
+    let Some(n) = std::env::args()
         .nth(1)
-        .and_then(|size| size.parse().ok())
-        .expect("usage: blur WIDTH");
-    let w = width as usize;
+        .and_then(|n| n.parse::<i64>().ok())
+        .filter(|&n| n >= 0)
+    else {
+        eprintln!("usage: blur SIZE");
+        std::process::exit(2);
+    };
+    let w = n as usize;
     let mut a: Vec<u8> = Vec::new();
     let mut b: Vec<u8> = Vec::new();
     let mut r: u64 = 12345;
-    for _ in 0..width * width {
+    for _ in 0..n * n {
         r = xs_next(r);
         a.push(xs_mod(r, 256) as u8);
         b.push(0);
@@ -61,6 +82,6 @@ fn main() {
     for v in &a {
         total += *v as i64;
     }
-    println!("{}", width);
-    println!("{}", total);
+    emit(n);
+    emit(total);
 }

@@ -1,5 +1,32 @@
 // S-expressions: write out a text, parse it into boxed nodes, and walk them four times.
-// After Goose's bench/rust/sexp_box.rs (Apache-2.0), changed to take its size as an argument.
+// Goose's bench/rust/sexp_box.rs (Apache-2.0): see the suite's README for what differs.
+// Generate an s-expression text, parse it into a tree, walk it: see
+// bench/goose/sexp.goose. This is the idiomatic Rust shape -- an `enum` whose
+// variants own their children through `Option<Box<Node>>`, with `String`
+// symbols -- and it maps onto the Goose enum almost line for line. What it
+// costs is one allocation per node plus one per symbol, a node sized for the
+// largest variant, and a full recursive `Drop` walk at exit.
+//
+// Children are linked first-child / previous-sibling exactly as the Goose and
+// C++ versions do, so the walk order (and the checksum) agree.
+
+fn xs_next(x: u64) -> u64 {
+    let mut v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    v
+}
+
+// Reduction into [0, k), as C's uint64_t modulo; the result fits an i64.
+fn xs_mod(x: u64, k: i64) -> i64 {
+    (x % k as u64) as i64
+}
+
+// Matches goose's print(i64) and bench.h's emit(): decimal, one per line.
+fn emit(v: i64) {
+    println!("{}", v);
+}
 
 const DEPTH: i64 = 4;
 const PASSES: i64 = 4;
@@ -33,7 +60,7 @@ fn emit_num(text: &mut String, v: i64) {
     }
 }
 
-fn generate(text: &mut String, depth: i64, seed: u64) -> u64 {
+fn r#gen(text: &mut String, depth: i64, seed: u64) -> u64 {
     let mut r = xs_next(seed);
     if depth == 0 || xs_mod(r, 4) == 0 {
         if xs_mod(r >> 8, 2) == 0 {
@@ -47,7 +74,7 @@ fn generate(text: &mut String, depth: i64, seed: u64) -> u64 {
     text.push('(');
     let kids = 2 + xs_mod(r >> 24, 4);
     for _ in 0..kids {
-        r = generate(text, depth - 1, r);
+        r = r#gen(text, depth - 1, r);
     }
     text.push(')');
     text.push(' ');
@@ -144,32 +171,19 @@ fn walk_chain(c: Option<&Node>, p: i64) -> i64 {
     }
 }
 
-fn xs_next(x: u64) -> u64 {
-    let mut v = x;
-    v ^= v << 13;
-    v ^= v >> 7;
-    v ^= v << 17;
-    v
-}
-
-// Reduction into [0, k), as C's uint64_t modulo.
-fn xs_mod(x: u64, k: i64) -> i64 {
-    (x % k as u64) as i64
-}
-
-fn emit(v: i64) {
-    println!("{}", v);
-}
-
 fn main() {
-    let n: i64 = std::env::args()
+    let Some(n) = std::env::args()
         .nth(1)
-        .and_then(|size| size.parse().ok())
-        .expect("usage: sexp SIZE");
+        .and_then(|n| n.parse::<i64>().ok())
+        .filter(|&n| n >= 0)
+    else {
+        eprintln!("usage: sexp SIZE");
+        std::process::exit(2);
+    };
     let mut text = String::new();
     let mut seed: u64 = 12345;
     for _ in 0..n {
-        seed = generate(&mut text, DEPTH, seed);
+        seed = r#gen(&mut text, DEPTH, seed);
     }
     let mut pos = 0usize;
     let mut count: i64 = 0;
