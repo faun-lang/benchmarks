@@ -1,130 +1,145 @@
 // Respond: for each of N requests write a response as JSON straight into
 // one buffer used again and again, without building the response itself.
-// A C translation of Goose's bench/cpp/respond.cpp (Apache-2.0), its
-// streaming row, changed to take its size as an argument.
+// Goose's bench/cpp/respond.cpp, VARIANT 1, in C (Apache-2.0): see the suite's README for what differs.
+// A web service's hot loop: see bench/goose/respond.goose (and
+// respond_stream.goose for the streaming shape). Per request, build a
+// response -- an id, a user name, a list of line items -- render it as JSON,
+// checksum the bytes with FNV-1a and throw everything away. One name in eight
+// carries a quote or a backslash, so the escaping path is real.
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-// Text that grows as it is written to.
-typedef struct {
-    char *bytes;
-    size_t length, room;
-} Buffer;
-
-static uint64_t xs_next(uint64_t x) {
+static inline uint64_t xs_next(uint64_t x) {
     x ^= x << 13;
     x ^= x >> 7;
     x ^= x << 17;
     return x;
 }
 
-static void put(Buffer *out, char c) {
-    if (out->length == out->room) out->bytes = realloc(out->bytes, out->room = out->room ? out->room * 2 : 16);
-    out->bytes[out->length++] = c;
+static inline uint64_t xs_mod(uint64_t x, uint64_t k) { return x % k; }
+
+// Matches goose's print(i64): decimal, one per line.
+static inline void emit(long long v) { printf("%lld\n", v); }
+// Matches goose's print(u64): the wrapped hash checksums pass 2^63.
+static inline void emit_u(uint64_t v) { printf("%llu\n", (unsigned long long)v); }
+
+// std::string: bytes that grow as they are written to.
+typedef struct { char *data; size_t size, cap; } String;
+
+static void str_push(String *s, char c) {
+    if (s->size == s->cap) {
+        s->cap = s->cap ? s->cap * 2 : 1;
+        s->data = realloc(s->data, s->cap);
+    }
+    s->data[s->size++] = c;
 }
 
-static void put_text(Buffer *out, const char *text) {
-    for (; *text; text++) put(out, *text);
+static void str_append(String *s, const char *p, size_t len) {
+    if (s->size + len > s->cap) {
+        while (s->size + len > s->cap) s->cap = s->cap ? s->cap * 2 : 1;
+        s->data = realloc(s->data, s->cap);
+    }
+    memcpy(s->data + s->size, p, len);
+    s->size += len;
 }
 
-static void put_number(Buffer *out, long long number) {
-    char digits[24];
-    snprintf(digits, sizeof digits, "%lld", number);
-    put_text(out, digits);
-}
+static void str_add(String *s, const char *text) { str_append(s, text, strlen(text)); }
 
-static uint64_t fnv(const Buffer *text) {
-    uint64_t h = 0xcbf29ce484222325u;
-    for (size_t i = 0; i < text->length; i++) h = (h ^ (unsigned char)text->bytes[i]) * 0x100000001b3u;
+static uint64_t fnv(const String *s) {
+    uint64_t h = 0xcbf29ce484222325ull;
+    for (size_t i = 0; i < s->size; i++) h = (h ^ (unsigned char)s->data[i]) * 0x100000001b3ull;
     return h;
 }
 
-// One buffer for the whole run.
-static Buffer out;
+static String out;                         // One buffer for the whole run.
 
-// A name of 3 to 10 letters. One in eight has a quote or a backslash in it.
-static void put_name(uint64_t seed) {
+static void emit_int(String *o, long long v) {
+    char buf[24];
+    int len = snprintf(buf, sizeof buf, "%lld", v);
+    str_append(o, buf, (size_t)len);
+}
+
+static void emit_name(String *o, uint64_t seed) {
     uint64_t r = xs_next(seed);
-    size_t length = 3 + r % 8;
-    bool odd = (r >> 8) % 8 == 0;
-    put(&out, '"');
-    for (size_t i = 0; i < length; i++) {
+    long long n = 3 + (long long)xs_mod(r, 8);
+    bool odd = xs_mod(r >> 8, 8) == 0;
+    str_push(o, '"');
+    for (long long i = 0; i < n; i++) {
         r = xs_next(r);
         if (odd && i == 1) {
-            put(&out, '\\');
-            put(&out, r % 2 == 0 ? '"' : '\\');
+            str_push(o, '\\');
+            str_push(o, xs_mod(r, 2) == 0 ? '"' : '\\');
         } else {
-            put(&out, (char)('a' + r % 26));
+            str_push(o, (char)('a' + xs_mod(r, 26)));
         }
     }
-    put(&out, '"');
+    str_push(o, '"');
 }
 
-// Two letters and four digits.
-static void put_sku(uint64_t seed) {
+static void emit_sku(String *o, uint64_t seed) {
     uint64_t r = xs_next(seed);
-    put(&out, '"');
-    put(&out, (char)('A' + r % 26));
-    put(&out, (char)('A' + (r >> 8) % 26));
-    for (int i = 0; i < 4; i++) {
-        r = xs_next(r);
-        put(&out, (char)('0' + r % 10));
-    }
-    put(&out, '"');
+    str_push(o, '"');
+    str_push(o, (char)('A' + xs_mod(r, 26)));
+    str_push(o, (char)('A' + xs_mod(r >> 8, 26)));
+    for (int i = 0; i < 4; i++) { r = xs_next(r); str_push(o, (char)('0' + xs_mod(r, 10))); }
+    str_push(o, '"');
 }
 
-// One request, written as it is made up.
-static uint64_t handle(uint64_t seed, size_t *length) {
-    uint64_t first = xs_next(seed), r = first >> 16;
-    size_t count = 1 + first % 8;
-    out.length = 0;
-    put_text(&out, "{\"id\":");
-    put_number(&out, (long long)((first >> 4) % 1000000));
-    put_text(&out, ",\"user\":");
-    put_name(first >> 8);
-    put_text(&out, ",\"items\":[");
+// One request: rendered as it is generated, into the buffer of the last one.
+static uint64_t handle(uint64_t seed, long long *len) {
+    uint64_t r0 = xs_next(seed);
+    long long n = 1 + (long long)xs_mod(r0, 8);
+    out.size = 0;
+    str_add(&out, "{\"id\":");
+    emit_int(&out, (long long)xs_mod(r0 >> 4, 1000000));
+    str_add(&out, ",\"user\":");
+    emit_name(&out, r0 >> 8);
+    str_add(&out, ",\"items\":[");
     long long total = 0;
-    for (size_t i = 0; i < count; i++) {
+    uint64_t r = r0 >> 16;
+    for (long long i = 0; i < n; i++) {
         r = xs_next(r);
-        if (i > 0) put(&out, ',');
-        long long quantity = 1 + (r >> 8) % 5, price = 100 + (r >> 16) % 99900;
-        put_text(&out, "{\"sku\":");
-        put_sku(r);
-        put_text(&out, ",\"qty\":");
-        put_number(&out, quantity);
-        put_text(&out, ",\"price\":");
-        put_number(&out, price);
-        put(&out, '}');
-        total += quantity * price;
+        if (i > 0) str_push(&out, ',');
+        long long qty = 1 + (long long)xs_mod(r >> 8, 5);
+        long long price = 100 + (long long)xs_mod(r >> 16, 99900);
+        str_add(&out, "{\"sku\":");
+        emit_sku(&out, r);
+        str_add(&out, ",\"qty\":");
+        emit_int(&out, qty);
+        str_add(&out, ",\"price\":");
+        emit_int(&out, price);
+        str_push(&out, '}');
+        total += qty * price;
     }
-    put_text(&out, "],\"total\":");
-    put_number(&out, total);
-    put(&out, '}');
-    *length = out.length;
+    str_add(&out, "],\"total\":");
+    emit_int(&out, total);
+    str_push(&out, '}');
+    *len = (long long)out.size;
     return fnv(&out);
 }
 
-static void finish(void) {
-    free(out.bytes);
-}
-
 int main(int argc, char **argv) {
-    if (argc < 2) {
-        fprintf(stderr, "usage: respond REQUESTS\n");
+    char *end;
+    long long n = argc > 1 ? strtoll(argv[1], &end, 10) : -1;
+    if (argc < 2 || *end || n < 0) {
+        fprintf(stderr, "usage: respond SIZE\n");
         return 2;
     }
-    long long n = strtoll(argv[1], NULL, 10), bytes = 0;
     uint64_t seed = 12345, h = 0;
+    long long bytes = 0;
     for (long long i = 0; i < n; i++) {
         seed = xs_next(seed);
-        size_t length;
-        h ^= handle(seed, &length) * 31 + (uint64_t)i;
-        bytes += length;
+        long long l = 0;
+        uint64_t hh = handle(seed, &l);
+        h = h ^ (hh * 31 + (uint64_t)i);
+        bytes += l;
     }
-    printf("%lld\n%lld\n%llu\n", n, bytes, (unsigned long long)h);
-    finish();
+    emit(n);
+    emit(bytes);
+    emit_u(h);
+    free(out.data);
     return 0;
 }

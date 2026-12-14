@@ -30,6 +30,7 @@
       "fingerprint": "fe0bd89c6c2912ec87fc57d78b9ed71901f348a4b5f2ff8569ff201651aa6f32",
       "size": 16000000,
       "source_bytes": 409,
+      "source_lines": 33,
       "binary_bytes": 14472,
       "compile": [
         {
@@ -122,6 +123,7 @@
       "fingerprint": "6ab9fb4bd0e1dc7e15e44d8176c021aa7d8aadba1b088dc9daaa0370a8147483",
       "size": 16000000,
       "source_bytes": 368,
+      "source_lines": 35,
       "binary_bytes": 398136,
       "compile": [
         {
@@ -214,6 +216,7 @@
       "fingerprint": "ebbf9df2e8fa74321dff2eef587b1d27d3b16bea38e288c64a3f3d49eb21c9d1",
       "size": 16000000,
       "source_bytes": 318,
+      "source_lines": 17,
       "binary_bytes": 11449,
       "compile": [
         {
@@ -306,6 +309,7 @@
       "fingerprint": "dd8394a49fad9b823ec5da9b5bc2dc9472a800c15110a2970873d18301fab3bd",
       "size": 16000000,
       "source_bytes": 379,
+      "source_lines": 29,
       "binary_bytes": 14472,
       "compile": [
         {
@@ -398,6 +402,7 @@
       "fingerprint": "b5b365d2719d67444ca825de31dbaf6e85dd222ab80756c548b952ab9d39eb9e",
       "size": 16000000,
       "source_bytes": 201,
+      "source_lines": 17,
       "binary_bytes": 14704,
       "compile": [
         {
@@ -490,6 +495,7 @@
       "fingerprint": "6a81891ef3ced85cf93ec8122a88c0a87d144c2aeb7611ad496afcffb0c2a1c6",
       "size": 16000000,
       "source_bytes": 562,
+      "source_lines": 47,
       "binary_bytes": 14472,
       "compile": [
         {
@@ -582,6 +588,7 @@
       "fingerprint": "8f5db94a0a76af5ec79065ac0a5716e2052c1550e3851d025382295d57755818",
       "size": 16000000,
       "source_bytes": 445,
+      "source_lines": 48,
       "binary_bytes": 402232,
       "compile": [
         {
@@ -674,6 +681,7 @@
       "fingerprint": "2c4b698ebead8a12b40cf8514e66c6e22ccb34b2d8f8fd3f6edcb9fc776611e3",
       "size": 16000000,
       "source_bytes": 351,
+      "source_lines": 25,
       "binary_bytes": 12721,
       "compile": [
         {
@@ -766,6 +774,7 @@
       "fingerprint": "cadca03cff3b43f918f88835584a5eae3756a0bcea0bb88862f8cfd5b0f8f89f",
       "size": 16000000,
       "source_bytes": 547,
+      "source_lines": 43,
       "binary_bytes": 14480,
       "compile": [
         {
@@ -858,6 +867,7 @@
       "fingerprint": "f091545d060a62c5d0a9ac0505faa106557b79a8acb6621fb20ef83f7201f974",
       "size": 16000000,
       "source_bytes": 460,
+      "source_lines": 48,
       "binary_bytes": 402232,
       "compile": [
         {
@@ -950,6 +960,7 @@
       "fingerprint": "f190433e2ca2c65fd4ac71d7a79f5e979c7799ca6d794addb0733fa6ad6cf4b7",
       "size": 16000000,
       "source_bytes": 277,
+      "source_lines": 22,
       "binary_bytes": 18800,
       "compile": [
         {
@@ -1042,6 +1053,7 @@
       "fingerprint": "185b95bdde7c8fac1bd0ae612af0ae656babf160bbc441f14ea811abaec7d55a",
       "size": 2000000,
       "source_bytes": 748,
+      "source_lines": 68,
       "binary_bytes": 14488,
       "compile": [
         {
@@ -1134,6 +1146,7 @@
       "fingerprint": "37bd3945cd2740d3255950953fdc69f767430ac22dea1a66b7bd7eaa660d2115",
       "size": 2000000,
       "source_bytes": 468,
+      "source_lines": 41,
       "binary_bytes": 406328,
       "compile": [
         {
@@ -1226,6 +1239,7 @@
       "fingerprint": "d1bde80960597c31638f6d912ad18b6ef31de79e0ae271bf5ff33a363061b97b",
       "size": 2000000,
       "source_bytes": 462,
+      "source_lines": 32,
       "binary_bytes": 14505,
       "compile": [
         {
@@ -1318,6 +1332,7 @@
       "fingerprint": "8875a5068dd7ce7aa98d7a1dbe3222e3aca7200b3ec716878107fd3d3c5f0971",
       "size": 2000000,
       "source_bytes": 701,
+      "source_lines": 61,
       "binary_bytes": 14472,
       "compile": [
         {
@@ -1410,6 +1425,7 @@
       "fingerprint": "2be6cac83b49630c14ba56a7e249724f71fdf9f81f23be7142c162a81708c047",
       "size": 2000000,
       "source_bytes": 459,
+      "source_lines": 41,
       "binary_bytes": 402232,
       "compile": [
         {
@@ -1502,6 +1518,7 @@
       "fingerprint": "19ad4eccd68d1af2335bf86bbdfbea88386a336a41f19f48bc485f14e499b887",
       "size": 2000000,
       "source_bytes": 294,
+      "source_lines": 25,
       "binary_bytes": 18824,
       "compile": [
         {
@@ -1594,6 +1611,7 @@
       "fingerprint": "3f9060f0c83942e04841160f54fcfbde900ad563f768d9fa7e817623b5e946c9",
       "size": 4000000,
       "source_bytes": 912,
+      "source_lines": 84,
       "binary_bytes": 14480,
       "compile": [
         {
@@ -1686,6 +1704,7 @@
       "fingerprint": "a7f3b5c6c8b8f75dae4ebfe98c88b264833b8f24e7f3a8ea7a5fb7a2685d5d7a",
       "size": 4000000,
       "source_bytes": 681,
+      "source_lines": 74,
       "binary_bytes": 406328,
       "compile": [
         {
@@ -1778,6 +1797,7 @@
       "fingerprint": "7955aaf39a0ea703221e0fe719f6f628ecc24512fe02755f59560e1111a43c14",
       "size": 4000000,
       "source_bytes": 629,
+      "source_lines": 44,
       "binary_bytes": 19049,
       "compile": [
         {
@@ -1870,6 +1890,7 @@
       "fingerprint": "cabdfa2d7c50618b511dc25a0e11a8b2ca16112a83689727cefbed8befb6fd03",
       "size": 4000000,
       "source_bytes": 856,
+      "source_lines": 77,
       "binary_bytes": 14472,
       "compile": [
         {
@@ -1962,6 +1983,7 @@
       "fingerprint": "e91d031a9829cd57ef230e026b94523e8f3bc9cf906eba5cf7afed152ec8ca34",
       "size": 4000000,
       "source_bytes": 500,
+      "source_lines": 52,
       "binary_bytes": 18816,
       "compile": [
         {
@@ -2054,6 +2076,7 @@
       "fingerprint": "100c2bcbc9d4211756e655b90440fef886736802263939c0b36bb1404074e8bf",
       "size": 20,
       "source_bytes": 525,
+      "source_lines": 47,
       "binary_bytes": 18568,
       "compile": [
         {
@@ -2146,6 +2169,7 @@
       "fingerprint": "2226a0fa95adcae14d213d00b4858a01cb9f31d672bbd7a45cd84585736011f9",
       "size": 20,
       "source_bytes": 536,
+      "source_lines": 55,
       "binary_bytes": 402232,
       "compile": [
         {
@@ -2238,6 +2262,7 @@
       "fingerprint": "076965a5e605fc8ac1525473f0ea5d6e4cbbdaf74fd86dbcb5fe8cd1561cd8f0",
       "size": 20,
       "source_bytes": 416,
+      "source_lines": 23,
       "binary_bytes": 12289,
       "compile": [
         {
@@ -2330,6 +2355,7 @@
       "fingerprint": "4347e800dc1cfe0d00929bd4c446ca05a2e1f4757a9551ee0e2ca58e9f4e2323",
       "size": 20,
       "source_bytes": 550,
+      "source_lines": 46,
       "binary_bytes": 14472,
       "compile": [
         {
@@ -2422,6 +2448,7 @@
       "fingerprint": "12690e85d23b8144f3234951b66b1ac0c2baa0a95848989e05bbf059834cd60f",
       "size": 20,
       "source_bytes": 618,
+      "source_lines": 64,
       "binary_bytes": 402232,
       "compile": [
         {
@@ -2514,6 +2541,7 @@
       "fingerprint": "8ebfe004c5154afe94f842bf44842e5aa4e36d02e5b86c1b2817b3261eb1933e",
       "size": 20,
       "source_bytes": 384,
+      "source_lines": 28,
       "binary_bytes": 18800,
       "compile": [
         {
@@ -2606,6 +2634,7 @@
       "fingerprint": "cc505bd9cb3d6762b98ec7097958bb597e405b6849f004d3619438a68a3b1212",
       "size": 20,
       "source_bytes": 700,
+      "source_lines": 73,
       "binary_bytes": 14472,
       "compile": [
         {
@@ -2698,6 +2727,7 @@
       "fingerprint": "af334148dd699272c445811ad9ccd984f2c72d8359ea12719a38714759e43cd7",
       "size": 20,
       "source_bytes": 619,
+      "source_lines": 61,
       "binary_bytes": 402232,
       "compile": [
         {
@@ -2790,6 +2820,7 @@
       "fingerprint": "1f3916d51e583344dea47c37a435d33a6bf37d3e1caf2f5fcf97eb0a02909e67",
       "size": 20,
       "source_bytes": 539,
+      "source_lines": 38,
       "binary_bytes": 12745,
       "compile": [
         {
@@ -2882,6 +2913,7 @@
       "fingerprint": "e802e75838b29dcede4bc2667dbaa0ee10415e89454b53e6d6cacb18b825f0ee",
       "size": 20,
       "source_bytes": 739,
+      "source_lines": 63,
       "binary_bytes": 14472,
       "compile": [
         {
@@ -2974,6 +3006,7 @@
       "fingerprint": "e641459e4e1d125972de20053101ac837b26ff7de2e4e82662ee97572c67b0f6",
       "size": 20,
       "source_bytes": 665,
+      "source_lines": 64,
       "binary_bytes": 402232,
       "compile": [
         {
@@ -3066,6 +3099,7 @@
       "fingerprint": "c84e2099f0716496c6bf51893e58e7b19ffe87d81f3ab09b77b028982abf4a34",
       "size": 20,
       "source_bytes": 467,
+      "source_lines": 35,
       "binary_bytes": 18800,
       "compile": [
         {
@@ -3158,6 +3192,7 @@
       "fingerprint": "3186fa8fa265a9ca1707499ba62af271b613ebf740e482dfe84fbbba877bb1a4",
       "size": 500000,
       "source_bytes": 710,
+      "source_lines": 59,
       "binary_bytes": 14496,
       "compile": [
         {
@@ -3250,6 +3285,7 @@
       "fingerprint": "4c2d4b5ad5960e742b6e40f0845bbbc2ff338aed8c2ca9910cdabd6b8df89311",
       "size": 500000,
       "source_bytes": 603,
+      "source_lines": 56,
       "binary_bytes": 406328,
       "compile": [
         {
@@ -3342,6 +3378,7 @@
       "fingerprint": "4016be1318ba246fc5f793027e8dbd0d332940df4c52dd5143c7faf84d7efabf",
       "size": 500000,
       "source_bytes": 599,
+      "source_lines": 30,
       "binary_bytes": 17233,
       "compile": [
         {
@@ -3434,6 +3471,7 @@
       "fingerprint": "0ac7b8832d7735cf3865af634c10451658040abe80a2a045336d8fd5955d146f",
       "size": 500000,
       "source_bytes": 722,
+      "source_lines": 60,
       "binary_bytes": 14496,
       "compile": [
         {
@@ -3526,6 +3564,7 @@
       "fingerprint": "f69e2f18aa6a6ccfef04dacdcb77069a28cfb6945e483d09514185e44352bb4d",
       "size": 500000,
       "source_bytes": 702,
+      "source_lines": 71,
       "binary_bytes": 406328,
       "compile": [
         {
@@ -3618,6 +3657,7 @@
       "fingerprint": "e60101e99d16352b053cdcc60d7fa9c116ee5bedae717282f3911e536e2e640e",
       "size": 500000,
       "source_bytes": 578,
+      "source_lines": 58,
       "binary_bytes": 18816,
       "compile": [
         {
@@ -3710,6 +3750,7 @@
       "fingerprint": "5422302e2f2fc8f211c5cddf61b492c8a77de733d581ec23f74974e986f63d45",
       "size": 4000000,
       "source_bytes": 913,
+      "source_lines": 77,
       "binary_bytes": 18624,
       "compile": [
         {
@@ -3802,6 +3843,7 @@
       "fingerprint": "0a094850723cd679b3d8819546073a95f386041a05ce5dfcd63b3a3819b6f83a",
       "size": 4000000,
       "source_bytes": 617,
+      "source_lines": 51,
       "binary_bytes": 410440,
       "compile": [
         {
@@ -3894,6 +3936,7 @@
       "fingerprint": "8835790f101ec49618f4f7b7e8bb2919e388a1f52b59e18891be4c343e611c11",
       "size": 4000000,
       "source_bytes": 535,
+      "source_lines": 32,
       "binary_bytes": 22753,
       "compile": [
         {
@@ -3986,6 +4029,7 @@
       "fingerprint": "882aa4f07ba9bf67cdb13b716d4accfb7293255e631494e44cf763002883faf0",
       "size": 4000000,
       "source_bytes": 1072,
+      "source_lines": 95,
       "binary_bytes": 14512,
       "compile": [
         {
@@ -4078,6 +4122,7 @@
       "fingerprint": "f63d9949498e061a9ca1a2dc10df38a7a156c6eda2dfa16fc5dfe6a84b76fcaf",
       "size": 4000000,
       "source_bytes": 841,
+      "source_lines": 82,
       "binary_bytes": 406328,
       "compile": [
         {
@@ -4170,6 +4215,7 @@
       "fingerprint": "9a2e287a3b0dbef1735561ac6f74ce811c16daff512519f85f54ea4b66ecda10",
       "size": 4000000,
       "source_bytes": 422,
+      "source_lines": 36,
       "binary_bytes": 27040,
       "compile": [
         {
@@ -4262,6 +4308,7 @@
       "fingerprint": "d95342bb7deced5b98ea0e05bab2f9984408837350fa5db3a223e4b6c38a4864",
       "size": 1000000,
       "source_bytes": 651,
+      "source_lines": 56,
       "binary_bytes": 14472,
       "compile": [
         {
@@ -4354,6 +4401,7 @@
       "fingerprint": "2c0ba9ce7627cdcdeb5434a64af59f9cbb6d9889f01b9bd4f80a5a8e7fe8c3a2",
       "size": 1000000,
       "source_bytes": 674,
+      "source_lines": 77,
       "binary_bytes": 398136,
       "compile": [
         {
@@ -4446,6 +4494,7 @@
       "fingerprint": "95fc59c7c3c40def447bb714f0bf31c678b64a78aca8850ce3e8667d82942609",
       "size": 1000000,
       "source_bytes": 673,
+      "source_lines": 44,
       "binary_bytes": 17089,
       "compile": [
         {
@@ -4538,6 +4587,7 @@
       "fingerprint": "1b6c187197862cd971186343bbde984bbfe2a121950eb92cb14eb18a66b5f6ac",
       "size": 1000000,
       "source_bytes": 414,
+      "source_lines": 37,
       "binary_bytes": 18816,
       "compile": [
         {
@@ -4630,6 +4680,7 @@
       "fingerprint": "3fac42ffd1c5ef23e432a0448baea9851d3d12ff1fe337dd4c984d5cc2ed9169",
       "size": 100000,
       "source_bytes": 1492,
+      "source_lines": 150,
       "binary_bytes": 22680,
       "compile": [
         {
@@ -4722,6 +4773,7 @@
       "fingerprint": "861a6cfeb0c08b9b6e530c001f71c71542df0804a6cacc2307f224ea9fd64751",
       "size": 100000,
       "source_bytes": 1364,
+      "source_lines": 172,
       "binary_bytes": 406328,
       "compile": [
         {
@@ -4814,6 +4866,7 @@
       "fingerprint": "b809271e0e0fcc37ac5c4a043438a26a66541ebf2c6220c2067b2c86a2ffb0f6",
       "size": 100000,
       "source_bytes": 1033,
+      "source_lines": 67,
       "binary_bytes": 18657,
       "compile": [
         {
@@ -4906,6 +4959,7 @@
       "fingerprint": "56e16f7c495f14a79b776243a9aa38499951e88f83c879c3ebbe475b2333ba98",
       "size": 100000,
       "source_bytes": 1500,
+      "source_lines": 142,
       "binary_bytes": 18568,
       "compile": [
         {
@@ -4998,6 +5052,7 @@
       "fingerprint": "ffa29c768e20ac97cfdfabe009b0a2df747c4f2f866ed3ce6db9e911567b91f9",
       "size": 100000,
       "source_bytes": 1389,
+      "source_lines": 165,
       "binary_bytes": 406328,
       "compile": [
         {
@@ -5090,6 +5145,7 @@
       "fingerprint": "0b0ba02678a96be57b7828dd929ad29e65c24261a01a080c34d37df62b743061",
       "size": 100000,
       "source_bytes": 1046,
+      "source_lines": 98,
       "binary_bytes": 27040,
       "compile": [
         {
@@ -5182,6 +5238,7 @@
       "fingerprint": "cbe68e84d8aeca9ce0af423e40754117cba4868a30be2a1abfa7a538f6ddc4c0",
       "size": 14,
       "source_bytes": 1258,
+      "source_lines": 101,
       "binary_bytes": 18576,
       "compile": [
         {
@@ -5274,6 +5331,7 @@
       "fingerprint": "a6d5579aadddc2c1decd8a5612fcd4926f5ddd11c5e0850fe1c37a435eacb03f",
       "size": 14,
       "source_bytes": 1159,
+      "source_lines": 140,
       "binary_bytes": 406328,
       "compile": [
         {
@@ -5366,6 +5424,7 @@
       "fingerprint": "54188a9fea7f56f04dbd2855af0c73df6d29da5cfe7163bdc6177ae3de25b1d5",
       "size": 14,
       "source_bytes": 1187,
+      "source_lines": 78,
       "binary_bytes": 28961,
       "compile": [
         {
@@ -5458,6 +5517,7 @@
       "fingerprint": "4b46f266b55373b28f2243123d8591d1eec8984aa41332c72e564f086f9df05a",
       "size": 14,
       "source_bytes": 1202,
+      "source_lines": 92,
       "binary_bytes": 18568,
       "compile": [
         {
@@ -5550,6 +5610,7 @@
       "fingerprint": "1f571d08453d9a3421d2e15a5b72aded5f0203aebcfb6255a5020346d5163f3e",
       "size": 14,
       "source_bytes": 1194,
+      "source_lines": 138,
       "binary_bytes": 406328,
       "compile": [
         {
@@ -5642,6 +5703,7 @@
       "fingerprint": "c3f25337bbdce2aaca453e33e2813a4ab115b64e7c0173a5cab312a7d6feecd4",
       "size": 14,
       "source_bytes": 897,
+      "source_lines": 70,
       "binary_bytes": 22920,
       "compile": [
         {
@@ -5734,6 +5796,7 @@
       "fingerprint": "2592db689c9c12da5112494c016a33826c937c90d9ece27e0eeb45f77797fe60",
       "size": 400000,
       "source_bytes": 1716,
+      "source_lines": 197,
       "binary_bytes": 22672,
       "compile": [
         {
@@ -5826,6 +5889,7 @@
       "fingerprint": "c229937b15f396709da661ce966e521b26f5972dd158b13375de07b1284e8d14",
       "size": 400000,
       "source_bytes": 1594,
+      "source_lines": 226,
       "binary_bytes": 406328,
       "compile": [
         {
@@ -5918,6 +5982,7 @@
       "fingerprint": "5fa31ddf079b745361554edbc8e3c7c920eddb44b93221e77c2ae3239661beb8",
       "size": 400000,
       "source_bytes": 1556,
+      "source_lines": 127,
       "binary_bytes": 20201,
       "compile": [
         {
@@ -6010,6 +6075,7 @@
       "fingerprint": "27c660f045c6c1d834787c59f92d1956c60905e2ad2cb6b43c71eb4a205c7a39",
       "size": 400000,
       "source_bytes": 1721,
+      "source_lines": 188,
       "binary_bytes": 18568,
       "compile": [
         {
@@ -6102,6 +6168,7 @@
       "fingerprint": "e5b3860e88b5a265c52c105d09d1ddc6376c5aeb5989a3136578d3b168bfe21a",
       "size": 400000,
       "source_bytes": 1684,
+      "source_lines": 237,
       "binary_bytes": 406328,
       "compile": [
         {
@@ -6194,6 +6261,7 @@
       "fingerprint": "48aad543c943b1d8e16d22f85b4bd11c36754e568f9e0829c0367738fd87fd99",
       "size": 400000,
       "source_bytes": 1321,
+      "source_lines": 152,
       "binary_bytes": 27024,
       "compile": [
         {
@@ -6286,6 +6354,7 @@
       "fingerprint": "8940277949c942bae11af980c125ffe6570669d6a54ef5997fe05df98551f114",
       "size": 17,
       "source_bytes": 524,
+      "source_lines": 49,
       "binary_bytes": 18568,
       "compile": [
         {
@@ -6378,6 +6447,7 @@
       "fingerprint": "cd74bc05bc979f81df63bdfc5d08567f9e95847fc54573f115650f02045a64c0",
       "size": 17,
       "source_bytes": 480,
+      "source_lines": 50,
       "binary_bytes": 402232,
       "compile": [
         {
@@ -6470,6 +6540,7 @@
       "fingerprint": "4cf4101dc542f82d9cc8ef33978a111b06055b7a2cd85c8771a25a1b2f414a82",
       "size": 17,
       "source_bytes": 399,
+      "source_lines": 24,
       "binary_bytes": 14721,
       "compile": [
         {
@@ -6562,6 +6633,7 @@
       "fingerprint": "c6a91f2b236d3a03bd9f488bcda3833ad3a592d114e0e89f5a37c49f1c445faa",
       "size": 17,
       "source_bytes": 685,
+      "source_lines": 58,
       "binary_bytes": 18568,
       "compile": [
         {
@@ -6654,6 +6726,7 @@
       "fingerprint": "64763c5ea5c90f0263e7ca016b6d4bb030fc8735edbf8937046bd5291c6ad0a1",
       "size": 17,
       "source_bytes": 562,
+      "source_lines": 55,
       "binary_bytes": 402232,
       "compile": [
         {
@@ -6746,6 +6819,7 @@
       "fingerprint": "3a2665154119ebf1359ffcb0b983428f6d7b1e1a0d7aba66664b23469c7b1b46",
       "size": 17,
       "source_bytes": 411,
+      "source_lines": 37,
       "binary_bytes": 18808,
       "compile": [
         {
@@ -6838,6 +6912,7 @@
       "fingerprint": "e057165e32cbc2a0f6868a74ae306b22bdef8f810efdce9641b0aa8a3bc494ad",
       "size": 400000,
       "source_bytes": 1434,
+      "source_lines": 139,
       "binary_bytes": 22680,
       "compile": [
         {
@@ -6930,6 +7005,7 @@
       "fingerprint": "a489e3cba7588fd00465957023203122822d60aee34dc42a65c2dcedfdfc47d9",
       "size": 400000,
       "source_bytes": 1073,
+      "source_lines": 125,
       "binary_bytes": 406328,
       "compile": [
         {
@@ -7022,6 +7098,7 @@
       "fingerprint": "f6dd107251bac170b96e2b0666df006b58f8e35b7c0527b41f49be614cfa2720",
       "size": 400000,
       "source_bytes": 967,
+      "source_lines": 55,
       "binary_bytes": 20729,
       "compile": [
         {
@@ -7114,6 +7191,7 @@
       "fingerprint": "b91d9670312da08c6fee4f2b4350512984ca366b4707bd0b674a4d0ce71d7215",
       "size": 400000,
       "source_bytes": 1102,
+      "source_lines": 109,
       "binary_bytes": 22672,
       "compile": [
         {
@@ -7206,6 +7284,7 @@
       "fingerprint": "34bfc64764a8e7df35731f8273c6ff84003a9dc287de8a56f02ff7870eba30e3",
       "size": 400000,
       "source_bytes": 869,
+      "source_lines": 89,
       "binary_bytes": 406328,
       "compile": [
         {
@@ -7298,6 +7377,7 @@
       "fingerprint": "64e3946031c457a94e8dc5ff05457ef327741f360de89e5e7b924acbaa040d54",
       "size": 400000,
       "source_bytes": 983,
+      "source_lines": 100,
       "binary_bytes": 18808,
       "compile": [
         {
@@ -7390,6 +7470,7 @@
       "fingerprint": "657a54588bcfc2d1983332ee1c37e222889c187ef71a04521b8f1af322e3c228",
       "size": 2048,
       "source_bytes": 512,
+      "source_lines": 43,
       "binary_bytes": 14480,
       "compile": [
         {
@@ -7482,6 +7563,7 @@
       "fingerprint": "08b0a575cfe36f9926227cddde3f5dbfda5911f677409d84fdd5d3170eba4279",
       "size": 2048,
       "source_bytes": 535,
+      "source_lines": 53,
       "binary_bytes": 406328,
       "compile": [
         {
@@ -7574,6 +7656,7 @@
       "fingerprint": "14650d65f67958f05923ff2ea4aaaf946920409d4c675ea367b467e94867a60e",
       "size": 2048,
       "source_bytes": 531,
+      "source_lines": 30,
       "binary_bytes": 14801,
       "compile": [
         {
@@ -7666,6 +7749,7 @@
       "fingerprint": "f60ec0472b72760575edcab2c200893a9e8f9fc4dad98824a91b3fde7baa288a",
       "size": 2048,
       "source_bytes": 568,
+      "source_lines": 46,
       "binary_bytes": 14480,
       "compile": [
         {
@@ -7758,6 +7842,7 @@
       "fingerprint": "5c76d6e23b75b913fa8a7ef6aca692d0118538e309596839ffe278198f285d81",
       "size": 2048,
       "source_bytes": 610,
+      "source_lines": 56,
       "binary_bytes": 402232,
       "compile": [
         {
@@ -7850,6 +7935,7 @@
       "fingerprint": "67e68a85c525f512f274e3a2e67233732d62e571bf92f3ae2bdbab7e34783d1c",
       "size": 2048,
       "source_bytes": 344,
+      "source_lines": 32,
       "binary_bytes": 18800,
       "compile": [
         {

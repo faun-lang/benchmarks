@@ -1,9 +1,10 @@
 // Richards: an operating system's scheduler, simulated, run N times over.
 // A Rust translation of Are We Fast Yet's benchmarks/C++/src/richards.h (Mario
 // Wolczko's terms, see AWFY's LICENSE.md), changed to take its number of runs
-// as an argument, to print its counts, and to leave out its tracing. Packets
-// and tasks live in vectors and link to each other by index, and a task's
-// function is a match on its kind of data.
+// as an argument, to print its counts, and to leave out its tracing. Each
+// run's counts go on from the last run's. Packets and tasks live in vectors
+// and link to each other by index, and a task's function is a match on its
+// kind of data.
 
 const IDLER: usize = 0;
 const WORKER: usize = 1;
@@ -103,15 +104,15 @@ struct Scheduler {
 }
 
 impl Scheduler {
-    fn new() -> Self {
+    fn new(queue_packet_count: i64, hold_count: i64) -> Self {
         Scheduler {
             packets: Vec::new(),
             task_table: (0..6).map(|_| None).collect(),
             task_list: None,
             current_task: None,
             current_task_identity: 0,
-            queue_packet_count: 0,
-            hold_count: 0,
+            queue_packet_count,
+            hold_count,
         }
     }
 
@@ -366,7 +367,9 @@ impl Scheduler {
         }
     }
 
+    // The counts go on from those the scheduler starts with.
     fn start(&mut self) -> bool {
+        let (queued, held) = (self.queue_packet_count, self.hold_count);
         self.create_task(
             IDLER,
             0,
@@ -429,22 +432,25 @@ impl Scheduler {
 
         self.schedule();
 
-        self.queue_packet_count == 23246 && self.hold_count == 9297
+        self.queue_packet_count - queued == 23246 && self.hold_count - held == 9297
     }
 }
 
 fn main() {
-    let runs: u64 = std::env::args()
-        .nth(1)
-        .and_then(|a| a.parse().ok())
-        .unwrap_or(1);
+    let runs: u64 = match std::env::args().nth(1).and_then(|a| a.parse().ok()) {
+        Some(n) if n > 0 => n,
+        _ => {
+            eprintln!("usage: richards RUNS");
+            std::process::exit(2);
+        }
+    };
     let mut verified = true;
     let (mut queued, mut held) = (0, 0);
     for _ in 0..runs {
-        let mut scheduler = Scheduler::new();
+        let mut scheduler = Scheduler::new(queued, held);
         verified = scheduler.start() && verified;
-        queued += scheduler.queue_packet_count;
-        held += scheduler.hold_count;
+        queued = scheduler.queue_packet_count;
+        held = scheduler.hold_count;
     }
     println!("{}", if verified { "verified" } else { "wrong" });
     println!("packets queued: {queued}");

@@ -1,72 +1,81 @@
 // Binary trees: build, count and drop many trees in one array used again for each.
-// A C translation of Goose's bench/cpp/bintrees.cpp (Apache-2.0), changed to take its size as an argument.
+// Goose's bench/cpp/bintrees.cpp, VARIANT 1, in C (Apache-2.0): see the suite's README for what differs.
+// The Benchmarks Game's binary-trees: see bench/goose/bintrees.goose. A great
+// many short-lived complete binary trees are built, checked and thrown away,
+// with one long-lived tree kept across the run. It is famously an allocator
+// benchmark, which is exactly why it is here: the whole cost is allocation and
+// teardown of 8-byte nodes.
+// One vector arena per tree-building scope, cleared and reused between trees
+// so its capacity is paid for once, with uint32 child indices and index 0 as
+// the null sentinel.
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-#define MINDEPTH 4
+// Matches goose's print(i64): decimal, one per line.
+static inline void emit(long long v) { printf("%lld\n", v); }
 
-// A child is its index in the pool, and 0 is no child.
-typedef struct {
-    uint32_t l, r;
-} Node;
+static const int MINDEPTH = 4;
 
-typedef struct {
-    Node *nodes;
-    size_t len, room;
-} Pool;
+typedef struct { uint32_t l, r; } Node;     // 0 = null: index 0 is the sentinel slot.
 
-static uint32_t push(Pool *pool, Node node) {
-    if (pool->len == pool->room) {
-        pool->room = pool->room ? pool->room * 2 : 16;
-        pool->nodes = realloc(pool->nodes, pool->room * sizeof *pool->nodes);
+typedef struct { Node *data; size_t size, cap; } NodeVec;
+
+static void push_back(NodeVec *p, Node node) {
+    if (p->size == p->cap) {
+        p->cap = p->cap ? p->cap * 2 : 1;
+        p->data = realloc(p->data, p->cap * sizeof *p->data);
     }
-    pool->nodes[pool->len] = node;
-    return (uint32_t)pool->len++;
+    p->data[p->size++] = node;
 }
 
-static uint32_t make(Pool *pool, int depth) {
-    if (depth == 0) return push(pool, (Node){0, 0});
-    uint32_t l = make(pool, depth - 1);
-    uint32_t r = make(pool, depth - 1);
-    return push(pool, (Node){l, r});
+static NodeVec scratch;                     // Reused by every short-lived tree.
+
+static uint32_t make(NodeVec *p, int depth) {
+    if (depth == 0) { push_back(p, (Node){0, 0}); return (uint32_t)p->size - 1; }
+    uint32_t l = make(p, depth - 1);
+    uint32_t r = make(p, depth - 1);
+    push_back(p, (Node){l, r});
+    return (uint32_t)p->size - 1;
 }
 
-static long long check(const Pool *pool, uint32_t i) {
-    uint32_t l = pool->nodes[i].l, r = pool->nodes[i].r;
-    if (!l || !r) return 1;
-    return 1 + check(pool, l) + check(pool, r);
+static long long check(const NodeVec *p, uint32_t i) {
+    uint32_t l = p->data[i].l;
+    if (!l) return 1;
+    uint32_t r = p->data[i].r;
+    if (!r) return 1;
+    return 1 + check(p, l) + check(p, r);
 }
 
-// Every short-lived tree is built here, over the one before it.
-static Pool scratch;
-
-// Build, count, drop: the drop is setting one length.
+// Build, check, discard: the discard is resetting one length.
 static long long tree_check(int depth) {
-    scratch.len = 0;
-    push(&scratch, (Node){0, 0});
+    scratch.size = 0;
+    push_back(&scratch, (Node){0, 0});
     uint32_t root = make(&scratch, depth);
     return check(&scratch, root);
 }
 
 int main(int argc, char **argv) {
-    if (argc < 2) {
-        fprintf(stderr, "usage: bintrees MAXDEPTH\n");
+    char *end;
+    long long maxdepth = argc > 1 ? strtoll(argv[1], &end, 10) : -1;
+    if (argc < 2 || *end || maxdepth < 0) {
+        fprintf(stderr, "usage: bintrees SIZE\n");
         return 2;
     }
-    int maxdepth = strtoll(argv[1], NULL, 10);
-    printf("%lld\n", tree_check(maxdepth + 1)); // The stretch tree.
-    Pool lived = {0};
-    push(&lived, (Node){0, 0});
-    uint32_t lived_root = make(&lived, maxdepth);
+    emit(tree_check(maxdepth + 1));        // The stretch tree.
+    NodeVec lived = {0};
+    push_back(&lived, (Node){0, 0});
+    uint32_t lroot = make(&lived, maxdepth);
     for (int d = MINDEPTH; d <= maxdepth; d += 2) {
         long long iters = 1LL << (maxdepth - d + MINDEPTH);
         long long sum = 0;
         for (long long i = 0; i < iters; i++) sum += tree_check(d);
-        printf("%lld\n%d\n%lld\n", iters, d, sum);
+        emit(iters);
+        emit(d);
+        emit(sum);
     }
-    printf("%lld\n", check(&lived, lived_root));
-    free(lived.nodes);
-    free(scratch.nodes);
+    emit(check(&lived, lroot));
+    free(lived.data);
+    free(scratch.data);
     return 0;
 }

@@ -1,5 +1,20 @@
 // Binary trees: build, count and drop many trees, a box for each node.
-// After Goose's bench/rust/bintrees_box.rs (Apache-2.0), changed to take its size as an argument.
+// Goose's bench/rust/bintrees_box.rs (Apache-2.0): see the suite's README for what differs.
+// The Benchmarks Game's binary-trees: build a great many short-lived complete
+// binary trees, check each, throw it away, with one long-lived tree kept across
+// the run. See bench/goose/bintrees.goose. It is famously an allocator
+// benchmark, which is exactly why it is here: this row pays a malloc per node
+// and a recursive `Drop` per tree, and both are inside the measurement.
+//
+// `Option<Box<TNode>>` is the direct Rust spelling of a nullable owning child,
+// and it costs nothing over a bare `Box`: the null is the pointer's niche, so a
+// node is two words with no tag. What it costs is the pointer chase, twice --
+// once building and once dropping.
+
+// Matches goose's print(i64) and bench.h's emit(): decimal, one per line.
+fn emit(v: i64) {
+    println!("{}", v);
+}
 
 const MINDEPTH: i64 = 4;
 
@@ -34,15 +49,15 @@ fn tree_check(depth: i64) -> i64 {
     check(&root)
 }
 
-fn emit(v: i64) {
-    println!("{}", v);
-}
-
 fn main() {
-    let maxdepth: i64 = std::env::args()
+    let Some(maxdepth) = std::env::args()
         .nth(1)
-        .and_then(|size| size.parse().ok())
-        .expect("usage: bintrees MAXDEPTH");
+        .and_then(|n| n.parse::<i64>().ok())
+        .filter(|&n| n >= 0)
+    else {
+        eprintln!("usage: bintrees SIZE");
+        std::process::exit(2);
+    };
     emit(tree_check(maxdepth + 1)); // The stretch tree.
     let long = make(maxdepth);
     let mut d = MINDEPTH;

@@ -22,6 +22,7 @@ from bench import (
     fingerprint,
     folder_of,
     latest,
+    lines_of_code,
     mean_of_means,
     members,
     stripped,
@@ -46,6 +47,12 @@ class Stripped(unittest.TestCase):
         self.assertEqual(
             stripped(source, "#"), 'a = "# kept ${f({x: "}#"})} #" b = \'#\''
         )
+
+    def test_lines_leave_out_blanks_and_comments(self):
+        c = '/* a header\n   comment */\n\nint a; // gone\n  // gone\nchar *b = "//";\n'
+        self.assertEqual(lines_of_code(c, "//"), 2)
+        faun = "# gone\n\na = '#'\n    # gone\nb = \"#\" # gone\n"
+        self.assertEqual(lines_of_code(faun, "#"), 2)
 
 
 class Quiet(unittest.TestCase):

@@ -1,7 +1,30 @@
 // Words: make a text of N words, and count how often each occurs in a
 // hand-written open-addressed table keyed by slices of the text.
-// After Goose's bench/rust/words_open.rs (Apache-2.0), changed to take its
-// size as an argument.
+// Goose's bench/rust/words_open.rs (Apache-2.0): see the suite's README for what differs.
+// The same count in a hand-rolled open-addressed table over `&str` keys with an
+// FNV hash: the direct analogue of the Goose version and of the C++ expert row,
+// and what a Rust programmer writes once the profiler points at SipHash (the
+// other answer being a third-party hasher crate, which this suite stays away
+// from so every row is std only). Still entirely safe Rust; the difference from
+// the HashMap row is the hash function and the probe, not the safety.
+
+fn xs_next(x: u64) -> u64 {
+    let mut v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    v
+}
+
+// Reduction into [0, k), as C's uint64_t modulo; the result fits an i64.
+fn xs_mod(x: u64, k: i64) -> i64 {
+    (x % k as u64) as i64
+}
+
+// Matches goose's print(i64) and bench.h's emit(): decimal, one per line.
+fn emit(v: i64) {
+    println!("{}", v);
+}
 
 const MAXW: usize = 20;
 
@@ -18,23 +41,15 @@ struct Slot<'a> {
     count: i32,
 }
 
-fn xs_next(x: u64) -> u64 {
-    let mut v = x;
-    v ^= v << 13;
-    v ^= v >> 7;
-    v ^= v << 17;
-    v
-}
-
-fn xs_mod(x: u64, k: i64) -> i64 {
-    (x % k as u64) as i64
-}
-
 fn main() {
-    let n: i64 = std::env::args()
+    let Some(n) = std::env::args()
         .nth(1)
-        .and_then(|size| size.parse().ok())
-        .expect("usage: words WORDS");
+        .and_then(|n| n.parse::<i64>().ok())
+        .filter(|&n| n >= 0)
+    else {
+        eprintln!("usage: words SIZE");
+        std::process::exit(2);
+    };
     let vocab = n / 10 + 16;
     let mut r: u64 = 12345;
     let mut dict: Vec<String> = Vec::with_capacity(vocab as usize);
@@ -87,7 +102,7 @@ fn main() {
             total += s.count as i64 * (s.key.len() as i64 + s.key.as_bytes()[0] as i64);
         }
     }
-    println!("{}", words.len() as i64);
-    println!("{}", distinct);
-    println!("{}", total);
+    emit(words.len() as i64);
+    emit(distinct);
+    emit(total);
 }

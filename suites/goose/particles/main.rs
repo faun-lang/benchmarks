@@ -1,9 +1,34 @@
 // Particles: move N particles under gravity for 200 steps, bouncing them
 // off the floor. The arithmetic is exact, so every language agrees.
-// After Goose's bench/rust/particles.rs (Apache-2.0), changed to take its
-// size as an argument.
+// Goose's bench/rust/particles.rs (Apache-2.0): see the suite's README for what differs.
+// A float kernel over particles: see bench/goose/particles.goose. `impl Add for
+// F3` and then `p.vel = p.vel + G` is the elementwise style, which in Rust means
+// deriving `Copy` and writing the operator impl -- more ceremony than Goose's
+// built-in elementwise struct math, but the same expression at the use site, and
+// it should cost nothing after inlining.
+//
+// All the arithmetic is exact in binary32, so every row must produce a
+// bit-identical checksum however the backend reassociates.
 
 use std::ops::Add;
+
+fn xs_next(x: u64) -> u64 {
+    let mut v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    v
+}
+
+// Reduction into [0, k), as C's uint64_t modulo; the result fits an i64.
+fn xs_mod(x: u64, k: i64) -> i64 {
+    (x % k as u64) as i64
+}
+
+// Matches goose's print(i64) and bench.h's emit(): decimal, one per line.
+fn emit(v: i64) {
+    println!("{}", v);
+}
 
 const STEPS: i64 = 200;
 
@@ -37,23 +62,15 @@ const G: F3 = F3 {
     z: 0.0,
 };
 
-fn xs_next(x: u64) -> u64 {
-    let mut v = x;
-    v ^= v << 13;
-    v ^= v >> 7;
-    v ^= v << 17;
-    v
-}
-
-fn xs_mod(x: u64, k: i64) -> i64 {
-    (x % k as u64) as i64
-}
-
 fn main() {
-    let n: i64 = std::env::args()
+    let Some(n) = std::env::args()
         .nth(1)
-        .and_then(|size| size.parse().ok())
-        .expect("usage: particles PARTICLES");
+        .and_then(|n| n.parse::<i64>().ok())
+        .filter(|&n| n >= 0)
+    else {
+        eprintln!("usage: particles SIZE");
+        std::process::exit(2);
+    };
     let mut r: u64 = 12345;
     let mut ps: Vec<P> = Vec::with_capacity(n as usize);
     for _ in 0..n {
@@ -85,6 +102,6 @@ fn main() {
     for p in &ps {
         total += (p.pos.x * 16.0) as i64 + (p.pos.y * 16.0) as i64 + (p.pos.z * 16.0) as i64;
     }
-    println!("{}", n);
-    println!("{}", total);
+    emit(n);
+    emit(total);
 }

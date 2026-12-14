@@ -23,14 +23,26 @@
 Each is in up to six rows:
 
 - `main.goose` is Goose's own program, with the `rng.goose` it imports.
-- `main.c` and `main.rs` are written as one first would: an allocation for each node and each string. They stand for Goose's idiomatic C++ and Rust.
-- `expert.c` and `expert.rs` are written by someone who knows how the machine will run them: an arena of nodes naming each other by index, strings that are parts of the input, storage reserved at its final size. They stand for Goose's expert C++ and its Rust arenas. The tables call them `C+` and `Rust+`.
+- `main.c` and `main.rs` are Goose's idiomatic C++, in C, and its first Rust: an allocation for each node and each string.
+- `expert.c` and `expert.rs` are its expert C++, in C, and its Rust arenas: an arena of nodes naming each other by index, strings that are parts of the input, storage reserved at its final size. The tables call them `C+` and `Rust+`.
 - `main.fn` is Faun written plainly.
 
-What differs from Goose's own suite:
+The C and Rust are Goose's programs, spelled as Goose's are. What differs from Goose's own suite:
 
-- A program takes its size as an argument. Goose's has it compiled in, so `main.goose` is built again for each size.
-- C stands in for C++, and there is no Go.
+- A program takes its size as an argument, and exits with code 2 on a missing or malformed one. Goose's has it compiled in, so `main.goose` is built again for each size.
+- Each C and Rust program is one file, so the few helpers of Goose's `bench.h` and `bench.rs` it uses are copied into it. Rust is laid out by rustfmt.
+- There is no Go, and C stands in for C++, since this repo builds C. Each C program follows its C++ variant's structure, names and algorithm, written out by hand:
+  - a `std::vector` is a pointer, a length and a room that doubles from one, or that is allocated at its final size where the C++ reserves;
+  - a `std::string` is such a buffer of chars, and a `string_view` a pointer and a length. C allocates every string, where libstdc++ keeps one of up to 15 bytes inline, so the C of strlist, records, sexp and respond allocates where the C++ does not;
+  - `unique_ptr` and `delete` are a function that frees each node, at the end or as the C++ would;
+  - virtual methods, in interp and records, are a table of functions at the start of each node, and `std::variant` a tagged union;
+  - calc's thrown errors are a code returned up through each level, which frees what it built as the C++ unwinding does;
+  - graph's lambda over a vertex's edges is a loop where it is used, blur's width is passed to `blur` rather than a global, and C formats numbers with `snprintf`.
+- Where Goose has two C++ variants of one tier, the C follows one. `main.c` follows the first idiomatic one, as records' virtual methods and words' map of owned strings. `expert.c` follows strlist's flat offsets rather than `string_view`s, interp's tagged union rather than `std::variant`, and graph's two-pass layout rather than its arena.
+- Where Goose has one Rust program, as for sum, push and records, it is `main.rs` and there is no `expert.rs`.
+- particles has only its elementwise C++ and Rust. Goose's per-component and split-array ones, and graph's arenas, are left out.
+- words' `main.c` uses klib's `khash.h`, since C has no hash map, where the C++ uses `std::unordered_map`.
+- Rust spells sexp's and calc's `gen` as `r#gen`, since edition 2024 reserves the word.
 - The sizes are Goose's small and medium ones, but for the full sizes of `interp`, `bintrees` and `blur`, which are raised to 24, 19 and 4096 so that their data outgrows the caches. At Goose's sizes it fit in them.
 - `calc` leaves out the count of nodes built, which a parser that returns early does not keep, and `sexp` the length of an error that never happens.
 - `words` is measured against Goose's program that uses its standard dictionary, not the one with a table written by hand.

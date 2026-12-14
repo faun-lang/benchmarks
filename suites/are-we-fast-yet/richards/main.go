@@ -1,8 +1,9 @@
 // Richards: an operating system's scheduler, simulated, run N times over.
 // A Go translation of Are We Fast Yet's benchmarks/C++/src/richards.h (Mario
 // Wolczko's terms, see AWFY's LICENSE.md), changed to take its number of runs
-// as an argument, to print its counts, and to leave out its tracing. A task's
-// function is a closure over its own data record.
+// as an argument, to print its counts, and to leave out its tracing. Each
+// run's counts go on from the last run's. A task's function is a closure over
+// its own data record.
 package main
 
 import (
@@ -255,7 +256,9 @@ func (s *Scheduler) schedule() {
 	}
 }
 
+// The counts go on from those the scheduler starts with.
 func (s *Scheduler) start() bool {
+	queued, held := s.queuePacketCount, s.holdCount
 	s.createIdler(idler, 0, nil, running())
 
 	workQ := createPacket(nil, worker, workPacketKind)
@@ -277,24 +280,25 @@ func (s *Scheduler) start() bool {
 
 	s.schedule()
 
-	return s.queuePacketCount == 23246 && s.holdCount == 9297
+	return s.queuePacketCount-queued == 23246 && s.holdCount-held == 9297
 }
 
 func main() {
-	if len(os.Args) < 2 {
-		os.Exit(2)
+	runs := 0
+	if len(os.Args) > 1 {
+		runs, _ = strconv.Atoi(os.Args[1])
 	}
-	runs, err := strconv.Atoi(os.Args[1])
-	if err != nil {
+	if runs <= 0 {
+		fmt.Fprintln(os.Stderr, "usage: richards RUNS")
 		os.Exit(2)
 	}
 	verified := true
 	queued, held := 0, 0
 	for i := 0; i < runs; i++ {
-		s := &Scheduler{}
+		s := &Scheduler{queuePacketCount: queued, holdCount: held}
 		verified = s.start() && verified
-		queued += s.queuePacketCount
-		held += s.holdCount
+		queued = s.queuePacketCount
+		held = s.holdCount
 	}
 	if verified {
 		fmt.Println("verified")
