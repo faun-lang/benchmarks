@@ -7,6 +7,7 @@
 // what it found. Blocks, loops and union-find nodes live in vectors and name
 // each other by index, sets are vectors searched before each addition, and
 // AWFY's IdentityDictionary is written out for blocks.
+// Each search found again numbers its loops on from the last one's.
 
 const UNVISITED: i32 = i32::MAX;
 const MAXNONBACKPREDS: usize = 32 * 1024;
@@ -148,20 +149,26 @@ struct SimpleLoop {
 
 struct LoopStructureGraph {
     loops: Vec<SimpleLoop>,
+    loop_counter: i32,
 }
 
 impl LoopStructureGraph {
     const ROOT: usize = 0;
 
-    fn new() -> Self {
-        let mut lsg = LoopStructureGraph { loops: Vec::new() };
+    // The loops are numbered from loop_counter on.
+    fn new(loop_counter: i32) -> Self {
+        let mut lsg = LoopStructureGraph {
+            loops: Vec::new(),
+            loop_counter,
+        };
         lsg.create_new_loop(None, true);
         lsg.set_nesting_level(Self::ROOT, 0);
         lsg
     }
 
     fn create_new_loop(&mut self, bb: Option<usize>, is_reducible: bool) -> usize {
-        let counter = self.loops.len() as i32;
+        let counter = self.loop_counter;
+        self.loop_counter += 1;
         self.loops.push(SimpleLoop {
             basic_blocks: bb.into_iter().collect(),
             children: Vec::new(),
@@ -445,7 +452,7 @@ impl LoopTesterApp {
     fn new() -> Self {
         let mut app = LoopTesterApp {
             cfg: ControlFlowGraph::new(),
-            lsg: LoopStructureGraph::new(),
+            lsg: LoopStructureGraph::new(0),
         };
         app.cfg.create_node(0);
         app
@@ -516,10 +523,13 @@ impl LoopTesterApp {
 }
 
 fn main() {
-    let find_loop_iterations: usize = std::env::args()
-        .nth(1)
-        .and_then(|a| a.parse().ok())
-        .unwrap_or(50);
+    let find_loop_iterations: usize = match std::env::args().nth(1).and_then(|a| a.parse().ok()) {
+        Some(n) if n > 0 => n,
+        _ => {
+            eprintln!("usage: havlak FIND-LOOP-ITERATIONS");
+            std::process::exit(2);
+        }
+    };
     let dummy_loops = 1500;
 
     let mut app = LoopTesterApp::new();
@@ -531,9 +541,9 @@ fn main() {
     LoopTesterApp::find_loops(&app.cfg, &mut app.lsg);
     let mut found = 0;
     for _ in 0..find_loop_iterations {
-        let mut l = LoopStructureGraph::new();
+        let mut l = LoopStructureGraph::new(found);
         LoopTesterApp::find_loops(&app.cfg, &mut l);
-        found += l.num_loops();
+        found = l.loop_counter;
     }
     app.lsg.calculate_nesting_level();
 
