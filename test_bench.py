@@ -147,21 +147,21 @@ class Means(unittest.TestCase):
             suite_mean({"everyday/greeting": 100, "everyday/shapes": 2}), 2
         )
 
-    def test_across_compares_faun_with_each_other_language(self):
+    def test_across_gives_each_language_as_a_multiple_of_the_best(self):
         entries = {"goose/tree": {"c": entry(100, 10), "faun": entry(200, 5)}}
         *_, time, _, _, _, memory = across(entries)
-        self.assertIn("| tree | 2.00 |", time)
-        self.assertIn("| mean | 0.50 |", memory)
+        self.assertIn("| tree | 1.00 | 2.00 |", time)
+        self.assertIn("| mean | 2.00 | 1.00 |", memory)
 
     def test_across_suites_is_the_mean_of_the_suites(self):
         entries = {
             "goose/tree": {"c": entry(400), "faun": entry(100)},
             "goose/sum": {"c": entry(400), "faun": entry(100)},
-            "plb2/bedcov": {"c": entry(100), "faun": entry(100)},
+            "plb2/bedcov": {"c": entry(100), "faun": entry(400)},
         }
         time = across_suites(entries)[3]
-        self.assertIn("| Goose | 0.25 |", time)
-        self.assertIn("| mean  | 0.50 |", time)
+        self.assertIn("| Goose | 4.00 | 1.00 |", time)
+        self.assertIn("| mean  | 2.00 | 2.00 |", time)
 
 
 class Published(unittest.TestCase):
