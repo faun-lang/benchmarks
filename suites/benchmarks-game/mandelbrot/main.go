@@ -1,52 +1,71 @@
-// Mandelbrot: the set on an N by N grid as a PBM bitmap, a pixel set where its
-// point stays within two of zero for fifty steps.
+/* The Computer Language Benchmarks Game
+  https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
+*
+* contributed by The Go Authors.
+* Based on mandelbrot.c contributed by Greg Buchholz
+*/
+
 package main
 
 import (
 	"bufio"
+	"flag"
 	"fmt"
-	"log"
 	"os"
 	"strconv"
 )
 
-// inside says whether the point (cr, ci) stays within two of zero for fifty
-// steps.
-func inside(cr, ci float64) bool {
-	var zr, zi, tr, ti float64
-	for i := 0; i < 50 && tr+ti <= 4; i++ {
-		zi = 2*zr*zi + ci
-		zr = tr - ti + cr
-		tr = zr * zr
-		ti = zi * zi
-	}
-	return tr+ti <= 4
-}
+var n = 0
 
 func main() {
-	if len(os.Args) < 2 {
-		log.Fatal("usage: mandelbrot N")
+	flag.Parse()
+	if flag.NArg() > 0 {
+		n, _ = strconv.Atoi(flag.Arg(0))
 	}
-	n, err := strconv.Atoi(os.Args[1])
-	if err != nil {
-		log.Fatal(err)
-	}
+
 	out := bufio.NewWriter(os.Stdout)
 	defer out.Flush()
-	fmt.Fprintf(out, "P4\n%d %d\n", n, n)
-	for y := range n {
-		ci := 2*float64(y)/float64(n) - 1
-		// Eight pixels to a byte, the first the most significant.
-		for b := 0; b < (n+7)/8; b++ {
-			var bits byte
-			for bit := range 8 {
-				x := b*8 + bit
-				bits <<= 1
-				if x < n && inside(2*float64(x)/float64(n)-1.5, ci) {
-					bits |= 1
-				}
+
+	w := n
+	h := n
+	bit_num := 0
+	byte_acc := byte(0)
+	const Iter = 50
+	const Zero float64 = 0
+	const Limit = 2.0
+
+	fmt.Fprintf(out, "P4\n%d %d\n", w, h)
+
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			Zr, Zi, Tr, Ti := Zero, Zero, Zero, Zero
+			Cr := (2*float64(x)/float64(w) - 1.5)
+			Ci := (2*float64(y)/float64(h) - 1.0)
+
+			for i := 0; i < Iter && (Tr+Ti <= Limit*Limit); i++ {
+				Zi = 2*Zr*Zi + Ci
+				Zr = Tr - Ti + Cr
+				Tr = Zr * Zr
+				Ti = Zi * Zi
 			}
-			out.WriteByte(bits)
+
+			byte_acc <<= 1
+			if Tr+Ti <= Limit*Limit {
+				byte_acc |= 0x01
+			}
+
+			bit_num++
+
+			if bit_num == 8 {
+				out.WriteByte(byte_acc)
+				byte_acc = 0
+				bit_num = 0
+			} else if x == w-1 {
+				byte_acc <<= uint(8 - w%8)
+				out.WriteByte(byte_acc)
+				byte_acc = 0
+				bit_num = 0
+			}
 		}
 	}
 }

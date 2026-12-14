@@ -1,182 +1,170 @@
-// N-body: the orbits of the Jovian planets under a symplectic integrator.
+// The Computer Language Benchmarks Game
+// https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
+//
+// contributed by the Rust Project Developers
+// contributed by TeXitoi
 
-use std::f64::consts::PI;
-use std::ops::{Add, AddAssign, Mul, Sub, SubAssign};
+const PI: f64 = 3.141592653589793;
+const SOLAR_MASS: f64 = 4.0 * PI * PI;
+const YEAR: f64 = 365.24;
+const N_BODIES: usize = 5;
+
+static BODIES: [Planet; N_BODIES] = [
+    // Sun
+    Planet {
+        x: 0.0,
+        y: 0.0,
+        z: 0.0,
+        vx: 0.0,
+        vy: 0.0,
+        vz: 0.0,
+        mass: SOLAR_MASS,
+    },
+    // Jupiter
+    Planet {
+        x: 4.84143144246472090e+00,
+        y: -1.16032004402742839e+00,
+        z: -1.03622044471123109e-01,
+        vx: 1.66007664274403694e-03 * YEAR,
+        vy: 7.69901118419740425e-03 * YEAR,
+        vz: -6.90460016972063023e-05 * YEAR,
+        mass: 9.54791938424326609e-04 * SOLAR_MASS,
+    },
+    // Saturn
+    Planet {
+        x: 8.34336671824457987e+00,
+        y: 4.12479856412430479e+00,
+        z: -4.03523417114321381e-01,
+        vx: -2.76742510726862411e-03 * YEAR,
+        vy: 4.99852801234917238e-03 * YEAR,
+        vz: 2.30417297573763929e-05 * YEAR,
+        mass: 2.85885980666130812e-04 * SOLAR_MASS,
+    },
+    // Uranus
+    Planet {
+        x: 1.28943695621391310e+01,
+        y: -1.51111514016986312e+01,
+        z: -2.23307578892655734e-01,
+        vx: 2.96460137564761618e-03 * YEAR,
+        vy: 2.37847173959480950e-03 * YEAR,
+        vz: -2.96589568540237556e-05 * YEAR,
+        mass: 4.36624404335156298e-05 * SOLAR_MASS,
+    },
+    // Neptune
+    Planet {
+        x: 1.53796971148509165e+01,
+        y: -2.59193146099879641e+01,
+        z: 1.79258772950371181e-01,
+        vx: 2.68067772490389322e-03 * YEAR,
+        vy: 1.62824170038242295e-03 * YEAR,
+        vz: -9.51592254519715870e-05 * YEAR,
+        mass: 5.15138902046611451e-05 * SOLAR_MASS,
+    },
+];
 
 #[derive(Clone, Copy)]
-struct Vec3 {
+struct Planet {
     x: f64,
     y: f64,
     z: f64,
-}
-
-const fn vec3(x: f64, y: f64, z: f64) -> Vec3 {
-    Vec3 { x, y, z }
-}
-
-impl Vec3 {
-    const ZERO: Vec3 = vec3(0.0, 0.0, 0.0);
-
-    fn dot(self, other: Vec3) -> f64 {
-        self.x * other.x + self.y * other.y + self.z * other.z
-    }
-}
-
-impl Add for Vec3 {
-    type Output = Vec3;
-    fn add(self, other: Vec3) -> Vec3 {
-        vec3(self.x + other.x, self.y + other.y, self.z + other.z)
-    }
-}
-
-impl Sub for Vec3 {
-    type Output = Vec3;
-    fn sub(self, other: Vec3) -> Vec3 {
-        vec3(self.x - other.x, self.y - other.y, self.z - other.z)
-    }
-}
-
-impl Mul<f64> for Vec3 {
-    type Output = Vec3;
-    fn mul(self, k: f64) -> Vec3 {
-        vec3(self.x * k, self.y * k, self.z * k)
-    }
-}
-
-impl AddAssign for Vec3 {
-    fn add_assign(&mut self, other: Vec3) {
-        *self = *self + other;
-    }
-}
-
-impl SubAssign for Vec3 {
-    fn sub_assign(&mut self, other: Vec3) {
-        *self = *self - other;
-    }
-}
-
-struct Body {
-    position: Vec3,
-    velocity: Vec3,
+    vx: f64,
+    vy: f64,
+    vz: f64,
     mass: f64,
 }
 
-const SOLAR_MASS: f64 = 4.0 * PI * PI;
-const DAYS_PER_YEAR: f64 = 365.24;
+fn advance(bodies: &mut [Planet; N_BODIES], dt: f64, steps: i32) {
+    for _ in (0..steps) {
+        let mut b_slice: &mut [_] = bodies;
+        loop {
+            let bi = match shift_mut_ref(&mut b_slice) {
+                Some(bi) => bi,
+                None => break,
+            };
+            for bj in b_slice.iter_mut() {
+                let dx = bi.x - bj.x;
+                let dy = bi.y - bj.y;
+                let dz = bi.z - bj.z;
 
-fn bodies() -> [Body; 5] {
-    let planet = |position, velocity: Vec3, mass| Body {
-        position,
-        velocity: velocity * DAYS_PER_YEAR,
-        mass: mass * SOLAR_MASS,
-    };
-    [
-        // Sun
-        planet(Vec3::ZERO, Vec3::ZERO, 1.0),
-        // Jupiter
-        planet(
-            vec3(
-                4.84143144246472090e+00,
-                -1.16032004402742839e+00,
-                -1.03622044471123109e-01,
-            ),
-            vec3(
-                1.66007664274403694e-03,
-                7.69901118419740425e-03,
-                -6.90460016972063023e-05,
-            ),
-            9.54791938424326609e-04,
-        ),
-        // Saturn
-        planet(
-            vec3(
-                8.34336671824457987e+00,
-                4.12479856412430479e+00,
-                -4.03523417114321381e-01,
-            ),
-            vec3(
-                -2.76742510726862411e-03,
-                4.99852801234917238e-03,
-                2.30417297573763929e-05,
-            ),
-            2.85885980666130812e-04,
-        ),
-        // Uranus
-        planet(
-            vec3(
-                1.28943695621391310e+01,
-                -1.51111514016986312e+01,
-                -2.23307578892655734e-01,
-            ),
-            vec3(
-                2.96460137564761618e-03,
-                2.37847173959480950e-03,
-                -2.96589568540237556e-05,
-            ),
-            4.36624404335156298e-05,
-        ),
-        // Neptune
-        planet(
-            vec3(
-                1.53796971148509165e+01,
-                -2.59193146099879641e+01,
-                1.79258772950371181e-01,
-            ),
-            vec3(
-                2.68067772490389322e-03,
-                1.62824170038242295e-03,
-                -9.51592254519715870e-05,
-            ),
-            5.15138902046611451e-05,
-        ),
-    ]
-}
+                let d2 = dx * dx + dy * dy + dz * dz;
+                let mag = dt / (d2 * d2.sqrt());
 
-fn offset_momentum(bodies: &mut [Body]) {
-    let momentum = bodies
-        .iter()
-        .fold(Vec3::ZERO, |sum, body| sum + body.velocity * body.mass);
-    bodies[0].velocity = momentum * (-1.0 / SOLAR_MASS);
-}
+                let massj_mag = bj.mass * mag;
+                bi.vx -= dx * massj_mag;
+                bi.vy -= dy * massj_mag;
+                bi.vz -= dz * massj_mag;
 
-fn advance(bodies: &mut [Body], dt: f64) {
-    for i in 0..bodies.len() {
-        let (head, rest) = bodies[i..].split_first_mut().unwrap();
-        for other in rest {
-            let d = head.position - other.position;
-            let distance_squared = d.dot(d);
-            let magnitude = dt / (distance_squared * distance_squared.sqrt());
-            head.velocity -= d * (other.mass * magnitude);
-            other.velocity += d * (head.mass * magnitude);
+                let massi_mag = bi.mass * mag;
+                bj.vx += dx * massi_mag;
+                bj.vy += dy * massi_mag;
+                bj.vz += dz * massi_mag;
+            }
+            bi.x += dt * bi.vx;
+            bi.y += dt * bi.vy;
+            bi.z += dt * bi.vz;
         }
     }
-    for body in bodies {
-        body.position += body.velocity * dt;
-    }
 }
 
-fn energy(bodies: &[Body]) -> f64 {
-    let mut energy = 0.0;
-    for (i, body) in bodies.iter().enumerate() {
-        energy += 0.5 * body.mass * body.velocity.dot(body.velocity);
-        for other in &bodies[i + 1..] {
-            let d = body.position - other.position;
-            energy -= body.mass * other.mass / d.dot(d).sqrt();
+fn energy(bodies: &[Planet; N_BODIES]) -> f64 {
+    let mut e = 0.0;
+    let mut bodies = bodies.iter();
+    loop {
+        let bi = match bodies.next() {
+            Some(bi) => bi,
+            None => break,
+        };
+        e += (bi.vx * bi.vx + bi.vy * bi.vy + bi.vz * bi.vz) * bi.mass / 2.0;
+        for bj in bodies.clone() {
+            let dx = bi.x - bj.x;
+            let dy = bi.y - bj.y;
+            let dz = bi.z - bj.z;
+            let dist = (dx * dx + dy * dy + dz * dz).sqrt();
+            e -= bi.mass * bj.mass / dist;
         }
     }
-    energy
+    e
+}
+
+fn offset_momentum(bodies: &mut [Planet; N_BODIES]) {
+    let mut px = 0.0;
+    let mut py = 0.0;
+    let mut pz = 0.0;
+    for bi in bodies.iter() {
+        px += bi.vx * bi.mass;
+        py += bi.vy * bi.mass;
+        pz += bi.vz * bi.mass;
+    }
+    let sun = &mut bodies[0];
+    sun.vx = -px / SOLAR_MASS;
+    sun.vy = -py / SOLAR_MASS;
+    sun.vz = -pz / SOLAR_MASS;
 }
 
 fn main() {
-    let steps: u32 = std::env::args()
+    let n = std::env::args_os()
         .nth(1)
+        .and_then(|s| s.into_string().ok())
         .and_then(|n| n.parse().ok())
-        .expect("usage: n-body STEPS");
-    let mut bodies = bodies();
+        .unwrap_or(1000);
+    let mut bodies = BODIES;
+
     offset_momentum(&mut bodies);
     println!("{:.9}", energy(&bodies));
-    for _ in 0..steps {
-        advance(&mut bodies, 0.01);
-    }
+
+    advance(&mut bodies, 0.01, n);
+
     println!("{:.9}", energy(&bodies));
+}
+
+/// Pop a mutable reference off the head of a slice, mutating the slice to no
+/// longer contain the mutable reference.
+fn shift_mut_ref<'a, T>(r: &mut &'a mut [T]) -> Option<&'a mut T> {
+    if r.len() == 0 {
+        return None;
+    }
+    let tmp = std::mem::replace(r, &mut []);
+    let (h, t) = tmp.split_at_mut(1);
+    *r = t;
+    Some(&mut h[0])
 }
