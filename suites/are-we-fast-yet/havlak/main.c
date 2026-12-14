@@ -580,12 +580,7 @@ static void construct_cfg(ControlFlowGraph *cfg, int32_t par_loops, int32_t ppar
 }
 
 int main(int argc, char **argv) {
-    char *end;
-    long find_loop_iterations = argc > 1 ? strtol(argv[1], &end, 10) : 0;
-    if (find_loop_iterations <= 0 || find_loop_iterations > INT32_MAX || *end != '\0') {
-        fprintf(stderr, "usage: havlak FIND-LOOP-ITERATIONS\n");
-        return 2;
-    }
+    long find_loop_iterations = strtol(argv[1], NULL, 10);
     int32_t dummy_loops = 1500;
 
     ControlFlowGraph cfg = {0};

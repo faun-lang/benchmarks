@@ -162,12 +162,7 @@ static uint64_t handle(uint64_t seed, long long *len) {
 }
 
 int main(int argc, char **argv) {
-    char *end;
-    long long n = argc > 1 ? strtoll(argv[1], &end, 10) : -1;
-    if (argc < 2 || *end || n < 0) {
-        fprintf(stderr, "usage: respond SIZE\n");
-        return 2;
-    }
+    long long n = strtoll(argv[1], NULL, 10);
     uint64_t seed = 12345, h = 0;
     long long bytes = 0;
     for (long long i = 0; i < n; i++) {

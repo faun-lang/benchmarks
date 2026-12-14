@@ -66,14 +66,7 @@ fn eval(pool: &[Node], i: u32, p: i64) -> i64 {
 }
 
 fn main() {
-    let Some(depth) = std::env::args()
-        .nth(1)
-        .and_then(|n| n.parse::<i64>().ok())
-        .filter(|&n| n >= 0)
-    else {
-        eprintln!("usage: interp SIZE");
-        std::process::exit(2);
-    };
+    let depth: i64 = std::env::args().nth(1).unwrap().parse().unwrap();
     let mut pool: Vec<Node> = Vec::new();
     let root = build(&mut pool, depth, 12345);
     let mut total: i64 = 0;

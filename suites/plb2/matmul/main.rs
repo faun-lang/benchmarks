@@ -26,13 +26,10 @@ fn matmul(n: usize, a: Vec<Vec<f64>>, b: Vec<Vec<f64>>) -> Vec<Vec<f64>> {
 }
 
 fn main() {
-    let Some(n) = std::env::args()
+    let n: usize = std::env::args()
         .nth(1)
-        .and_then(|n| n.parse::<usize>().ok())
-    else {
-        eprintln!("usage: matmul N");
-        std::process::exit(2);
-    };
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(1500);
     let a = matgen(n);
     let b = matgen(n);
     let c = matmul(n, a, b);

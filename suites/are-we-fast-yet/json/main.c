@@ -822,12 +822,7 @@ static size_t document(char *text, long n) {
 }
 
 int main(int argc, char **argv) {
-    char *end;
-    long parses = argc > 1 ? strtol(argv[1], &end, 10) : 0;
-    if (parses <= 0 || *end != '\0') {
-        fprintf(stderr, "usage: json NUMBER-OF-PARSES\n");
-        return 2;
-    }
+    long parses = strtol(argv[1], NULL, 10);
     char *text = malloc(sizeof rap_benchmark_minified + 32);
     long count = 0;
     for (long i = 1; i <= parses; i++) {

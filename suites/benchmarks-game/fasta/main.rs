@@ -80,11 +80,11 @@ fn make_fasta<W: io::Write, I: Iterator<Item = u8>>(
 }
 
 fn run<W: io::Write>(writer: &mut W) -> io::Result<()> {
-    let n: usize = std::env::args_os()
+    let n = std::env::args_os()
         .nth(1)
         .and_then(|s| s.into_string().ok())
         .and_then(|n| n.parse().ok())
-        .unwrap_or_else(|| std::process::exit(2));
+        .unwrap_or(1000);
 
     let rng = &mut MyRandom::new();
     let alu = "GGCCGGGCGCGGTGGCTCACGCCTGTAATCCCAGCACTTTGG\

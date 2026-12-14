@@ -113,12 +113,7 @@ static void update(uint32_t i, const Xf *parent) {
 }
 
 int main(int argc, char **argv) {
-    char *end;
-    long long n = argc > 1 ? strtoll(argv[1], &end, 10) : -1;
-    if (argc < 2 || *end || n < 0) {
-        fprintf(stderr, "usage: scene SIZE\n");
-        return 2;
-    }
+    long long n = strtoll(argv[1], NULL, 10);
     uint32_t root = build(n, 12345);
     long long total = 0;
     for (long long f = 0; f < FRAMES; f++) {

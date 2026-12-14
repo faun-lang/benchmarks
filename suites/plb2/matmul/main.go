@@ -49,14 +49,9 @@ func matmul(n int, a, b *SqMatrix) *SqMatrix {
 }
 
 func main() {
-	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: matmul N")
-		os.Exit(2)
-	}
-	n, err := strconv.Atoi(os.Args[1])
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "usage: matmul N")
-		os.Exit(2)
+	n := 1500
+	if len(os.Args) > 1 {
+		n, _ = strconv.Atoi(os.Args[1])
 	}
 	a := matgen(n)
 	b := matgen(n)

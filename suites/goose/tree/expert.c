@@ -50,12 +50,7 @@ static long long sum_tree(uint32_t n, long long p) {
 }
 
 int main(int argc, char **argv) {
-    char *end;
-    long long depth = argc > 1 ? strtoll(argv[1], &end, 10) : -1;
-    if (argc < 2 || *end || depth < 0) {
-        fprintf(stderr, "usage: tree SIZE\n");
-        return 2;
-    }
+    long long depth = strtoll(argv[1], NULL, 10);
     long long total = 0, count = 0;
     pool_cap = (size_t)((1LL << (depth + 1)));   // The node count is known here.
     pool = malloc(pool_cap * sizeof *pool);

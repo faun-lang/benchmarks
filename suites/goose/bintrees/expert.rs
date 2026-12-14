@@ -55,14 +55,7 @@ fn tree_check(pool: &mut Vec<TNode>, depth: i64) -> i64 {
 }
 
 fn main() {
-    let Some(maxdepth) = std::env::args()
-        .nth(1)
-        .and_then(|n| n.parse::<i64>().ok())
-        .filter(|&n| n >= 0)
-    else {
-        eprintln!("usage: bintrees SIZE");
-        std::process::exit(2);
-    };
+    let maxdepth: i64 = std::env::args().nth(1).unwrap().parse().unwrap();
     let mut pool: Vec<TNode> = Vec::new();
     emit(tree_check(&mut pool, maxdepth + 1)); // The stretch tree.
     let mut long: Vec<TNode> = Vec::new();
