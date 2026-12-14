@@ -20,12 +20,13 @@ Every language here is compiled ahead of time to a native program, Goose's by wa
 
 ## Rules for programs
 
-- One program per language, written plainly, as one would in code others will read. Where one is slow, the compiler is what should change.
-- The same algorithm and the same work, as far as a language's own way of working allows: in quicksort Faun builds new lists, where the others sort in place. In binary-trees every node is a heap allocation, the leaves among them, or taken from an arena where the game's program uses one; in k-nucleotide each length of run is counted in a pass of its own, into a hash map keyed by the bases packed into a 64-bit word.
+- One program per language. In this repo's own programs, written plainly, as one would in code others will read; a suite taken from elsewhere keeps its source's, as [above](#where-the-programs-come-from) says. Where Faun's is slow, the compiler is what should change.
+- The same algorithm and the same work, as far as a language's own way of working allows: in quicksort Faun builds new lists, where the others sort in place. In binary-trees every node is a heap allocation, the leaves among them, or taken from an arena where the game's program uses one; in k-nucleotide each length of run is counted in a pass of its own, into a hash map, keyed as each of the game's programs keys it: by the bases packed into a 64-bit word in C, as bytes in Rust and as a string in Go. Faun packs them as C does.
 - One thread. Go's garbage collector may start others, which share the one CPU.
-- No intrinsics, no `unsafe`, no hints to the compiler.
+- No intrinsics, no `unsafe`, and in this repo's own programs no hints to the compiler. A program from elsewhere keeps its source's hints, such as plb2's `inline` and the k-nucleotide C's OpenMP pragmas, which do nothing in a build without OpenMP.
 - No run is a computation that could be worked out once for all. Faun works out a pure computation on constants only once, when it compiles the program, and would then repeat nothing: so a program that does the same work several times varies each run's input, by the run's number or by what the run before left, in every language. Koka's cfold starts each round's numbers from its number, and Are We Fast Yet's json, towers, richards and havlak do likewise.
-- A library only as [Libraries](#libraries) says. C has no hash map, so its k-nucleotide, word-frequency and access-log use klib's `khash.h`. Its k-nucleotide also brings its own cheap hash function, where Rust, Go and Faun use their default.
+- A library only as [Libraries](#libraries) says. C has no hash map, so its k-nucleotide, word-frequency and access-log use klib's `khash.h`, and Goose's words in C does too, where Goose's C++ uses the standard map. The game's k-nucleotide C also brings its own cheap hash function, where Rust, Go and Faun use their default.
+- A program from elsewhere takes its size as its argument, and is changed where need be to exit with code 2 when the size is missing or malformed. Its suite's README says how.
 - A tour program is something people write themselves. Where a library is what anyone would use, as for JSON, the tour has no program of writing it by hand. Quicksort and the binary search tree are the exceptions. Anyone would use a library's, but they show a language well in a few lines.
 
 ## What is measured

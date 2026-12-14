@@ -94,6 +94,8 @@ static void random_fasta(const char *symb,
 }
 
 int main(int argc, char **argv) {
+  // A missing or malformed size exits 2, as everywhere here.
+  { char *end = ""; if (argc < 2 || (strtol(argv[1], &end, 10), end == argv[1] || *end)) exit(2); }
   int n=1000;
   if (argc>1) n = atoi(argv[1]);
   setlinebuf(stdout);
