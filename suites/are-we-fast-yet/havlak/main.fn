@@ -315,11 +315,11 @@ Finder : {
   attributes_set : (Finder, Nat, List(Nat), Nat) -> Finder
   attributes_set(finder, w, pool, loop) -> pool.fold(finder.with_node(w, |x| {loop: At(loop), *x}), |finder, n| (
     node = finder.node(n)
-    Finder(s) = finder.with_header(node.dfs, w).with_node(n, |x| {parent: w, *x})
+    finder = finder.with_header(node.dfs, w).with_node(n, |x| {parent: w, *x})
     (node.loop, node.bb) is (
-      (At(inner), _) then Finder({lsg: s.lsg.parented(inner, loop), *s})
-      (Null, At(block)) then Finder({lsg: s.lsg.block_added(loop, block), *s})
-      (Null, Null) then Finder(s)
+      (At(inner), _) then Finder({lsg: finder.lsg.parented(inner, loop), *finder})
+      (Null, At(block)) then Finder({lsg: finder.lsg.block_added(loop, block), *finder})
+      (Null, Null) then finder
     )
   ))
 )
