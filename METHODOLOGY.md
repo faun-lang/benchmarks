@@ -21,7 +21,7 @@ Every language here is compiled ahead of time to a native program, Goose's by wa
 ## Rules for programs
 
 - One program per language, written plainly, as one would in code others will read. Where one is slow, the compiler is what should change.
-- The same algorithm and the same work, as far as a language's own way of working allows: in quicksort Faun builds new lists, where the others sort in place. In binary-trees every node is a heap allocation, the leaves among them; in k-nucleotide each length of run is counted in a pass of its own, into a hash map keyed by the bases packed into a 64-bit word.
+- The same algorithm and the same work, as far as a language's own way of working allows: in quicksort Faun builds new lists, where the others sort in place. In binary-trees every node is a heap allocation, the leaves among them, or taken from an arena where the game's program uses one; in k-nucleotide each length of run is counted in a pass of its own, into a hash map keyed by the bases packed into a 64-bit word.
 - One thread. Go's garbage collector may start others, which share the one CPU.
 - No intrinsics, no `unsafe`, no hints to the compiler.
 - No run is a computation that could be worked out once for all. Faun works out a pure computation on constants only once, when it compiles the program, and would then repeat nothing: so a program that does the same work several times varies each run's input, by the run's number or by what the run before left, in every language. Koka's cfold starts each round's numbers from its number, and Are We Fast Yet's json, towers, richards and havlak do likewise.
@@ -47,7 +47,7 @@ A program's `full` size is large enough that its data outgrows the machine's cac
 - **Time**, **CPU time** and **instructions:** of the compiler and every process it starts, the assembler and linker among them.
 - **Memory:** the peak of all those processes together, from a cgroup of their own. It leaves out files already in the page cache, so a compiler's own code is mostly not counted.
 
-Every build starts from a fresh copy of the source that no cache has seen. Standard libraries are compiled already: C's and Rust's come that way, and Go's is built once before anything is measured. Faun has no such library and compiles what a program uses of its own each time. A library a Faun program depends on by URL is downloaded into the compiler's cache when the program is first checked, before anything is measured, so a build reads it from disk.
+Every build starts from a fresh copy of the source that no cache has seen. Standard libraries are compiled already: C's and Rust's come that way, and Go's is built once before anything is measured. Faun has no such library and compiles what a program uses of its own each time. A library a Faun program depends on by URL is downloaded into the compiler's cache when the program is first checked, before anything is measured, so a build reads it from disk. Other libraries are built already, as GMP comes from nixpkgs, but for Rust's crates, which Cargo builds with the program, as it would for anyone building it fresh.
 
 Every compiler builds for baseline x86-64 at its usual release setting. Nixpkgs' hardening flags are turned off, since C alone would pay for them.
 
