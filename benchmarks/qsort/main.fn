@@ -1,0 +1,33 @@
+# Qsort: sort a list of random numbers a hundred times with quicksort.
+# A Faun translation of Koka's test/fip/src/qsort/qsort-std.kk (Apache-2.0), changed to take its size as an argument,
+# to sort the list a fixed hundred times, and to hold unsigned 32-bit numbers.
+
+import std.host {Host}
+
+next : U32 -> U32
+next(seed) -> seed * 22695477 + 1
+
+random_list : (Nat, U32, List(U32)) -> List(U32)
+random_list(0, _, numbers) -> numbers
+random_list(n, seed, numbers) -> (
+  number = next(seed)
+  random_list(n - 1, number, numbers.append(number))
+)
+
+# Sorts the numbers and puts them in front of `sorted`, all of whose numbers
+# are at least as large.
+sort : (List(U32), List(U32)) -> List(U32)
+sort([], sorted) -> sorted
+sort([pivot, *rest], sorted) -> (
+  (smaller, larger) = rest.partition(|x| x < pivot)
+  sort(smaller, [pivot, *sort(larger, sorted)])
+)
+
+main! : Host => []
+main!(host) -> (
+  Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(n) else return host.exit!(2)
+  numbers = random_list(n, 13, [])
+  total = 100.times(U32.zero, |total| total + sort(numbers, []).last().ok_or(0))
+  host.println!("total: ${total}")
+  host.exit!(0)
+)

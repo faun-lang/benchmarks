@@ -1,0 +1,36 @@
+# Matmul: multiply two n-by-n matrices of floats by the plain triple loop,
+# and print the middle element of the product.
+# After plb2's src/c/matmul.c (CC0), changed to take its size as an argument.
+
+import std.host {Host}
+
+Matrix : {rows: List(List(F64))}.(
+  # plb2's matrix: the element at `i`, `j` is `(i - j) * (i + j) / n / n`.
+  generated : Nat -> Matrix
+  generated(n) -> (
+    scale = 1.0 / F64.of_nat(n) / F64.of_nat(n)
+    rows = List.range(n).map(|i| List.range(n).map(|j| scale * F64.of_int(Int.of_nat(i) - Int.of_nat(j)) * F64.of_nat(i + j)))
+    Matrix({rows})
+  )
+
+  # Each row of the product is the rows of `b` added up, each scaled by
+  # the element of `a`'s row in its place.
+  times : (Matrix, Matrix) -> Matrix
+  times(a, b) -> (
+    zero = List.repeat(0.0, b.rows.len())
+    rows = a.rows.map(|row| row.zip(b.rows).fold(zero, |sum, (x, other)| sum.zip(other).map(|(s, y)| s + x * y)))
+    Matrix({rows})
+  )
+
+  get : (Matrix, Nat, Nat) -> F64
+  get(m, i, j) -> m.rows.get(i).ok_or([]).get(j).ok_or(0.0)
+)
+
+main! : Host => []
+main!(host) -> (
+  Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(n) else return host.exit!(2)
+  a = Matrix.generated(n)
+  b = Matrix.generated(n)
+  host.println!("${a.times(b).get(n / 2, n / 2).to_fixed(6)}")
+  host.exit!(0)
+)
