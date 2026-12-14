@@ -2,7 +2,6 @@ name = "Koka"
 description = "Koka's benchmarks of reference counting and reuse in place, and its fully in-place ones."
 upstream = "https://github.com/koka-lang/koka/tree/master/test/bench"
 license = "LICENSE"
-languages = ["c", "rust", "go", "faun"]
 order = 4
 
 [programs.rbtree]

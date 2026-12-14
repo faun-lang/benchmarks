@@ -26,18 +26,18 @@ A program is named `suite/program` everywhere: in the results, in `--only`, and 
 
 ## Adding a program
 
-1. Make a folder in a suite with a `README.md`, whose first paragraph is the program's summary, and a source for each of the suite's languages, named as its `source` in [`languages.toml`](languages.toml). [`METHODOLOGY.md`](METHODOLOGY.md#rules-for-programs) has the rules they follow.
+1. Make a folder in a suite with a `README.md`, whose first paragraph is the program's summary, and a source for each language, named as its `source` in [`languages.toml`](languages.toml). [`METHODOLOGY.md`](METHODOLOGY.md#rules-for-programs) has the rules they follow.
 2. Add it to the suite's `suite.toml` with its sizes and tags, and in `everyday` its topic. A size is the program's argument, or, with `input`, that of the file made for it to read: `fasta` by [fasta](suites/benchmarks-game/fasta)'s C and the rest by [`inputs.py`](inputs.py). `file` is one of the program's own files to read; a program reads it on standard input, or, with `by_name`, opens it itself, its name being the argument. One with no sizes takes `args`, or nothing, and is measured but left out of the means, since it does no work.
 3. Put what it should print at its `check` size in `expected.out`, and run `just test --only suite/program`. `quick` is for trying a change here, and `full` is what is published.
 4. Run `just bench --only suite/program`, which measures only what is new or changed.
 
-A new suite is a folder with a `suite.toml` (its name, description, upstream, license file, languages in the order its tables show them, its place among the suites, and its programs), a README and its license. [`languages.toml`](languages.toml) has every language a suite can use, and how each is built.
+A new suite is a folder with a `suite.toml` (its name, description, upstream, license file, its place among the suites, and its programs), a README and its license. A suite's languages are those its programs are written in, in the order of [`languages.toml`](languages.toml), which has every language and how each is built.
 
 ## Adding a language
 
 1. Add an entry to [`languages.toml`](languages.toml): its name, the file a program is written in, how a comment starts, how to build a program and how to ask its compiler's version. The file's header says what each field means, and which are optional, such as a tree-sitter grammar to colour its code on the site.
 2. Put its compiler in the flake's default shell, from nixpkgs or from a flake input of its own, and a grammar, if it has one, in the flake's `grammars`.
-3. Add it to the `languages` of each suite it is written for, and write a source for each program of those suites, as [Adding a program](#adding-a-program) says.
+3. Write a source for each program it is to be measured on, beside the others' in the program's folder, as [Adding a program](#adding-a-program) says. A suite has the language once any of its programs does.
 
 Nothing else names a language.
 

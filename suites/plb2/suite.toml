@@ -2,7 +2,6 @@ name = "plb2"
 description = "Attractive Chaos's programming language benchmark v2: small programs written as alike as can be in every language."
 upstream = "https://github.com/attractivechaos/plb2"
 license = "LICENSE"
-languages = ["c", "rust", "go", "faun"]
 order = 6
 
 [programs.sudoku]

@@ -1,7 +1,6 @@
 name = "Everyday programs"
 description = "This repo's own small programs of everyday kinds, each in every language, grouped by topic."
 license = "../../LICENSE"
-languages = ["c", "rust", "go", "faun"]
 order = 1
 
 [programs.greeting]
