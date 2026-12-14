@@ -20,7 +20,7 @@ What differs from Koka's own suite:
 - `cfold` does the work of Koka's `test`, an expression 16 deep worked n times, not its `main`, which works one 20 deep and needs a stack deeper than the usual 8 MB. Round i starts its numbers from i, so no round can be worked out before the program runs, and the two values are summed over the rounds. Constants are folded all the way down, as the Koka does, where the C++ folds only at the root: C's `const_folding` folds its operands first.
 - `deriv`'s and `nqueens`' C frees nothing, as upstream's C++ does not; `cfold`'s counts references, since it works n trees where upstream works one.
 - In `nqueens`, Faun's placements are lists, each copied when it is extended, where the others share tails.
-- Koka's `deriv`, `cfold` and `rbtree-ck` are adapted from Lean's `deriv`, `const_fold` and `rbmap_checkpoint`, so they stand for those too. Koka's `nqueens` stands for plb2's `nqueen`, and the binary trees are left out, as [bintrees](../goose/bintrees) and the benchmarks game's [binary-trees](../benchmarks-game/binary-trees) have them.
+- Koka's `deriv`, `cfold` and `rbtree-ck` are adapted from Lean's `deriv`, `const_fold` and `rbmap_checkpoint`. Koka's `nqueens` stands for plb2's `nqueen`, and the binary trees are left out, as [bintrees](../goose/bintrees) and the benchmarks game's [binary-trees](../benchmarks-game/binary-trees) have them.
 
 ## In-place benchmarks
 
