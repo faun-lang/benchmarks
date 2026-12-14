@@ -140,14 +140,8 @@ Planner : {variables: List(Variable), constraints: List(Constraint), mark: Nat, 
   constraint : (Planner, Nat) -> Constraint
   constraint(Planner({constraints, *}), c) -> constraints.get(c).ok_or(Stay(unary(normal, 0)))
 
-  # A variable changed in place. Taken out with `swap` and put back, since
-  # `List.update` holds the element twice while `f` runs, and so copies the
-  # variable's list of constraints, which for the scale and offset is n long.
   with_variable : (Planner, Nat, Variable -> Variable) -> Planner
-  with_variable(Planner(s), v, f) -> (
-    (x, variables) = s.variables.swap(v, no_variable)
-    Planner({variables: variables.put(v, f(x)), *s})
-  )
+  with_variable(Planner(s), v, f) -> Planner({variables: s.variables.update(v, f), *s})
 
   with_value : (Planner, Nat, Int) -> Planner
   with_value(planner, v, value) -> planner.with_variable(v, |x| {value, *x})
