@@ -177,6 +177,16 @@ def sized(language):
     return any("{size}" in part for part in LANGUAGES[language]["build"])
 
 
+def build_command(program, language):
+    """How a program is built in a language, before `{output}` and `{size}`
+    are filled in: Cargo where its folder has a manifest, and any libraries
+    its suite.toml links."""
+    spec = LANGUAGES[language]
+    manifest = folder_of(program) / "Cargo.toml"
+    command = spec["cargo"] if "cargo" in spec and manifest.exists() else spec["build"]
+    return command + PROGRAMS[program].get("link", {}).get(language, [])
+
+
 def build(program, language, nonce, which="check"):
     """Build a program from scratch, returning what that took. The source is
     copied to a new folder and ends in a comment of its own, so no compiler's
@@ -196,7 +206,7 @@ def build(program, language, nonce, which="check"):
         size = str(PROGRAMS[program].get(which, ""))
         command = [
             part.replace("{output}", str(output)).replace("{size}", size)
-            for part in spec["build"]
+            for part in build_command(program, language)
         ]
         return measured(command, cwd=folder, alone=True)
 
@@ -417,7 +427,7 @@ def fingerprint(program, language, which, cpu):
     parts = [
         machine(),
         cpu,
-        spec["build"],
+        build_command(program, language),
         # A path in the Nix store names the exact compiler.
         os.path.realpath(shutil.which(spec["build"][0]) or ""),
         PROGRAMS[program].get(which, PROGRAMS[program].get("args")),

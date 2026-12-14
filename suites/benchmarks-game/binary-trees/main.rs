@@ -1,46 +1,87 @@
-// Binary trees: build and walk perfect trees, a heap allocation a node.
+// The Computer Language Benchmarks Game
+// https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
+//
+// contributed by the Rust Project Developers
+// contributed by TeXitoi
+// *reset*
 
-struct Tree {
-    children: Option<(Box<Tree>, Box<Tree>)>,
+extern crate typed_arena;
+
+use typed_arena::Arena;
+
+struct Tree<'a> {
+    l: Option<&'a Tree<'a>>,
+    r: Option<&'a Tree<'a>>,
 }
 
-impl Tree {
-    fn new(depth: u32) -> Box<Tree> {
-        let children = (depth > 0).then(|| (Tree::new(depth - 1), Tree::new(depth - 1)));
-        Box::new(Tree { children })
-    }
-
-    fn count(&self) -> u64 {
-        match &self.children {
-            None => 1,
-            Some((left, right)) => 1 + left.count() + right.count(),
-        }
+fn item_check(t: &Option<&Tree>) -> i32 {
+    match *t {
+        None => 0,
+        Some(&Tree { ref l, ref r }) => 1 + item_check(l) + item_check(r),
     }
 }
 
-const MIN_DEPTH: u32 = 4;
+fn bottom_up_tree<'r>(arena: &'r Arena<Tree<'r>>, depth: i32) -> Option<&'r Tree<'r>> {
+    if depth >= 0 {
+        let t: &Tree<'r> = arena.alloc(Tree {
+            l: bottom_up_tree(arena, depth - 1),
+            r: bottom_up_tree(arena, depth - 1),
+        });
+        Some(t)
+    } else {
+        None
+    }
+}
+
+fn inner(depth: i32, iterations: i32) -> String {
+    let mut chk = 0;
+    for i in 1..iterations + 1 {
+        let arena = Arena::new();
+        let a = bottom_up_tree(&arena, depth);
+        chk += item_check(&a);
+    }
+    format!("{}\t trees of depth {}\t check: {}", iterations, depth, chk)
+}
 
 fn main() {
-    let n: u32 = std::env::args()
+    let n = std::env::args_os()
         .nth(1)
+        .and_then(|s| s.into_string().ok())
         .and_then(|n| n.parse().ok())
-        .expect("usage: binary-trees DEPTH");
-    let max_depth = n.max(MIN_DEPTH + 2);
+        .unwrap_or_else(|| std::process::exit(2));
+    let min_depth = 4;
+    let max_depth = if min_depth + 2 > n { min_depth + 2 } else { n };
 
-    let stretch = max_depth + 1;
-    println!(
-        "stretch tree of depth {stretch}\t check: {}",
-        Tree::new(stretch).count()
-    );
+    {
+        let arena = Arena::new();
+        let depth = max_depth + 1;
+        let tree = bottom_up_tree(&arena, depth);
 
-    let long_lived = Tree::new(max_depth);
-    for depth in (MIN_DEPTH..=max_depth).step_by(2) {
-        let iterations = 1u32 << (max_depth - depth + MIN_DEPTH);
-        let check: u64 = (0..iterations).map(|_| Tree::new(depth).count()).sum();
-        println!("{iterations}\t trees of depth {depth}\t check: {check}");
+        println!(
+            "stretch tree of depth {}\t check: {}",
+            depth,
+            item_check(&tree)
+        );
     }
+
+    let long_lived_arena = Arena::new();
+    let long_lived_tree = bottom_up_tree(&long_lived_arena, max_depth);
+
+    let messages = (min_depth..max_depth + 1)
+        .filter(|&d| d % 2 == 0)
+        .map(|depth| {
+            let iterations = 1 << ((max_depth - depth + min_depth) as u32);
+            inner(depth, iterations)
+        })
+        .collect::<Vec<_>>();
+
+    for message in messages.into_iter() {
+        println!("{}", message);
+    }
+
     println!(
-        "long lived tree of depth {max_depth}\t check: {}",
-        long_lived.count()
+        "long lived tree of depth {}\t check: {}",
+        max_depth,
+        item_check(&long_lived_tree)
     );
 }
