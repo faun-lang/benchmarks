@@ -1,5 +1,6 @@
-{# A chart as a table: a row a language, fastest first, its bar from zero and
-   its value at the bar's end. `samples` draws each sample on the bar too. #}
+{# A chart as a table: a row a language, fastest first, its bar from zero, or
+   on a log scale where the values span more than twenty times, and its value
+   at the bar's end. `samples` draws each sample on the bar too. #}
 {% macro chart(rows, samples=false) %}
 <table class="chart">
   <tbody>
@@ -67,7 +68,7 @@
   {% if metric.summary -%}
   <div class="text">
     <h2>{{ metric.label }} overall</h2>
-    <p class="muted">{{ metric.meaning }} The geometric mean of the rows in bold below, each counting the same.</p>
+    <p class="muted">{{ metric.meaning }} The geometric mean of the rows in bold below, each counting the same.{% if metric.summary_log %} The bars are on a log scale.{% endif %}</p>
     {{ self::chart(rows=metric.summary) }}
   </div>
   {%- else -%}
@@ -102,7 +103,7 @@
     </tbody>
     {% endfor %}
   </table>
-  <p class="muted">A bold row is the mean of {% if programs %}the programs below it{% else %}its suite's programs{% endif %}.{% if programs %} The bars are Faun's.{% endif %}</p>
+  <p class="muted">A bold row is the mean of {% if programs %}the programs below it{% else %}its suite's programs{% endif %}.{% if programs %} The bars are Faun's{% if metric.log %}, on a log scale{% endif %}.{% endif %}</p>
   {%- endif %}
 </section>
 {% endfor %}

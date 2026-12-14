@@ -31,7 +31,7 @@ What differs from Goose's own suite:
 
 - A program takes its size as an argument. Goose's has it compiled in, so `main.goose` is built again for each size.
 - C stands in for C++, and there is no Go.
-- The sizes are Goose's small and medium ones.
+- The sizes are Goose's small and medium ones, but for the full sizes of `interp`, `bintrees` and `blur`, which are raised to 24, 19 and 4096 so that their data outgrows the caches. At Goose's sizes it fit in them.
 - `calc` leaves out the count of nodes built, which a parser that returns early does not keep, and `sexp` the length of an error that never happens.
 - `words` is measured against Goose's program that uses its standard dictionary, not the one with a table written by hand.
 - `lru` is left out. It is a cache whose entries are unlinked and linked again where they lie, and a cache in Faun, which has no links to change, would be another program.
