@@ -4,10 +4,6 @@ package {uses: {rng: "../../lib/rng/rng"}}
 
 import rng {next, seeds, letter}
 
-Item = {sku: Str, quantity: Nat, price: Nat}
-
-Response = {id: Nat, user: Str, items: List(Item)}
-
 # A name of 3 to 10 letters. One in eight has a quote or a backslash for
 # its second, which JSON must escape.
 name : U64 -> Str
@@ -27,33 +23,38 @@ sku(seed) -> (
   Str.from_ascii(['A' + U8.wrap(seed % 26), 'A' + U8.wrap((seed >> 8) % 26), *digits]).ok_or("")
 )
 
-items : (U64, Nat) -> List(Item)
-items(seed, count) -> seeds(seed, count).map(|seed| {
-  sku: sku(seed),
-  quantity: 1 + ((seed >> 8) % 5).to_nat(),
-  price: 100 + ((seed >> 16) % 99900).to_nat(),
-})
-
-response : U64 -> Response
-response(seed) -> (
-  seed = next(seed)
-  {id: ((seed >> 4) % 1000000).to_nat(), user: name(seed >> 8), items: items(seed >> 16, 1 + (seed % 8).to_nat())}
-)
-
 quoted : Str -> Str
 quoted(text) -> (
   escaped = text.split("\\").join("\\\\").split("\"").join("\\\"")
   "\"${escaped}\""
 )
 
-item_json : Item -> Str
-item_json({sku, quantity, price}) -> "{\"sku\":${quoted(sku)},\"qty\":${quantity},\"price\":${price}}"
+Item : {sku: Str, quantity: Nat, price: Nat}.(
+  new : U64 -> Item
+  new(seed) -> Item({
+    sku: sku(seed),
+    quantity: 1 + ((seed >> 8) % 5).to_nat(),
+    price: 100 + ((seed >> 16) % 99900).to_nat(),
+  })
 
-json : Response -> Str
-json({id, user, items}) -> (
-  total = items.map(|item| item.quantity * item.price).sum()
-  rows = items.map(item_json).join(",")
-  "{\"id\":${id},\"user\":${quoted(user)},\"items\":[${rows}],\"total\":${total}}"
+  to_json : Item -> Str
+  to_json(Item({sku, quantity, price})) -> "{\"sku\":${quoted(sku)},\"qty\":${quantity},\"price\":${price}}"
+)
+
+Response : {id: Nat, user: Str, items: List(Item)}.(
+  new : U64 -> Response
+  new(seed) -> (
+    seed = next(seed)
+    items = seeds(seed >> 16, 1 + (seed % 8).to_nat()).map(Item.new)
+    Response({id: ((seed >> 4) % 1000000).to_nat(), user: name(seed >> 8), items})
+  )
+
+  to_json : Response -> Str
+  to_json(Response({id, user, items})) -> (
+    total = items.map(|item| item.quantity * item.price).sum()
+    rows = items.map(.to_json()).join(",")
+    "{\"id\":${id},\"user\":${quoted(user)},\"items\":[${rows}],\"total\":${total}}"
+  )
 )
 
 # The FNV-1a hash of `text`.
@@ -64,7 +65,7 @@ main!(host) -> (
   Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(count) else return host.exit!(2)
   seeds = seeds(12345, count)
   (bytes, mixed) = seeds.enumerate().fold((0, 0), |(bytes, mixed), (at, seed)| (
-    written = json(response(seed))
+    written = Response.new(seed).to_json()
     (bytes + written.len(), mixed ^ (hash(written) * 31 + U64.of_nat(at)))
   ))
   host.print_lines!([count, bytes].map(.to_str()))
