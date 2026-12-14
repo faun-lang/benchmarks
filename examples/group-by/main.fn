@@ -1,9 +1,5 @@
 # Group by: one function that groups anything, used on purchases twice.
 
-group_by : (List(a), a -> k) -> Map(k, List(a)) where Hashable(k)
-group_by(items, key) -> items.fold(Map.empty, |groups, item|
-  groups.update_or(key(item), [], |group| group.append(item)))
-
 Purchase = {customer: Str, item: Str, cents: Nat}
 
 parse : Str -> Result(Purchase, [Malformed])
@@ -13,14 +9,14 @@ parse(line) -> (
 )
 
 spending : List(Purchase) -> List(Str)
-spending(purchases) -> group_by(purchases, |purchase| purchase.customer).to_list()
+spending(purchases) -> Map.grouped(purchases, |purchase| purchase.customer).to_list()
   .map(|(customer, bought)| (bought.map(|purchase| purchase.cents).sum(), customer))
   .sort_on(|(cents, customer)| (-Int.of_nat(cents), customer))
   .take(3)
   .map(|(cents, customer)| "${customer} spent ${cents}")
 
 lengths : List(Purchase) -> List(Str)
-lengths(purchases) -> group_by(purchases, |purchase| purchase.item.len()).to_list()
+lengths(purchases) -> Map.grouped(purchases, |purchase| purchase.item.len()).to_list()
   .sort_on(|(length, _)| length)
   .map(|(length, bought)| "${bought.len()} items of ${length} letters")
 

@@ -1,14 +1,16 @@
 # Bintrees: build, count and drop many trees, while one large tree stays alive.
 
-Tree : [Leaf, Node(Tree, Tree)]
+Tree : [Leaf, Node(Tree, Tree)].(
+  # A perfect tree `depth` levels below its root.
+  new : Nat -> Tree
+  new(0) -> Leaf
+  new(depth) -> Node(new(depth - 1), new(depth - 1))
 
-made : Nat -> Tree
-made(0) -> Leaf
-made(depth) -> Node(made(depth - 1), made(depth - 1))
-
-checked : Tree -> Nat
-checked(Leaf) -> 1
-checked(Node(left, right)) -> 1 + checked(left) + checked(right)
+  # How many nodes the tree holds, its leaves among them.
+  len : Tree -> Nat
+  len(Leaf) -> 1
+  len(Node(left, right)) -> 1 + left.len() + right.len()
+)
 
 least : Nat
 least = 4
@@ -19,15 +21,15 @@ rounds : (Nat, Nat) -> List(Nat)
 rounds(depth, most) if depth > most then []
 rounds(depth, most) -> (
   count = 2.pow(most - depth + least)
-  nodes = count.times(0, |nodes| nodes + checked(made(depth)))
+  nodes = count.times(0, |nodes| nodes + Tree.new(depth).len())
   [count, depth, nodes, *rounds(depth + 2, most)]
 )
 
 main!(host) -> (
   Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(most) else return host.exit!(2)
-  host.println!("${checked(made(most + 1))}")
-  long_lived = made(most)
+  host.println!("${Tree.new(most + 1).len()}")
+  long_lived = Tree.new(most)
   host.print_lines!(rounds(least, most).map(.to_str()))
-  host.println!("${checked(long_lived)}")
+  host.println!("${long_lived.len()}")
   host.exit!(0)
 )

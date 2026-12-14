@@ -1,13 +1,10 @@
 # Push: append records to a list one at a time, keeping every 64th aside.
 
-Item = {key: Nat, value: Nat}
+package {uses: {rng: "../../lib/rng/rng"}}
 
-next : U64 -> U64
-next(x) -> (
-  x = x ^ (x << 13)
-  x = x ^ (x >> 7)
-  x ^ (x << 17)
-)
+import rng {next}
+
+Item = {key: Nat, value: Nat}
 
 items : Nat -> List(Item)
 items(count) -> (

@@ -1,14 +1,11 @@
 # Sum: fill a list with numbers, and add them up eight times.
 
-next : U64 -> U64
-next(x) -> (
-  x = x ^ (x << 13)
-  x = x ^ (x >> 7)
-  x ^ (x << 17)
-)
+package {uses: {rng: "../../lib/rng/rng"}}
+
+import rng {seeds}
 
 numbers : Nat -> List(Nat)
-numbers(count) -> List.range(count).trail(12345, |seed, _| next(seed)).map(|seed| (seed % 1000).to_nat())
+numbers(count) -> seeds(12345, count).map(|seed| (seed % 1000).to_nat())
 
 # Each number is mixed with the number of the pass, so no two passes are alike.
 total : List(Nat) -> Nat

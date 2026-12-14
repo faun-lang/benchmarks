@@ -1,11 +1,8 @@
 # Strlist: split a text into words, and measure the list of them four times.
 
-next : U64 -> U64
-next(x) -> (
-  x = x ^ (x << 13)
-  x = x ^ (x >> 7)
-  x ^ (x << 17)
-)
+package {uses: {rng: "../../lib/rng/rng"}}
+
+import rng {next, letter}
 
 # `text` with a word of 3 to 20 letters and a space added.
 worded : (List(U8), U64) -> (List(U8), U64)
@@ -13,7 +10,7 @@ worded(text, seed) -> (
   seed = next(seed)
   (text, seed) = (3 + (seed % 18).to_nat()).times((text, seed), |(text, seed)| (
     seed = next(seed)
-    (text.append('a' + U8.wrap(seed % 26)), seed)
+    (text.append(letter(seed)), seed)
   ))
   (text.append(' '), seed)
 )
