@@ -94,8 +94,7 @@ int nqueens(int n) {
 }
 
 int main(int argc, char ** argv) {
-    char *end = "";
-    if (argc < 2 || (strtol(argv[1], &end, 10), end == argv[1] || *end)) {
+    if (argc < 2) {
       fprintf(stderr, "usage: nqueens N\n");
       return 2;
     }

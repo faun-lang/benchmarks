@@ -9,8 +9,6 @@
 
 int main (int argc, char **argv)
 {
-    // A missing or malformed size exits 2, as everywhere here.
-    { char *end = ""; if (argc < 2 || (strtol(argv[1], &end, 10), end == argv[1] || *end)) exit(2); }
     int w, h, bit_num = 0;
     char byte_acc = 0;
     int i, iter = 50;
