@@ -128,7 +128,7 @@ fn main() {
     let n: usize = std::env::args()
         .nth(1)
         .and_then(|size| size.parse().ok())
-        .unwrap_or_else(|| std::process::exit(2));
+        .expect("usage: msort SIZE");
     let xs = rand_list(n, 13);
     let mut total: u32 = 0;
     for _ in 0..100 {

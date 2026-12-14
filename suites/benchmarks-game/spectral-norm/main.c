@@ -35,8 +35,6 @@ void eval_AtA_times_u(int N, const double u[], double AtAu[])
 
 int main(int argc, char *argv[])
 {
-  // A missing or malformed size exits 2, as everywhere here.
-  { char *end = ""; if (argc < 2 || (strtol(argv[1], &end, 10), end == argv[1] || *end)) exit(2); }
   int i;
   const int N = ((argc == 2) ? atoi(argv[1]) : 100);
   double u[N],v[N],vBv,vv;

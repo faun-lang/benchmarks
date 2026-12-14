@@ -100,7 +100,7 @@ fn main() {
     let n: i64 = std::env::args()
         .nth(1)
         .and_then(|s| s.parse().ok())
-        .unwrap_or_else(|| std::process::exit(2));
+        .expect("usage: cfold N");
     let (mut v1, mut v2) = (0, 0);
     for i in 1..=n {
         let e = mk_expr(16, i);
