@@ -1,0 +1,26 @@
+name = "Formats"
+description = "Digests and JSON: work every program does on bytes and text, through the standard library where a language has one."
+license = "../../lib/LICENSE-faun"
+languages = ["c", "rust", "go", "faun"]
+order = 8
+
+[programs.md5]
+tags = ["bits", "bytes"]
+input = "data"
+check = 1000
+quick = 1_048_576
+full = 67_108_864
+
+[programs.sha256]
+tags = ["bits", "bytes"]
+input = "data"
+check = 1000
+quick = 1_048_576
+full = 67_108_864
+
+[programs.json]
+tags = ["parser", "strings", "trees", "allocation"]
+input = "users"
+check = 20
+quick = 20_000
+full = 200_000
