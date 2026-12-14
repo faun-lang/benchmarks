@@ -1,0 +1,39 @@
+name = "Benchmarks game"
+description = "Programs from the Computer Language Benchmarks Game, with its C programs beside Rust, Go and Faun."
+upstream = "https://benchmarksgame-team.pages.debian.net/benchmarksgame/"
+license = "LICENSE"
+languages = ["c", "rust", "go", "faun"]
+order = 2
+# Counted for the history, each night Faun changes.
+history = true
+
+[programs.binary-trees]
+tags = ["trees", "allocation", "recursion", "allocation"]
+check = 10
+quick = 16
+full = 21
+
+[programs.k-nucleotide]
+tags = ["hash map", "dictionary", "DNA", "bits", "strings"]
+input = "fasta"
+check = 1000
+quick = 50_000
+full = 2_500_000
+
+[programs.fannkuch-redux]
+tags = ["arrays", "lists", "permutations", "in place"]
+check = 7
+quick = 9
+full = 11
+
+[programs.n-body]
+tags = ["floats", "simulation", "records", "methods"]
+check = 1000
+quick = 500_000
+full = 50_000_000
+
+[programs.spectral-norm]
+tags = ["floats", "matrices", "lists", "higher-order functions"]
+check = 100
+quick = 1000
+full = 5500

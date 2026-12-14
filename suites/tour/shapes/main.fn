@@ -1,0 +1,33 @@
+# Shapes: add up the areas of the shapes described, a line each.
+
+Shape : [Square(Nat), Rectangle(Nat, Nat), Triangle(Nat, Nat)].(
+  from_str : Str -> Result(Shape, [Malformed])
+  from_str(line) -> line.split(" ") is (
+    ["square", side] then Ok(Square(Nat.from_str(side)?))
+    ["rectangle", width, height] then Ok(Rectangle(Nat.from_str(width)?, Nat.from_str(height)?))
+    ["triangle", base, height] then Ok(Triangle(Nat.from_str(base)?, Nat.from_str(height)?))
+    _ then Err(Malformed)
+  )
+
+  area : Shape -> Nat
+  area(Square(side)) -> side * side
+  area(Rectangle(width, height)) -> width * height
+  area(Triangle(base, height)) -> base * height / 2
+)
+
+# The total area, and how many lines were not shapes.
+Tally = {area: Nat, bad: Nat}
+
+measure : List(Str) -> Tally
+measure(lines) -> lines.fold({area: 0, bad: 0}, |tally, line| Shape.from_str(line) is (
+  Ok(shape) then {area: tally.area + shape.area(), *tally}
+  Err(_) then {bad: tally.bad + 1, *tally}
+))
+
+main!(host) -> (
+  host.stdin.lines!() is Ok(lines) else return host.exit!(1)
+  {area, bad} = measure(lines)
+  host.println!("total area ${area}")
+  host.println!("bad lines ${bad}")
+  host.exit!(0)
+)

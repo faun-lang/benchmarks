@@ -1,0 +1,31 @@
+# Tree: build a complete binary tree, and sum it eight times.
+
+package {uses: {rng: "../../../lib/rng/rng"}}
+
+import rng {next}
+
+# A complete binary tree, each value drawn from the generator.
+Tree : [Leaf(Nat), Node(Nat, Tree, Tree)].(
+  # A tree `depth` levels deep, its values drawn from `seed` on.
+  new : (Nat, U64) -> Tree
+  new(0, seed) -> Leaf((seed % 1000).to_nat())
+  new(depth, seed) -> Node((seed % 1000).to_nat(), new(depth - 1, next(seed)), new(depth - 1, next(seed + 1)))
+
+  len : Tree -> Nat
+  len(Leaf(_)) -> 1
+  len(Node(_, left, right)) -> 1 + left.len() + right.len()
+
+  # Every value, each mixed with the number of the pass, so no two passes
+  # are alike.
+  sum : (Tree, Nat) -> Nat
+  sum(Leaf(value), pass) -> value.xor(pass)
+  sum(Node(value, left, right), pass) -> value.xor(pass) + left.sum(pass) + right.sum(pass)
+)
+
+main!(host) -> (
+  Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(depth) else return host.exit!(2)
+  tree = Tree.new(depth, 12345)
+  host.println!("${tree.len()}")
+  host.println!("${List.range(8).map(|pass| tree.sum(pass)).sum()}")
+  host.exit!(0)
+)

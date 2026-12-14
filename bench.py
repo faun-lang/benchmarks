@@ -2,12 +2,12 @@
 """Compare languages: what each compiler takes to build a program, and what
 the program built takes to run.
 
-    bench.py check           build every program and check what it prints
-    bench.py run             measure, and write the results as JSON
-    bench.py report RESULTS  the results as Markdown
-    bench.py compare         what changed between the two newest collection results
+    bench.py check             build every program and check what it prints
+    bench.py run               measure, and write the results as JSON
+    bench.py report [RESULTS]  the results as Markdown, by default the newest
+    bench.py compare           what changed in Faun's programs in the newest run
 
-`--benchmarks` measures the benchmark collection in place of the examples.
+`--only` picks a program as `suite/program`, a suite, or a playlist.
 README.md says what is measured and how."""
 
 import argparse
@@ -36,15 +36,27 @@ from quiet import Guard, last_core
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / "build"
-EXAMPLES = ROOT / "examples"
-CONFIG = tomllib.loads((ROOT / "examples.toml").read_text())
-LANGUAGES = CONFIG["languages"]
-# The benchmark collection: programs measured as the examples are, which the
-# site does not show. It has ways of writing a program besides the languages.
-BENCHMARKS = ROOT / "benchmarks"
-COLLECTION = tomllib.loads((ROOT / "benchmarks.toml").read_text())
-WRITTEN = LANGUAGES | COLLECTION["languages"]
-PROGRAMS = CONFIG["examples"] | COLLECTION["benchmarks"]
+RESULTS = ROOT / "results"
+LANGUAGES = tomllib.loads((ROOT / "languages.toml").read_text())["languages"]
+# A folder for each source of programs, and in it one for each program.
+SUITES = dict(
+    sorted(
+        (
+            (path.parent.name, tomllib.loads(path.read_text()))
+            for path in (ROOT / "suites").glob("*/suite.toml")
+        ),
+        key=lambda item: item[1]["order"],
+    )
+)
+# Every program by its `suite/program`, in the suites' order.
+PROGRAMS = {
+    f"{suite}/{name}": spec
+    for suite, config in SUITES.items()
+    for name, spec in config["programs"].items()
+}
+PLAYLISTS = tomllib.loads((ROOT / "playlists.toml").read_text())["playlists"]
+# Faun code shared by programs, which each uses by a relative path.
+LIBRARY = ROOT / "lib"
 TIMEOUT = 600
 
 # Go's standard library is compiled once into this cache, as Rust's and C's
@@ -106,40 +118,81 @@ def measured(command, cwd=None, stdin=None, alone=False):
     return taken
 
 
-def folder_of(example):
-    return (BENCHMARKS if example in COLLECTION["benchmarks"] else EXAMPLES) / example
+def folder_of(program):
+    return ROOT / "suites" / program
 
 
-def written_in(example, languages):
-    """Those of `languages` an example is written in. An example is in every
-    language; a benchmark is in those its folder has a source for."""
+def suite_of(program):
+    return program.partition("/")[0]
+
+
+def written_in(program, languages):
+    """Those of `languages` a program is written in: its suite's, in the
+    suite's order, that its folder has a source for."""
     return [
         language
-        for language in languages
-        if (folder_of(example) / WRITTEN[language]["source"]).exists()
+        for language in SUITES[suite_of(program)]["languages"]
+        if language in languages
+        and (folder_of(program) / LANGUAGES[language]["source"]).exists()
     ]
+
+
+def members(playlist):
+    """The programs of a playlist, in the suites' order: those it names, and
+    those with any of its tags."""
+    named, tags = set(playlist.get("programs", [])), set(playlist.get("tags", []))
+    return [
+        program
+        for program, spec in PROGRAMS.items()
+        if program in named or tags & set(spec.get("tags", []))
+    ]
+
+
+def chosen(only):
+    """The programs `--only` names: each of its parts, apart by commas, a
+    suite, a playlist, `suite/program`, or a program's name in one suite."""
+    found = []
+    for part in filter(None, only.split(",")):
+        if part in SUITES:
+            found += [program for program in PROGRAMS if suite_of(program) == part]
+        elif part in PLAYLISTS:
+            found += members(PLAYLISTS[part])
+        elif part in PROGRAMS:
+            found.append(part)
+        else:
+            named = [program for program in PROGRAMS if program.endswith(f"/{part}")]
+            if len(named) != 1:
+                raise SystemExit(
+                    f"{part} is "
+                    + (f"in several suites: {', '.join(named)}" if named else "unknown")
+                )
+            found += named
+    return list(dict.fromkeys(found)) if only else list(PROGRAMS)
 
 
 def sized(language):
     """Whether a language builds a program for one size, which is then the
     size it must be run at."""
-    return any("{size}" in part for part in WRITTEN[language]["build"])
+    return any("{size}" in part for part in LANGUAGES[language]["build"])
 
 
-def build(example, language, nonce, which="check"):
+def build(program, language, nonce, which="check"):
     """Build a program from scratch, returning what that took. The source is
     copied to a new folder and ends in a comment of its own, so no compiler's
     cache can answer for it."""
-    spec = WRITTEN[language]
-    output = program(example, language)
+    spec = LANGUAGES[language]
+    output = binary(program, language)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.unlink(missing_ok=True)
     with tempfile.TemporaryDirectory(prefix="bench-") as directory:
-        folder = Path(directory) / example
-        shutil.copytree(folder_of(example), folder)
+        # The repo's layout is kept, so a program finds the shared library by
+        # its path from the program's folder.
+        folder = Path(directory) / folder_of(program).relative_to(ROOT)
+        shutil.copytree(folder_of(program), folder)
+        shutil.copytree(LIBRARY, Path(directory) / LIBRARY.name)
         with open(folder / spec["source"], "a") as source:
             source.write(f"{spec['comment']} build {os.getpid()} {nonce}\n")
-        size = str(PROGRAMS[example].get(which, ""))
+        size = str(PROGRAMS[program].get(which, ""))
         command = [
             part.replace("{output}", str(output)).replace("{size}", size)
             for part in spec["build"]
@@ -147,19 +200,19 @@ def build(example, language, nonce, which="check"):
         return measured(command, cwd=folder, alone=True)
 
 
-def program(example, language):
-    return BUILD / "bin" / example / language
+def binary(program, language):
+    return BUILD / "bin" / program / language
 
 
-def invocation(example, language, which):
+def invocation(program, language, which):
     """The command that runs a program at its `which` size, and its input."""
-    spec = PROGRAMS[example]
-    command = [str(program(example, language))]
+    spec = PROGRAMS[program]
+    command = [str(binary(program, language))]
     if which not in spec:
         return [*command, *spec.get("args", [])], None
     size = str(spec[which])
     if "file" in spec:
-        return [*command, size], folder_of(example) / spec["file"]
+        return [*command, size], folder_of(program) / spec["file"]
     if "input" in spec:
         path = made_input(spec["input"], int(size))
         return ([*command, path.name], None) if spec.get("by_name") else (command, path)
@@ -182,42 +235,42 @@ def made_input(kind, size):
     return path
 
 
-def printed(example, language, which):
-    command, stdin = invocation(example, language, which)
+def printed(program, language, which):
+    command, stdin = invocation(program, language, which)
     with open(stdin or os.devnull, "rb") as source:
         done = subprocess.run(
             command, cwd=BUILD, stdin=source, capture_output=True, timeout=TIMEOUT
         )
     if done.returncode:
         raise SystemExit(
-            f"{example} in {language} left with {done.returncode}:\n"
+            f"{program} in {language} left with {done.returncode}:\n"
             + done.stderr.decode()
         )
     return done.stdout
 
 
-def check(example, languages):
-    """Build an example's programs and hold each to the committed output."""
-    expected = (folder_of(example) / "expected.out").read_bytes()
+def check(program, languages):
+    """Build a program's programs and hold each to the committed output."""
+    expected = (folder_of(program) / "expected.out").read_bytes()
     for language in languages:
-        build(example, language, "check")
-        if printed(example, language, "check") != expected:
-            raise SystemExit(f"{example} in {language} printed the wrong answer")
-        if PROGRAMS[example].get("by_name"):
-            check_missing_file(example, language)
-        print(f"ok  {example:14} {WRITTEN[language]['name']}", file=sys.stderr)
+        build(program, language, "check")
+        if printed(program, language, "check") != expected:
+            raise SystemExit(f"{program} in {language} printed the wrong answer")
+        if PROGRAMS[program].get("by_name"):
+            check_missing_file(program, language)
+        print(f"ok  {program:32} {LANGUAGES[language]['name']}", file=sys.stderr)
 
 
-def check_missing_file(example, language):
+def check_missing_file(program, language):
     """A program that opens a file says so where there is none, and fails."""
-    command = [program(example, language), "missing.txt"]
+    command = [binary(program, language), "missing.txt"]
     done = subprocess.run(command, cwd=BUILD, capture_output=True, text=True)
     if (done.returncode, done.stdout, done.stderr) != (
         1,
         "",
         "can't open missing.txt\n",
     ):
-        raise SystemExit(f"{example} in {language} mishandled a missing file: {done}")
+        raise SystemExit(f"{program} in {language} mishandled a missing file: {done}")
 
 
 def stripped(source, comment):
@@ -266,9 +319,9 @@ def without_faun_comments(source):
     return "".join(kept)
 
 
-def source_bytes(example, language):
-    spec = WRITTEN[language]
-    source = (folder_of(example) / spec["source"]).read_text()
+def source_bytes(program, language):
+    spec = LANGUAGES[language]
+    source = (folder_of(program) / spec["source"]).read_text()
     # Level 1, as the benchmarks game compresses them.
     return len(gzip.compress(stripped(source, spec["comment"]).encode(), 1, mtime=0))
 
@@ -311,7 +364,7 @@ def versions(languages):
     found = {}
     for language in languages:
         done = subprocess.run(
-            WRITTEN[language]["version"], capture_output=True, text=True, check=True
+            LANGUAGES[language]["version"], capture_output=True, text=True, check=True
         )
         found[language] = done.stdout.splitlines()[0]
     if "faun" in found:
@@ -319,18 +372,22 @@ def versions(languages):
     return found
 
 
-def fingerprint(example, language, which, cpu):
+def fingerprint(program, language, which, cpu):
     """What a sample depends on: samples with one fingerprint can be mixed,
     whenever they were taken."""
-    spec = WRITTEN[language]
+    spec = LANGUAGES[language]
     # Its own source and what that includes, not the other languages'.
-    others = {other["source"] for other in WRITTEN.values()} - {spec["source"]}
-    folder = sorted(folder_of(example).iterdir())
+    others = {other["source"] for other in LANGUAGES.values()} - {spec["source"]}
+    folder = sorted(folder_of(program).iterdir())
     files = [
         file for file in folder if file.suffix != ".md" and file.name not in others
     ]
     files += [ROOT / "quiet.py", ROOT / "tools/measure.c"]
-    kind = PROGRAMS[example].get("input")
+    # A program that uses the shared library depends on it too.
+    source = folder_of(program) / spec["source"]
+    if source.exists() and f"/{LIBRARY.name}/" in source.read_text():
+        files += sorted(LIBRARY.rglob("*.fn"))
+    kind = PROGRAMS[program].get("input")
     made_by = None
     if kind == "fasta":
         files.append(ROOT / "tools/fasta.c")
@@ -342,17 +399,40 @@ def fingerprint(example, language, which, cpu):
         spec["build"],
         # A path in the Nix store names the exact compiler.
         os.path.realpath(shutil.which(spec["build"][0]) or ""),
-        PROGRAMS[example].get(which, PROGRAMS[example].get("args")),
+        PROGRAMS[program].get(which, PROGRAMS[program].get("args")),
         [(file.name, file.read_text()) for file in files],
         made_by,
     ]
     return hashlib.sha256(json.dumps(parts).encode()).hexdigest()
 
 
-def newest_results(folder=ROOT / "results"):
-    """The results published last in `folder`, or None where there are none."""
+def published(folder=RESULTS):
+    """Every run published in `folder`, the oldest first."""
     found = [json.loads(path.read_text()) for path in folder.glob("*.json")]
-    return max(found, key=lambda results: results["date"], default=None)
+    return sorted(found, key=lambda results: results["date"])
+
+
+def latest(runs):
+    """The newest of each program's measures in `runs`, each from the newest
+    run to have it, with that run's date and Faun. A run may measure only a
+    suite or a program, so the newest alone may not have them all."""
+    if not runs:
+        return None
+    newest = runs[-1]
+    merged = newest | {"versions": {}, "programs": []}
+    seen = set()
+    for results in reversed(runs):
+        found = {entry["program"] for entry in results["programs"]} - seen
+        merged["programs"] += [
+            entry | {"date": results["date"], "faun": results["versions"].get("faun")}
+            for entry in results["programs"]
+            if entry["program"] in found
+        ]
+        for language, version in results["versions"].items():
+            merged["versions"].setdefault(language, version)
+        merged["guarded"] = merged["guarded"] and results["guarded"]
+        seen |= found
+    return merged
 
 
 class Progress:
@@ -366,12 +446,12 @@ class Progress:
             self.samples = json.loads(path.read_text())
 
     def take_published(self, folder):
-        """Use the newest samples published in `folder` too, so that a run
-        measures only what changed since."""
-        published = newest_results(folder)
-        for entry in published["programs"] if published else []:
-            kinds = {kind: entry[kind] for kind in ("compile", "run")}
-            self.samples.setdefault(entry["fingerprint"], kinds)
+        """Use the samples published in `folder` too, the newest first, so
+        that a run measures only what changed since."""
+        for results in reversed(published(folder)):
+            for entry in results["programs"]:
+                kinds = {kind: entry[kind] for kind in ("compile", "run")}
+                self.samples.setdefault(entry["fingerprint"], kinds)
 
     def of(self, key, kind):
         return self.samples.setdefault(key, {}).setdefault(kind, [])
@@ -385,7 +465,7 @@ class Progress:
             partial.rename(self.path)
 
 
-def run(args, examples, languages, progress):
+def run(args, programs, languages, progress):
     which = "quick" if args.quick else "full"
     results = {
         "date": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
@@ -394,10 +474,9 @@ def run(args, examples, languages, progress):
             [
                 language
                 for language in languages
-                if any(written_in(example, [language]) for example in examples)
+                if any(written_in(program, [language]) for program in programs)
             ]
         ),
-        "benchmarks": args.benchmarks,
         "sizes": which,
         "cpu": args.cpu,
         "guarded": not args.noisy,
@@ -405,15 +484,15 @@ def run(args, examples, languages, progress):
     }
     guard = Guard(None if args.noisy else args.wait * 3600)
     everywhere = os.sched_getaffinity(0)
-    chosen = languages
-    for example in examples:
-        languages = written_in(example, chosen)
+    asked = languages
+    for program in programs:
+        languages = written_in(program, asked)
         # Its builds also warm the compilers' caches and Go's library.
-        check(example, languages)
+        check(program, languages)
         for language in filter(sized, languages):
-            build(example, language, "sized", which)
+            build(program, language, "sized", which)
         keys = {
-            language: fingerprint(example, language, which, args.cpu)
+            language: fingerprint(program, language, which, args.cpu)
             for language in languages
         }
 
@@ -426,23 +505,23 @@ def run(args, examples, languages, progress):
 
         # At the measured size there is no committed output: the languages
         # must agree.
-        answers = {printed(example, language, which) for language in languages}
+        answers = {printed(program, language, which) for language in languages}
         if len(answers) != 1:
-            raise SystemExit(f"{example}: the languages disagree at the {which} size")
+            raise SystemExit(f"{program}: the languages disagree at the {which} size")
         for i, language in enumerate(lacking("compile", args.compiles)):
             if i == 0:
                 guard.wait()
             progress.add(
                 keys[language],
                 "compile",
-                guard.sample(lambda: build(example, language, time.time_ns(), which)),
+                guard.sample(lambda: build(program, language, time.time_ns(), which)),
             )
         # Programs run on one CPU; compilers, as in use, on them all.
         os.sched_setaffinity(0, {args.cpu})
         for i, language in enumerate(lacking("run", args.runs)):
             if i == 0:
                 guard.wait(args.cpu)
-            command, stdin = invocation(example, language, which)
+            command, stdin = invocation(program, language, which)
             progress.add(
                 keys[language],
                 "run",
@@ -454,18 +533,18 @@ def run(args, examples, languages, progress):
         for language in languages:
             results["programs"].append(
                 {
-                    "example": example,
+                    "program": program,
                     "language": language,
                     "fingerprint": keys[language],
-                    "size": PROGRAMS[example].get(which),
-                    "source_bytes": source_bytes(example, language),
-                    "binary_bytes": program(example, language).stat().st_size,
+                    "size": PROGRAMS[program].get(which),
+                    "source_bytes": source_bytes(program, language),
+                    "binary_bytes": binary(program, language).stat().st_size,
                     "compile": progress.of(keys[language], "compile"),
                     "run": progress.of(keys[language], "run"),
                 }
             )
         print(
-            f"measured {example}; disturbed samples taken again: {guard.discarded}",
+            f"measured {program}; disturbed samples taken again: {guard.discarded}",
             file=sys.stderr,
             flush=True,
         )
@@ -531,53 +610,132 @@ def table(header, rows):
     )
 
 
-def across(by_example, order, subject="faun"):
-    """Every benchmark in one table for time and one for memory: the
-    subject's figure as a multiple of each other program's."""
-    others = [
-        language
-        for language in order
-        if language != subject
-        and any(language in entries for entries in by_example.values())
-    ]
-    name = WRITTEN[subject]["name"]
-    out = [
-        "## Across all benchmarks",
-        f"{name}'s time, instructions and peak memory as a multiple of each other "
-        f"program's. Below 1.00 {name} is ahead. The last row is the geometric "
-        "mean of those above it.",
-        "\n".join(
-            f"- `{WRITTEN[other]['name']}` is `{WRITTEN[other]['source']}`"
-            for other in others
-            if other in COLLECTION["languages"]
-        ),
-    ]
-    for label, metric in (
-        ("Time:", "wall_ns"),
-        ("Instructions:", "instructions"),
-        ("Memory:", "rss_bytes"),
-    ):
-        rows, columns = [], {other: [] for other in others}
-        for example, entries in by_example.items():
-            if subject not in entries:
-                continue
-            row = [example]
-            for other in others:
-                if other in entries:
-                    ratio = middle(entries[subject]["run"], metric) / middle(
-                        entries[other]["run"], metric
-                    )
-                    columns[other].append(ratio)
-                    row.append(f"{ratio:.2f}")
-                else:
-                    row.append("-")
-            rows.append(row)
-        means = [
-            f"{math.prod(ratios) ** (1 / len(ratios)):.2f}" if ratios else "-"
-            for ratios in columns.values()
+def geometric(values):
+    values = list(values)
+    return math.prod(values) ** (1 / len(values)) if values else None
+
+
+def mean_of_means(groups):
+    """The geometric mean of each group's geometric mean, so that a group of
+    many counts for no more than a group of few."""
+    return geometric(geometric(group) for group in groups if group)
+
+
+def does_work(program):
+    """Whether a program has a size to work at. One without says nothing of how
+    a language runs a program, so the means leave it out."""
+    return "full" in PROGRAMS[program]
+
+
+def suite_mean(ratios):
+    """The mean of a suite's programs' ratios, `{program: ratio}`: the mean
+    of its topics' means where it has topics, so that a topic of many
+    programs counts for no more than one of few."""
+    groups = {}
+    for program, ratio in ratios.items():
+        if does_work(program):
+            groups.setdefault(PROGRAMS[program].get("topic"), []).append(ratio)
+    return mean_of_means(groups.values())
+
+
+# The measures the tables across programs and suites compare.
+ACROSS = (
+    ("Time", "wall_ns"),
+    ("Instructions", "instructions"),
+    ("Memory", "rss_bytes"),
+)
+
+
+def versus(by_program, metric, subject="faun"):
+    """The subject's figure as a multiple of each other language's, for each
+    program that has both: `{other: {program: ratio}}`."""
+    found = {}
+    for program, entries in by_program.items():
+        if subject not in entries:
+            continue
+        mine = middle(entries[subject]["run"], metric)
+        for other, entry in entries.items():
+            if other != subject:
+                ratio = mine / middle(entry["run"], metric)
+                found.setdefault(other, {})[program] = ratio
+    return {other: found[other] for other in LANGUAGES if other in found}
+
+
+def ratio_table(rows, others):
+    """Rows of `(label, {other: ratio})` as a table of multiples."""
+    header = ["", *(LANGUAGES[other]["name"] for other in others)]
+    return table(
+        header,
+        [
+            [
+                label,
+                *(
+                    "-" if (ratio := found.get(other)) is None else f"{ratio:.2f}"
+                    for other in others
+                ),
+            ]
+            for label, found in rows
+        ],
+    )
+
+
+def across(by_program, subject="faun"):
+    """Each measure in a table: the subject's figure as a multiple of each
+    other language's, a row a program, and the suite's mean."""
+    out = []
+    for label, metric in ACROSS:
+        ratios = versus(by_program, metric, subject)
+        rows = [
+            (
+                program.partition("/")[2],
+                {
+                    other: found[program]
+                    for other, found in ratios.items()
+                    if program in found
+                },
+            )
+            for program in by_program
+            if subject in by_program[program]
         ]
-        header = ["", *(WRITTEN[other]["name"] for other in others)]
-        out += [label, table(header, [*rows, ["mean", *means]])]
+        means = {other: suite_mean(found) for other, found in ratios.items()}
+        out += [f"{label}:", ratio_table([*rows, ("mean", means)], list(ratios))]
+    return out
+
+
+def across_suites(by_program, subject="faun"):
+    """Each measure in a table: the subject's figure as a multiple of each
+    other language's, a row a suite, and the mean of the suites' means."""
+    name = LANGUAGES[subject]["name"]
+    out = [
+        "## Across suites",
+        f"{name}'s time, instructions and peak memory as a multiple of each other "
+        f"language's. Below 1.00 {name} is ahead. A suite's row is the geometric "
+        "mean of its programs, and the last row the mean of the suites' means, so "
+        "that a large suite counts for no more than a small one. "
+        "`C+` and `Rust+` are `expert.c` and `expert.rs`.",
+    ]
+    for label, metric in ACROSS:
+        ratios = versus(by_program, metric, subject)
+        rows = []
+        for suite, config in SUITES.items():
+            means = {
+                other: mean
+                for other, found in ratios.items()
+                if (
+                    mean := suite_mean(
+                        {p: r for p, r in found.items() if suite_of(p) == suite}
+                    )
+                )
+            }
+            if means:
+                rows.append((config["name"], means))
+        overall = {
+            other: mean_of_means(
+                [[found[other]] for _, found in rows if other in found]
+            )
+            for other in ratios
+        }
+        out += [f"{label}:", ratio_table([*rows, ("mean", overall)], list(ratios))]
     return out
 
 
@@ -587,7 +745,7 @@ def compare(before, after, language="faun"):
 
     def entries(results):
         return {
-            entry["example"]: entry
+            entry["program"]: entry
             for entry in results["programs"]
             if entry["language"] == language
         }
@@ -600,29 +758,38 @@ def compare(before, after, language="faun"):
     ]
     kinds = [(label, RATIO if label == "×" else units) for label, units in kinds]
     rows = []
-    for example in old:
-        if example not in new or old[example]["size"] != new[example]["size"]:
+    for program in old:
+        if program not in new or old[program]["size"] != new[program]["size"]:
             continue
         row = []
         for metric in ("instructions", "wall_ns", "rss_bytes"):
-            was = middle(old[example]["run"], metric)
-            now = middle(new[example]["run"], metric)
+            was = middle(old[program]["run"], metric)
+            now = middle(new[program]["run"], metric)
             row += [was, now, now / was]
-        rows.append((example, row))
+        rows.append((program, row))
     versions = (before["versions"][language], after["versions"][language])
     return f"{versions[0]} and then {versions[1]}:\n\n" + table(*columns(rows, kinds))
 
 
 def report(results):
-    by_example = {}
+    by_program = {}
     for entry in results["programs"]:
-        # Results can be older than the last example taken out.
-        if entry["example"] not in PROGRAMS:
-            continue
-        by_example.setdefault(entry["example"], {})[entry["language"]] = entry
+        # Results can be older than the last program taken out.
+        if entry["program"] in PROGRAMS:
+            by_program.setdefault(entry["program"], {})[entry["language"]] = entry
+    # In the programs' order, and each program's languages in its suite's.
+    by_program = {
+        program: {
+            language: by_program[program][language]
+            for language in SUITES[suite_of(program)]["languages"]
+            if language in by_program[program]
+        }
+        for program in PROGRAMS
+        if program in by_program
+    }
     machine = results["machine"]
     out = [
-        "# Benchmarks" if results.get("benchmarks") else "# Results",
+        "# Results",
         f"{results['date'][:10]}, {machine['cpu']}, Linux {machine['kernel']}, "
         f"{results['sizes']} sizes. [README.md](README.md) says what is measured. "
         "Each figure is the median of its samples. `Times` is the time as a multiple "
@@ -644,78 +811,84 @@ def report(results):
             f"- {version}" for version in dict.fromkeys(results["versions"].values())
         )
     )
-    if results.get("benchmarks"):
-        order = COLLECTION["order"]
-        by_example = {
-            example: dict(
-                sorted(entries.items(), key=lambda item: order.index(item[0]))
-            )
-            for example, entries in by_example.items()
+    out += across_suites(by_program)
+    for suite, config in SUITES.items():
+        mine = {
+            program: entries
+            for program, entries in by_program.items()
+            if suite_of(program) == suite
         }
-        out += across(by_example, order)
-    ratios = {}
-    for example, entries in by_example.items():
-        fastest = min(middle(entry["run"], "wall_ns") for entry in entries.values())
-        rows, compiles = [], []
-        for language, entry in entries.items():
-            name = WRITTEN[language]["name"]
-            ran, compiled = entry["run"], entry["compile"]
-            wall = middle(ran, "wall_ns")
-            ratio = wall / fastest
-            if entry["size"] is not None:
-                ratios.setdefault(name, []).append(ratio)
-            ran_in = [
-                wall,
-                ratio,
-                middle(ran, "instructions"),
-                middle(ran, "rss_bytes"),
-                entry["binary_bytes"],
-                entry["source_bytes"],
-            ]
-            rows.append((name, ran_in))
-            measures = ("wall_ns", "cpu_ns", "instructions", "cgroup_bytes")
-            compiles.append((name, [middle(compiled, measure) for measure in measures]))
-        measured_at = next(iter(entries.values()))["size"]
+        if not mine:
+            continue
+        runs = sorted(
+            {
+                f"{entry['date'][:10]} with {entry['faun']}"
+                for entries in mine.values()
+                for entry in entries.values()
+                if entry.get("faun")
+            }
+        )
         out += [
-            f"## {example}" + (f", {measured_at:,}" if measured_at else ""),
-            "Running:",
-            table(
-                *columns(
-                    rows,
-                    [
-                        ("Time", TIME),
-                        ("Times", RATIO),
-                        ("Instr.", COUNT),
-                        ("RSS", SIZE),
-                        ("Binary", SIZE),
-                        ("Gzip", SIZE[:1]),
-                    ],
-                )
-            ),
-            "Compiling:",
-            table(
-                *columns(
-                    compiles,
-                    [
-                        ("Time", TIME),
-                        ("CPU time", TIME),
-                        ("Instructions", COUNT),
-                        ("Memory", SIZE),
-                    ],
-                )
-            ),
+            f"## {config['name']}",
+            f"[{config['name']}](suites/{suite}), as its README says."
+            + (f" Measured {' and '.join(runs)}." if runs else "")
+            + " Faun's figures as a multiple of each other language's:",
+            *across(mine),
         ]
-    if ratios and not results.get("benchmarks"):
-        means = ", ".join(
-            f"{name} {math.prod(values) ** (1 / len(values)):.2f}"
-            for name, values in ratios.items()
-        )
-        out.append(
-            f"Geometric mean of running time as a multiple of the fastest, the greeting aside: {means}. "
-            f"It is over {len(next(iter(ratios.values())))} programs, and says less "
-            "than any one of them."
-        )
+        for program, entries in mine.items():
+            out += program_tables(program, entries)
     return "\n\n".join(out) + "\n"
+
+
+def program_tables(program, entries):
+    """What each language's program took to run and to build."""
+    fastest = min(middle(entry["run"], "wall_ns") for entry in entries.values())
+    rows, compiles = [], []
+    for language, entry in entries.items():
+        name = LANGUAGES[language]["name"]
+        ran, compiled = entry["run"], entry["compile"]
+        wall = middle(ran, "wall_ns")
+        ran_in = [
+            wall,
+            wall / fastest,
+            middle(ran, "instructions"),
+            middle(ran, "rss_bytes"),
+            entry["binary_bytes"],
+            entry["source_bytes"],
+        ]
+        rows.append((name, ran_in))
+        measures = ("wall_ns", "cpu_ns", "instructions", "cgroup_bytes")
+        compiles.append((name, [middle(compiled, measure) for measure in measures]))
+    measured_at = next(iter(entries.values()))["size"]
+    return [
+        f"### {program}" + (f", {measured_at:,}" if measured_at else ""),
+        "Running:",
+        table(
+            *columns(
+                rows,
+                [
+                    ("Time", TIME),
+                    ("Times", RATIO),
+                    ("Instr.", COUNT),
+                    ("RSS", SIZE),
+                    ("Binary", SIZE),
+                    ("Gzip", SIZE[:1]),
+                ],
+            )
+        ),
+        "Compiling:",
+        table(
+            *columns(
+                compiles,
+                [
+                    ("Time", TIME),
+                    ("CPU time", TIME),
+                    ("Instructions", COUNT),
+                    ("Memory", SIZE),
+                ],
+            )
+        ),
+    ]
 
 
 def main():
@@ -727,16 +900,13 @@ def main():
     running = commands.add_parser("run")
     for command in (checking, running):
         command.add_argument(
-            "--only", default="", help="examples whose names hold this"
+            "--only",
+            default="",
+            help="a program as suite/program, a suite or a playlist; several apart by commas",
         )
         command.add_argument(
-            "--languages", default=",".join(WRITTEN), help="comma separated"
+            "--languages", default=",".join(LANGUAGES), help="comma separated"
         )
-    running.add_argument(
-        "--benchmarks",
-        action="store_true",
-        help="the benchmark collection, not the examples",
-    )
     running.add_argument("--quick", action="store_true", help="the small sizes")
     running.add_argument("--runs", type=int, default=5)
     running.add_argument("--compiles", type=int, default=5)
@@ -756,34 +926,31 @@ def main():
         "--restart", action="store_true", help="measure everything anew"
     )
     running.add_argument("-o", "--output", type=Path, required=True)
-    commands.add_parser("report").add_argument("results", type=Path)
+    commands.add_parser("report").add_argument(
+        "results", type=Path, nargs="*", help="by default the newest of results/"
+    )
     comparing = commands.add_parser("compare")
     comparing.add_argument("results", type=Path, nargs="*", help="an older and a newer")
     args = parser.parse_args()
 
     if args.command == "report":
-        sys.stdout.write(report(json.loads(args.results.read_text())))
+        runs = [json.loads(path.read_text()) for path in args.results]
+        found = latest(sorted(runs, key=lambda results: results["date"]) or published())
+        if not found:
+            parser.error("there are no results to report")
+        sys.stdout.write(report(found))
         return
     if args.command == "compare":
-        found = [json.loads(path.read_text()) for path in args.results] or sorted(
-            (
-                json.loads(path.read_text())
-                for path in (BENCHMARKS / "results").glob("*.json")
-            ),
-            key=lambda results: results["date"],
-        )
-        if len(found) < 2:
+        # The newest run, against the newest of each program before it.
+        runs = [json.loads(path.read_text()) for path in args.results] or published()
+        if len(runs) < 2:
             parser.error("there are not two results to compare")
-        print(compare(*found[-2:]))
+        print(compare(latest(runs[:-1]), runs[-1]))
         return
-    # Everything is checked; one or the other is measured.
-    among = PROGRAMS
-    if args.command == "run":
-        among = COLLECTION["benchmarks"] if args.benchmarks else CONFIG["examples"]
-    examples = [name for name in among if args.only in name]
+    programs = chosen(args.only)
     languages = args.languages.split(",")
-    if not examples or not set(languages) <= set(WRITTEN):
-        parser.error("no such example or language")
+    if not set(languages) <= set(LANGUAGES):
+        parser.error("no such language")
     # Two at once would share build/, and disturb each other.
     BUILD.mkdir(exist_ok=True)
     lock = open(BUILD / "lock", "w")
@@ -792,8 +959,8 @@ def main():
     except BlockingIOError:
         raise SystemExit("another bench.py is using build/")
     if args.command == "check":
-        for example in examples:
-            check(example, written_in(example, languages))
+        for program in programs:
+            check(program, written_in(program, languages))
         return
     if args.runs < 1 or args.compiles < 1:
         parser.error("measure at least once")
@@ -802,10 +969,8 @@ def main():
         path.unlink(missing_ok=True)
     progress = Progress(path)
     if path and not args.restart:
-        progress.take_published(
-            BENCHMARKS / "results" if args.benchmarks else ROOT / "results"
-        )
-    results = run(args, examples, languages, progress)
+        progress.take_published(RESULTS)
+    results = run(args, programs, languages, progress)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(results, indent=1) + "\n")
     if path:

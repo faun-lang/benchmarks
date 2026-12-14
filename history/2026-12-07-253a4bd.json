@@ -2,8 +2,8 @@
   "commit": "253a4bddef9c52c1193738961261c9a1c9e65448",
   "date": "2026-12-07T01:53:49Z",
   "machine": "nixos 26.05, Linux 6.12, 32 threads",
-  "examples": {
-    "fizzbuzz": {
+  "programs": {
+    "tour/fizzbuzz": {
       "fingerprint": "e641f73475fbf9ab",
       "instructions": 133925393,
       "memory": 3403776,
@@ -11,7 +11,7 @@
       "compile_instructions": 177342310,
       "compile_memory": 21512192
     },
-    "shapes": {
+    "tour/shapes": {
       "fingerprint": "7664956678e54dfd",
       "instructions": 1122518800,
       "memory": 39866368,
@@ -19,7 +19,7 @@
       "compile_instructions": 305660550,
       "compile_memory": 25444352
     },
-    "quicksort": {
+    "tour/quicksort": {
       "fingerprint": "e9ae13c0a824338a",
       "instructions": 1612657627,
       "memory": 42536960,
@@ -27,7 +27,7 @@
       "compile_instructions": 323357975,
       "compile_memory": 24895488
     },
-    "error-handling": {
+    "tour/error-handling": {
       "fingerprint": "b9ee864ed245bf24",
       "instructions": 936074096,
       "memory": 56619008,
@@ -35,7 +35,7 @@
       "compile_instructions": 398546321,
       "compile_memory": 27541504
     },
-    "shopping-cart": {
+    "tour/shopping-cart": {
       "fingerprint": "7cbf47999f692fe5",
       "instructions": 862488771,
       "memory": 40599552,
@@ -43,7 +43,7 @@
       "compile_instructions": 355033517,
       "compile_memory": 25968640
     },
-    "support-ticket": {
+    "tour/support-ticket": {
       "fingerprint": "a21e1ba0a75a1b25",
       "instructions": 935493035,
       "memory": 41594880,
@@ -51,7 +51,7 @@
       "compile_instructions": 541390275,
       "compile_memory": 28590080
     },
-    "group-by": {
+    "tour/group-by": {
       "fingerprint": "dd95caa2331919f9",
       "instructions": 1050469364,
       "memory": 10645504,
@@ -59,7 +59,7 @@
       "compile_instructions": 719839765,
       "compile_memory": 33046528
     },
-    "dynamic-dispatch": {
+    "tour/dynamic-dispatch": {
       "fingerprint": "bdd6f18ac294c31c",
       "instructions": 332029097,
       "memory": 57344,
@@ -67,7 +67,7 @@
       "compile_instructions": 337492592,
       "compile_memory": 25706496
     },
-    "expression-problem": {
+    "tour/expression-problem": {
       "fingerprint": "56bc77667759c97a",
       "instructions": 96310931,
       "memory": 12267520,
@@ -75,7 +75,7 @@
       "compile_instructions": 217768266,
       "compile_memory": 22298624
     },
-    "binary-search-tree": {
+    "tour/binary-search-tree": {
       "fingerprint": "86f52fa319e38dd5",
       "instructions": 1402486645,
       "memory": 38543360,
@@ -83,7 +83,7 @@
       "compile_instructions": 304577079,
       "compile_memory": 24657920
     },
-    "binary-trees": {
+    "benchmarks-game/binary-trees": {
       "fingerprint": "5298d56e0b6d5016",
       "instructions": 2345658870,
       "memory": 6344704,
@@ -91,7 +91,7 @@
       "compile_instructions": 226878496,
       "compile_memory": 22036480
     },
-    "k-nucleotide": {
+    "benchmarks-game/k-nucleotide": {
       "fingerprint": "125bd7602909e4c8",
       "instructions": 478613813,
       "memory": 28147712,
@@ -99,7 +99,7 @@
       "compile_instructions": 1030762556,
       "compile_memory": 32522240
     },
-    "fannkuch-redux": {
+    "benchmarks-game/fannkuch-redux": {
       "fingerprint": "a4bcaac43c9d1eaf",
       "instructions": 403427646,
       "memory": 57344,
@@ -107,7 +107,7 @@
       "compile_instructions": 348179964,
       "compile_memory": 25182208
     },
-    "shortest-path": {
+    "tour/shortest-path": {
       "fingerprint": "8b046baf51a59ed1",
       "instructions": 122054570,
       "memory": 671744,
@@ -115,7 +115,7 @@
       "compile_instructions": 231310004,
       "compile_memory": 23085056
     },
-    "run-length": {
+    "tour/run-length": {
       "fingerprint": "7f78dc9d3b584ab2",
       "instructions": 1135069533,
       "memory": 18026496,
@@ -123,7 +123,7 @@
       "compile_instructions": 233889855,
       "compile_memory": 22822912
     },
-    "edit-distance": {
+    "tour/edit-distance": {
       "fingerprint": "443a1c8f24acda85",
       "instructions": 4672531171,
       "memory": 10252288,
@@ -131,7 +131,7 @@
       "compile_instructions": 380448761,
       "compile_memory": 25182208
     },
-    "word-frequency": {
+    "tour/word-frequency": {
       "fingerprint": "ce3f0302f1f99bac",
       "instructions": 1283118565,
       "memory": 23347200,
@@ -139,7 +139,7 @@
       "compile_instructions": 481204197,
       "compile_memory": 27279360
     },
-    "calculator": {
+    "tour/calculator": {
       "fingerprint": "f2416da14c67a905",
       "instructions": 2401758828,
       "memory": 93323264,
@@ -147,7 +147,7 @@
       "compile_instructions": 739362533,
       "compile_memory": 32489472
     },
-    "access-log": {
+    "tour/access-log": {
       "fingerprint": "866a6fc47478dbd3",
       "instructions": 1572392772,
       "memory": 42188800,
@@ -155,7 +155,7 @@
       "compile_instructions": 653062846,
       "compile_memory": 30883840
     },
-    "interpreter": {
+    "tour/interpreter": {
       "fingerprint": "86ad8cb410bc1344",
       "instructions": 791869706,
       "memory": 225280,
@@ -163,7 +163,7 @@
       "compile_instructions": 511857958,
       "compile_memory": 29835264
     },
-    "primes": {
+    "tour/primes": {
       "fingerprint": "392206ff0cbddd2d",
       "instructions": 34794257,
       "memory": 2125824,
@@ -171,7 +171,7 @@
       "compile_instructions": 188079889,
       "compile_memory": 21512192
     },
-    "sudoku": {
+    "tour/sudoku": {
       "fingerprint": "b7fdacbeb22dad30",
       "instructions": 1219164976,
       "memory": 200704,
@@ -179,7 +179,7 @@
       "compile_instructions": 302279218,
       "compile_memory": 24657920
     },
-    "n-body": {
+    "benchmarks-game/n-body": {
       "fingerprint": "77b89bb024909a4e",
       "instructions": 536507370,
       "memory": 49152,
@@ -187,7 +187,7 @@
       "compile_instructions": 783825905,
       "compile_memory": 26447872
     },
-    "spectral-norm": {
+    "benchmarks-game/spectral-norm": {
       "fingerprint": "56dc4947daad4978",
       "instructions": 1641754854,
       "memory": 118784,
@@ -195,7 +195,7 @@
       "compile_instructions": 743470918,
       "compile_memory": 27873280
     },
-    "game-of-life": {
+    "tour/game-of-life": {
       "fingerprint": "85f1c9ef69f4a8b7",
       "instructions": 1865075535,
       "memory": 122880,

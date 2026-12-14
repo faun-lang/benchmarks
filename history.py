@@ -4,7 +4,7 @@
     history.py              count the Faun in this shell
     history.py known HASH   exit with 0 if that commit has been counted
 
-Each compiler builds every example and runs it at its `quick` size under
+Each compiler builds every program of the suites marked `history` and runs it at its `quick` size under
 Valgrind, which counts the same instructions on any machine however busy it is.
 So this can run in CI, where a time would mean nothing. Memory does depend on the
 kind of machine, which is kept with it. METHODOLOGY.md says what
@@ -23,14 +23,25 @@ import sys
 import tempfile
 from pathlib import Path
 
-from bench import BUILD, CONFIG, EXAMPLES, LANGUAGES, ROOT, invocation, measured
+from bench import (
+    BUILD,
+    LANGUAGES,
+    LIBRARY,
+    PROGRAMS,
+    ROOT,
+    SUITES,
+    folder_of,
+    invocation,
+    measured,
+    suite_of,
+)
 from inputs import GENERATORS
 
 HISTORY = ROOT / "history"
 FAUN = LANGUAGES["faun"]
 TIMEOUT = 1800
 
-# What is counted of each example. Less of each is better.
+# What is counted of each program. Less of each is better.
 MEASURES = (
     "instructions",
     "memory",
@@ -65,10 +76,10 @@ def memory(command, cwd, stdin=None):
     return statistics.median(peaks)
 
 
-def fingerprint(example):
-    """What an example's counts depend on besides the compiler. Counts can be
+def fingerprint(program):
+    """What a program's counts depend on besides the compiler. Counts can be
     compared only where this is the same."""
-    spec = CONFIG["examples"][example]
+    spec = PROGRAMS[program]
     kind = spec.get("input")
     maker = None
     if kind == "fasta":
@@ -78,37 +89,39 @@ def fingerprint(example):
     read = [FAUN["source"], *([spec["file"]] if "file" in spec else [])]
     parts = [
         FAUN["build"],
-        [(EXAMPLES / example / name).read_text() for name in read],
+        [(folder_of(program) / name).read_text() for name in read],
         spec.get("quick", spec.get("args")),
         maker,
     ]
     return hashlib.sha256(json.dumps(parts).encode()).hexdigest()[:16]
 
 
-def count(example):
-    """What one example takes to build and to run."""
-    output = BUILD / "bin" / example / "faun"
+def count(program):
+    """What one program takes to build and to run."""
+    output = BUILD / "bin" / program / "faun"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.unlink(missing_ok=True)
     with tempfile.TemporaryDirectory(prefix="history-") as directory:
-        folder = Path(directory) / example
-        shutil.copytree(EXAMPLES / example, folder)
+        # The repo's layout, so a program finds the shared library.
+        folder = Path(directory) / folder_of(program).relative_to(ROOT)
+        shutil.copytree(folder_of(program), folder)
+        shutil.copytree(LIBRARY, Path(directory) / LIBRARY.name)
         build = [part.replace("{output}", str(output)) for part in FAUN["build"]]
         # An absolute path, since Valgrind runs a program and not a name.
         build[0] = shutil.which(build[0]) or build[0]
         compile_memory = memory(build, folder)
         compile_instructions = counted(build, folder)
-    command, stdin = invocation(example, "faun", "check")
+    command, stdin = invocation(program, "faun", "check")
     with open(stdin or os.devnull, "rb") as source:
         done = subprocess.run(command, cwd=BUILD, stdin=source, capture_output=True)
     if (
         done.returncode
-        or done.stdout != (EXAMPLES / example / "expected.out").read_bytes()
+        or done.stdout != (folder_of(program) / "expected.out").read_bytes()
     ):
         raise RuntimeError("printed the wrong answer")
-    command, stdin = invocation(example, "faun", "quick")
+    command, stdin = invocation(program, "faun", "quick")
     return {
-        "fingerprint": fingerprint(example),
+        "fingerprint": fingerprint(program),
         "instructions": counted(command, BUILD, stdin),
         "memory": memory(command, BUILD, stdin),
         "binary": output.stat().st_size,
@@ -137,22 +150,24 @@ def reason(problem):
 
 
 def record():
-    """Count every example with the Faun in this shell, and keep the counts.
+    """Count every program with the Faun in this shell, and keep the counts.
     One that this Faun can't build or gets wrong is left out, with why."""
     commit, date = os.environ["FAUN_COMMIT"], os.environ["FAUN_DATE"]
-    examples, failed = {}, {}
-    for example, spec in CONFIG["examples"].items():
+    programs, failed = {}, {}
+    for program, spec in PROGRAMS.items():
+        if not SUITES[suite_of(program)].get("history"):
+            continue
         # One with no size does so little that the machine shows in its counts.
         if "quick" not in spec:
             continue
         try:
-            examples[example] = count(example)
-            print(f"counted {example}", file=sys.stderr, flush=True)
+            programs[program] = count(program)
+            print(f"counted {program}", file=sys.stderr, flush=True)
         except (RuntimeError, SystemExit, subprocess.TimeoutExpired) as problem:
-            failed[example] = reason(str(problem))
-            print(f"FAILED {example}: {failed[example]}", file=sys.stderr, flush=True)
-    if not examples:
-        raise SystemExit("this Faun builds none of the examples")
+            failed[program] = reason(str(problem))
+            print(f"FAILED {program}: {failed[program]}", file=sys.stderr, flush=True)
+    if not programs:
+        raise SystemExit("this Faun builds none of the programs")
     # The compiler's commit date, so that old ones can be counted later.
     when = (
         f"{date[:4]}-{date[4:6]}-{date[6:8]}T{date[8:10]}:{date[10:12]}:{date[12:14]}Z"
@@ -161,7 +176,7 @@ def record():
         "commit": commit,
         "date": when,
         "machine": machine(),
-        "examples": examples,
+        "programs": programs,
         "failed": failed,
     }
     HISTORY.mkdir(exist_ok=True)

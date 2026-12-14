@@ -1,0 +1,24 @@
+name = "plb2"
+description = "Attractive Chaos's programming language benchmark v2: small programs written as alike as can be in every language."
+upstream = "https://github.com/attractivechaos/plb2"
+license = "LICENSE"
+languages = ["c", "rust", "go", "faun"]
+order = 6
+
+[programs.sudoku]
+tags = ["backtracking", "arrays", "in place"]
+check = 1
+quick = 20
+full = 200
+
+[programs.bedcov]
+tags = ["arrays", "records", "trees"]
+check = 1000
+quick = 200_000
+full = 1_000_000
+
+[programs.matmul]
+tags = ["floats", "arrays"]
+check = 100
+quick = 1000
+full = 2000
