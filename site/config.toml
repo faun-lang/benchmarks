@@ -1,6 +1,6 @@
 base_url = "https://faun-lang.github.io/benchmarks"
 title = "Compiled-language benchmarks"
-description = "The same programs in C, Rust, Go, Goose and Faun, with what each takes to run and to build."
+description = "The same programs in several compiled languages, with what each takes to run and to build."
 default_language = "en"
 compile_sass = false
 build_search_index = false

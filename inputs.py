@@ -220,14 +220,14 @@ def maze(size, output):
 
 
 def data(size, output):
-    """`size` random bytes, as Faun's ratchet feeds its digests."""
+    """`size` random bytes, for the digests."""
     output.write(random.Random(f"data:{size}").randbytes(size))
 
 
 def users(size, output):
-    """A JSON array of `size` user records, as Faun's json library benchmarks
-    with: integers, floats with two decimals, strings with escapes and text
-    beyond ASCII, booleans, null, and objects and arrays inside them."""
+    """A JSON array of `size` user records: integers, floats with two
+    decimals, strings with escapes and text beyond ASCII, booleans, null, and
+    objects and arrays inside them."""
     cities = ["Zürich", "Montréal", "Kyōto", "São Paulo", "Oslo", "Lagos"]
     tags = ["alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta", "theta"]
     chance = random.Random(size)

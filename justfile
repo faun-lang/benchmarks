@@ -42,13 +42,9 @@ quick *args:
 bench *args:
     python3 bench.py run -o build/full.json {{ args }}
     mkdir -p results
-    cp build/full.json results/$(date -u +%Y-%m-%d-%H%M)-$FAUN_REVISION.json
+    cp build/full.json results/$(date -u +%Y-%m-%d-%H%M).json
     python3 bench.py report > RESULTS.md
     dprint fmt
-
-# What changed in Faun's programs in the newest run, or between the two results given
-compare *results:
-    @python3 bench.py compare {{ results }}
 
 # The first port in 3000-3050 that nothing answers on at 127.0.0.1, whoever
 # runs it: a listener there or on every address stops a server binding it.
@@ -63,11 +59,3 @@ site *results:
 serve port=free_port *results:
     python3 site_data.py {{ results }}
     zola --root site serve --port {{ port }} --base-url / --no-port-append
-
-# Move to the newest Faun
-update-faun:
-    nix flake update faun
-
-# Move to the newest Goose, whose programs in suites/goose/ are copies to bring up to date by hand
-update-goose:
-    nix flake update goose

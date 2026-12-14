@@ -3,8 +3,8 @@
 // A Go translation of Are We Fast Yet's benchmarks/C++/src/json.h (MIT,
 // Stefan Marr; its values follow the minimal-json library, MIT, EclipseSource),
 // changed to take its number of parses as an argument and to parse the
-// document with the parse's number for its request counter, which Faun would
-// otherwise parse once, as a constant. The character being read is a byte where AWFY holds a one-character string, and a parse error
+// document with the parse's number for its request counter, so that no
+// compiler can parse it once, as a constant. The character being read is a byte where AWFY holds a one-character string, and a parse error
 // is a panic that Parse recovers and returns, where AWFY throws.
 package main
 

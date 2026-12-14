@@ -1,5 +1,5 @@
 name = "Everyday programs"
-description = "This repo's own small programs of everyday kinds, each in C, Rust, Go and Faun, grouped by topic."
+description = "This repo's own small programs of everyday kinds, each in every language, grouped by topic."
 license = "../../LICENSE"
 languages = ["c", "rust", "go", "faun"]
 order = 1
@@ -146,7 +146,7 @@ full = 4000
 
 [programs.primes]
 topic = "Numbers and simulation"
-tags = ["sieve", "eratosthenes", "arrays", "lists"]
+tags = ["sieve", "eratosthenes", "arrays", "lists", "in place"]
 check = 1000
 quick = 1_000_000
 full = 100_000_000

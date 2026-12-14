@@ -20,6 +20,5 @@ tags = ["strings", "hash map"]
 
 [playlists.in-place]
 name = "In place"
-description = "Programs that change a value where it lies, where Faun must find that nothing else holds it to do the same."
+description = "Programs that change a value where it lies, rather than build a new one."
 tags = ["in place"]
-programs = ["everyday/game-of-life", "everyday/primes"]
