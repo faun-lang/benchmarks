@@ -4,9 +4,27 @@ package {uses: {rng: "../../lib/rng/rng"}}
 
 import rng {next, seeds}
 
-Expr : [Number(U64), Negate(Expr), Bracket(Expr), Binary(U8, Expr, Expr)]
-
 Problem = [UnexpectedEnd, Unclosed, UnexpectedToken, DivisionByZero]
+
+Operator : [Add, Subtract, Multiply, Divide]
+
+Expr : [Number(U64), Negate(Expr), Bracket(Expr), Binary(Operator, Expr, Expr)].(
+  # Numbers wrap at 64 bits.
+  evaluate : Expr -> Result(U64, Problem)
+  evaluate(Number(value)) -> Ok(value)
+  evaluate(Negate(inner)) -> Ok(0 - inner.evaluate()?)
+  evaluate(Bracket(inner)) -> inner.evaluate()
+  evaluate(Binary(operator, left, right)) -> (
+    a = left.evaluate()?
+    b = right.evaluate()?
+    operator is (
+      Add then Ok(a + b)
+      Subtract then Ok(a - b)
+      Multiply then Ok(a * b)
+      Divide if b == 0 then Err(DivisionByZero) else Ok(a / b)
+    )
+  )
+)
 
 Parsed = Result((Expr, List(U8)), Problem)
 
@@ -24,7 +42,12 @@ written(text, depth, seed) -> (
     )
     _ then (
       (text, seed) = written(text, depth - 1, seed)
-      operator = "+-*/".to_utf8().get(((seed >> 16) % 4).to_nat()).ok_or('+')
+      operator = (seed >> 16) % 4 is (
+        0 then '+'
+        1 then '-'
+        2 then '*'
+        _ then '/'
+      )
       written(text.concat([' ', operator, ' ']), depth - 1, next(seed))
     )
   )
@@ -51,11 +74,17 @@ sum(text) -> (
 )
 
 more_sum : (Expr, List(U8)) -> Parsed
-more_sum(left, [operator is ('+' | '-'), *rest]) -> (
-  (right, rest) = product(rest)?
+more_sum(left, ['+', *rest]) -> summed(Add, left, rest)
+more_sum(left, ['-', *rest]) -> summed(Subtract, left, rest)
+more_sum(left, rest) -> Ok((left, rest))
+
+# `left` joined by `operator` to the product that `text` starts with, and
+# any terms after.
+summed : (Operator, Expr, List(U8)) -> Parsed
+summed(operator, left, text) -> (
+  (right, rest) = product(text)?
   more_sum(Binary(operator, left, right), skip(rest))
 )
-more_sum(left, rest) -> Ok((left, rest))
 
 product : List(U8) -> Parsed
 product(text) -> (
@@ -64,11 +93,17 @@ product(text) -> (
 )
 
 more_product : (Expr, List(U8)) -> Parsed
-more_product(left, [operator is ('*' | '/'), *rest]) -> (
-  (right, rest) = factor(skip(rest))?
+more_product(left, ['*', *rest]) -> multiplied(Multiply, left, rest)
+more_product(left, ['/', *rest]) -> multiplied(Divide, left, rest)
+more_product(left, rest) -> Ok((left, rest))
+
+# `left` joined by `operator` to the factor that `text` starts with, and
+# any factors after.
+multiplied : (Operator, Expr, List(U8)) -> Parsed
+multiplied(operator, left, text) -> (
+  (right, rest) = factor(skip(text))?
   more_product(Binary(operator, left, right), skip(rest))
 )
-more_product(left, rest) -> Ok((left, rest))
 
 factor : List(U8) -> Parsed
 factor([]) -> Err(UnexpectedEnd)
@@ -90,25 +125,9 @@ factor(_) -> Err(UnexpectedToken)
 skip : List(U8) -> List(U8)
 skip(text) -> text.drop_while(|byte| byte == ' ')
 
-# Numbers wrap at 64 bits.
-evaluate : Expr -> Result(U64, Problem)
-evaluate(Number(value)) -> Ok(value)
-evaluate(Negate(inner)) -> Ok(0 - evaluate(inner)?)
-evaluate(Bracket(inner)) -> evaluate(inner)
-evaluate(Binary(operator, left, right)) -> (
-  a = evaluate(left)?
-  b = evaluate(right)?
-  operator is (
-    '+' then Ok(a + b)
-    '-' then Ok(a - b)
-    '*' then Ok(a * b)
-    _ if b == 0 then Err(DivisionByZero) else Ok(a / b)
-  )
-)
-
 calculate : List(U8) -> Result(U64, Problem)
 calculate(text) -> sum(text)? is (
-  (expr, []) then evaluate(expr)
+  (expr, []) then expr.evaluate()
   _ then Err(UnexpectedToken)
 )
 
