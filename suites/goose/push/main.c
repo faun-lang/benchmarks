@@ -1,52 +1,61 @@
 // Push: push records onto an array, keeping the place of every 64th.
-// A C translation of Goose's bench/cpp/push.cpp (Apache-2.0), changed to take its size as an argument.
+// Goose's bench/cpp/push.cpp, VARIANT 0, in C (Apache-2.0): see the suite's README for what differs.
+// Growth while holding element pointers: see bench/goose/push.goose. A
+// vector's elements move on every reallocation, so the marks have to be
+// indices unless the container is chosen for pointer stability.
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-typedef struct {
-    int32_t key, val;
-} Item;
-
-static uint64_t xs_next(uint64_t x) {
+static inline uint64_t xs_next(uint64_t x) {
     x ^= x << 13;
     x ^= x >> 7;
     x ^= x << 17;
     return x;
 }
 
+static inline uint64_t xs_mod(uint64_t x, uint64_t k) { return x % k; }
+
+static inline void emit(long long v) { printf("%lld\n", v); }
+
+typedef struct { int32_t key, val; } Item;
+
 int main(int argc, char **argv) {
-    if (argc < 2) {
+    char *end;
+    long long n = argc > 1 ? strtoll(argv[1], &end, 10) : -1;
+    if (argc < 2 || *end || n < 0) {
         fprintf(stderr, "usage: push SIZE\n");
         return 2;
     }
-    long long n = strtoll(argv[1], NULL, 10);
-    Item *items = NULL;
-    size_t items_room = 0;
-    size_t items_len = 0;
-    // An array's items move when it grows, so a mark is an index.
-    size_t *marks = NULL;
-    size_t marks_len = 0, marks_room = 0;
     uint64_t r = 12345;
+    long long total = 0, mt = 0, nitems = 0, nmarks = 0;
+    Item *items = NULL;
+    size_t items_size = 0, items_cap = 0;
+    size_t *marks = NULL;
+    size_t marks_size = 0, marks_cap = 0;
     for (long long i = 0; i < n; i++) {
         r = xs_next(r);
-        if (items_len == items_room) {
-            items_room = items_room ? items_room * 2 : 16;
-            items = realloc(items, items_room * sizeof *items);
+        if (items_size == items_cap) {
+            items_cap = items_cap ? items_cap * 2 : 1;
+            items = realloc(items, items_cap * sizeof *items);
         }
-        items[items_len++] = (Item){(int32_t)(r % 1000000), (int32_t)(i % 97)};
+        items[items_size++] = (Item){(int32_t)xs_mod(r, 1000000), (int32_t)(i % 97)};
         if (i % 64 == 0) {
-            if (marks_len == marks_room) {
-                marks_room = marks_room ? marks_room * 2 : 16;
-                marks = realloc(marks, marks_room * sizeof *marks);
+            if (marks_size == marks_cap) {
+                marks_cap = marks_cap ? marks_cap * 2 : 1;
+                marks = realloc(marks, marks_cap * sizeof *marks);
             }
-            marks[marks_len++] = items_len - 1;
+            marks[marks_size++] = items_size - 1;
         }
     }
-    long long total = 0, marked = 0;
-    for (size_t i = 0; i < items_len; i++) total += items[i].key;
-    for (size_t i = 0; i < marks_len; i++) marked += items[marks[i]].val;
-    printf("%zu\n%zu\n%lld\n%lld\n", items_len, marks_len, total, marked);
+    for (size_t i = 0; i < items_size; i++) total += items[i].key;
+    for (size_t i = 0; i < marks_size; i++) mt += items[marks[i]].val;
+    nitems = (long long)items_size;
+    nmarks = (long long)marks_size;
+    emit(nitems);
+    emit(nmarks);
+    emit(total);
+    emit(mt);
     free(items);
     free(marks);
     return 0;

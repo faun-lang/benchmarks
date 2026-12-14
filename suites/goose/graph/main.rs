@@ -1,10 +1,13 @@
 // Graph: give each of V vertices a growing list of its edges, 8V in all,
 // then search breadth first from four vertices and add up the distances.
-// After Goose's bench/rust/graph_nested.rs (Apache-2.0), changed to take its
-// size as an argument.
-
-const DEG: i64 = 8;
-const SOURCES: i64 = 4;
+// Goose's bench/rust/graph_nested.rs (Apache-2.0): see the suite's README for what differs.
+// Incremental adjacency build plus BFS: see bench/goose/graph.goose.
+// `Vec<Vec<i32>>` is the first thing anyone writes, in any language: one
+// allocation and a 24-byte header per vertex, and the inner vectors grow
+// independently.
+//
+// BFS distances are shortest paths, so the checksum does not depend on the
+// order edges come out of the adjacency structure.
 
 fn xs_next(x: u64) -> u64 {
     let mut v = x;
@@ -14,15 +17,29 @@ fn xs_next(x: u64) -> u64 {
     v
 }
 
+// Reduction into [0, k), as C's uint64_t modulo; the result fits an i64.
 fn xs_mod(x: u64, k: i64) -> i64 {
     (x % k as u64) as i64
 }
 
+// Matches goose's print(i64) and bench.h's emit(): decimal, one per line.
+fn emit(v: i64) {
+    println!("{}", v);
+}
+
+const DEG: i64 = 8;
+const SOURCES: i64 = 4;
+
 fn main() {
-    let nv: i64 = std::env::args()
+    let Some(v) = std::env::args()
         .nth(1)
-        .and_then(|vertices| vertices.parse().ok())
-        .expect("usage: graph VERTICES");
+        .and_then(|n| n.parse::<i64>().ok())
+        .filter(|&n| n >= 0)
+    else {
+        eprintln!("usage: graph SIZE");
+        std::process::exit(2);
+    };
+    let nv = v;
     let ne = nv * DEG;
     let mut r: u64 = 12345;
     let mut adj: Vec<Vec<i32>> = (0..nv).map(|_| Vec::new()).collect();
@@ -51,6 +68,8 @@ fn main() {
             qh += 1;
             let d = dist[u];
             total += d as i64;
+            // `adj` is borrowed immutably while `dist` and `q` are mutated:
+            // separate locals, so the borrow checker allows the iterator form.
             for &e in &adj[u] {
                 let w = e as usize;
                 if dist[w] < 0 {
@@ -60,6 +79,6 @@ fn main() {
             }
         }
     }
-    println!("{}", nv + ne);
-    println!("{}", total);
+    emit(nv + ne);
+    emit(total);
 }

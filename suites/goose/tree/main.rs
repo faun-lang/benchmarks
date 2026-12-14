@@ -1,5 +1,29 @@
 // Tree: build a complete binary tree, a box for each node, and sum it eight times.
-// After Goose's bench/rust/tree_box.rs (Apache-2.0), changed to take its size as an argument.
+// Goose's bench/rust/tree_box.rs (Apache-2.0): see the suite's README for what differs.
+// A pointer-linked binary tree: see bench/goose/tree.goose. `Option<Box<Node>>`
+// children are the textbook Rust tree, and this is what the language points at
+// first: an allocation per node, 24 bytes each, and a full recursive `Drop`
+// walk before the process can exit. `Box::new` also builds the node in a stack
+// temporary and memcpy-moves it to the heap, which Goose's construct-in-place
+// push does not do.
+
+fn xs_next(x: u64) -> u64 {
+    let mut v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    v
+}
+
+// Reduction into [0, k), as C's uint64_t modulo; the result fits an i64.
+fn xs_mod(x: u64, k: i64) -> i64 {
+    (x % k as u64) as i64
+}
+
+// Matches goose's print(i64) and bench.h's emit(): decimal, one per line.
+fn emit(v: i64) {
+    println!("{}", v);
+}
 
 const PASSES: i64 = 8;
 
@@ -17,7 +41,7 @@ fn build(depth: i64, seed: u64) -> Box<TNode> {
     });
     if depth > 0 {
         n.l = Some(build(depth - 1, xs_next(seed)));
-        n.r = Some(build(depth - 1, xs_next(seed.wrapping_add(1))));
+        n.r = Some(build(depth - 1, xs_next(seed + 1)));
     }
     n
 }
@@ -36,28 +60,15 @@ fn sum_tree(n: &TNode, p: i64) -> i64 {
     s
 }
 
-fn xs_next(x: u64) -> u64 {
-    let mut v = x;
-    v ^= v << 13;
-    v ^= v >> 7;
-    v ^= v << 17;
-    v
-}
-
-// Reduction into [0, k), as C's uint64_t modulo.
-fn xs_mod(x: u64, k: i64) -> i64 {
-    (x % k as u64) as i64
-}
-
-fn emit(v: i64) {
-    println!("{}", v);
-}
-
 fn main() {
-    let depth: i64 = std::env::args()
+    let Some(depth) = std::env::args()
         .nth(1)
-        .and_then(|size| size.parse().ok())
-        .expect("usage: tree DEPTH");
+        .and_then(|n| n.parse::<i64>().ok())
+        .filter(|&n| n >= 0)
+    else {
+        eprintln!("usage: tree SIZE");
+        std::process::exit(2);
+    };
     let root = build(depth, 12345);
     let count = (1i64 << (depth + 1)) - 1;
     let mut total: i64 = 0;

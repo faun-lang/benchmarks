@@ -1,7 +1,39 @@
 // Scene: build a tree of nodes that each own a list of their children,
 // then for 16 frames move some and work out where every node is.
-// After Goose's bench/rust/scene_box.rs (Apache-2.0), changed to take its
-// size as an argument.
+// Goose's bench/rust/scene_box.rs (Apache-2.0): see the suite's README for what differs.
+// A scene graph: a tree of nodes with a local transform each, whose world
+// transforms are recomputed top-down every frame after some nodes move. See
+// bench/goose/scene.goose.
+//
+// This is the owning-pointer shape: every node holds its children as
+// `Vec<Box<SNode>>`, so a node costs one allocation plus one for its child
+// vector, the tree is scattered across the heap, and the whole thing is taken
+// apart by a recursive `Drop` at exit. It is what a Rust programmer writes
+// first for a tree whose children are a variable-length list, and unlike the
+// arena row it lets the update pass hold a real `&Xf` to the parent's world
+// transform while mutating the child.
+//
+// Every transform is an axis-aligned 90-degree rotation with an integer
+// translation, so all the float math is exact and the checksum is bit-identical
+// across languages.
+
+fn xs_next(x: u64) -> u64 {
+    let mut v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    v
+}
+
+// Reduction into [0, k), as C's uint64_t modulo; the result fits an i64.
+fn xs_mod(x: u64, k: i64) -> i64 {
+    (x % k as u64) as i64
+}
+
+// Matches goose's print(i64) and bench.h's emit(): decimal, one per line.
+fn emit(v: i64) {
+    println!("{}", v);
+}
 
 const FRAMES: i64 = 16;
 const MAXKIDS: i64 = 4;
@@ -134,25 +166,17 @@ fn sum_world(n: &SNode) -> i64 {
     t
 }
 
-fn xs_next(x: u64) -> u64 {
-    let mut v = x;
-    v ^= v << 13;
-    v ^= v >> 7;
-    v ^= v << 17;
-    v
-}
-
-fn xs_mod(x: u64, k: i64) -> i64 {
-    (x % k as u64) as i64
-}
-
 fn main() {
-    let depth: i64 = std::env::args()
+    let Some(n) = std::env::args()
         .nth(1)
-        .and_then(|size| size.parse().ok())
-        .expect("usage: scene DEPTH");
+        .and_then(|n| n.parse::<i64>().ok())
+        .filter(|&n| n >= 0)
+    else {
+        eprintln!("usage: scene SIZE");
+        std::process::exit(2);
+    };
     let mut count: i64 = 0;
-    let mut root = build(&mut count, depth, 12345);
+    let mut root = build(&mut count, n, 12345);
     let mut total: i64 = 0;
     for f in 0..FRAMES {
         let step = (f % 5) as f32;
@@ -160,6 +184,6 @@ fn main() {
         update(&mut root, &IDENT);
         total += sum_world(&root);
     }
-    println!("{}", count);
-    println!("{}", total);
+    emit(count);
+    emit(total);
 }

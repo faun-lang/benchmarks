@@ -1,5 +1,29 @@
 // Interpreter: build an expression tree, a box for each node, and evaluate it eight times.
-// After Goose's bench/rust/interp_box.rs (Apache-2.0), changed to take its size as an argument.
+// Goose's bench/rust/interp_box.rs (Apache-2.0): see the suite's README for what differs.
+// Expression-tree evaluation: see bench/goose/interp.goose. `enum` plus `Box`
+// plus `match` is the canonical Rust AST, and it is genuinely better than the
+// C++ virtual/unique_ptr shape it replaces: the tag is a byte, there is no
+// vtable pointer, and the match arms inline. What it still pays is one
+// allocation per node and a node sized for the largest variant -- two `Box`es --
+// even for a leaf that holds one i32.
+
+fn xs_next(x: u64) -> u64 {
+    let mut v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    v
+}
+
+// Reduction into [0, k), as C's uint64_t modulo; the result fits an i64.
+fn xs_mod(x: u64, k: i64) -> i64 {
+    (x % k as u64) as i64
+}
+
+// Matches goose's print(i64) and bench.h's emit(): decimal, one per line.
+fn emit(v: i64) {
+    println!("{}", v);
+}
 
 const PASSES: i64 = 8;
 const M: i64 = 1000003; // Keeps every value in range: no overflow.
@@ -40,28 +64,15 @@ fn eval(e: &Expr, p: i64) -> i64 {
     }
 }
 
-fn xs_next(x: u64) -> u64 {
-    let mut v = x;
-    v ^= v << 13;
-    v ^= v >> 7;
-    v ^= v << 17;
-    v
-}
-
-// Reduction into [0, k), as C's uint64_t modulo.
-fn xs_mod(x: u64, k: i64) -> i64 {
-    (x % k as u64) as i64
-}
-
-fn emit(v: i64) {
-    println!("{}", v);
-}
-
 fn main() {
-    let depth: i64 = std::env::args()
+    let Some(depth) = std::env::args()
         .nth(1)
-        .and_then(|size| size.parse().ok())
-        .expect("usage: interp DEPTH");
+        .and_then(|n| n.parse::<i64>().ok())
+        .filter(|&n| n >= 0)
+    else {
+        eprintln!("usage: interp SIZE");
+        std::process::exit(2);
+    };
     let mut count: i64 = 0;
     let root = build(&mut count, depth, 12345);
     let mut total: i64 = 0;

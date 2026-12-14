@@ -1,7 +1,38 @@
 // Scene: build a tree of nodes in one Vec, each naming its children by
 // index, then for 16 frames move some and work out where every node is.
-// After Goose's bench/rust/scene_arena.rs (Apache-2.0), changed to take its
-// size as an argument.
+// Goose's bench/rust/scene_arena.rs (Apache-2.0): see the suite's README for what differs.
+// The same scene graph in one flat arena: a `Vec<SNode>` where each node names
+// its children by `u32` index in a fixed four-element array, which is the Goose
+// layout and the shape the Rust community recommends for anything pointer-heavy.
+// One allocation for the whole scene, no per-node child vector, and no teardown
+// walk.
+//
+// What it costs is that the update pass can no longer hold a reference to the
+// parent's world transform while writing the child's: `&pool[p].world` and
+// `&mut pool[c].world` are two borrows of the same `Vec` and neither `Index` nor
+// `IndexMut` can split them. The composed transform is therefore built in a
+// stack local and stored into the pool afterwards, and the recursion passes a
+// reference to that local down -- one extra 48-byte copy per node per frame that
+// the Goose row, which composes straight into the pool through an `Xf&`, does
+// not pay. The child list has to be copied out of the node for the same reason.
+
+fn xs_next(x: u64) -> u64 {
+    let mut v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    v
+}
+
+// Reduction into [0, k), as C's uint64_t modulo; the result fits an i64.
+fn xs_mod(x: u64, k: i64) -> i64 {
+    (x % k as u64) as i64
+}
+
+// Matches goose's print(i64) and bench.h's emit(): decimal, one per line.
+fn emit(v: i64) {
+    println!("{}", v);
+}
 
 const FRAMES: i64 = 16;
 const MAXKIDS: i64 = 4;
@@ -118,25 +149,17 @@ fn update(pool: &mut Vec<SNode>, i: usize, parent: &Xf) {
     }
 }
 
-fn xs_next(x: u64) -> u64 {
-    let mut v = x;
-    v ^= v << 13;
-    v ^= v >> 7;
-    v ^= v << 17;
-    v
-}
-
-fn xs_mod(x: u64, k: i64) -> i64 {
-    (x % k as u64) as i64
-}
-
 fn main() {
-    let depth: i64 = std::env::args()
+    let Some(n) = std::env::args()
         .nth(1)
-        .and_then(|size| size.parse().ok())
-        .expect("usage: scene DEPTH");
+        .and_then(|n| n.parse::<i64>().ok())
+        .filter(|&n| n >= 0)
+    else {
+        eprintln!("usage: scene SIZE");
+        std::process::exit(2);
+    };
     let mut pool: Vec<SNode> = Vec::new();
-    let root = build(&mut pool, depth, 12345);
+    let root = build(&mut pool, n, 12345);
     let mut total: i64 = 0;
     for f in 0..FRAMES {
         // A seventh of the nodes move each frame: the animation.
@@ -153,6 +176,6 @@ fn main() {
             total += (n.world.t.x + n.world.t.y + n.world.t.z) as i64;
         }
     }
-    println!("{}", pool.len() as i64);
-    println!("{}", total);
+    emit(pool.len() as i64);
+    emit(total);
 }

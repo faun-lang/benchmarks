@@ -1,5 +1,23 @@
 // Binary trees: build, count and drop many trees in one array used again for each.
-// After Goose's bench/rust/bintrees_arena.rs (Apache-2.0), changed to take its size as an argument.
+// Goose's bench/rust/bintrees_arena.rs (Apache-2.0): see the suite's README for what differs.
+// The same binary-trees over one `Vec<TNode>` that is `clear()`ed between trees
+// and keeps its capacity, with children as `u32` indices. See
+// bench/goose/bintrees.goose.
+//
+// This is the arena by hand, and it is what the Benchmarks Game's own fast Rust
+// and C++ entries do (with a crate, which a std-only suite cannot use). Because
+// `TNode` owns nothing, `clear()` drops nothing: a whole tree is discarded by
+// resetting a length, which is the same O(1) release the Goose row gets from a
+// local pool. The allocator is out of the loop entirely after the first tree,
+// since the stretch tree sizes the buffer for everything that follows.
+//
+// Index 0 is the null sentinel, so it is a wasted slot in every pool -- the
+// price of spelling `Option<&TNode>` as a `u32`.
+
+// Matches goose's print(i64) and bench.h's emit(): decimal, one per line.
+fn emit(v: i64) {
+    println!("{}", v);
+}
 
 const MINDEPTH: i64 = 4;
 
@@ -36,15 +54,15 @@ fn tree_check(pool: &mut Vec<TNode>, depth: i64) -> i64 {
     check(pool, root)
 }
 
-fn emit(v: i64) {
-    println!("{}", v);
-}
-
 fn main() {
-    let maxdepth: i64 = std::env::args()
+    let Some(maxdepth) = std::env::args()
         .nth(1)
-        .and_then(|size| size.parse().ok())
-        .expect("usage: bintrees MAXDEPTH");
+        .and_then(|n| n.parse::<i64>().ok())
+        .filter(|&n| n >= 0)
+    else {
+        eprintln!("usage: bintrees SIZE");
+        std::process::exit(2);
+    };
     let mut pool: Vec<TNode> = Vec::new();
     emit(tree_check(&mut pool, maxdepth + 1)); // The stretch tree.
     let mut long: Vec<TNode> = Vec::new();
