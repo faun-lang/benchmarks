@@ -36,14 +36,7 @@ func verifyResult(result int) bool {
 }
 
 func main() {
-	iterations := 0
-	if len(os.Args) > 1 {
-		iterations, _ = strconv.Atoi(os.Args[1])
-	}
-	if iterations <= 0 {
-		fmt.Fprintln(os.Stderr, "usage: sieve ITERATIONS")
-		os.Exit(2)
-	}
+	iterations, _ := strconv.Atoi(os.Args[1])
 	total := 0
 	for range iterations {
 		result := benchmark()

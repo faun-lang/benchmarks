@@ -244,14 +244,7 @@ fn eval(pool: &[Expr], i: u32) -> Result<u64, u8> {
 }
 
 fn main() {
-    let Some(n) = std::env::args()
-        .nth(1)
-        .and_then(|n| n.parse::<i64>().ok())
-        .filter(|&n| n >= 0)
-    else {
-        eprintln!("usage: calc SIZE");
-        std::process::exit(2);
-    };
+    let n: i64 = std::env::args().nth(1).unwrap().parse().unwrap();
     let mut text: Vec<u8> = Vec::new();
     let mut pool: Vec<Expr> = Vec::new();
     let mut seed: u64 = 12345;

@@ -89,7 +89,7 @@ fn main() {
         .nth(1)
         .and_then(|s| s.into_string().ok())
         .and_then(|n| n.parse().ok())
-        .unwrap_or_else(|| std::process::exit(2));
+        .unwrap_or(27);
 
     let mut ctx = Context::new();
 

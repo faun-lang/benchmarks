@@ -227,11 +227,7 @@ int main(int argc, char *argv[])
 	int i, j, n = 200;
 	sdaux_t *a;
 	char buf[82];
-	if (argc < 2 || atoi(argv[1]) <= 0) {
-		fprintf(stderr, "usage: sudoku TIMES\n");
-		return 2;
-	}
-	n = atoi(argv[1]);
+	if (argc > 1) n = atoi(argv[1]);
 	a = sd_genmat();
 	for (i = 0; i < n; ++i) {
 		for (j = 0; j < N_SUDOKU; ++j) {

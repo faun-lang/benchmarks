@@ -212,11 +212,7 @@ int main(int argc, char *argv[])
 	intv_t *a1, *a2, *b = 0;
 	stype_t tot_cov = 0;
 
-	if (argc < 2 || atoi(argv[1]) <= 0) {
-		fprintf(stderr, "usage: bedcov INTERVALS\n");
-		return 2;
-	}
-	n = atoi(argv[1]);
+	if (argc > 1) n = atoi(argv[1]);
 	a1 = gen_intv(n, &x, bit_st, bit_len);
 	a2 = gen_intv(n, &x, bit_st, bit_len);
 	max_level = iit_index(n, a1);

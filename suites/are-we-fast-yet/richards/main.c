@@ -311,12 +311,7 @@ static void destroy(Scheduler *s) {
 }
 
 int main(int argc, char **argv) {
-    char *end;
-    long runs = argc > 1 ? strtol(argv[1], &end, 10) : 0;
-    if (runs <= 0 || *end != '\0') {
-        fprintf(stderr, "usage: richards RUNS\n");
-        return 2;
-    }
+    long runs = strtol(argv[1], NULL, 10);
     bool verified = true;
     int64_t queued = 0, held = 0;
     for (long i = 0; i < runs; i++) {

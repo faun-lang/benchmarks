@@ -55,12 +55,7 @@ typedef struct {
 } StringView;
 
 int main(int argc, char **argv) {
-    char *end;
-    long long n = argc > 1 ? strtoll(argv[1], &end, 10) : -1;
-    if (argc < 2 || *end || n < 0) {
-        fprintf(stderr, "usage: words SIZE\n");
-        return 2;
-    }
+    long long n = strtoll(argv[1], NULL, 10);
     const long long vocab = n / 10 + 16;
     uint64_t r = 12345;
 

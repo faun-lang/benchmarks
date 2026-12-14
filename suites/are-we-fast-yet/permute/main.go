@@ -45,14 +45,7 @@ func (p *permute) swap(i, j int) {
 }
 
 func main() {
-	iterations := 0
-	if len(os.Args) > 1 {
-		iterations, _ = strconv.Atoi(os.Args[1])
-	}
-	if iterations <= 0 {
-		fmt.Fprintln(os.Stderr, "usage: permute ITERATIONS")
-		os.Exit(2)
-	}
+	iterations, _ := strconv.Atoi(os.Args[1])
 	var p permute
 	total := 0
 	for range iterations {

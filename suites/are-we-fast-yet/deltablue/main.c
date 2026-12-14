@@ -578,12 +578,7 @@ static int32_t projection_test(int32_t n) {
 }
 
 int main(int argc, char **argv) {
-    char *end;
-    long n = argc > 1 ? strtol(argv[1], &end, 10) : 0;
-    if (n <= 0 || n > INT32_MAX || *end != '\0') {
-        fprintf(stderr, "usage: deltablue SIZE\n");
-        return 2;
-    }
+    long n = strtol(argv[1], NULL, 10);
     int32_t chain = chain_test(n);
     int32_t projection = projection_test(n);
     printf("verified\n");

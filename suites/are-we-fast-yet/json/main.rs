@@ -809,13 +809,7 @@ fn document(n: u64) -> String {
 }
 
 fn main() {
-    let parses: u64 = match std::env::args().nth(1).and_then(|a| a.parse().ok()) {
-        Some(n) if n > 0 => n,
-        _ => {
-            eprintln!("usage: json NUMBER-OF-PARSES");
-            std::process::exit(2);
-        }
-    };
+    let parses: u64 = std::env::args().nth(1).unwrap().parse().unwrap();
     let mut count = 0;
     for i in 1..=parses {
         let text = document(i);

@@ -523,13 +523,7 @@ impl LoopTesterApp {
 }
 
 fn main() {
-    let find_loop_iterations: usize = match std::env::args().nth(1).and_then(|a| a.parse().ok()) {
-        Some(n) if n > 0 => n,
-        _ => {
-            eprintln!("usage: havlak FIND-LOOP-ITERATIONS");
-            std::process::exit(2);
-        }
-    };
+    let find_loop_iterations: usize = std::env::args().nth(1).unwrap().parse().unwrap();
     let dummy_loops = 1500;
 
     let mut app = LoopTesterApp::new();

@@ -65,14 +65,7 @@ fn eval(e: &Expr, p: i64) -> i64 {
 }
 
 fn main() {
-    let Some(depth) = std::env::args()
-        .nth(1)
-        .and_then(|n| n.parse::<i64>().ok())
-        .filter(|&n| n >= 0)
-    else {
-        eprintln!("usage: interp SIZE");
-        std::process::exit(2);
-    };
+    let depth: i64 = std::env::args().nth(1).unwrap().parse().unwrap();
     let mut count: i64 = 0;
     let root = build(&mut count, depth, 12345);
     let mut total: i64 = 0;

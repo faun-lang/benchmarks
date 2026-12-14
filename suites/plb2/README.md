@@ -10,7 +10,7 @@
 
 C, Rust and Go are plb2's own programs, as rustfmt and gofmt lay them out. What differs from plb2's own suite:
 
-- A program takes its size as an argument: the times the puzzles are solved, how many intervals, and n. plb2's Rust and Go have theirs compiled in. A missing or malformed size exits with 2.
+- A program takes its size as an argument: the times the puzzles are solved, how many intervals, and n. plb2's Rust and Go have theirs compiled in.
 - matmul's full size is 2000, not 1500, and every language prints six decimals, as plb2's C does.
 - Two bugs are fixed: plb2's Rust bedcov made one interval fewer than asked, and its Go found a node's parent wrongly in the tree's index.
 - sudoku is beside the tour's own [solver](../tour/sudoku), which reads its puzzles.

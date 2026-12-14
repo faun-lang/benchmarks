@@ -82,9 +82,8 @@ func eliminate_digit(d int64) {
 
 func init() {
 	flag.Parse()
-	var err error
-	if n, err = strconv.Atoi(flag.Arg(0)); err != nil {
-		os.Exit(2)
+	if flag.NArg() > 0 {
+		n, _ = strconv.Atoi(flag.Arg(0))
 	}
 }
 

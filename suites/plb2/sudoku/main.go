@@ -184,14 +184,9 @@ func main() {
 		".....1.2.3...4.5.....6....7..2.....1.8..9..3.4.....8..5....2....9..3.4....67.....",
 	}
 	a := sd_genmat()
-	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: sudoku TIMES")
-		os.Exit(2)
-	}
-	n, err := strconv.Atoi(os.Args[1])
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "usage: sudoku TIMES")
-		os.Exit(2)
+	n := 200
+	if len(os.Args) > 1 {
+		n, _ = strconv.Atoi(os.Args[1])
 	}
 	for i := 0; i < n; i++ {
 		for _, l := range hard20 {
