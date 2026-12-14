@@ -4,33 +4,50 @@ package {uses: {rng: "../../lib/rng/rng"}}
 
 import rng {seeds}
 
-pixel : (List(U8), Nat) -> Nat
-pixel(image, at) -> image.get(at).ok_or(0).to_nat()
+# A square image, `width` pixels across, a row at a time.
+Image : {width: Nat, pixels: List(U8)}.(
+  # An image of pixels drawn from the generator.
+  new : Nat -> Image
+  new(width) -> Image({width, pixels: seeds(12345, width * width).map(|seed| U8.wrap(seed))})
 
-# The pixel at `at` of `image`, `width` across, averaged with the eight
-# around it: itself four times, those beside it twice, the corners once.
-softened : (List(U8), Nat, Nat) -> U8
-softened(image, width, at) -> (
-  corners = pixel(image, at - width - 1) + pixel(image, at - width + 1) + pixel(image, at + width - 1) + pixel(image, at + width + 1)
-  sides = pixel(image, at - width) + pixel(image, at - 1) + pixel(image, at + 1) + pixel(image, at + width)
-  U8.wrap((corners + 2 * sides + 4 * pixel(image, at)) / 16)
+  # An image of black pixels.
+  blank : Nat -> Image
+  blank(width) -> Image({width, pixels: List.repeat(0, width * width)})
+
+  # `onto` with every pixel inside its edge replaced by the image's softened.
+  blurred : (Image, Image) -> Image
+  blurred(Image({width, pixels}), Image({pixels: onto, *})) -> Image({
+    width,
+    pixels: onto.enumerate().map(|(at, old)| (
+      (x, y) = (at % width, at / width)
+      if x > 0 & x + 1 < width & y > 0 & y + 1 < width then softened(pixels, width, at) else old
+    )),
+  })
+
+  sum : Image -> Nat
+  sum(Image({pixels, *})) -> pixels.map(.to_nat()).sum()
 )
 
-# `onto` with every pixel inside its edge replaced by that of `image` softened.
-blurred : (List(U8), List(U8), Nat) -> List(U8)
-blurred(image, onto, width) -> onto.enumerate().map(|(at, old)| (
-  (x, y) = (at % width, at / width)
-  if x > 0 & x + 1 < width & y > 0 & y + 1 < width then softened(image, width, at) else old
-))
+pixel : (List(U8), Nat) -> Nat
+pixel(pixels, at) -> pixels.get(at).ok_or(0).to_nat()
+
+# The pixel at `at` of `pixels`, `width` across, averaged with the eight
+# around it: itself four times, those beside it twice, the corners once.
+softened : (List(U8), Nat, Nat) -> U8
+softened(pixels, width, at) -> (
+  corners = pixel(pixels, at - width - 1) + pixel(pixels, at - width + 1) + pixel(pixels, at + width - 1) + pixel(pixels, at + width + 1)
+  sides = pixel(pixels, at - width) + pixel(pixels, at - 1) + pixel(pixels, at + 1) + pixel(pixels, at + width)
+  U8.wrap((corners + 2 * sides + 4 * pixel(pixels, at)) / 16)
+)
 
 main!(host) -> (
   Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(width) else return host.exit!(2)
-  image = seeds(12345, width * width).map(|seed| U8.wrap(seed))
-  (image, _) = 8.times((image, List.repeat(0, width * width)), |(image, other)| (
-    other = blurred(image, other, width)
-    (blurred(other, image, width), other)
+  image = Image.new(width)
+  (image, _) = 8.times((image, Image.blank(width)), |(image, other)| (
+    other = image.blurred(other)
+    (other.blurred(image), other)
   ))
   host.println!("${width}")
-  host.println!("${image.map(.to_nat()).sum()}")
+  host.println!("${image.sum()}")
   host.exit!(0)
 )
