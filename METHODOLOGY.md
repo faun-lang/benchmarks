@@ -47,7 +47,7 @@ A program's `full` size is large enough that its data outgrows the machine's cac
 - **Time**, **CPU time** and **instructions:** of the compiler and every process it starts, the assembler and linker among them.
 - **Memory:** the peak of all those processes together, from a cgroup of their own. It leaves out files already in the page cache, so a compiler's own code is mostly not counted.
 
-Every build starts from a fresh copy of the source that no cache has seen. Standard libraries are compiled already: C's and Rust's come that way, and Go's is built once before anything is measured. Faun has no such library and compiles what a program uses of its own each time.
+Every build starts from a fresh copy of the source that no cache has seen. Standard libraries are compiled already: C's and Rust's come that way, and Go's is built once before anything is measured. Faun has no such library and compiles what a program uses of its own each time. A library a Faun program depends on by URL is downloaded into the compiler's cache when the program is first checked, before anything is measured, so a build reads it from disk.
 
 Every compiler builds for baseline x86-64 at its usual release setting. Nixpkgs' hardening flags are turned off, since C alone would pay for them.
 
