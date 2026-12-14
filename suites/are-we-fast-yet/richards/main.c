@@ -1,7 +1,8 @@
 // Richards: an operating system's scheduler, simulated, run N times over.
 // A C translation of Are We Fast Yet's benchmarks/C++/src/richards.h (Mario
 // Wolczko's terms, see AWFY's LICENSE.md), changed to take its number of runs
-// as an argument, to print its counts, and to leave out its tracing.
+// as an argument, to print its counts, and to leave out its tracing. Each
+// run's counts go on from the last run's.
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -26,12 +27,12 @@ typedef struct {
 } TaskState;
 
 typedef struct Scheduler Scheduler;
-typedef struct Tcb Tcb;
-typedef Tcb *(*TaskFn)(Scheduler *s, Packet *work, void *data);
+typedef struct TaskControlBlock TaskControlBlock;
+typedef TaskControlBlock *(*TaskFn)(Scheduler *s, Packet *work, void *data);
 
-struct Tcb {
+struct TaskControlBlock {
     TaskState state;
-    Tcb *link;
+    TaskControlBlock *link;
     int32_t identity;
     int32_t priority;
     Packet *input;
@@ -41,30 +42,30 @@ struct Tcb {
 
 typedef struct {
     Packet *pending;
-} DeviceData;
+} DeviceTaskDataRecord;
 
 typedef struct {
     Packet *work_in;
     Packet *device_in;
-} HandlerData;
+} HandlerTaskDataRecord;
 
 typedef struct {
     int32_t control;
     int32_t count;
-} IdleData;
+} IdleTaskDataRecord;
 
 typedef struct {
     int32_t destination;
     int32_t count;
-} WorkerData;
+} WorkerTaskDataRecord;
 
 struct Scheduler {
-    Tcb *task_list;
-    Tcb *current_task;
+    TaskControlBlock *task_list;
+    TaskControlBlock *current_task;
     int32_t current_task_identity;
-    Tcb *task_table[NUM_TYPES];
-    int32_t queue_packet_count;
-    int32_t hold_count;
+    TaskControlBlock *task_table[NUM_TYPES];
+    int64_t queue_packet_count;
+    int64_t hold_count;
     Packet *packets[MAX_PACKETS];
     int32_t packet_count;
 };
@@ -91,7 +92,8 @@ static Packet *append(Packet *packet, Packet *queue_head) {
     return queue_head;
 }
 
-static Tcb *add_input_and_check_priority(Tcb *t, Packet *packet, Tcb *old_task) {
+static TaskControlBlock *add_input_and_check_priority(TaskControlBlock *t, Packet *packet,
+                                                      TaskControlBlock *old_task) {
     if (t->input == NULL) {
         t->input = packet;
         t->state.packet_pending = true;
@@ -102,7 +104,7 @@ static Tcb *add_input_and_check_priority(Tcb *t, Packet *packet, Tcb *old_task) 
     return old_task;
 }
 
-static Tcb *run_task(Scheduler *s, Tcb *t) {
+static TaskControlBlock *run_task(Scheduler *s, TaskControlBlock *t) {
     Packet *message = NULL;
     if (is_waiting_with_packet(&t->state)) {
         message = t->input;
@@ -116,8 +118,8 @@ static Tcb *run_task(Scheduler *s, Tcb *t) {
     return t->fn(s, message, t->data);
 }
 
-static Tcb *find_task(Scheduler *s, int32_t identity) {
-    Tcb *t = s->task_table[identity];
+static TaskControlBlock *find_task(Scheduler *s, int32_t identity) {
+    TaskControlBlock *t = s->task_table[identity];
     if (t == NULL) {
         fprintf(stderr, "findTask failed\n");
         exit(1);
@@ -125,34 +127,34 @@ static Tcb *find_task(Scheduler *s, int32_t identity) {
     return t;
 }
 
-static Tcb *hold_self(Scheduler *s) {
+static TaskControlBlock *hold_self(Scheduler *s) {
     s->hold_count += 1;
     s->current_task->state.task_holding = true;
     return s->current_task->link;
 }
 
-static Tcb *queue_packet(Scheduler *s, Packet *packet) {
-    Tcb *t = find_task(s, packet->identity);
+static TaskControlBlock *queue_packet(Scheduler *s, Packet *packet) {
+    TaskControlBlock *t = find_task(s, packet->identity);
     s->queue_packet_count += 1;
     packet->link = NULL;
     packet->identity = s->current_task_identity;
     return add_input_and_check_priority(t, packet, s->current_task);
 }
 
-static Tcb *release(Scheduler *s, int32_t identity) {
-    Tcb *t = find_task(s, identity);
+static TaskControlBlock *release(Scheduler *s, int32_t identity) {
+    TaskControlBlock *t = find_task(s, identity);
     t->state.task_holding = false;
     if (t->priority > s->current_task->priority) return t;
     return s->current_task;
 }
 
-static Tcb *mark_waiting(Scheduler *s) {
+static TaskControlBlock *mark_waiting(Scheduler *s) {
     s->current_task->state.task_waiting = true;
     return s->current_task;
 }
 
-static Tcb *device_fn(Scheduler *s, Packet *work, void *data) {
-    DeviceData *d = data;
+static TaskControlBlock *device_fn(Scheduler *s, Packet *work, void *data) {
+    DeviceTaskDataRecord *d = data;
     if (work == NULL) {
         work = d->pending;
         if (work == NULL) return mark_waiting(s);
@@ -163,8 +165,8 @@ static Tcb *device_fn(Scheduler *s, Packet *work, void *data) {
     return hold_self(s);
 }
 
-static Tcb *handler_fn(Scheduler *s, Packet *work, void *data) {
-    HandlerData *d = data;
+static TaskControlBlock *handler_fn(Scheduler *s, Packet *work, void *data) {
+    HandlerTaskDataRecord *d = data;
     if (work != NULL) {
         if (work->kind == WORK_PACKET_KIND) {
             d->work_in = append(work, d->work_in);
@@ -187,9 +189,9 @@ static Tcb *handler_fn(Scheduler *s, Packet *work, void *data) {
     return queue_packet(s, device_packet);
 }
 
-static Tcb *idler_fn(Scheduler *s, Packet *work, void *data) {
+static TaskControlBlock *idler_fn(Scheduler *s, Packet *work, void *data) {
     (void)work;
-    IdleData *d = data;
+    IdleTaskDataRecord *d = data;
     d->count -= 1;
     if (d->count == 0) return hold_self(s);
     if ((d->control & 1) == 0) {
@@ -200,8 +202,8 @@ static Tcb *idler_fn(Scheduler *s, Packet *work, void *data) {
     return release(s, DEVICE_B);
 }
 
-static Tcb *worker_fn(Scheduler *s, Packet *work, void *data) {
-    WorkerData *d = data;
+static TaskControlBlock *worker_fn(Scheduler *s, Packet *work, void *data) {
+    WorkerTaskDataRecord *d = data;
     if (work == NULL) return mark_waiting(s);
     d->destination = d->destination == HANDLER_A ? HANDLER_B : HANDLER_A;
     work->identity = d->destination;
@@ -216,37 +218,37 @@ static Tcb *worker_fn(Scheduler *s, Packet *work, void *data) {
 
 static void create_task(Scheduler *s, int32_t identity, int32_t priority, Packet *work,
                         TaskState state, TaskFn fn, void *data) {
-    Tcb *t = malloc(sizeof *t);
-    *t = (Tcb){state, s->task_list, identity, priority, work, fn, data};
+    TaskControlBlock *t = malloc(sizeof *t);
+    *t = (TaskControlBlock){state, s->task_list, identity, priority, work, fn, data};
     s->task_list = t;
     s->task_table[identity] = t;
 }
 
 static void create_device(Scheduler *s, int32_t identity, int32_t priority, Packet *work,
                           TaskState state) {
-    DeviceData *d = malloc(sizeof *d);
-    *d = (DeviceData){NULL};
+    DeviceTaskDataRecord *d = malloc(sizeof *d);
+    *d = (DeviceTaskDataRecord){NULL};
     create_task(s, identity, priority, work, state, device_fn, d);
 }
 
 static void create_handler(Scheduler *s, int32_t identity, int32_t priority, Packet *work,
                            TaskState state) {
-    HandlerData *d = malloc(sizeof *d);
-    *d = (HandlerData){NULL, NULL};
+    HandlerTaskDataRecord *d = malloc(sizeof *d);
+    *d = (HandlerTaskDataRecord){NULL, NULL};
     create_task(s, identity, priority, work, state, handler_fn, d);
 }
 
 static void create_idler(Scheduler *s, int32_t identity, int32_t priority, Packet *work,
                          TaskState state) {
-    IdleData *d = malloc(sizeof *d);
-    *d = (IdleData){1, 10000};
+    IdleTaskDataRecord *d = malloc(sizeof *d);
+    *d = (IdleTaskDataRecord){1, 10000};
     create_task(s, identity, priority, work, state, idler_fn, d);
 }
 
 static void create_worker(Scheduler *s, int32_t identity, int32_t priority, Packet *work,
                           TaskState state) {
-    WorkerData *d = malloc(sizeof *d);
-    *d = (WorkerData){HANDLER_A, 0};
+    WorkerTaskDataRecord *d = malloc(sizeof *d);
+    *d = (WorkerTaskDataRecord){HANDLER_A, 0};
     create_task(s, identity, priority, work, state, worker_fn, d);
 }
 
@@ -269,7 +271,9 @@ static void schedule(Scheduler *s) {
     }
 }
 
-static void start(Scheduler *s) {
+// The counts go on from those the scheduler starts with.
+static bool start(Scheduler *s) {
+    int64_t queued = s->queue_packet_count, held = s->hold_count;
     Packet *work_q = NULL;
     create_idler(s, IDLER, 0, NULL, running());
 
@@ -291,12 +295,14 @@ static void start(Scheduler *s) {
     create_device(s, DEVICE_B, 5000, NULL, waiting());
 
     schedule(s);
+
+    return s->queue_packet_count - queued == 23246 && s->hold_count - held == 9297;
 }
 
 static void destroy(Scheduler *s) {
-    Tcb *t = s->task_list;
+    TaskControlBlock *t = s->task_list;
     while (t != NULL) {
-        Tcb *next = t->link;
+        TaskControlBlock *next = t->link;
         free(t->data);
         free(t);
         t = next;
@@ -305,16 +311,19 @@ static void destroy(Scheduler *s) {
 }
 
 int main(int argc, char **argv) {
-    if (argc < 2) return 2;
-    long runs = atol(argv[1]);
+    char *end;
+    long runs = argc > 1 ? strtol(argv[1], &end, 10) : 0;
+    if (runs <= 0 || *end != '\0') {
+        fprintf(stderr, "usage: richards RUNS\n");
+        return 2;
+    }
     bool verified = true;
     int64_t queued = 0, held = 0;
     for (long i = 0; i < runs; i++) {
-        Scheduler s = {0};
-        start(&s);
-        verified = verified && s.queue_packet_count == 23246 && s.hold_count == 9297;
-        queued += s.queue_packet_count;
-        held += s.hold_count;
+        Scheduler s = {.queue_packet_count = queued, .hold_count = held};
+        verified = start(&s) && verified;
+        queued = s.queue_packet_count;
+        held = s.hold_count;
         destroy(&s);
     }
     printf("%s\n", verified ? "verified" : "wrong");
