@@ -691,32 +691,35 @@ ACROSS = (
 )
 
 
-def versus(by_program, metric, subject="faun"):
-    """The subject's figure as a multiple of each other language's, for each
-    program that has both: `{other: {program: ratio}}`."""
+def to_best(by_program, metric):
+    """Each language's figure as a multiple of the best language's on each
+    program, as the site gives them: `{language: {program: ratio}}`."""
     found = {}
     for program, entries in by_program.items():
-        if subject not in entries:
+        medians = {
+            language: middle(entry["run"], metric)
+            for language, entry in entries.items()
+        }
+        medians = {language: value for language, value in medians.items() if value}
+        if not medians:
             continue
-        mine = middle(entries[subject]["run"], metric)
-        for other, entry in entries.items():
-            if other != subject:
-                ratio = mine / middle(entry["run"], metric)
-                found.setdefault(other, {})[program] = ratio
-    return {other: found[other] for other in LANGUAGES if other in found}
+        best = min(medians.values())
+        for language, value in medians.items():
+            found.setdefault(language, {})[program] = value / best
+    return {language: found[language] for language in LANGUAGES if language in found}
 
 
-def ratio_table(rows, others):
-    """Rows of `(label, {other: ratio})` as a table of multiples."""
-    header = ["", *(LANGUAGES[other]["name"] for other in others)]
+def ratio_table(rows, languages):
+    """Rows of `(label, {language: ratio})` as a table of multiples."""
+    header = ["", *(LANGUAGES[language]["name"] for language in languages)]
     return table(
         header,
         [
             [
                 label,
                 *(
-                    "-" if (ratio := found.get(other)) is None else f"{ratio:.2f}"
-                    for other in others
+                    "-" if (ratio := found.get(language)) is None else f"{ratio:.2f}"
+                    for language in languages
                 ),
             ]
             for label, found in rows
@@ -724,48 +727,46 @@ def ratio_table(rows, others):
     )
 
 
-def across(by_program, subject="faun"):
-    """Each measure in a table: the subject's figure as a multiple of each
-    other language's, a row a program, and the suite's mean."""
+def across(by_program):
+    """Each measure in a table: each language's figure as a multiple of the
+    best's, a row a program, and the suite's mean."""
     out = []
     for label, metric in ACROSS:
-        ratios = versus(by_program, metric, subject)
+        ratios = to_best(by_program, metric)
         rows = [
             (
                 program.partition("/")[2],
                 {
-                    other: found[program]
-                    for other, found in ratios.items()
+                    language: found[program]
+                    for language, found in ratios.items()
                     if program in found
                 },
             )
             for program in by_program
-            if subject in by_program[program]
         ]
-        means = {other: suite_mean(found) for other, found in ratios.items()}
+        means = {language: suite_mean(found) for language, found in ratios.items()}
         out += [f"{label}:", ratio_table([*rows, ("mean", means)], list(ratios))]
     return out
 
 
-def across_suites(by_program, subject="faun"):
-    """Each measure in a table: the subject's figure as a multiple of each
-    other language's, a row a suite, and the mean of the suites' means."""
-    name = LANGUAGES[subject]["name"]
+def across_suites(by_program):
+    """Each measure in a table: each language's figure as a multiple of the
+    best's, a row a suite, and the mean of the suites' means."""
     out = [
         "## Across suites",
-        f"{name}'s time, instructions and peak memory as a multiple of each other "
-        f"language's. Below 1.00 {name} is ahead. A suite's row is the geometric "
-        "mean of its programs, and the last row the mean of the suites' means, so "
-        "that a large suite counts for no more than a small one. "
+        "Each language's time, instructions and peak memory as a multiple of the "
+        "best language's on each program, so 1.00 is the best. A suite's row is the "
+        "geometric mean of its programs, and the last row the mean of the suites' "
+        "means, so that a large suite counts for no more than a small one. "
         "`C+` and `Rust+` are `expert.c` and `expert.rs`.",
     ]
     for label, metric in ACROSS:
-        ratios = versus(by_program, metric, subject)
+        ratios = to_best(by_program, metric)
         rows = []
         for suite, config in SUITES.items():
             means = {
-                other: mean
-                for other, found in ratios.items()
+                language: mean
+                for language, found in ratios.items()
                 if (
                     mean := suite_mean(
                         {p: r for p, r in found.items() if suite_of(p) == suite}
@@ -775,10 +776,10 @@ def across_suites(by_program, subject="faun"):
             if means:
                 rows.append((config["name"], means))
         overall = {
-            other: mean_of_means(
-                [[found[other]] for _, found in rows if other in found]
+            language: mean_of_means(
+                [[found[language]] for _, found in rows if language in found]
             )
-            for other in ratios
+            for language in ratios
         }
         out += [f"{label}:", ratio_table([*rows, ("mean", overall)], list(ratios))]
     return out
@@ -878,7 +879,7 @@ def report(results):
             f"## {config['name']}",
             f"[{config['name']}](suites/{suite}), as its README says."
             + (f" Measured {' and '.join(runs)}." if runs else "")
-            + " Faun's figures as a multiple of each other language's:",
+            + " Each language's figures as a multiple of the best's on each program:",
             *across(mine),
         ]
         for program, entries in mine.items():
