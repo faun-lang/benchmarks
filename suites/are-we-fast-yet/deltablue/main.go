@@ -561,11 +561,12 @@ func projectionTest(n int) int {
 }
 
 func main() {
-	if len(os.Args) < 2 {
-		os.Exit(2)
+	n := 0
+	if len(os.Args) > 1 {
+		n, _ = strconv.Atoi(os.Args[1])
 	}
-	n, err := strconv.Atoi(os.Args[1])
-	if err != nil {
+	if n <= 0 {
+		fmt.Fprintln(os.Stderr, "usage: deltablue SIZE")
 		os.Exit(2)
 	}
 	chain := chainTest(n)
