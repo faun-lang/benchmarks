@@ -44,9 +44,9 @@ double **mat_mul(int n, int p, double **a, int m, double **b)
 
 int main(int argc, char *argv[])
 {
-	int n;
+	int n = 1500;
 	double **a, **b, **c;
-	if (argc < 2) {
+	if (argc < 2 || atoi(argv[1]) <= 0) {
 		fprintf(stderr, "usage: matmul N\n");
 		return 2;
 	}
