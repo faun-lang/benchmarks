@@ -173,7 +173,8 @@ void test(int n) {
 }
 
 int main(int argc, char *argv[]) {
-    if (argc < 2) {
+    char *end = "";
+    if (argc < 2 || (strtol(argv[1], &end, 10), end == argv[1] || *end)) {
         fprintf(stderr, "usage: rbtree N\n");
         return 2;
     }

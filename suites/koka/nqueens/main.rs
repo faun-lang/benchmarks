@@ -52,6 +52,6 @@ fn main() {
     let n: i32 = std::env::args()
         .nth(1)
         .and_then(|s| s.parse().ok())
-        .expect("usage: nqueens N");
+        .unwrap_or_else(|| std::process::exit(2));
     println!("{}", find_solutions(n, n).len());
 }
