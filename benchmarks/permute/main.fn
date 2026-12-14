@@ -1,0 +1,65 @@
+# Permute: walk every permutation of seven numbers by swapping in place, as many times as asked.
+# A Faun translation of Are We Fast Yet's benchmarks/C++/src/permute.h (MIT), changed to take its number of iterations as an argument.
+
+import std.host {Host}
+
+# The numbers being permuted, how many times `permute` has been called, and
+# a checksum of the first number of each permutation.
+Permute : {v: List(Nat), count: Nat, checksum: Nat}.(
+  of : List(Nat) -> Permute
+  of(v) -> Permute({v, count: 0, checksum: 0})
+
+  count : Permute -> Nat
+  count(Permute(state)) -> state.count
+
+  checksum : Permute -> Nat
+  checksum(Permute(state)) -> state.checksum
+
+  # Every permutation of the first `n` numbers, the rest left where they are.
+  permute : (Permute, Nat) -> Permute
+  permute(Permute({v, count, checksum}), 1) -> (
+    first = v.get(0).ok_or(0)
+    Permute({v, count: count + 1, checksum: (checksum * 31 + first).and(65535)})
+  )
+  permute(Permute({v, count, checksum}), n) -> (
+    state = Permute({v, count: count + 1, checksum}).permute(n - 1)
+    List.range(n - 1).reverse().fold(state, |state, i| state.swap(n - 1, i).permute(n - 1).swap(n - 1, i))
+  )
+
+  swap : (Permute, Nat, Nat) -> Permute
+  swap(Permute({v, count, checksum}), i, j) -> (
+    a = v.get(i).ok_or(0)
+    b = v.get(j).ok_or(0)
+    Permute({v: v.put(i, b).put(j, a), count, checksum})
+  )
+)
+
+benchmark : Nat -> Permute
+benchmark(n) -> Permute.of(List.range(n)).permute(n)
+
+verify_result : Permute -> Bool
+verify_result(result) -> result.checksum() == 720 & result.count() == 8660
+
+# The results of `iterations` runs added to `total`, or why not.
+inner_loop : (Nat, Nat) -> Result(Nat, [Incorrect])
+inner_loop(0, total) -> Ok(total)
+inner_loop(iterations, total) -> (
+  result = benchmark(7)
+  if !verify_result(result) return Err(Incorrect)
+  inner_loop(iterations - 1, total + result.checksum())
+)
+
+main! : Host => []
+main!(host) -> (
+  Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(iterations) else return host.exit!(2)
+  inner_loop(iterations, 0) is (
+    Ok(total) then (
+      host.print_lines!(["ok", "${total}"])
+      host.exit!(0)
+    )
+    Err(Incorrect) then (
+      host.println!("Benchmark failed with incorrect result")
+      host.exit!(1)
+    )
+  )
+)

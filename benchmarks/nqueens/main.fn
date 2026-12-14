@@ -1,0 +1,37 @@
+# Nqueens: count the ways to place n queens on an n by n board, none attacking
+# another, by extending every partial placement a row at a time.
+# After Koka's test/bench/koka/nqueens.kk (Apache-2.0), changed to take the board's size as an argument.
+
+import std.host {Host}
+
+# A placement is the column of the queen in each row, the latest first.
+
+# Whether `queen` is attacked by none of `xs` from `diag` onwards, where the
+# queen at `diag` is that many rows away.
+safe : (Nat, Nat, List(Nat)) -> Bool
+safe(queen, diag, xs) -> xs.get(diag - 1) is (
+  Ok(q) then queen != q & queen != q + diag & queen + diag != q & safe(queen, diag + 1, xs)
+  Err(_) then True
+)
+
+# `xss` with `xs` extended by each column from `queen` down to 1 that is safe.
+appended_safe : (Nat, List(Nat), List(List(Nat))) -> List(List(Nat))
+appended_safe(0, _, xss) -> xss
+appended_safe(queen, xs, xss) if safe(queen, 1, xs) then appended_safe(queen - 1, xs, xss.append([queen, *xs]))
+appended_safe(queen, xs, xss) -> appended_safe(queen - 1, xs, xss)
+
+extended : (Nat, List(List(Nat))) -> List(List(Nat))
+extended(queen, xss) -> xss.fold([], |acc, xs| appended_safe(queen, xs, acc))
+
+solutions : (Nat, Nat) -> List(List(Nat))
+solutions(_, 0) -> [[]]
+solutions(n, queen) -> extended(n, solutions(n, queen - 1))
+
+expect solutions(8, 8).len() == 92
+
+main! : Host => []
+main!(host) -> (
+  Nat.from_utf8(host.args.get(1).ok_or([])) is Ok(n) else return host.exit!(2)
+  host.println!("${solutions(n, n).len()}")
+  host.exit!(0)
+)

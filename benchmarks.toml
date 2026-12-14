@@ -146,3 +146,141 @@ from = "goose"
 check = 64
 quick = 1024
 full = 2048
+
+# Koka's benchmarks, https://github.com/koka-lang/koka/tree/master/test/bench,
+# under their names there. They stand also for Lean's deriv, const_fold and
+# rbmap_checkpoint, from which Koka's were adapted, and for plb2's nqueen.
+
+[benchmarks.rbtree]
+from = "koka"
+check = 1000
+quick = 420_000
+full = 4_200_000
+
+[benchmarks.rbtree-ck]
+from = "koka"
+check = 1000
+quick = 100_000
+full = 1_000_000
+
+[benchmarks.deriv]
+from = "koka"
+check = 5
+quick = 9
+full = 10
+
+[benchmarks.cfold]
+from = "koka"
+check = 3
+quick = 5
+full = 50
+
+[benchmarks.nqueens]
+from = "koka"
+check = 8
+quick = 12
+full = 13
+
+# Koka's benchmarks of fully in-place functional programming, from the ICFP
+# 2023 paper's artifact, https://github.com/koka-lang/koka/tree/master/test/fip,
+# under their names there.
+
+[benchmarks.msort]
+from = "koka"
+check = 1000
+quick = 20_000
+full = 100_000
+
+[benchmarks.qsort]
+from = "koka"
+check = 1000
+quick = 20_000
+full = 100_000
+
+[benchmarks.tmap]
+from = "koka"
+check = 100
+quick = 10_000
+full = 100_000
+
+# Are We Fast Yet's benchmarks, https://github.com/smarr/are-we-fast-yet,
+# under their names there in lowercase.
+
+[benchmarks.richards]
+from = "are-we-fast-yet"
+check = 10
+quick = 400
+full = 4000
+
+[benchmarks.deltablue]
+from = "are-we-fast-yet"
+check = 100
+quick = 60_000
+full = 600_000
+
+[benchmarks.havlak]
+from = "are-we-fast-yet"
+check = 2
+quick = 200
+full = 2000
+
+[benchmarks.json]
+from = "are-we-fast-yet"
+check = 10
+quick = 800
+full = 8000
+
+[benchmarks.cd]
+from = "are-we-fast-yet"
+check = 100
+quick = 2000
+full = 20_000
+
+[benchmarks.sieve]
+from = "are-we-fast-yet"
+check = 10
+quick = 20_000
+full = 200_000
+
+[benchmarks.towers]
+from = "are-we-fast-yet"
+check = 10
+quick = 10_000
+full = 100_000
+
+[benchmarks.permute]
+from = "are-we-fast-yet"
+check = 10
+quick = 10_000
+full = 100_000
+
+# plb2, Attractive Chaos's programming language benchmark v2,
+# https://github.com/attractivechaos/plb2, under its names there; its sudoku
+# is plb2-sudoku beside the examples' own.
+
+[benchmarks.plb2-sudoku]
+from = "plb2"
+check = 1
+quick = 20
+full = 200
+
+[benchmarks.bedcov]
+from = "plb2"
+check = 1000
+quick = 200_000
+full = 1_000_000
+
+[benchmarks.matmul]
+from = "plb2"
+check = 100
+quick = 1000
+full = 2000
+
+# Lean 4's benchmarks, https://github.com/leanprover/lean4/tree/master/tests/bench,
+# under their names there.
+
+[benchmarks.unionfind]
+from = "lean"
+check = 60_000
+quick = 4_000_000
+full = 40_000_000

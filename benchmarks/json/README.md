@@ -1,0 +1,5 @@
+# Json
+
+Parses a 25 KB JSON document, a message of a RAP web client's protocol, into a tree of values, one character at a time, and checks that it has the expected head and 156 operations. It measures a parser that reads byte by byte, small strings, and growing arrays of values; objects keep their names and values in two arrays, with a 32-slot table of indexes as the minimal-json library has.
+
+The size is how many parses. Each parses the document with the parse's number in place of its request counter, which Faun would otherwise see as a constant and parse once. `main.c` allocates each value and frees the tree after each parse, and an error ends the program; Rust returns a `Result` and Go panics and recovers, where AWFY throws. A value is an enum in Rust, a tagged struct in C, an interface in Go and a sum in Faun, where AWFY has a class for each kind. Faun threads the parser through every step as a value and keeps each string's bytes as it reads them, where the others copy the run from the input once it ends.
