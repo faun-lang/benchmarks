@@ -1,6 +1,6 @@
-// Tmap: copy a balanced tree of the numbers 1 to n with each number increased, a thousand times, and sum each copy.
+// Tmap: copy a balanced tree of the numbers 1 to n a thousand times, round i adding i to each number, and sum each copy.
 // A Rust translation of Koka's test/fip/src/tmap/tmap-std.c (Apache-2.0), changed to copy the tree a fixed
-// thousand times and to sum in unsigned 32-bit numbers, which wrap where its int overflowed.
+// thousand times, round i adding i where it adds 1, and to sum in unsigned 32-bit numbers, which wrap where its int overflowed.
 
 struct Node {
     data: u32,
@@ -33,18 +33,14 @@ fn sum_tree(root: Tree) -> u32 {
     }
 }
 
-fn tmap(root: &Tree, f: fn(u32) -> u32) -> Tree {
+fn tmap(root: &Tree, k: u32) -> Tree {
     root.as_ref().map(|node| {
         Box::new(Node {
-            left: tmap(&node.left, f),
-            data: f(node.data),
-            right: tmap(&node.right, f),
+            left: tmap(&node.left, k),
+            data: node.data.wrapping_add(k),
+            right: tmap(&node.right, k),
         })
     })
-}
-
-fn increment(x: u32) -> u32 {
-    x.wrapping_add(1)
 }
 
 fn main() {
@@ -54,8 +50,8 @@ fn main() {
         .expect("usage: tmap SIZE");
     let xs = insert_range(1, n);
     let mut x: u32 = 0;
-    for _ in 0..1000 {
-        x = x.wrapping_add(sum_tree(tmap(&xs, increment)));
+    for i in 1..=1000 {
+        x = x.wrapping_add(sum_tree(tmap(&xs, i)));
     }
     println!("total: {x}");
 }

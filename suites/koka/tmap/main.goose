@@ -1,7 +1,7 @@
-// Tmap: copy a balanced tree of the numbers 1 to n with each number increased,
-// a thousand times, and sum each copy.
+// Tmap: copy a balanced tree of the numbers 1 to n a thousand times, round i
+// adding i to each number, and sum each copy.
 // After Koka's test/fip/src/tmap/tmap-std.c (Apache-2.0), copying the tree a fixed
-// thousand times and summing in unsigned 32-bit numbers, which wrap.
+// thousand times, round i adding i where it adds 1, and summing in unsigned 32-bit numbers, which wrap.
 import std;
 import os;
 
@@ -22,15 +22,13 @@ recursive fn sum_tree(node: Node?) -> u32 {
     return node.data + sum_tree(node.left) + sum_tree(node.right);
 }
 
-recursive fn tmap<F>(nodes: Node[>..]&, from: Node?) -> Node? {
+recursive fn tmap(nodes: Node[>..]&, from: Node?, k: u32) -> Node? {
     guard from else { return null; }
-    let node .= nodes.push(Node { data: F(from.data), .. });
-    node.left .= tmap(nodes, from.left, F);
-    node.right .= tmap(nodes, from.right, F);
+    let node .= nodes.push(Node { data: from.data + k, .. });
+    node.left .= tmap(nodes, from.left, k);
+    node.right .= tmap(nodes, from.right, k);
     return node;
 }
-
-fn increment(x: u32) -> u32 { x + 1 }
 
 fn main() {
     let given = args();
@@ -43,7 +41,7 @@ fn main() {
     for i in 1000 {
         // Each copy is its own array, gone at the end of the round.
         var copy: Node[>..] = [];
-        x += sum_tree(tmap(copy, xs, increment));
+        x += sum_tree(tmap(copy, xs, (i + 1) as! u32));
     }
     print("total: ", x);
 }

@@ -1,6 +1,7 @@
-// Tmap: copy a balanced tree of the numbers 1 to n with each number increased, a thousand times, and sum each copy.
-// Koka's test/fip/src/tmap/tmap-std.c (Apache-2.0), changed to copy the tree a fixed thousand times, to sum in
-// unsigned 32-bit numbers, which wrap where its int overflowed, and to exit 2 when given no size.
+// Tmap: copy a balanced tree of the numbers 1 to n a thousand times, round i adding i to each number, and sum each copy.
+// Koka's test/fip/src/tmap/tmap-std.c (Apache-2.0), changed to copy the tree a fixed thousand times, round i
+// adding i where it adds 1, to sum in unsigned 32-bit numbers, which wrap where its int overflowed, and to exit 2
+// when given no size.
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -39,11 +40,11 @@ uint32_t sum_tree(struct node* root) {
     return n;
 }
 
-void tmap(struct node* root, uint32_t (*f)(uint32_t), struct node** dest) {
+void tmap(struct node* root, uint32_t k, struct node** dest) {
     while(root != NULL) {
         struct node* root_ = create_node(root->data);
-        tmap(root->left, f, &root_->left);
-        root_->data = f(root_->data);
+        tmap(root->left, k, &root_->left);
+        root_->data = root_->data + k;
         *dest = root_;
         dest = &root_->right;
         root = root->right;
@@ -51,18 +52,14 @@ void tmap(struct node* root, uint32_t (*f)(uint32_t), struct node** dest) {
     *dest = NULL;
 }
 
-uint32_t increment(uint32_t x){
-    return x+1;
-}
-
 void test(int n) {
     struct node* xs = insert_range(1, n);
     int iter = 1000;
     uint32_t x = 0;
 
-    for(int i = 0; i < iter; i++) {
+    for(int i = 1; i <= iter; i++) {
         struct node* ys;
-        tmap(xs, increment, &ys);
+        tmap(xs, i, &ys);
         x += sum_tree(ys);
     }
     sum_tree(xs); // free xs

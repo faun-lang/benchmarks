@@ -1,7 +1,7 @@
-// Msort: sort a linked list of random numbers a hundred times with Haskell's merge sort.
+// Msort: sort a hundred linked lists of random numbers with Haskell's merge sort, each from a seed of its own.
 // Zig after this repo's C translation of Koka's test/fip/src/msort/msort-std.kk
-// (Apache-2.0): its size as an argument, the list sorted a fixed hundred times,
-// and unsigned 32-bit numbers. The runs are kept in a list of Zig's, as Rust's
+// (Apache-2.0): its size as an argument, a fixed hundred lists sorted, round
+// i's made from seed i, and unsigned 32-bit numbers. The runs are kept in a list of Zig's, as Rust's
 // and Go's are in a vector.
 
 const std = @import("std");
@@ -130,14 +130,14 @@ pub fn main(init: std.process.Init) !void {
     _ = args.skip();
     const n = try std.fmt.parseInt(usize, args.next() orelse return error.Usage, 10);
 
-    const xs = try randList(gpa, n, 13);
-    defer destroy(gpa, xs);
     var total: u32 = 0;
-    for (0..100) |_| {
+    for (1..101) |i| {
+        const xs = try randList(gpa, n, @intCast(i));
         var runs = try sequences(gpa, xs);
         const ys = mergeAll(gpa, &runs);
         total +%= last(ys, 0);
         destroy(gpa, ys);
+        destroy(gpa, xs);
     }
 
     var buffer: [64]u8 = undefined;

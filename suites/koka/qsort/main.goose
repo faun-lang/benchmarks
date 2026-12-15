@@ -1,7 +1,8 @@
-// Qsort: sort a linked list of random numbers a hundred times with quicksort.
+// Qsort: sort a hundred linked lists of random numbers with quicksort, each from a
+// seed of its own.
 // After Koka's test/fip/src/qsort/qsort-std.kk (Apache-2.0), taking its size as an
-// argument, sorting the list a fixed hundred times, holding unsigned 32-bit
-// numbers, and sorting a copy by relinking its nodes.
+// argument, sorting a fixed hundred lists, round i's made from seed i, holding
+// unsigned 32-bit numbers, and sorting by relinking nodes.
 import std;
 import os;
 
@@ -17,19 +18,6 @@ fn rand_list(nodes: Node[>..]&, n: i64, seed: u32) -> Node? {
         let node .= nodes.push(Node { value: s, next: null });
         if last { last.next .= node; } else { head .= node; }
         last .= node;
-    }
-    return head;
-}
-
-fn copy(nodes: Node[>..]&, list: Node?) -> Node? {
-    var head: Node? = null;
-    var last: Node? = null;
-    var at = list;
-    while at {
-        let node .= nodes.push(Node { value: at.value, next: null });
-        if last { last.next .= node; } else { head .= node; }
-        last .= node;
-        at .= at.next;
     }
     return head;
 }
@@ -72,13 +60,11 @@ fn main() {
     guard given.len > 1 else { abort("usage: qsort SIZE"); }
     let n, ok = parse_int(given[1]);
     guard ok else { abort("usage: qsort SIZE"); }
-    var list: Node[>..] = [];
-    let xs = rand_list(list, n, 13);
     var total: u32 = 0;
     for i in 100 {
-        // Each copy is its own array, gone at the end of the round.
-        var sorted: Node[>..] = [];
-        total += last(quicksort(copy(sorted, xs), null), 0);
+        // Each list is its own array, gone at the end of the round.
+        var list: Node[>..] = [];
+        total += last(quicksort(rand_list(list, n, (i + 1) as! u32), null), 0);
     }
     print("total: ", total);
 }
