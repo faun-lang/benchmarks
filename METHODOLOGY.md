@@ -72,7 +72,7 @@ Every run so far was on one x86-64 machine, which the site's footer and the meth
 
 ## Quiet
 
-`just bench` first builds every program and checks what it prints, at its check size and, where there is no committed output, that the languages agree at its full size, in parallel on every core but the one programs run on. Only then does it measure, so nothing of its own runs beside a sample.
+`just bench` first builds every program it has something to measure in, in each of its languages, and checks what it prints, at its check size and, where there is no committed output, that the languages agree at its full size, in parallel on every core but the one programs run on. Only then does it measure, so nothing of its own runs beside a sample. A program whose samples are all kept, in every language, is neither built nor checked, so a run with nothing new to measure takes seconds.
 
 It measures only while the rest of the machine is quiet. It waits for three quiet seconds, then counts how much processor time goes to anything else while each sample runs, over the sample's own span however short. A sample is thrown away, and taken again after the next quiet spell, when other work kept busy:
 

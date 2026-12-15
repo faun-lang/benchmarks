@@ -26,6 +26,7 @@ from bench import (
     LIMITS,
     fingerprint,
     fingerprint_parts,
+    needing,
     folder_of,
     latest,
     lines_of_code,
@@ -105,6 +106,46 @@ class Resuming(unittest.TestCase):
             Progress(path).add("key", "run", {"wall_ns": 1})
             self.assertEqual(Progress(path).of("key", "run"), [{"wall_ns": 1}])
             self.assertEqual(Progress(path).of("other", "run"), [])
+
+    def test_a_program_with_every_sample_kept_is_not_built_again(self):
+        sample = {"wall_ns": 1}
+        whole = {"compile": [sample] * 5, "run": [sample] * 5, "binary_bytes": 9}
+        with tempfile.TemporaryDirectory() as directory:
+            progress = Progress(Path(directory) / "full.progress")
+            progress.samples = {
+                "kept": whole,
+                "short": whole | {"run": [sample] * 4},
+                "unsized": whole | {"binary_bytes": None},
+            }
+            self.assertTrue(progress.complete("kept"))
+            self.assertFalse(progress.complete("short"))
+            self.assertFalse(progress.complete("unsized"))
+            self.assertFalse(progress.complete("new"))
+            every = {
+                "plb2/bedcov": {"c": "kept", "go": "kept"},
+                "plb2/matmul": {"c": "kept", "go": "short"},
+                "plb2/sudoku": {"c": "new"},
+            }
+            self.assertEqual(needing(every, progress), ["plb2/matmul", "plb2/sudoku"])
+
+    def test_published_samples_keep_their_binary_size(self):
+        entry = {
+            "program": "plb2/bedcov",
+            "language": "c",
+            "fingerprint": "key",
+            "compile": [{"wall_ns": 1}] * 5,
+            "run": [{"wall_ns": 1}] * 5,
+            "binary_bytes": 14_000,
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            (folder / "1.json").write_text(
+                json.dumps({"date": "2026-12-15", "programs": [entry]})
+            )
+            progress = Progress(folder / "full.progress")
+            progress.take_published(folder)
+            self.assertTrue(progress.complete("key"))
+            self.assertEqual(progress.samples["key"]["binary_bytes"], 14_000)
 
     def test_fingerprint_tells_sizes_and_languages_apart(self):
         kinds = [("c", "full"), ("c", "check"), ("go", "full")]
