@@ -1,6 +1,6 @@
-# Msort: sort a list of random numbers a hundred times with Haskell's merge sort.
+# Msort: sort a hundred lists of random numbers with Haskell's merge sort, each from a seed of its own.
 # A Faun translation of Koka's test/fip/src/msort/msort-std.kk (Apache-2.0), changed to take its size as an argument,
-# to sort the list a fixed hundred times, to hold unsigned 32-bit numbers, and to build each run and merge by appending.
+# to sort a fixed hundred lists, round i's made from seed i, to hold unsigned 32-bit numbers, and to build each run and merge by appending.
 
 import std.host {Host}
 
@@ -47,11 +47,15 @@ merge_all(runs) -> merge_all(merge_pairs(runs, []))
 sort : List(U32) -> List(U32)
 sort(numbers) -> merge_all(sequences(numbers, []))
 
+# The largest numbers of lists made from seeds `n` down to 1, each sorted, added up.
+rounds : (Nat, Nat, U32) -> U32
+rounds(_, 0, total) -> total
+rounds(size, n, total) -> rounds(size, n - 1, total + sort(random_list(size, U32.wrap(n), [])).last().ok_or(0))
+
 main! : Host => []
 main!(host) -> (
   host.args.get(1).and_then(Nat.from_utf8) is Ok(n) else return host.exit!(2)
-  numbers = random_list(n, 13, [])
-  total = 100.times(0, .add(sort(numbers).last().ok_or(0)))
+  total = rounds(n, 100, 0)
   host.println!("total: ${total}")
   host.exit!(0)
 )

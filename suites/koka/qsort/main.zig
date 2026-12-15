@@ -1,7 +1,7 @@
-// Qsort: sort a linked list of random numbers a hundred times by quicksort.
+// Qsort: sort a hundred linked lists of random numbers by quicksort, each from a seed of its own.
 // Zig after this repo's C translation of Koka's test/fip/src/qsort/qsort-std.kk
-// (Apache-2.0): its size as an argument, the list sorted a fixed hundred times,
-// and unsigned 32-bit numbers.
+// (Apache-2.0): its size as an argument, a fixed hundred lists sorted, round
+// i's made from seed i, and unsigned 32-bit numbers.
 
 const std = @import("std");
 const Allocator = std.mem.Allocator;
@@ -19,19 +19,6 @@ fn randList(gpa: Allocator, n: usize, start: u32) !?*Node {
         seed = 22695477 *% seed +% 1;
         const node = try gpa.create(Node);
         node.* = .{ .value = seed };
-        tail.* = node;
-        tail = &node.next;
-    }
-    return head;
-}
-
-fn copy(gpa: Allocator, list: ?*const Node) !?*Node {
-    var head: ?*Node = null;
-    var tail = &head;
-    var at = list;
-    while (at) |from| : (at = from.next) {
-        const node = try gpa.create(Node);
-        node.* = .{ .value = from.value };
         tail.* = node;
         tail = &node.next;
     }
@@ -83,11 +70,9 @@ pub fn main(init: std.process.Init) !void {
     _ = args.skip();
     const n = try std.fmt.parseInt(usize, args.next() orelse return error.Usage, 10);
 
-    const xs = try randList(gpa, n, 13);
-    defer destroy(gpa, xs);
     var total: u32 = 0;
-    for (0..100) |_| {
-        const ys = quicksort(try copy(gpa, xs), null);
+    for (1..101) |i| {
+        const ys = quicksort(try randList(gpa, n, @intCast(i)), null);
         total +%= last(ys, 0);
         destroy(gpa, ys);
     }
