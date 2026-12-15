@@ -60,7 +60,7 @@ The site draws a chart for each program and each measure, with a bar for each la
 
 ## Machines
 
-Every run so far was on one x86-64 machine, which the site's footer and the methodology page name. Each file in [`results`](results) names its machine, and the report and the site show the newest run's machine alone, never times from two machines side by side. A run on another machine can be published beside the others, and `just site FILE` shows it. The measuring reads Linux's counters, so another machine must run Linux, on a processor every language here can build for.
+Every run so far was on one x86-64 machine, which the site's footer and the methodology page name. Each file in [`results`](results) names its machine, and the report and the site show the newest run's machine alone, never times from two machines side by side. A run on another machine can be published beside the others, and `python3 site_data.py FILE` gives the site its numbers. The measuring reads Linux's counters, so another machine must run Linux, on a processor every language here can build for.
 
 ## Quiet
 
@@ -69,6 +69,6 @@ Every run so far was on one x86-64 machine, which the site's footer and the meth
 - more than one and a half threads, anywhere on the machine, or
 - more than a twentieth of a thread on the core the program is pinned to, its other thread included.
 
-A run waits up to 12 hours in all, or `--wait HOURS`, then gives up and publishes nothing. Its samples are kept after each one, so running it again goes on from where it stopped, even after a reboot. Published samples are used again too, so a run measures only what is new. A sample is used again only while the program, its compiler, its size and the machine are the same; `--restart` measures everything anew. `--noisy` measures regardless, and the report says so; `just quick` does this. The limits are in [`quiet.py`](quiet.py).
+A run waits up to 12 hours in all, then gives up and publishes nothing. Its samples are kept after each one, so running it again goes on from where it stopped, even after a reboot. Published samples are used again too, so a run measures only what is new. A sample is used again only while the program, its compiler, its size, the machine and the measuring code are the same. Each program and language has five samples of running and five of compiling. The limits are in [`quiet.py`](quiet.py). Some early runs were measured without waiting for quiet, and the report and the site say so where they are shown.
 
 CI builds and checks every program but times nothing, since a shared machine's times say little.

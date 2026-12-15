@@ -2,15 +2,17 @@
 """Compare languages: what each compiler takes to build a program, and what
 the program built takes to run.
 
-    bench.py check             build every program and check what it prints
-    bench.py run               measure, and write the results as JSON
+    bench.py check [NAME...]   build every program and check what it prints
+    bench.py run [NAME...]     measure, and add the run to results/
     bench.py report [RESULTS]  the results as Markdown, by default the newest
 
-`--only` picks a program as `suite/program`, a suite, or a playlist.
-README.md says what is measured and how."""
+A name is a program as `suite/program`, or by its name where only one suite
+has it, a suite, a playlist or a language. README.md says what is measured
+and how."""
 
 import argparse
 import datetime
+import difflib
 import fcntl
 import functools
 import gzip
@@ -72,6 +74,10 @@ LIBRARY = ROOT / "lib"
 # What makes the `fasta` input: the benchmarks game's fasta, in C.
 FASTA = ROOT / "suites/benchmarks-game/fasta/main.c"
 TIMEOUT = 600
+# How many samples of each are taken, and how long a run waits for quiet in
+# all before it gives up.
+SAMPLES = 5
+PATIENCE_HOURS = 12
 
 
 def build_tool(source, name):
@@ -153,26 +159,57 @@ def members(playlist):
     ]
 
 
-def chosen(only):
-    """The programs `--only` names: each of its parts, apart by commas, a
-    suite, a playlist, `suite/program`, or a program's name in one suite."""
-    found = []
-    for part in filter(None, only.split(",")):
-        if part in SUITES:
-            found += [program for program in PROGRAMS if suite_of(program) == part]
-        elif part in PLAYLISTS:
-            found += members(PLAYLISTS[part])
-        elif part in PROGRAMS:
-            found.append(part)
-        else:
-            named = [program for program in PROGRAMS if program.endswith(f"/{part}")]
-            if len(named) != 1:
-                raise SystemExit(
-                    f"{part} is "
-                    + (f"in several suites: {', '.join(named)}" if named else "unknown")
-                )
-            found += named
-    return list(dict.fromkeys(found)) if only else list(PROGRAMS)
+def named(name):
+    """What `name` is, and the programs or languages it picks: a program as
+    `suite/program` or by its name where only one suite has it, a suite, a
+    playlist or a language. A name that is both a suite and a language is the
+    suite, which holds every program in that language."""
+    if name in SUITES:
+        return "suite", [program for program in PROGRAMS if suite_of(program) == name]
+    if name in PLAYLISTS:
+        return "playlist", members(PLAYLISTS[name])
+    if name in LANGUAGES:
+        return "language", [name]
+    if name in PROGRAMS:
+        return "program", [name]
+    found = [program for program in PROGRAMS if program.endswith(f"/{name}")]
+    if len(found) > 1:
+        raise SystemExit(f"{name} is in several suites: {', '.join(found)}")
+    if found:
+        return "program", found
+    every = [*SUITES, *PLAYLISTS, *LANGUAGES, *PROGRAMS]
+    every += [program.partition("/")[2] for program in PROGRAMS]
+    near = difflib.get_close_matches(name, dict.fromkeys(every), n=6, cutoff=0.6)
+    raise SystemExit(
+        f"{name} names no program, suite, playlist or language"
+        + (
+            f"; nearby: {', '.join(near)}"
+            if near
+            else f". Suites: {', '.join(SUITES)}; playlists: {', '.join(PLAYLISTS)}; "
+            f"languages: {', '.join(LANGUAGES)}"
+        )
+    )
+
+
+def selected(names):
+    """The programs and languages `names` pick, each in its usual order.
+    Programs, suites and playlists add up, as languages do, and each narrows
+    the other: `n-body faun` is Faun's n-body. Naming none of one leaves all."""
+    picked = {}
+    for name in names:
+        kind, found = named(name)
+        picked.setdefault(kind == "language", set()).update(found)
+    languages = [
+        language for language in LANGUAGES if language in picked.get(True, LANGUAGES)
+    ]
+    programs = [
+        program
+        for program in PROGRAMS
+        if program in picked.get(False, PROGRAMS) and written_in(program, languages)
+    ]
+    if not programs:
+        raise SystemExit(f"{' '.join(names)} picks no program in any language")
+    return programs, languages
 
 
 def sized(language):
@@ -468,10 +505,10 @@ def computer(results):
 
 
 def latest(runs):
-    """The newest of each program's measures in `runs`, each from the newest
-    run to have it, with that run's date and its language's compiler. A run
-    may measure only a suite or a program, so the newest alone may not have
-    them all. Only runs on the newest run's kind of machine are taken, since
+    """The newest of each program's measures in each language in `runs`, each
+    from the newest run to have it, with that run's date and its language's
+    compiler. A run may measure only a suite, a program or a language, so the
+    newest alone may not have them all. Only runs on the newest run's kind of machine are taken, since
     times from two machines can't be set side by side."""
     if not runs:
         return None
@@ -481,7 +518,9 @@ def latest(runs):
     for results in reversed(runs):
         if computer(results) != computer(newest):
             continue
-        found = {entry["program"] for entry in results["programs"]} - seen
+        found = {
+            (entry["program"], entry["language"]) for entry in results["programs"]
+        } - seen
         merged["programs"] += [
             entry
             | {
@@ -489,7 +528,7 @@ def latest(runs):
                 "version": results["versions"].get(entry["language"]),
             }
             for entry in results["programs"]
-            if entry["program"] in found
+            if (entry["program"], entry["language"]) in found
         ]
         for language, version in results["versions"].items():
             merged["versions"].setdefault(language, version)
@@ -516,12 +555,12 @@ def measured_on(entries, versions):
 
 class Progress:
     """The samples taken so far, kept in a file so that a run which stopped
-    can be taken up again. With no file, nothing is kept."""
+    can be taken up again."""
 
     def __init__(self, path):
         self.path = path
         self.samples = {}
-        if path and path.exists():
+        if path.exists():
             self.samples = json.loads(path.read_text())
 
     def take_published(self, folder):
@@ -537,15 +576,14 @@ class Progress:
 
     def add(self, key, kind, sample):
         self.of(key, kind).append(sample)
-        if self.path:
-            # Renamed into place, so stopping midway leaves the last one whole.
-            partial = self.path.with_suffix(".partial")
-            partial.write_text(json.dumps(self.samples))
-            partial.rename(self.path)
+        # Renamed into place, so stopping midway leaves the last one whole.
+        partial = self.path.with_suffix(".partial")
+        partial.write_text(json.dumps(self.samples))
+        partial.rename(self.path)
 
 
-def run(args, programs, languages, progress):
-    which = "quick" if args.quick else "full"
+def run(programs, languages, progress):
+    which, cpu = "full", last_core()
     results = {
         "date": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
         "machine": machine(),
@@ -558,11 +596,11 @@ def run(args, programs, languages, progress):
         ),
         "arch": platform.machine(),
         "sizes": which,
-        "cpu": args.cpu,
-        "guarded": not args.noisy,
+        "cpu": cpu,
+        "guarded": True,
         "programs": [],
     }
-    guard = Guard(None if args.noisy else args.wait * 3600)
+    guard = Guard(PATIENCE_HOURS * 3600)
     everywhere = os.sched_getaffinity(0)
     asked = languages
     for program in programs:
@@ -572,7 +610,7 @@ def run(args, programs, languages, progress):
         for language in filter(sized, languages):
             build(program, language, "sized", which)
         keys = {
-            language: fingerprint(program, language, which, args.cpu)
+            language: fingerprint(program, language, which, cpu)
             for language in languages
         }
 
@@ -588,7 +626,7 @@ def run(args, programs, languages, progress):
         answers = {printed(program, language, which) for language in languages}
         if len(answers) != 1:
             raise SystemExit(f"{program}: the languages disagree at the {which} size")
-        for i, language in enumerate(lacking("compile", args.compiles)):
+        for i, language in enumerate(lacking("compile", SAMPLES)):
             if i == 0:
                 guard.wait()
             progress.add(
@@ -597,17 +635,15 @@ def run(args, programs, languages, progress):
                 guard.sample(lambda: build(program, language, time.time_ns(), which)),
             )
         # Programs run on one CPU; compilers, as in use, on them all.
-        os.sched_setaffinity(0, {args.cpu})
-        for i, language in enumerate(lacking("run", args.runs)):
+        os.sched_setaffinity(0, {cpu})
+        for i, language in enumerate(lacking("run", SAMPLES)):
             if i == 0:
-                guard.wait(args.cpu)
+                guard.wait(cpu)
             command, stdin = invocation(program, language, which)
             progress.add(
                 keys[language],
                 "run",
-                guard.sample(
-                    lambda: measured(command, cwd=BUILD, stdin=stdin), args.cpu
-                ),
+                guard.sample(lambda: measured(command, cwd=BUILD, stdin=stdin), cpu),
             )
         os.sched_setaffinity(0, everywhere)
         for language in languages:
@@ -824,8 +860,10 @@ def across_suites(by_program):
 def report(results):
     by_program = {}
     for entry in results["programs"]:
-        # Results can be older than the last program taken out.
-        if entry["program"] in PROGRAMS:
+        # Results can be older than the last program or source taken out.
+        if entry["program"] in PROGRAMS and written_in(
+            entry["program"], [entry["language"]]
+        ):
             by_program.setdefault(entry["program"], {})[entry["language"]] = entry
     # In the programs' order, and each program's languages in its suite's.
     by_program = {
@@ -945,36 +983,10 @@ def main():
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     commands = parser.add_subparsers(dest="command", required=True)
-    checking = commands.add_parser("check")
-    running = commands.add_parser("run")
-    for command in (checking, running):
-        command.add_argument(
-            "--only",
-            default="",
-            help="a program as suite/program, a suite or a playlist; several apart by commas",
+    for command in ("check", "run"):
+        commands.add_parser(command).add_argument(
+            "names", nargs="*", help="by default every program in every language"
         )
-        command.add_argument(
-            "--languages", default=",".join(LANGUAGES), help="comma separated"
-        )
-    running.add_argument("--quick", action="store_true", help="the small sizes")
-    running.add_argument("--runs", type=int, default=5)
-    running.add_argument("--compiles", type=int, default=5)
-    running.add_argument(
-        "--cpu",
-        type=int,
-        default=last_core(),
-        help="the CPU programs run on, by default the last core's",
-    )
-    running.add_argument(
-        "--wait", type=float, default=12, help="hours to wait for a quiet machine"
-    )
-    running.add_argument(
-        "--noisy", action="store_true", help="measure however busy the machine is"
-    )
-    running.add_argument(
-        "--restart", action="store_true", help="measure everything anew"
-    )
-    running.add_argument("-o", "--output", type=Path, required=True)
     commands.add_parser("report").add_argument(
         "results", type=Path, nargs="*", help="by default the newest of results/"
     )
@@ -987,10 +999,7 @@ def main():
             parser.error("there are no results to report")
         sys.stdout.write(report(found))
         return
-    programs = chosen(args.only)
-    languages = args.languages.split(",")
-    if not set(languages) <= set(LANGUAGES):
-        parser.error("no such language")
+    programs, languages = selected(args.names)
     # Two at once would share build/, and disturb each other.
     BUILD.mkdir(exist_ok=True)
     lock = open(BUILD / "lock", "w")
@@ -1002,19 +1011,17 @@ def main():
         for program in programs:
             check(program, written_in(program, languages))
         return
-    if args.runs < 1 or args.compiles < 1:
-        parser.error("measure at least once")
-    path = None if args.noisy else args.output.with_suffix(".progress")
-    if path and args.restart:
-        path.unlink(missing_ok=True)
+    # Samples are kept as they are taken, so a run that stops goes on from
+    # there, and published ones are used again where nothing they depend on
+    # has changed.
+    path = BUILD / "full.progress"
     progress = Progress(path)
-    if path and not args.restart:
-        progress.take_published(RESULTS)
-    results = run(args, programs, languages, progress)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(results, indent=1) + "\n")
-    if path:
-        path.unlink(missing_ok=True)
+    progress.take_published(RESULTS)
+    results = run(programs, languages, progress)
+    RESULTS.mkdir(exist_ok=True)
+    stamp = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%d-%H%M")
+    (RESULTS / f"{stamp}.json").write_text(json.dumps(results, indent=1) + "\n")
+    path.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
