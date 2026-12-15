@@ -1,17 +1,20 @@
 name = "Benchmarks game"
 description = "Programs from the Computer Language Benchmarks Game: its own where it has the language, and the same programs written here where it has not."
-upstream = "https://benchmarksgame-team.pages.debian.net/benchmarksgame/"
+upstream = "https://salsa.debian.org/benchmarksgame-team/benchmarksgame"
+website = "https://benchmarksgame-team.pages.debian.net/benchmarksgame/"
 license = "LICENSE"
 order = 2
 
 [programs.binary-trees]
 tags = ["trees", "allocation", "recursion", "allocation"]
+focus = "memory"
 check = 10
 quick = 16
 full = 21
 
 [programs.k-nucleotide]
 tags = ["hash map", "dictionary", "DNA", "bits", "strings"]
+focus = "text"
 input = "fasta"
 check = 1000
 quick = 50_000
@@ -19,36 +22,42 @@ full = 2_500_000
 
 [programs.fannkuch-redux]
 tags = ["arrays", "lists", "permutations", "in place"]
+focus = "compute"
 check = 7
 quick = 9
 full = 11
 
 [programs.n-body]
 tags = ["floats", "simulation", "records", "methods"]
+focus = "compute"
 check = 1000
 quick = 500_000
 full = 50_000_000
 
 [programs.spectral-norm]
 tags = ["floats", "matrices", "lists", "higher-order functions"]
+focus = "compute"
 check = 100
 quick = 1000
 full = 5500
 
 [programs.fasta]
 tags = ["random numbers", "DNA", "output", "bytes"]
+focus = "text"
 check = 1000
 quick = 25_000
 full = 2_500_000
 
 [programs.mandelbrot]
 tags = ["floats", "bitmaps", "loops", "bits"]
+focus = "compute"
 check = 200
 quick = 400
 full = 4000
 
 [programs.pidigits]
 tags = ["big integers", "arithmetic", "digits"]
+focus = "compute"
 check = 27
 # GMP, as the game's C uses.
 link = { c = ["-lgmp"] }

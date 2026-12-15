@@ -6,18 +6,21 @@ order = 6
 
 [programs.sudoku]
 tags = ["backtracking", "arrays", "in place"]
+focus = "compute"
 check = 1
 quick = 20
 full = 200
 
 [programs.bedcov]
 tags = ["arrays", "records", "trees"]
+focus = "compute"
 check = 1000
 quick = 200_000
 full = 1_000_000
 
 [programs.matmul]
 tags = ["floats", "arrays"]
+focus = "compute"
 check = 100
 quick = 1000
 full = 2000

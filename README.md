@@ -10,16 +10,9 @@ Every language is compiled ahead of time to a native program, so the times are o
 
 ## Suites
 
-Each folder in [`suites`](suites) holds programs from one source, and its README says where they come from and how they differ from it:
+Each folder in [`suites`](suites) holds programs from one source, and its README says where they come from and how they differ from it. Its `suite.toml` links to that source.
 
-- [`everyday`](suites/everyday): this repo's own small programs of everyday kinds, grouped by topic.
-- [`benchmarks-game`](suites/benchmarks-game): the Computer Language Benchmarks Game's.
-- [`plain-vs-expert`](suites/plain-vs-expert): Goose's benchmarks of building values in place, measured against plain and expert C and Rust.
-- [`koka`](suites/koka): Koka's benchmarks of reference counting and reuse in place.
-- [`are-we-fast-yet`](suites/are-we-fast-yet): Are We Fast Yet's larger programs.
-- [`plb2`](suites/plb2): Attractive Chaos's programming language benchmark v2.
-- [`kernels`](suites/kernels): Halide's image pipelines, as plain loops over arrays of floats.
-- [`formats`](suites/formats): MD5, SHA-256 and JSON, through the standard library where a language has one.
+Every program also has a focus, one of those in [`focus.toml`](focus.toml), for what it mostly spends its time on, such as numbers in loops or many small values. The site can group the programs by focus as well as by suite.
 
 A program is named `suite/program` everywhere: in the results, in `just test` and `just bench`, and on the site. Each suite counts the same in the figures across suites, however many programs it has: a suite's figure is the geometric mean of its programs, or of its topics' means where it has topics, and the overall figure is the mean of the suites'.
 
@@ -28,11 +21,11 @@ A program is named `suite/program` everywhere: in the results, in `just test` an
 ## Adding a program
 
 1. Make a folder in a suite with a `README.md`, whose first paragraph is the program's summary, and a source for each language, named as its `source` in [`languages.toml`](languages.toml). [`METHODOLOGY.md`](METHODOLOGY.md#rules-for-programs) has the rules they follow.
-2. Add it to the suite's `suite.toml` with its sizes and tags, and in `everyday` its topic. A size is the program's argument, or, with `input`, that of the file made for it to read: `fasta` by [fasta](suites/benchmarks-game/fasta)'s C and the rest by [`inputs.py`](inputs.py). `file` is one of the program's own files to read; a program reads it on standard input, or, with `by_name`, opens it itself, its name being the argument. One with no sizes takes `args`, or nothing, and is measured but left out of the means, since it does no work. A program is in every language of its suite but those its `without` names, and its README says why it leaves each out.
+2. Add it to the suite's `suite.toml` with its sizes, tags and focus, and in `everyday` its topic. A size is the program's argument, or, with `input`, that of the file made for it to read: `fasta` by [fasta](suites/benchmarks-game/fasta)'s C and the rest by [`inputs.py`](inputs.py). `file` is one of the program's own files to read; a program reads it on standard input, or, with `by_name`, opens it itself, its name being the argument. One with no sizes takes `args`, or nothing, and is measured but left out of the means, since it does no work. A program is in every language of its suite but those its `without` names, and its README says why it leaves each out.
 3. Put what it should print at its `check` size in `expected.out`, and run `just test suite/program`. `full` is the size measured, and `quick` a smaller one that faun-lang/faun's compiler history runs at.
 4. Run `just bench suite/program`, which measures only what is new or changed.
 
-A new suite is a folder with a `suite.toml` (its name, description, upstream, license file, its place among the suites, and its programs), a README and its license. A suite's languages are those its programs are written in, in the order of [`languages.toml`](languages.toml), which has every language and how each is built.
+A new suite is a folder with a `suite.toml` (its name, description, `upstream` where its code comes from and `website` where the project has one, license file, its place among the suites, and its programs), a README and its license. A suite's languages are those its programs are written in, in the order of [`languages.toml`](languages.toml), which has every language and how each is built.
 
 ## Adding a language
 
@@ -61,7 +54,7 @@ To measure a new compiler, move its flake input, or nixpkgs for the compilers th
 ## What is here
 
 - [`suites`](suites) has a folder for each suite, and in it one for each program: a README saying what it does, one source per language, and the output all must print.
-- [`languages.toml`](languages.toml) holds each language's build command, and [`playlists.toml`](playlists.toml) the playlists.
+- [`languages.toml`](languages.toml) holds each language's build command, [`playlists.toml`](playlists.toml) the playlists, and [`focus.toml`](focus.toml) the focuses.
 - [`lib`](lib) has code that several programs use, such as the generator Goose's benchmarks draw their input from. Its [README](lib/README.md) says how a program uses it.
 - [`METHODOLOGY.md`](METHODOLOGY.md) has the rules for programs, what each number counts, and how `just bench` waits for a quiet machine.
 - [`site`](site) is the site, built by [Zola](https://www.getzola.org/). It keeps no copies: [`site_data.py`](site_data.py) gives it the numbers from `results`, the programs and READMEs from `suites`, and `METHODOLOGY.md`. GitHub Pages publishes it when any of them changes on main.

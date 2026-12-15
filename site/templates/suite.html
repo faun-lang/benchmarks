@@ -7,11 +7,11 @@
 <p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / Suite</p>
 <h1>{{ section.title }}</h1>
 <p>{{ suite.description }}</p>
+<p>{{ suite.count }} programs. {{ macros::links(suite=suite) }}</p>
 {% if suite.runs %}<p class="muted">Measured {{ suite.runs | join(sep=" and ") }}.</p>{% endif %}
 {{ macros::preview(shown=data.preview) }}
 {{ macros::metrics(metrics=suite.metrics) }}
 <h2>About the suite</h2>
 {{ section.content | safe }}
-{% if suite.upstream %}<p class="muted">From <a href="{{ suite.upstream }}">{{ suite.upstream }}</a>.</p>{% endif %}
 </main>
 {% endblock %}
