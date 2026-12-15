@@ -1,5 +1,5 @@
 # Support tickets
 
-Follows support tickets as they are assigned and closed, and turns down what shouldn't happen, such as closing one twice. A ticket is open, assigned to someone, or closed by someone. In Faun and Rust each state holds only what it needs, so an open ticket can't have an owner by mistake. Go and C keep a state beside a name that is only sometimes meant.
+Follows support tickets as they are assigned and closed, and turns down what shouldn't happen, such as closing one twice. A ticket is open, assigned to someone, or closed by someone. In Faun, Rust and Zig each state holds only what it needs, so an open ticket can't have an owner by mistake. Go and C keep a state beside a name that is only sometimes meant.
 
 The size is the number of events. There is a ticket for every four of them.

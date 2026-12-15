@@ -2,4 +2,4 @@
 
 Prints the first digits of pi, ten to a line, by the unbounded spigot algorithm. It measures arithmetic on integers thousands of digits long: multiplying by small numbers, adding and comparing.
 
-The size is the number of digits. C uses GMP, Rust GMP through the `rug` crate, Go `math/big`, and Faun its own `Int`. C's and Rust's are the game's own, so these measure GMP more than the language.
+The size is the number of digits. C uses GMP, Rust GMP through the `rug` crate, Go `math/big`, Zig its standard library's `std.math.big.int`, and Faun its own `Int`. C's and Rust's are the game's own, so these measure GMP more than the language.

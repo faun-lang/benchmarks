@@ -14,6 +14,7 @@ format:
     fd -e nix -X nixfmt
     fd -e rs -X rustfmt --edition 2024
     fd -e go -X gofmt -w
+    fd -e zig -X zig fmt
     # The trailing `.` is required: with no path, ripgrep reads stdin when
     # stdin is not a TTY and blocks forever instead of searching the tree.
     rg -l '[^\n]\z' --multiline . | xargs -r sed -i -e '$a\\'
@@ -29,6 +30,7 @@ check:
     fd -e nix -X nixfmt --check
     fd -e rs -X rustfmt --edition 2024 --check
     test -z "$(fd -e go -X gofmt -l)"
+    fd -e zig -X zig fmt --check
     ! rg -l '[^\n]\z' --multiline .
 
 # Build every program, or those named, and check what it prints

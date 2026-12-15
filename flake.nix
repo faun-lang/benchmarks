@@ -64,6 +64,7 @@
         c = pkgs.tree-sitter-grammars.tree-sitter-c;
         rust = pkgs.tree-sitter-grammars.tree-sitter-rust;
         go = pkgs.tree-sitter-grammars.tree-sitter-go;
+        zig = pkgs.tree-sitter-grammars.tree-sitter-zig;
         faun = faun.packages.${system}.tree-sitter-faun;
       };
     in
@@ -92,6 +93,7 @@
             rustfmt
             cargo
             go
+            zig
             gooseCompiler
             faunCompiler
             # Libraries programs use, as METHODOLOGY.md allows.
