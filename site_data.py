@@ -276,25 +276,13 @@ def chart(metric, entries):
 
 
 def cells(ratios, languages):
-    """A row of the benchmarks' table: a cell a language, in a fixed order."""
+    """A row of the benchmarks' table: a cell a language, in a fixed order,
+    each written as the summary writes it."""
     best = min(ratios.values())
-
-    def multiple(ratio):
-        if ratio is None:
-            return "-"
-        # One figure after the point, so that a column can be run down.
-        return (
-            "1×"
-            if ratio == 1
-            else f"{ratio:,.1f}×"
-            if ratio < 100
-            else f"{ratio:,.0f}×"
-        )
-
     return [
         {
             "language": language,
-            "times": multiple(ratios.get(language)),
+            "times": "-" if (ratio := ratios.get(language)) is None else times(ratio),
             "best": ratios.get(language) == best,
         }
         for language in languages
@@ -316,11 +304,11 @@ def ratios_of(metric, entries):
     )
 
 
-def marked(language):
-    """A language's name, with a mark where it is in one suite alone, so its
-    mean across suites is that suite's."""
-    name = LANGUAGES[language]["name"]
-    return f"{name}*" if only_suite(language) else name
+def in_one_suite(language):
+    """Whether a language is in one suite alone, so that its mean across
+    suites is that suite's, and its name is marked with a dagger: a star
+    would read as part of names such as C+."""
+    return only_suite(language) is not None
 
 
 def overview(metric, entries, groups, languages, across=False):
@@ -364,15 +352,14 @@ def overview(metric, entries, groups, languages, across=False):
     for row in summary:
         # Its value is a multiple already.
         row["value"], row["times"] = times(overall[row["language"]]), ""
-        if across:
-            row["name"] = marked(row["language"])
+        row["alone"] = across and in_one_suite(row["language"])
     return {
         "id": name,
         "label": label,
         "meaning": meaning,
         "overall": overall,
         "baseline": LANGUAGES[BASELINE]["name"],
-        "marked": across and any(only_suite(language) for language in overall),
+        "marked": across and any(in_one_suite(language) for language in overall),
         "summary": summary,
         "summary_log": summary_log,
         "groups": shown,
@@ -419,7 +406,8 @@ def summary(overall, languages):
         "rows": [
             {
                 "language": language,
-                "name": marked(language),
+                "name": LANGUAGES[language]["name"],
+                "alone": in_one_suite(language),
                 "cells": [
                     {
                         "times": "-"
@@ -503,6 +491,18 @@ def hardware(results):
     return [{"name": name, "fact": fact} for name, fact in facts if fact]
 
 
+def by_run_time(languages, entries, groups):
+    """Languages in the summary's order, the fastest to run across suites
+    first, so that every table's columns read as its rows do; a language yet
+    to be run comes last."""
+    time = next(metric for metric in METRICS if metric[0] == "time")
+    overall = overview(time, entries, groups, languages, across=True)["overall"]
+    return sorted(
+        languages,
+        key=lambda language: (language not in overall, overall.get(language, 0)),
+    )
+
+
 def data(results):
     # A program yet to be measured has no entries, and is shown all the same.
     entries = {program: {} for program in PROGRAMS}
@@ -510,6 +510,15 @@ def data(results):
         if entry["program"] in entries:
             entries[entry["program"]][entry["language"]] = entry
     languages = [language for language in LANGUAGES if language in results["versions"]]
+    # Every suite's programs as one group each, for the front page.
+    front = [
+        (
+            {"name": SUITES[suite]["name"], "page": f"{suite}/_index.md"},
+            [p for p in PROGRAMS if suite_of(p) == suite],
+        )
+        for suite in SUITES
+    ]
+    languages = by_run_time(languages, entries, front)
     suites = {}
     for suite, config in SUITES.items():
         programs = [program for program in PROGRAMS if suite_of(program) == suite]
@@ -517,7 +526,7 @@ def data(results):
         for program in programs:
             topics.setdefault(PROGRAMS[program].get("topic"), []).append(program)
         found = [entry for program in programs for entry in entries[program].values()]
-        shown = [language for language in config["languages"] if language in languages]
+        shown = [language for language in languages if language in config["languages"]]
         suites[suite] = {
             "id": suite,
             "name": config["name"],
@@ -565,22 +574,8 @@ def data(results):
                 for metric in METRICS
             ],
         }
-    # Every suite's programs as one group each, for the front page.
     overall = [
-        overview(
-            metric,
-            entries,
-            [
-                (
-                    {"name": suites[suite]["name"], "page": f"{suite}/_index.md"},
-                    [p for p in PROGRAMS if suite_of(p) == suite],
-                )
-                for suite in SUITES
-            ],
-            languages,
-            across=True,
-        )
-        for metric in METRICS
+        overview(metric, entries, front, languages, across=True) for metric in METRICS
     ]
     return {
         "repository": REPOSITORY,
