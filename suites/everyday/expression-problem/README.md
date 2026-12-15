@@ -2,6 +2,6 @@
 
 Builds a large expression, then counts, evaluates and simplifies it. There are three kinds of expression and three things to do with each, and a language has to group that code one way or the other.
 
-Faun, Rust and C group it by what is done. A new operation is one new function, but a new kind means a case in every function, which Faun's and Rust's compilers point out. Go groups it by kind. A new kind is one new type, but a new operation means a method on every type. Being able to add either without touching what is there is called the expression problem, and neither way solves it.
+Faun, Rust, Zig and C group it by what is done. A new operation is one new function, but a new kind means a case in every function, which Faun's, Rust's and Zig's compilers point out. Go groups it by kind. A new kind is one new type, but a new operation means a method on every type. Being able to add either without touching what is there is called the expression problem, and neither way solves it.
 
 The size is the expression's depth, and each level doubles it.
