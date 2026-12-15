@@ -10,52 +10,52 @@
 
 ## Across suites
 
-Each language's time, instructions and peak memory as a multiple of C's on each program, so C is 1.00 and less is better. A suite's row is the geometric mean of its programs, and the last row the mean of the suites' means, so that a large suite counts for no more than a small one. C (expert) and Rust (expert) are `expert.c` and `expert.rs`. C (expert), Rust (expert), Goose are in one suite alone, so their mean is that suite's, given under each table rather than in a column that would be empty but for one row.
+Each language's time, instructions and peak memory as a multiple of C's on each program, so C is 1.00 and less is better. A suite's row is the geometric mean of its programs, and the last row the mean of the suites' means, so that a large suite counts for no more than a small one. C (expert) and Rust (expert) are `expert.c` and `expert.rs`. C (expert), Rust (expert) are in one suite alone, so their mean is that suite's, given under each table rather than in a column that would be empty but for one row.
 
 Time:
 
-|                   | C    | Rust | Go   | Faun |
-| ----------------- | ---- | ---- | ---- | ---- |
-| Everyday programs | 1.00 | 1.02 | 1.25 | 1.40 |
-| Benchmarks game   | 1.00 | 0.93 | 1.81 | 0.70 |
-| Plain vs expert   | 1.00 | 1.01 | -    | 0.93 |
-| Koka              | 1.00 | 1.42 | 1.77 | 0.75 |
-| Are We Fast Yet   | 1.00 | 1.08 | 1.65 | 2.63 |
-| plb2              | 1.00 | 1.09 | 1.37 | 0.51 |
-| Formats           | 1.00 | 1.11 | 0.67 | 1.37 |
-| mean              | 1.00 | 1.08 | 1.35 | 1.03 |
+|                   | C    | Rust | Go   | Goose | Faun |
+| ----------------- | ---- | ---- | ---- | ----- | ---- |
+| Everyday programs | 1.00 | 1.04 | 1.22 | -     | 1.52 |
+| Benchmarks game   | 1.00 | 0.93 | 1.81 | -     | 0.70 |
+| Plain vs expert   | 1.00 | 1.01 | -    | 0.63  | 0.93 |
+| Koka              | 1.00 | 1.42 | 1.77 | -     | 0.75 |
+| Are We Fast Yet   | 1.00 | 1.08 | 1.65 | -     | 2.63 |
+| plb2              | 1.00 | 1.09 | 1.37 | -     | 0.51 |
+| Formats           | 1.00 | 1.11 | 0.67 | -     | 1.37 |
+| mean              | 1.00 | 1.09 | 1.35 | 0.63  | 1.05 |
 
-In Plain vs expert alone: C (expert) 0.60, Rust (expert) 0.56, Goose 0.63.
+In Plain vs expert alone: C (expert) 0.60, Rust (expert) 0.56.
 
 Instructions:
 
-|                   | C    | Rust | Go   | Faun |
-| ----------------- | ---- | ---- | ---- | ---- |
-| Everyday programs | 1.00 | 1.15 | 1.73 | 1.88 |
-| Benchmarks game   | 1.00 | 0.99 | 1.98 | 0.81 |
-| Plain vs expert   | 1.00 | 1.01 | -    | 0.84 |
-| Koka              | 1.00 | 1.82 | 3.09 | 1.14 |
-| Are We Fast Yet   | 1.00 | 1.34 | 2.18 | 4.16 |
-| plb2              | 1.00 | 1.12 | 1.78 | 0.84 |
-| Formats           | 1.00 | 1.05 | 0.32 | 1.50 |
-| mean              | 1.00 | 1.19 | 1.53 | 1.34 |
+|                   | C    | Rust | Go   | Goose | Faun |
+| ----------------- | ---- | ---- | ---- | ----- | ---- |
+| Everyday programs | 1.00 | 1.21 | 1.74 | -     | 2.13 |
+| Benchmarks game   | 1.00 | 0.99 | 1.98 | -     | 0.81 |
+| Plain vs expert   | 1.00 | 1.01 | -    | 0.51  | 0.84 |
+| Koka              | 1.00 | 1.82 | 3.09 | -     | 1.14 |
+| Are We Fast Yet   | 1.00 | 1.34 | 2.18 | -     | 4.16 |
+| plb2              | 1.00 | 1.12 | 1.78 | -     | 0.84 |
+| Formats           | 1.00 | 1.05 | 0.32 | -     | 1.50 |
+| mean              | 1.00 | 1.20 | 1.54 | 0.51  | 1.36 |
 
-In Plain vs expert alone: C (expert) 0.56, Rust (expert) 0.57, Goose 0.51.
+In Plain vs expert alone: C (expert) 0.56, Rust (expert) 0.57.
 
 Memory:
 
-|                   | C    | Rust | Go   | Faun |
-| ----------------- | ---- | ---- | ---- | ---- |
-| Everyday programs | 1.00 | 0.99 | 1.88 | 3.16 |
-| Benchmarks game   | 1.00 | 1.16 | 1.65 | 0.13 |
-| Plain vs expert   | 1.00 | 0.98 | -    | 0.48 |
-| Koka              | 1.00 | 0.98 | 1.28 | 0.61 |
-| Are We Fast Yet   | 1.00 | 0.95 | 2.60 | 0.14 |
-| plb2              | 1.00 | 1.12 | 1.10 | 0.74 |
-| Formats           | 1.00 | 1.11 | 1.12 | 1.08 |
-| mean              | 1.00 | 1.04 | 1.53 | 0.54 |
+|                   | C    | Rust | Go   | Goose | Faun |
+| ----------------- | ---- | ---- | ---- | ----- | ---- |
+| Everyday programs | 1.00 | 1.05 | 1.93 | -     | 2.65 |
+| Benchmarks game   | 1.00 | 1.16 | 1.65 | -     | 0.13 |
+| Plain vs expert   | 1.00 | 0.98 | -    | 0.59  | 0.48 |
+| Koka              | 1.00 | 0.98 | 1.28 | -     | 0.61 |
+| Are We Fast Yet   | 1.00 | 0.95 | 2.60 | -     | 0.14 |
+| plb2              | 1.00 | 1.12 | 1.10 | -     | 0.74 |
+| Formats           | 1.00 | 1.11 | 1.12 | -     | 1.08 |
+| mean              | 1.00 | 1.05 | 1.54 | 0.59  | 0.53 |
 
-In Plain vs expert alone: C (expert) 0.68, Rust (expert) 0.66, Goose 0.59.
+In Plain vs expert alone: C (expert) 0.68, Rust (expert) 0.66.
 
 ## Everyday programs
 
@@ -65,8 +65,6 @@ Time:
 
 |                    | C    | Rust | Go   | Faun |
 | ------------------ | ---- | ---- | ---- | ---- |
-| greeting           | 1.00 | 1.31 | 2.44 | 0.36 |
-| fizzbuzz           | 1.00 | 1.07 | 2.44 | 0.97 |
 | shapes             | 1.00 | 0.68 | 0.90 | 0.92 |
 | quicksort          | 1.00 | 0.93 | 1.03 | 2.99 |
 | error-handling     | 1.00 | 0.97 | 1.07 | 1.28 |
@@ -86,14 +84,12 @@ Time:
 | primes             | 1.00 | 0.93 | 1.02 | 1.01 |
 | sudoku             | 1.00 | 1.06 | 1.21 | 1.75 |
 | game-of-life       | 1.00 | 3.09 | 5.16 | 5.11 |
-| mean               | 1.00 | 1.02 | 1.25 | 1.40 |
+| mean               | 1.00 | 1.04 | 1.22 | 1.52 |
 
 Instructions:
 
 |                    | C    | Rust | Go    | Faun  |
 | ------------------ | ---- | ---- | ----- | ----- |
-| greeting           | 1.00 | 1.82 | 2.42  | 0.01  |
-| fizzbuzz           | 1.00 | 0.96 | 2.14  | 0.81  |
 | shapes             | 1.00 | 0.57 | 0.75  | 0.70  |
 | quicksort          | 1.00 | 0.79 | 0.85  | 2.87  |
 | error-handling     | 1.00 | 1.28 | 1.58  | 1.70  |
@@ -113,14 +109,12 @@ Instructions:
 | primes             | 1.00 | 0.86 | 1.25  | 1.09  |
 | sudoku             | 1.00 | 1.86 | 3.15  | 4.53  |
 | game-of-life       | 1.00 | 3.95 | 10.53 | 11.26 |
-| mean               | 1.00 | 1.15 | 1.73  | 1.88  |
+| mean               | 1.00 | 1.21 | 1.74  | 2.13  |
 
 Memory:
 
 |                    | C    | Rust  | Go    | Faun   |
 | ------------------ | ---- | ----- | ----- | ------ |
-| greeting           | 1.00 | 1.12  | 1.04  | 0.02   |
-| fizzbuzz           | 1.00 | 1.06  | 3.35  | 29.61  |
 | shapes             | 1.00 | 1.01  | 3.18  | 80.48  |
 | quicksort          | 1.00 | 1.00  | 2.06  | 5.87   |
 | error-handling     | 1.00 | 1.04  | 3.20  | 91.23  |
@@ -140,47 +134,7 @@ Memory:
 | primes             | 1.00 | 1.00  | 1.01  | 0.98   |
 | sudoku             | 1.00 | 1.03  | 1.50  | 0.88   |
 | game-of-life       | 1.00 | 1.10  | 3.41  | 0.04   |
-| mean               | 1.00 | 0.99  | 1.88  | 3.16   |
-
-### everyday/greeting
-
-Running, and the source:
-
-|      | Time (µs) | Times | Instr. (k) | RSS (kB) | Lines | Gzip (B) |
-| ---- | --------- | ----- | ---------- | -------- | ----- | -------- |
-| C    | 295       | 2.78  | 199.1      | 2,200    | 6     | 141      |
-| Rust | 386       | 3.64  | 361.7      | 2,458    | 5     | 124      |
-| Go   | 719       | 6.79  | 481.8      | 2,294    | 12    | 135      |
-| Faun | 106       | 1.00  | 2.1        | 53       | 5     | 130      |
-
-Compiling, and the binary:
-
-|      | Time (ms) | CPU (ms) | Instr. (M) | Mem. (MB) | Binary (kB) |
-| ---- | --------- | -------- | ---------- | --------- | ----------- |
-| C    | 40        | 40       | 244        | 10.8      | 14.4        |
-| Rust | 114       | 115      | 462        | 40.6      | 398.1       |
-| Go   | 65        | 120      | 569        | 39.0      | 1,609.9     |
-| Faun | 17        | 18       | 118        | 10.7      | 5.8         |
-
-### everyday/fizzbuzz, 10,000,000
-
-Running, and the source:
-
-|      | Time (ms) | Times | Instr. (G) | RSS (MB) | Lines | Gzip (B) |
-| ---- | --------- | ----- | ---------- | -------- | ----- | -------- |
-| C    | 161       | 1.03  | 4.61       | 2.30     | 17    | 245      |
-| Rust | 172       | 1.10  | 4.40       | 2.45     | 20    | 313      |
-| Go   | 392       | 2.51  | 9.84       | 7.72     | 35    | 316      |
-| Faun | 156       | 1.00  | 3.74       | 68.16    | 12    | 217      |
-
-Compiling, and the binary:
-
-|      | Time (ms) | CPU (ms) | Instr. (M) | Mem. (MB) | Binary (kB) |
-| ---- | --------- | -------- | ---------- | --------- | ----------- |
-| C    | 47        | 47       | 300        | 10.8      | 14.5        |
-| Rust | 186       | 188      | 902        | 45.5      | 406.3       |
-| Go   | 71        | 136      | 617        | 42.3      | 1,671.3     |
-| Faun | 19        | 19       | 129        | 11.0      | 8.3         |
+| mean               | 1.00 | 1.05  | 1.93  | 2.65   |
 
 ### everyday/shapes, 5,000,000
 
