@@ -5,6 +5,8 @@
    contributed by Isaac Gouy
 */
 
+// A product added to another value is rounded with float64(…), which keeps
+// Go from fusing the two into one instruction, as no other language does.
 package main
 
 import (
@@ -22,7 +24,7 @@ func eval_A_times_u(N int, u Vec, Au Vec) {
 	for i := 0; i < N; i++ {
 		Au[i] = 0
 		for j := 0; j < N; j++ {
-			Au[i] += float64(eval_A(i, j)) * u[j]
+			Au[i] += float64(eval_A(i, j) * u[j])
 		}
 	}
 }
@@ -31,7 +33,7 @@ func eval_At_times_u(N int, u Vec, Au Vec) {
 	for i := 0; i < N; i++ {
 		Au[i] = 0
 		for j := 0; j < N; j++ {
-			Au[i] += float64(eval_A(j, i)) * u[j]
+			Au[i] += float64(eval_A(j, i) * u[j])
 		}
 	}
 }
@@ -63,8 +65,8 @@ func main() {
 	vBv = 0
 	vv = 0
 	for i := 0; i < N; i++ {
-		vBv += u[i] * v[i]
-		vv += v[i] * v[i]
+		vBv += float64(u[i] * v[i])
+		vv += float64(v[i] * v[i])
 	}
 	fmt.Printf("%0.9f\n", math.Sqrt(vBv/vv))
 }
