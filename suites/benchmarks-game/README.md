@@ -1,6 +1,6 @@
 # Benchmarks game
 
-Programs from [the Computer Language Benchmarks Game](https://benchmarksgame-team.pages.debian.net/benchmarksgame/): its own C, Rust and Go, and this repo's Zig and Faun, which the game does not have.
+Programs from [the Computer Language Benchmarks Game](https://benchmarksgame-team.pages.debian.net/benchmarksgame/): its own C, Rust and Go, and this repo's Zig, Goose and Faun, which the game does not have.
 
 | Program                          | What it stresses                      |
 | -------------------------------- | ------------------------------------- |
@@ -30,6 +30,7 @@ What differs from the game:
 
 - Faun, which the game does not have, is this repo's own, each program following the game's rules.
 - Zig, which the game does not have either, is this repo's own too. Each program follows the game's C program above, as far as Zig allows, with Zig's standard hash map in k-nucleotide. pidigits follows the game's Go instead, with the big integers of Zig's standard library, as GMP is C's. Each names in its header whose program it follows.
+- Goose, which the game does not have either, is this repo's own, each program following the game's rules, but for pidigits, which is the program in Goose's own repository for the same problem, as its author wrote it, since Goose's standard library has no big integers. It keeps its `recursive` on a function, which there keeps it out of line.
 
 - One thread, as everywhere here. Rust's binary-trees, fannkuch-redux, k-nucleotide, mandelbrot and spectral-norm do in turn the work the game's hand to threads, and spectral-norm drops the `unsafe` that shared it out and an `#[inline(never)]`. k-nucleotide's C keeps the game's OpenMP pragmas, which do nothing, since it is built without OpenMP.
 - Rust is built for the 2024 edition, so fasta's `try!` is `?` and its `gen` is `r#gen`.
@@ -40,4 +41,4 @@ What differs from the game:
 
 ## License
 
-The game's programs, and those that follow them, are under its [revised BSD license](LICENSE). `khash.h` is under the MIT license it carries.
+The game's programs, and those that follow them, are under its [revised BSD license](LICENSE). `khash.h` is under the MIT license it carries, and Goose's pidigits under Goose's [Apache license](../plain-vs-expert/LICENSE).
