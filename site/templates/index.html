@@ -4,7 +4,7 @@
 <main>
 <div class="text">
   <h1>Compiled-language benchmarks</h1>
-  <p>The same programs in each language, measured on one quiet machine. Lower is better, and 1× is the best language.</p>
+  <p>The same programs in each language, measured on one quiet machine. Each figure is a multiple of {{ data.summary.baseline }}'s, so {{ data.summary.baseline }} is 1× and lower is better.</p>
   {{ macros::preview(shown=data.preview) }}
 </div>
 
@@ -24,20 +24,9 @@
     </tr>
     {% endfor %}
   </tbody>
-  {% for group in data.summary.apart -%}
-  <tbody class="apart">
-    <tr><th scope="rowgroup" colspan="{{ data.summary.columns | length + 1 }}">{{ group.name }}</th></tr>
-    {% for row in group.rows -%}
-    <tr>
-      <th scope="row">{{ row.name }}</th>
-      {% for cell in row.cells %}<td>{{ cell.times }}</td>{% endfor %}
-    </tr>
-    {% endfor %}
-  </tbody>
-  {% endfor %}
 </table>
 </div>
-<p class="muted">Each language's mean across suites, as a multiple of the best language's on each program. Memory is the peak while running, and source the gzipped source, which stands for its length. A language in one suite alone, such as Goose and the expert C+ and Rust+ of Goose's suite, has that suite's mean, so it is shown apart.</p>
+<p class="muted">Each language's mean across suites of its figure as a multiple of {{ data.summary.baseline }}'s on each program. Memory is the peak while running, and source the gzipped source, which stands for its length. C+ and Rust+ are the expert C and Rust of Goose's suite.{% for group in data.summary.alone %} * {{ group.languages | join(sep=", ") }}: in {{ group.suite }}'s suite only, so against {{ data.summary.baseline }} on its programs alone.{% endfor %}</p>
 
 {{ macros::metrics(metrics=data.metrics, languages=data.languages, programs=false) }}
 
