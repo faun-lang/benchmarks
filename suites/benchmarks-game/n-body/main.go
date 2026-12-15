@@ -6,6 +6,8 @@
  * flag.Arg hack by Isaac Gouy
  */
 
+// A product added to another value is rounded with float64(…), which keeps
+// Go from fusing the two into one instruction, as no other language does.
 package main
 
 import (
@@ -42,9 +44,9 @@ func NewSystem(body []Body) System {
 	}
 	var px, py, pz float64
 	for _, body := range n {
-		px += body.vx * body.mass
-		py += body.vy * body.mass
-		pz += body.vz * body.mass
+		px += float64(body.vx * body.mass)
+		py += float64(body.vy * body.mass)
+		pz += float64(body.vz * body.mass)
 	}
 	n[0].offsetMomentum(px, py, pz)
 	return n
@@ -53,14 +55,14 @@ func NewSystem(body []Body) System {
 func (sys System) energy() float64 {
 	var e float64
 	for i, body := range sys {
-		e += 0.5 * body.mass *
-			(body.vx*body.vx + body.vy*body.vy + body.vz*body.vz)
+		e += float64(0.5 * body.mass *
+			(float64(body.vx*body.vx) + float64(body.vy*body.vy) + float64(body.vz*body.vz)))
 		for j := i + 1; j < len(sys); j++ {
 			body2 := sys[j]
 			dx := body.x - body2.x
 			dy := body.y - body2.y
 			dz := body.z - body2.z
-			distance := math.Sqrt(dx*dx + dy*dy + dz*dz)
+			distance := math.Sqrt(float64(dx*dx) + float64(dy*dy) + float64(dz*dz))
 			e -= (body.mass * body2.mass) / distance
 		}
 	}
@@ -75,24 +77,24 @@ func (sys System) advance(dt float64) {
 			dy := body.y - body2.y
 			dz := body.z - body2.z
 
-			dSquared := dx*dx + dy*dy + dz*dz
+			dSquared := float64(dx*dx) + float64(dy*dy) + float64(dz*dz)
 			distance := math.Sqrt(dSquared)
 			mag := dt / (dSquared * distance)
 
-			body.vx -= dx * body2.mass * mag
-			body.vy -= dy * body2.mass * mag
-			body.vz -= dz * body2.mass * mag
+			body.vx -= float64(dx * body2.mass * mag)
+			body.vy -= float64(dy * body2.mass * mag)
+			body.vz -= float64(dz * body2.mass * mag)
 
-			body2.vx += dx * body.mass * mag
-			body2.vy += dy * body.mass * mag
-			body2.vz += dz * body.mass * mag
+			body2.vx += float64(dx * body.mass * mag)
+			body2.vy += float64(dy * body.mass * mag)
+			body2.vz += float64(dz * body.mass * mag)
 		}
 	}
 
 	for _, body := range sys {
-		body.x += dt * body.vx
-		body.y += dt * body.vy
-		body.z += dt * body.vz
+		body.x += float64(dt * body.vx)
+		body.y += float64(dt * body.vy)
+		body.z += float64(dt * body.vz)
 	}
 }
 

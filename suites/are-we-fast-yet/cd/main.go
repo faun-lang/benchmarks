@@ -4,6 +4,8 @@
 // Purdue University and Apple, from WebKit's JetStream), changed to take its
 // number of aircraft as an argument and print the collisions it counted.
 // AWFY's Vector is a slice.
+// A product added to another value is rounded with float64(…), which keeps
+// Go from fusing the two into one instruction, as no other language does.
 package main
 
 import (
@@ -58,10 +60,14 @@ type Vector3D struct{ x, y, z float64 }
 
 func (v Vector3D) plus(o Vector3D) Vector3D  { return Vector3D{v.x + o.x, v.y + o.y, v.z + o.z} }
 func (v Vector3D) minus(o Vector3D) Vector3D { return Vector3D{v.x - o.x, v.y - o.y, v.z - o.z} }
-func (v Vector3D) dot(o Vector3D) float64    { return v.x*o.x + v.y*o.y + v.z*o.z }
+func (v Vector3D) dot(o Vector3D) float64 {
+	return float64(v.x*o.x) + float64(v.y*o.y) + float64(v.z*o.z)
+}
 func (v Vector3D) squaredMagnitude() float64 { return v.dot(v) }
 func (v Vector3D) magnitude() float64        { return math.Sqrt(v.squaredMagnitude()) }
-func (v Vector3D) times(k float64) Vector3D  { return Vector3D{v.x * k, v.y * k, v.z * k} }
+func (v Vector3D) times(k float64) Vector3D {
+	return Vector3D{float64(v.x * k), float64(v.y * k), float64(v.z * k)}
+}
 
 // --- the red-black tree, as AWFY's --------------------------------------------
 
@@ -441,8 +447,8 @@ func (m *Motion) findIntersection(other *Motion) (Vector3D, bool) {
 	a := vec2.minus(vec1).squaredMagnitude()
 	if a != 0.0 {
 		b := 2.0 * init1.minus(init2).dot(vec1.minus(vec2))
-		c := -radius*radius + init2.minus(init1).squaredMagnitude()
-		discr := b*b - 4.0*a*c
+		c := -float64(radius*radius) + init2.minus(init1).squaredMagnitude()
+		discr := float64(b*b) - float64(4.0*a*c)
 		if discr < 0.0 {
 			return Vector3D{}, false
 		}
@@ -653,9 +659,9 @@ func (s *Simulator) simulate(time float64) []Aircraft {
 	var frame []Aircraft
 	for i := 0; i < len(s.aircraft); i += 2 {
 		frame = append(frame, Aircraft{s.aircraft[i],
-			Vector3D{time, math.Cos(time)*2 + float64(i)*3, 10}})
+			Vector3D{time, float64(math.Cos(time)*2) + float64(float64(i)*3), 10}})
 		frame = append(frame, Aircraft{s.aircraft[i+1],
-			Vector3D{time, math.Sin(time)*2 + float64(i)*3, 10}})
+			Vector3D{time, float64(math.Sin(time)*2) + float64(float64(i)*3), 10}})
 	}
 	return frame
 }
