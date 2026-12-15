@@ -3,7 +3,7 @@
 {% block content %}
 <main>
 <h1>Compiled-language benchmarks</h1>
-<p>The same programs in {{ data.languages | length }} compiled languages, measured on one quiet machine. Each figure is a multiple of {{ data.summary.baseline }}'s on the same program, so {{ data.summary.baseline }} is 1.00× and lower is better.</p>
+<p>The same programs in several compiled languages, measured on one quiet machine. Each figure is a multiple of {{ data.summary.baseline }}'s on the same program, so {{ data.summary.baseline }} is 1.00× and lower is better.</p>
 {{ macros::preview(shown=data.preview) }}
 
 <h2>Overall</h2>
@@ -16,7 +16,8 @@
 {{ macros::strip(spread=data.spread, note="alone") }}
 <p class="muted note">A dot for each program: its run time as a multiple of {{ data.summary.baseline }}'s, on a log scale, where dots that fall together show darker. The upright tick, and the figure beside it, is the language's mean across suites, as in the table above. The stronger line is {{ data.summary.baseline }}'s 1×.</p>
 
-<h2>By suite</h2>
+<h2>By group</h2>
+<p>A program's source is the suite it comes from, and its focus what it mostly spends its time on. Both are listed below.</p>
 {{ macros::metrics(metrics=data.metrics, programs=false) }}
 
 <h2>Languages</h2>
@@ -32,12 +33,29 @@
 </table>
 </div>
 
-<h2>Suites</h2>
-<ul>
+<h2>Sources</h2>
+<p>Each suite is a set of programs from one source, with a page of its own.</p>
+<dl class="suites">
   {% for suite in data.suites -%}
-  <li><a href="{{ get_url(path='@/' ~ suite.id ~ '/_index.md') }}">{{ suite.name }}</a>: {{ suite.description }}</li>
+  <div>
+    <dt><a href="{{ get_url(path='@/' ~ suite.id ~ '/_index.md') }}">{{ suite.name }}</a> <span class="muted">{{ suite.count }} programs</span></dt>
+    <dd>{{ suite.description }}<br>{{ macros::links(suite=suite) }}</dd>
+  </div>
   {% endfor %}
-</ul>
+</dl>
+
+<h2>Focuses</h2>
+<p>Every program has one focus, from its suite's <code>suite.toml</code>.</p>
+<dl class="suites">
+  {% for focus in data.focuses -%}
+  <div>
+    <dt>{{ focus.name }} <span class="muted">{{ focus.count }} programs</span></dt>
+    <dd>{{ focus.description }}</dd>
+  </div>
+  {% endfor %}
+</dl>
+
+<h2>Playlists</h2>
 <p>Programs from several suites, seen together:</p>
 <ul>
   {% for playlist in data.playlists -%}

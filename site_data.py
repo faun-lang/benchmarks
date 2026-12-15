@@ -19,6 +19,7 @@ from pathlib import Path
 from bench import (
     BASELINE,
     COUNT,
+    FOCUSES,
     LANGUAGES,
     PLAYLISTS,
     PROGRAMS,
@@ -333,14 +334,20 @@ def column(label, note=""):
 
 
 def language_columns(languages, across):
-    return [
-        column(LANGUAGES[language]["name"])
-        | {"alone": across and in_one_suite(language)}
-        for language in languages
-    ]
+    """A column a language, its name's bracketed part, as in "C (expert)", on
+    a line of its own below the rest, so that a narrow column breaks it there
+    and nowhere else."""
+    found = []
+    for language in languages:
+        name, _, rest = LANGUAGES[language]["name"].partition(" (")
+        found.append(
+            column(name, rest.removesuffix(")"))
+            | {"alone": across and in_one_suite(language)}
+        )
+    return found
 
 
-def multiples_table(shown, languages, programs, across):
+def multiples_table(shown, languages, programs, across, corner="Suite"):
     """An overview's groups as a table, a column a language: with `programs`
     a group's mean heads a row for each of its programs, and without, a row
     is a group's mean."""
@@ -371,7 +378,6 @@ def multiples_table(shown, languages, programs, across):
                 ]
             }
         ]
-        corner = "Suite"
     return table(language_columns(languages, across), groups, corner)
 
 
@@ -396,13 +402,13 @@ def whole(count):
 
 
 # A program's table, as the benchmarks game's: a column for each of these
-# medians, headed and explained.
+# medians, headed with its unit and explained.
 MEASURES = [
-    ("time", "secs", "seconds to run, from start to exit", seconds),
-    ("memory", "mem", "peak memory while running, in MB", megabytes),
-    ("source", "gz", "bytes of gzipped source, without comments", whole),
-    ("compile-time", "build", "seconds to compile and link", seconds),
-    ("binary", "binary", "size of the stripped program, in kB", kilobytes),
+    ("time", "Time", "s", "seconds to run, from start to exit", seconds),
+    ("memory", "Memory", "MB", "peak memory while running, in megabytes", megabytes),
+    ("source", "Source", "B", "bytes of gzipped source, without comments", whole),
+    ("compile-time", "Build", "s", "seconds to compile and link", seconds),
+    ("binary", "Binary", "kB", "size of the stripped program, in kilobytes", kilobytes),
 ]
 BY_ID = {metric[0]: metric for metric in METRICS}
 
@@ -427,7 +433,7 @@ def measure_cells(found, base, best):
             "best": found["time"] == best.get("time"),
         }
     ]
-    for name, _, _, write in MEASURES:
+    for name, _, _, _, write in MEASURES:
         value = found.get(name)
         cells.append(
             {
@@ -442,7 +448,7 @@ def measure_cells(found, base, best):
 def measure_columns():
     base = LANGUAGES[BASELINE]["name"]
     return [column("×", f"{base}'s time")] + [
-        column(label) for _, label, _, _ in MEASURES
+        column(label, unit) for _, label, unit, _, _ in MEASURES
     ]
 
 
@@ -450,7 +456,7 @@ def legend():
     """What each column of a program's table means, to be shown under it."""
     base = LANGUAGES[BASELINE]["name"]
     return [{"label": "×", "meaning": f"run time as a multiple of {base}'s"}] + [
-        {"label": label, "meaning": meaning} for _, label, meaning, _ in MEASURES
+        {"label": label, "meaning": meaning} for _, label, _, meaning, _ in MEASURES
     ]
 
 
@@ -518,8 +524,8 @@ def pair(one, other, entries):
     """Two languages program by program: each one's medians side by side, the
     better bold, and over the programs both ran, the geometric mean of the
     first's as a multiple of the second's."""
-    labels = {name: label for name, label, _, _ in MEASURES}
-    writes = {name: write for name, _, _, write in MEASURES}
+    labels = {name: f"{label} ({unit})" for name, label, unit, _, _ in MEASURES}
+    writes = {name: write for name, _, _, _, write in MEASURES}
     names = LANGUAGES[one]["name"], LANGUAGES[other]["name"]
     columns = [column(labels[name], names[side]) for name in PAIRED for side in (0, 1)]
     groups, ratios = [], {name: [] for name in PAIRED}
@@ -633,13 +639,27 @@ def spread(time, entries, languages):
     return {"rows": shown, "ticks": ticks}
 
 
-def overview(metric, entries, groups, languages, across=False):
+def focus_mean(ratios):
+    """A focus's mean of its programs' ratios: the mean of each suite's mean
+    of those programs, so that a suite with many programs of one focus counts
+    for no more than one with few, as across suites."""
+    groups = {}
+    for program, ratio in ratios.items():
+        if does_work(program):
+            groups.setdefault(suite_of(program), []).append(ratio)
+    return mean_of_means(groups.values())
+
+
+def overview(
+    metric, entries, groups, languages, across=False, mean=suite_mean, corner="Suite"
+):
     """One metric of some programs: a row each, in groups, each group's mean,
     and over them all the mean of the groups' means, so that a group with many
     programs counts for no more than one with few. A group is a suite, or a
     topic of one, and its mean is the suite's mean of its programs. Where the
     groups are suites, `across`, a language in one suite alone is marked,
-    since its mean is that suite's."""
+    since its mean is that suite's. `mean` gives a group's mean of its
+    programs' ratios, and `corner` names what a row of the groups' table is."""
     name, label, meaning, _, _ = metric
     shown, means = [], []
     for group, programs in groups:
@@ -659,15 +679,13 @@ def overview(metric, entries, groups, languages, across=False):
                 }
             )
         if rows_shown:
-            mean = {language: suite_mean(by) for language, by in found.items()}
-            means.append(mean)
-            shown.append(group | {"cells": cells(mean, languages), "rows": rows_shown})
+            got = {language: mean(by) for language, by in found.items()}
+            means.append(got)
+            shown.append(group | {"cells": cells(got, languages), "rows": rows_shown})
     overall = {
-        language: mean_of_means(
-            [[mean[language]] for mean in means if language in mean]
-        )
+        language: mean_of_means([[got[language]] for got in means if language in got])
         for language in languages
-        if any(language in mean for mean in means)
+        if any(language in got for got in means)
     }
     _, summary_log = scale(overall.values())
     summary = rows(overall)
@@ -686,7 +704,7 @@ def overview(metric, entries, groups, languages, across=False):
         "summary_log": summary_log,
         "groups": shown,
         "table": multiples_table(shown, languages, True, across),
-        "suites": multiples_table(shown, languages, False, across),
+        "suites": multiples_table(shown, languages, False, across, corner),
     }
 
 
@@ -875,6 +893,11 @@ def data(results):
             "name": config["name"],
             "description": config["description"],
             "upstream": config.get("upstream"),
+            "website": config.get("website"),
+            # Where its code is: upstream's, or this repository's own folder.
+            "source": config.get("upstream")
+            or f"{REPOSITORY}/tree/main/suites/{suite}",
+            "count": sum(1 for program in programs if does_work(program)),
             "languages": [
                 {"id": language, "name": LANGUAGES[language]["name"]}
                 for language in shown
@@ -920,6 +943,24 @@ def data(results):
     overall = [
         overview(metric, entries, front, languages, across=True) for metric in METRICS
     ]
+    # The same, a row a focus, for the front page's other grouping.
+    by_focus = [
+        (
+            {"name": config["name"]},
+            [p for p, spec in PROGRAMS.items() if spec["focus"] == focus],
+        )
+        for focus, config in FOCUSES.items()
+    ]
+    for metric in overall:
+        metric["focuses"] = overview(
+            BY_ID[metric["id"]],
+            entries,
+            by_focus,
+            languages,
+            across=True,
+            mean=focus_mean,
+            corner="Focus",
+        )["suites"]
     versions = results["versions"]
     language_pages = {
         language: {
@@ -957,6 +998,19 @@ def data(results):
         ],
         "hardware": hardware(results),
         "suites": list(suites.values()),
+        "focuses": [
+            {
+                "id": focus,
+                "name": config["name"],
+                "description": config["description"],
+                "count": sum(
+                    1
+                    for program, spec in PROGRAMS.items()
+                    if spec["focus"] == focus and does_work(program)
+                ),
+            }
+            for focus, config in FOCUSES.items()
+        ],
         "playlists": list(playlists.values()),
         "metrics": overall,
         "summary": summary(overall, languages),
