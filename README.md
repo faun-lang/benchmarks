@@ -20,7 +20,7 @@ Each folder in [`suites`](suites) holds programs from one source, and its README
 - [`plb2`](suites/plb2): Attractive Chaos's programming language benchmark v2.
 - [`formats`](suites/formats): MD5, SHA-256 and JSON, through the standard library where a language has one.
 
-A program is named `suite/program` everywhere: in the results, in `--only`, and on the site. Each suite counts the same in the figures across suites, however many programs it has: a suite's figure is the geometric mean of its programs, or of its topics' means where it has topics, and the overall figure is the mean of the suites'.
+A program is named `suite/program` everywhere: in the results, in `just test` and `just bench`, and on the site. Each suite counts the same in the figures across suites, however many programs it has: a suite's figure is the geometric mean of its programs, or of its topics' means where it has topics, and the overall figure is the mean of the suites'.
 
 [`playlists.toml`](playlists.toml) gathers programs from several suites by their tags, such as those that allocate or that work on floats. A playlist is a view, measured as the suites are, with a page on the site.
 
@@ -28,8 +28,8 @@ A program is named `suite/program` everywhere: in the results, in `--only`, and 
 
 1. Make a folder in a suite with a `README.md`, whose first paragraph is the program's summary, and a source for each language, named as its `source` in [`languages.toml`](languages.toml). [`METHODOLOGY.md`](METHODOLOGY.md#rules-for-programs) has the rules they follow.
 2. Add it to the suite's `suite.toml` with its sizes and tags, and in `everyday` its topic. A size is the program's argument, or, with `input`, that of the file made for it to read: `fasta` by [fasta](suites/benchmarks-game/fasta)'s C and the rest by [`inputs.py`](inputs.py). `file` is one of the program's own files to read; a program reads it on standard input, or, with `by_name`, opens it itself, its name being the argument. One with no sizes takes `args`, or nothing, and is measured but left out of the means, since it does no work.
-3. Put what it should print at its `check` size in `expected.out`, and run `just test --only suite/program`. `quick` is for trying a change here, and `full` is what is published.
-4. Run `just bench --only suite/program`, which measures only what is new or changed.
+3. Put what it should print at its `check` size in `expected.out`, and run `just test suite/program`. `full` is the size measured, and `quick` a smaller one that faun-lang/faun's compiler history runs at.
+4. Run `just bench suite/program`, which measures only what is new or changed.
 
 A new suite is a folder with a `suite.toml` (its name, description, upstream, license file, its place among the suites, and its programs), a README and its license. A suite's languages are those its programs are written in, in the order of [`languages.toml`](languages.toml), which has every language and how each is built.
 
@@ -45,15 +45,17 @@ Nothing else names a language.
 
 ```console
 $ nix develop
-$ just test          # build every program and check what it prints
-$ just quick         # measure at small sizes and print the report
-$ just bench         # measure at full size, and write RESULTS.md
-$ just serve         # show the site
+$ just test [NAME...]    # build every program and check what it prints
+$ just bench [NAME...]   # measure at full size, add the run to results/, and write RESULTS.md
 ```
 
-`just test`, `just quick` and `just bench` take `--only` with a program (`goose/tree`, or `tree` where only one suite has it), a suite (`koka`), a playlist (`allocation`), or several apart by commas, and `--languages c,go`. `just quick` and `just bench` take `--cpu N` and `--runs N` too. `just bench` can be left running on a machine in use: see [Methodology](METHODOLOGY.md#quiet). Each run is a file in `results`, and the report and the site show each program's newest measures, so a run of one suite leaves the others as they were.
+A name is a program (`goose/tree`, or `tree` where only one suite has it), a suite (`koka`), a playlist (`allocation`) or a language (`faun`). Programs, suites and playlists add up, as languages do, and each narrows the other: `just test n-body faun` checks Faun's n-body, and `just bench faun` measures Faun's programs. `goose` is the suite, which holds every Goose program. An unknown name is refused with the names near it.
 
-To measure a new compiler, move its flake input with `nix flake update INPUT`, or nixpkgs for the compilers that come from it, then `nix develop -c just bench`, which keeps the results before beside the new ones. Each file in `results` names every compiler's version.
+`just bench` waits for a quiet machine, so it can be left running on one in use: see [Methodology](METHODOLOGY.md#quiet). It uses again every sample whose program, compiler, size and machine are unchanged, so it measures only what is new, and goes on from where it stopped if it is interrupted. Each run is a file in `results`, and the report and the site show each program's newest measures in each language, so a run of one suite or language leaves the others as they were. `just format` formats the code and docs, as CI and the pre-commit hook check.
+
+To measure a new compiler, move its flake input, or nixpkgs for the compilers that come from it, and measure its language: `nix flake update faun`, then `just bench faun`. Each file in `results` names every compiler's version. To try a compiler checked out beside this repo, use it in place of the input for one shell: `nix develop --override-input faun path:../faun`.
+
+`python3 site_data.py && zola --root site serve` shows the site.
 
 ## What is here
 
@@ -61,7 +63,7 @@ To measure a new compiler, move its flake input with `nix flake update INPUT`, o
 - [`languages.toml`](languages.toml) holds each language's build command, and [`playlists.toml`](playlists.toml) the playlists.
 - [`lib`](lib) has code that several programs use, such as the generator Goose's benchmarks draw their input from. Its [README](lib/README.md) says how a program uses it.
 - [`METHODOLOGY.md`](METHODOLOGY.md) has the rules for programs, what each number counts, and how `just bench` waits for a quiet machine.
-- [`site`](site) is the site, built by [Zola](https://www.getzola.org/). It keeps no copies: [`site_data.py`](site_data.py) gives it the numbers from `results`, the programs and READMEs from `suites`, and `METHODOLOGY.md`. `just serve` shows it, and GitHub Pages publishes it when any of them changes on main.
+- [`site`](site) is the site, built by [Zola](https://www.getzola.org/). It keeps no copies: [`site_data.py`](site_data.py) gives it the numbers from `results`, the programs and READMEs from `suites`, and `METHODOLOGY.md`. GitHub Pages publishes it when any of them changes on main.
 
 ## Licenses
 
