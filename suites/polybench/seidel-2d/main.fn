@@ -1,0 +1,39 @@
+# Seidel-2d: a nine-point stencil averaged in place, each point from its
+# neighbours already updated above and to the left, for a number of time
+# steps, after PolyBench/C 4.2.1's stencils/seidel-2d (OSU), its input made
+# from the round's number each round.
+
+rounds : Nat
+rounds = 4
+
+tsteps : Nat
+tsteps = 20
+
+# The value at `index` of `grid`.
+at : (List(F64), Nat) -> F64
+at(grid, index) -> grid.get(index).ok_or(0.0)
+
+# The grid, `n` by `n`, after one time step: each point inside its edge, in
+# row order, put in place as a ninth of the sum of the nine around it, those
+# above and to its left already this step's.
+step : (List(F64), Nat) -> List(F64)
+step(grid, n) -> List.range(n - 2).fold(grid, |grid, i| List.range(n - 2).fold(grid, |grid, j| (
+  k = (i + 1) * n + j + 1
+  above = at(grid, k - n - 1) + at(grid, k - n) + at(grid, k - n + 1)
+  value = (above + at(grid, k - 1) + at(grid, k) + at(grid, k + 1) + at(grid, k + n - 1) + at(grid, k + n) + at(grid, k + n + 1)) / 9.0
+  grid.put(k, value)
+)))
+
+main!(host) -> (
+  host.args.get(1).and_then(Nat.from_utf8) is Ok(n) else return host.exit!(2)
+  size = F64.of_nat(n)
+  # Each value, in millionths, cut to a whole number and summed.
+  checksum = List.range(rounds).fold(0, |checksum, r| (
+    grid = List.range(n * n).map(|k| F64.of_nat((k / n) * (k % n + 2) + 2 + r) / size)
+    stepped = tsteps.times(grid, |grid| step(grid, n))
+    checksum + stepped.map(|v| (v * 1000000.0).integer_part().ok_or(0)).sum()
+  ))
+  host.println!("${n}")
+  host.println!("${checksum}")
+  host.exit!(0)
+)

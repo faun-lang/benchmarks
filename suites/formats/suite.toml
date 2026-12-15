@@ -1,7 +1,7 @@
 name = "Formats"
 description = "Digests and JSON: work every program does on bytes and text, through the standard library where a language has one."
 license = "../../LICENSE"
-order = 8
+order = 9
 
 [programs.md5]
 tags = ["bits", "bytes"]

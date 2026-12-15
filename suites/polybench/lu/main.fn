@@ -1,0 +1,34 @@
+# LU: factor a matrix into lower and upper triangles in place, without
+# pivoting, after PolyBench/C 4.2.1's linear-algebra/solvers/lu (OSU), the
+# matrix made from the round's number each round.
+
+rounds : Nat
+rounds = 2
+
+# The value at `index` of `matrix`.
+at : (List(F64), Nat) -> F64
+at(matrix, index) -> matrix.get(index).ok_or(0.0)
+
+# The matrix, `n` by `n`, factored in place a row at a time, left to right:
+# each value less the products of its row's values left of it with those
+# above it in its column, as far as the diagonal, and left of the diagonal
+# then divided by the diagonal's value above it.
+factored : (List(F64), Nat) -> List(F64)
+factored(matrix, n) -> List.range(n).fold(matrix, |matrix, i| List.range(n).fold(matrix, |matrix, j| (
+  reduced = List.range(i.min(j)).fold(at(matrix, i * n + j), |x, k| x - at(matrix, i * n + k) * at(matrix, k * n + j))
+  matrix.put(i * n + j, if j < i then reduced / at(matrix, j * n + j) else reduced)
+)))
+
+main!(host) -> (
+  host.args.get(1).and_then(Nat.from_utf8) is Ok(n) else return host.exit!(2)
+  size = F64.of_nat(n)
+  # Each value, in millionths, cut to a whole number and summed.
+  checksum = List.range(rounds).fold(0, |checksum, r| (
+    # Diagonally dominant, so that it factors without pivoting.
+    matrix = List.range(n * n).map(|k| if k / n == k % n then size else F64.of_nat((k / n + k % n + r) % n) / size)
+    checksum + factored(matrix, n).map(|v| (v * 1000000.0).integer_part().ok_or(0)).sum()
+  ))
+  host.println!("${n}")
+  host.println!("${checksum}")
+  host.exit!(0)
+)
