@@ -34,7 +34,7 @@ import tomllib
 from pathlib import Path
 
 from inputs import GENERATORS
-from quiet import Guard, core_of, last_core
+from quiet import LIMITS, Guard, core_of, last_core
 
 ROOT = Path(__file__).resolve().parent
 # BENCH_BUILD lets bench.py run from a read-only checkout, such as a flake
@@ -524,9 +524,16 @@ def contents(file):
         return hashlib.sha256(file.read_bytes()).hexdigest()
 
 
-def fingerprint(program, language, which, cpu):
-    """What a sample depends on: samples with one fingerprint can be mixed,
-    whenever they were taken."""
+@functools.cache
+def version_of(language):
+    """A language's compiler as its version command names it, asked once."""
+    return versions([language])[language]
+
+
+def fingerprint_parts(program, language, which, cpu):
+    """What a sample depends on, by name: what is measured, how and where.
+    Each part is the same in every shell on one checkout and machine, so that
+    a published sample is used again until one of them really changes."""
     spec = LANGUAGES[language]
     # Its own source and what that includes, not the other languages'.
     others = {other["source"] for other in LANGUAGES.values()} - {spec["source"]}
@@ -534,7 +541,8 @@ def fingerprint(program, language, which, cpu):
     files = [
         file for file in folder if file.suffix != ".md" and file.name not in others
     ]
-    files += [ROOT / "quiet.py", ROOT / "tools/measure.c"]
+    # The code that measures, but of quiet.py only its limits, in `quiet`.
+    files.append(ROOT / "tools/measure.c")
     # A program that uses the shared library depends on it too.
     source = folder_of(program) / spec["source"]
     if source.exists() and f"/{LIBRARY.name}/" in source.read_text():
@@ -549,17 +557,27 @@ def fingerprint(program, language, which, cpu):
         files.append(FASTA)
     elif kind:
         made_by = inspect.getsource(GENERATORS[kind])
-    parts = [
-        machine(),
-        cpu,
-        build_command(program, language),
-        # A path in the Nix store names the exact compiler.
-        os.path.realpath(shutil.which(spec["build"][0]) or ""),
-        PROGRAMS[program].get(which, PROGRAMS[program].get("args")),
-        [(file.name, contents(file)) for file in files],
-        made_by,
-    ]
-    return hashlib.sha256(json.dumps(parts).encode()).hexdigest()
+    return {
+        "machine": machine(),
+        "cpu": cpu,
+        "build": build_command(program, language),
+        # A path in the Nix store names the exact compiler where the build runs
+        # it directly. Where a script runs it, the path is the shell's, so the
+        # compiler's version, which names its revision, is kept too.
+        "compiler": os.path.realpath(shutil.which(spec["build"][0]) or ""),
+        "version": version_of(language),
+        "size": PROGRAMS[program].get(which, PROGRAMS[program].get("args")),
+        "files": [(file.name, contents(file)) for file in files],
+        "input": made_by,
+        "quiet": LIMITS,
+    }
+
+
+def fingerprint(program, language, which, cpu):
+    """What a sample depends on, as a digest: samples with one fingerprint can
+    be mixed, whenever they were taken."""
+    parts = fingerprint_parts(program, language, which, cpu)
+    return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
 
 
 def published(folder=RESULTS):
