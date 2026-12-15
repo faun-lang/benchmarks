@@ -111,6 +111,34 @@ GOTOOLCHAIN = "local"
 GOTELEMETRY = "off"
 CGO_ENABLED = "0"
 
+# ReleaseFast, Zig's release setting without safety checks, as C's -O3 has
+# none. Its standard library comes as source, and what a program uses of it
+# is compiled with the program each time. Its runtime, compiler_rt, is built
+# once into the global cache, as Go's library is, and the program goes in a
+# cache of its own in the fresh folder. Zig links no C library. The programs
+# start no threads, but `-fsingle-threaded` is left off: with it, the
+# allocator Zig gives `main` would be its debugging one.
+[languages.zig]
+name = "Zig"
+source = "main.zig"
+comment = "//"
+build = [
+  "zig",
+  "build-exe",
+  "-O",
+  "ReleaseFast",
+  "-mcpu=baseline",
+  "-fstrip",
+  "main.zig",
+  "-femit-bin={output}",
+]
+version = ["zig", "version"]
+grammar = "zig"
+
+[languages.zig.environment]
+ZIG_GLOBAL_CACHE_DIR = "{build}/zig-cache"
+ZIG_LOCAL_CACHE_DIR = ".zig-cache"
+
 # Goose's own program. Its size is a constant marked `BENCH_N`, as Goose's
 # harness sets it, so it is built again for each size; the C that Goose
 # writes is compiled as this repo's C is.
