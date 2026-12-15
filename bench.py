@@ -69,6 +69,8 @@ PROGRAMS = {
     for suite, config in SUITES.items()
     for name, spec in config["programs"].items()
 }
+# The language the figures across programs are multiples of.
+BASELINE = next(name for name, spec in LANGUAGES.items() if spec.get("baseline"))
 PLAYLISTS = tomllib.loads((ROOT / "playlists.toml").read_text())["playlists"]
 # Code shared by programs, which each uses by a relative path.
 LIBRARY = ROOT / "lib"
@@ -573,12 +575,22 @@ def computer(results):
     return results["machine"].get("cpu"), results.get("arch", "x86_64")
 
 
-def latest(runs):
+def current(entry):
+    """Whether a measure is of a program and source still here."""
+    return entry["program"] in PROGRAMS and bool(
+        written_in(entry["program"], [entry["language"]])
+    )
+
+
+def latest(runs, keep=current):
     """The newest of each program's measures in each language in `runs`, each
     from the newest run to have it, with that run's date and its language's
     compiler. A run may measure only a suite, a program or a language, so the
-    newest alone may not have them all. Only runs on the newest run's kind of machine are taken, since
-    times from two machines can't be set side by side."""
+    newest alone may not have them all. Only runs on the newest run's kind of
+    machine are taken, since times from two machines can't be set side by
+    side, and only measures that `keep` keeps: by default those of programs
+    and sources still here. A run says how it was measured, as whether it
+    waited for quiet, only where it gives a measure."""
     if not runs:
         return None
     newest = runs[-1]
@@ -588,8 +600,12 @@ def latest(runs):
         if computer(results) != computer(newest):
             continue
         found = {
-            (entry["program"], entry["language"]) for entry in results["programs"]
+            (entry["program"], entry["language"])
+            for entry in results["programs"]
+            if keep(entry)
         } - seen
+        if not found:
+            continue
         merged["programs"] += [
             entry
             | {
@@ -805,8 +821,7 @@ def mean_of_means(groups):
 
 def only_suite(language):
     """The one suite a language is in, or None where it is in several. Such a
-    language's mean across suites is its one suite's, so it is not ranked
-    beside the others'."""
+    language's mean across suites is its one suite's, which the tables mark."""
     found = [
         suite for suite, config in SUITES.items() if language in config["languages"]
     ]
@@ -838,21 +853,21 @@ ACROSS = (
 )
 
 
-def to_best(by_program, metric):
-    """Each language's figure as a multiple of the best language's on each
-    program, as the site gives them: `{language: {program: ratio}}`."""
+def to_baseline(by_program, metric):
+    """Each language's figure as a multiple of the baseline's on each program,
+    as the site gives them: `{language: {program: ratio}}`."""
     found = {}
     for program, entries in by_program.items():
         medians = {
             language: middle(entry["run"], metric)
             for language, entry in entries.items()
         }
-        medians = {language: value for language, value in medians.items() if value}
-        if not medians:
+        base = medians.get(BASELINE)
+        if not base:
             continue
-        best = min(medians.values())
         for language, value in medians.items():
-            found.setdefault(language, {})[program] = value / best
+            if value is not None:
+                found.setdefault(language, {})[program] = value / base
     return {language: found[language] for language in LANGUAGES if language in found}
 
 
@@ -876,10 +891,10 @@ def ratio_table(rows, languages):
 
 def across(by_program):
     """Each measure in a table: each language's figure as a multiple of the
-    best's, a row a program, and the suite's mean."""
+    baseline's, a row a program, and the suite's mean."""
     out = []
     for label, metric in ACROSS:
-        ratios = to_best(by_program, metric)
+        ratios = to_baseline(by_program, metric)
         rows = [
             (
                 program.partition("/")[2],
@@ -898,18 +913,26 @@ def across(by_program):
 
 def across_suites(by_program):
     """Each measure in a table: each language's figure as a multiple of the
-    best's, a row a suite, and the mean of the suites' means."""
+    baseline's, a row a suite, and the mean of the suites' means."""
+    alone = [
+        LANGUAGES[language]["name"] for language in LANGUAGES if only_suite(language)
+    ]
+    base = LANGUAGES[BASELINE]["name"]
     out = [
         "## Across suites",
-        "Each language's time, instructions and peak memory as a multiple of the "
-        "best language's on each program, so 1.00 is the best. A suite's row is the "
+        f"Each language's time, instructions and peak memory as a multiple of {base}'s "
+        f"on each program, so {base} is 1.00 and less is better. A suite's row is the "
         "geometric mean of its programs, and the last row the mean of the suites' "
         "means, so that a large suite counts for no more than a small one. "
-        "`C+` and `Rust+` are `expert.c` and `expert.rs`. A language in one suite "
-        "alone has no mean across suites.",
+        "`C+` and `Rust+` are `expert.c` and `expert.rs`."
+        + (
+            f" {', '.join(alone)} are in one suite alone, so their mean is that suite's."
+            if alone
+            else ""
+        ),
     ]
     for label, metric in ACROSS:
-        ratios = to_best(by_program, metric)
+        ratios = to_baseline(by_program, metric)
         rows = []
         for suite, config in SUITES.items():
             means = {
@@ -928,7 +951,6 @@ def across_suites(by_program):
                 [[found[language]] for _, found in rows if language in found]
             )
             for language in ratios
-            if not only_suite(language)
         }
         out += [f"{label}:", ratio_table([*rows, ("mean", overall)], list(ratios))]
     return out
@@ -994,7 +1016,8 @@ def report(results):
             f"## {config['name']}",
             f"[{config['name']}](suites/{suite}), as its README says."
             + (f" Measured {' and '.join(runs)}." if runs else "")
-            + " Each language's figures as a multiple of the best's on each program:",
+            + f" Each language's figures as a multiple of {LANGUAGES[BASELINE]['name']}'s"
+            " on each program:",
             *across(mine),
         ]
         for program, entries in mine.items():
