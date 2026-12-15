@@ -2,58 +2,59 @@
 {% import "macros.html" as macros %}
 {% block content %}
 <main>
-<div class="text">
-  <h1>Compiled-language benchmarks</h1>
-  <p>The same programs in each language, measured on one quiet machine. Each figure is a multiple of {{ data.summary.baseline }}'s, so {{ data.summary.baseline }} is 1× and lower is better.</p>
-  {{ macros::preview(shown=data.preview) }}
-</div>
+<h1>Compiled-language benchmarks</h1>
+<p>The same programs in {{ data.languages | length }} compiled languages, measured on one quiet machine. Each figure is a multiple of {{ data.summary.baseline }}'s on the same program, so {{ data.summary.baseline }} is 1.00× and lower is better.</p>
+{{ macros::preview(shown=data.preview) }}
 
-<div class="wide">
-<table class="times summary">
-  <thead>
-    <tr>
-      <td></td>
-      {% for column in data.summary.columns %}<th scope="col">{{ column }}</th>{% endfor %}
-    </tr>
-  </thead>
+<h2>Overall</h2>
+{{ macros::table(t=data.summary.table, note="alone", kind="summary") }}
+{{ macros::legend(items=data.summary.legend) }}
+<p class="muted note">Each language's geometric mean across suites, each suite counting the same however many programs it has. The best in each column is bold. Click a heading to sort.</p>
+{% if data.summary.alone %}<p class="muted note" id="alone">{% for group in data.summary.alone %}* {{ group.languages | join(sep=", ") }}: in {{ group.suite }} only, so measured against {{ data.summary.baseline }} on its programs alone.{% endfor %}</p>{% endif %}
+
+<h2>Run time, program by program</h2>
+{{ macros::strip(spread=data.spread, note="alone") }}
+<p class="muted note">A dot for each program: its run time as a multiple of {{ data.summary.baseline }}'s, on a log scale, where dots that fall together show darker. The upright tick, and the figure beside it, is the language's mean across suites, as in the table above. The stronger line is {{ data.summary.baseline }}'s 1×.</p>
+
+<h2>By suite</h2>
+{{ macros::metrics(metrics=data.metrics, programs=false) }}
+
+<h2>Languages</h2>
+<p>Each language's page has its every program and measure, and its comparison with each other language, program by program.</p>
+<div class="scroll">
+<table class="plain">
+  <thead><tr><th scope="col">Language</th><th scope="col">Compiler</th></tr></thead>
   <tbody>
-    {% for row in data.summary.rows -%}
-    <tr>
-      <th scope="row">{{ row.name }}{% if row.alone %}<sup>†</sup>{% endif %}</th>
-      {% for cell in row.cells %}<td class="{% if cell.best %}best{% endif %}">{{ cell.times }}</td>{% endfor %}
-    </tr>
+    {% for language in data.languages -%}
+    <tr><th scope="row">{{ macros::named(item=language) }}</th><td>{{ language.version }}</td></tr>
     {% endfor %}
   </tbody>
 </table>
 </div>
-<p class="muted">Each language's mean across suites of its figure as a multiple of {{ data.summary.baseline }}'s on each program. Memory is the peak while running, and source the gzipped source, which stands for its length. C+ and Rust+ are the expert C and Rust of Goose's suite.{% for group in data.summary.alone %} † {{ group.languages | join(sep=", ") }}: in {{ group.suite }}'s suite only, so against {{ data.summary.baseline }} on its programs alone.{% endfor %}</p>
 
-{{ macros::metrics(metrics=data.metrics, languages=data.languages, programs=false) }}
+<h2>Suites</h2>
+<ul>
+  {% for suite in data.suites -%}
+  <li><a href="{{ get_url(path='@/' ~ suite.id ~ '/_index.md') }}">{{ suite.name }}</a>: {{ suite.description }}</li>
+  {% endfor %}
+</ul>
+<p>Programs from several suites, seen together:</p>
+<ul>
+  {% for playlist in data.playlists -%}
+  <li><a href="{{ get_url(path='@/playlists/' ~ playlist.id ~ '.md') }}">{{ playlist.name }}</a>: {{ playlist.description }}</li>
+  {% endfor %}
+</ul>
 
-<div class="text">
-  <h2>Suites</h2>
-  <ul>
-    {% for suite in data.suites -%}
-    <li><a href="{{ get_url(path='@/' ~ suite.id ~ '/_index.md') }}">{{ suite.name }}</a>: {{ suite.description }}</li>
-    {% endfor %}
-  </ul>
-  <p>Programs from several suites, seen together:</p>
-  <ul>
-    {% for playlist in data.playlists -%}
-    <li><a href="{{ get_url(path='@/playlists/' ~ playlist.id ~ '.md') }}">{{ playlist.name }}</a>: {{ playlist.description }}</li>
-    {% endfor %}
-  </ul>
-  <h2>How</h2>
-  <p>
-    Every language is compiled ahead of time to a native program, so a time is of the
-    language and its compiler, starting up included. Each program prints the same
-    output in every language, and a suite counts the same however many programs it has.
-  </p>
-  <p>
-    <a href="{{ get_url(path='@/methodology.md') }}">The methodology</a> says how the
-    comparison is kept fair: programs from elsewhere are kept as their authors wrote
-    them, and every language does the same work by the same algorithm on one thread.
-  </p>
-</div>
+<h2>How</h2>
+<p>
+  Every language is compiled ahead of time to a native program, so a time is of the
+  language and its compiler, starting up included. Each program prints the same
+  output in every language, and a suite counts the same however many programs it has.
+</p>
+<p>
+  <a href="{{ get_url(path='@/methodology.md') }}">The methodology</a> says how the
+  comparison is kept fair: programs from elsewhere are kept as their authors wrote
+  them, and every language does the same work by the same algorithm on one thread.
+</p>
 </main>
 {% endblock %}

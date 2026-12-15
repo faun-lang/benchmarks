@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% import "macros.html" as macros %}
+{% block title %}{{ page.title }} · {{ config.title }}{% endblock %}
+{% block content %}
+{% set language = data.language_pages[page.extra.language] %}
+<main>
+<p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / Language</p>
+<h1>{{ language.name }}</h1>
+<p class="muted">{{ language.version }}{% if language.alone %}. In {{ language.alone }} only.{% endif %}</p>
+{{ macros::preview(shown=data.preview) }}
+{% if language.versus %}
+<p><strong>Versus</strong>{% for other in language.versus %} <a href="{{ get_url(path='@/' ~ other.page) }}">{{ other.name }}</a>{% if not loop.last %} ·{% endif %}{% endfor %}</p>
+{% endif %}
+<h2>Every program</h2>
+{{ macros::table(t=language.table, kind="measures") }}
+{{ macros::legend(items=data.legend) }}
+<p class="muted note">Each figure is the median of the samples. Click a heading to sort within each suite.</p>
+</main>
+{% endblock %}
