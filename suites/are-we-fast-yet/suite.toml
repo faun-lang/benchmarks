@@ -2,7 +2,6 @@ name = "Are We Fast Yet"
 description = "Are We Fast Yet's larger programs of objects, closures, arrays and strings, written the same way in every language."
 upstream = "https://github.com/smarr/are-we-fast-yet"
 license = "LICENSE"
-languages = ["c", "rust", "go", "faun"]
 order = 5
 
 [programs.richards]

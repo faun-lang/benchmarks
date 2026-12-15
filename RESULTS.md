@@ -685,7 +685,7 @@ Compiling, and the binary:
 
 ## Goose
 
-[Goose](suites/goose), as its README says. Measured 2026-12-08 with faun 0.1.0 (cd9f871). Each language's figures as a multiple of the best's on each program:
+[Goose](suites/goose), as its README says. Measured 2026-12-08. Each language's figures as a multiple of the best's on each program:
 
 Time:
 

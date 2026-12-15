@@ -3,8 +3,8 @@
 // A C translation of Are We Fast Yet's benchmarks/C++/src/json.h (MIT,
 // Stefan Marr; its values follow the minimal-json library, MIT, EclipseSource),
 // changed to take its number of parses as an argument and to parse the
-// document with the parse's number for its request counter, which Faun would
-// otherwise parse once, as a constant. The character being read is a byte
+// document with the parse's number for its request counter, so that no
+// compiler can parse it once, as a constant. The character being read is a byte
 // where AWFY holds a one-character string, the literals carry no text, and a
 // parse error is reported and ends the program, where AWFY throws.
 #include <stdbool.h>
