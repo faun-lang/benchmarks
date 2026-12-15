@@ -800,7 +800,8 @@ def middle(samples, metric):
 TIME = [("µs", 1e3), ("ms", 1e6), ("s", 1e9)]
 SIZE = [("B", 1), ("kB", 1e3), ("MB", 1e6)]
 COUNT = [("", 1), ("k", 1e3), ("M", 1e6), ("G", 1e9)]
-# A ratio is written to a hundredth whatever it is beside.
+# A ratio is written to a hundredth whatever it is beside, but for a column
+# that runs to thousands.
 RATIO = [("", 1.0)]
 
 
@@ -818,7 +819,9 @@ class Column:
         small, large = least < 10 * self.scale, most >= 100 * self.scale
         self.decimals = 2 - large - (not small)
         if units is RATIO:
-            self.decimals = 2
+            # Hundredths, but for a column that runs to thousands of times,
+            # where they would add nothing and widen it.
+            self.decimals = 2 if most < 1000 else 0
         elif self.scale == 1:
             self.decimals = 0
 
@@ -1113,7 +1116,7 @@ def program_tables(program, entries):
                     ("Instr.", COUNT),
                     ("RSS", SIZE),
                     ("Lines", COUNT[:1]),
-                    ("Gzip", SIZE[:1]),
+                    ("gz", SIZE[:1]),
                 ],
             )
         ),
