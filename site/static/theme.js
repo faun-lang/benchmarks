@@ -25,8 +25,10 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     const button = document.querySelector(".theme");
+    // The button shows the theme in force by its icon, and names it.
     const show = () => {
-      button.textContent = theme;
+      button.dataset.theme = theme;
+      button.title = `Theme: ${theme}`;
       button.setAttribute("aria-label", `Theme: ${theme}`);
     };
     button.hidden = false;
