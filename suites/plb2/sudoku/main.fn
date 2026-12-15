@@ -40,7 +40,7 @@ Cover : {meets: List(List(Nat)), choices: List(List(Nat))}.(
     meets = cover.meeting(r)
     open = meets.fold(open, |open, c| open.update(c, .add(128)))
     (blocked, open, fewest) = meets.fold((blocked, open, (10, 0)), |state, c| cover.choices.get(c).ok_or([]).fold(state, |state, other| block(cover, state, other)))
-    ({blocked, open, cells: cells.put(r / 9, U8.of_nat(r % 9) + '1')}, fewest)
+    ({blocked, open, cells: cells.put(r / 9, U8.wrap(r % 9) + '1')}, fewest)
   )
 
   block : (Cover, (List(Nat), List(Nat), (Nat, Nat)), Nat) -> (List(Nat), List(Nat), (Nat, Nat))

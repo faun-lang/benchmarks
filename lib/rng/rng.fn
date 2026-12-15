@@ -20,7 +20,7 @@ seeds(seed, count) -> List.range(count).trail(seed, |seed, _| next(seed))
 
 # The number below `n` a state picks.
 below : (U64, Nat) -> Nat
-below(seed, n) -> (seed % U64.of_nat(n)).to_nat()
+below(seed, n) -> (seed % U64.wrap(n)).to_nat()
 
 # The lowercase letter a state picks.
 letter : U64 -> U8
