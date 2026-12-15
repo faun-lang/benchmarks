@@ -85,6 +85,9 @@ class Resuming(unittest.TestCase):
         prints = {fingerprint("benchmarks-game/n-body", *kind, cpu=2) for kind in kinds}
         self.assertEqual(len(prints), 3)
 
+    def test_a_program_whose_output_is_not_text_has_a_fingerprint(self):
+        self.assertTrue(fingerprint("benchmarks-game/mandelbrot", "c", "full", cpu=2))
+
 
 def entry(wall, rss=1):
     return {"run": [{"wall_ns": wall, "instructions": 1, "rss_bytes": rss}]}
