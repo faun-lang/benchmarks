@@ -52,5 +52,7 @@ tags = ["big integers", "arithmetic", "digits"]
 check = 27
 # GMP, as the game's C uses.
 link = { c = ["-lgmp"] }
+# Goose's standard library has no big integers, as the README says.
+without = ["goose"]
 quick = 500
 full = 4000
