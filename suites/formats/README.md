@@ -2,11 +2,11 @@
 
 Work nearly every program does on bytes and text: two digests and a JSON parser. Where a language's standard library has the job, its program uses it, as [METHODOLOGY.md](../../METHODOLOGY.md#rules-for-programs) says; where it has not, the program writes it plainly by hand.
 
-| Program          | C       | Rust    | Go              | Faun             |
-| ---------------- | ------- | ------- | --------------- | ---------------- |
-| [md5](md5)       | by hand | by hand | `crypto/md5`    | [md5][md5]       |
-| [sha256](sha256) | by hand | by hand | `crypto/sha256` | [sha256][sha256] |
-| [json](json)     | by hand | by hand | `encoding/json` | [json][json]     |
+| Program          | C, Rust | Go              | Zig        | Faun             |
+| ---------------- | ------- | --------------- | ---------- | ---------------- |
+| [md5](md5)       | by hand | `crypto/md5`    | std.crypto | [md5][md5]       |
+| [sha256](sha256) | by hand | `crypto/sha256` | std.crypto | [sha256][sha256] |
+| [json](json)     | by hand | `encoding/json` | std.json   | [json][json]     |
 
 Faun's are libraries of its own project, each in a repository of its own, which a program depends on by the URL of a release's bundle, as [`lib`](../../lib/README.md) says. The digests read random bytes on standard input and print the digest as lowercase hex.
 
