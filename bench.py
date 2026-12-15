@@ -738,6 +738,16 @@ def mean_of_means(groups):
     return geometric(geometric(group) for group in groups if group)
 
 
+def only_suite(language):
+    """The one suite a language is in, or None where it is in several. Such a
+    language's mean across suites is its one suite's, so it is not ranked
+    beside the others'."""
+    found = [
+        suite for suite, config in SUITES.items() if language in config["languages"]
+    ]
+    return found[0] if len(found) == 1 else None
+
+
 def does_work(program):
     """Whether a program has a size to work at. One without says nothing of how
     a language runs a program, so the means leave it out."""
@@ -830,7 +840,8 @@ def across_suites(by_program):
         "best language's on each program, so 1.00 is the best. A suite's row is the "
         "geometric mean of its programs, and the last row the mean of the suites' "
         "means, so that a large suite counts for no more than a small one. "
-        "`C+` and `Rust+` are `expert.c` and `expert.rs`.",
+        "`C+` and `Rust+` are `expert.c` and `expert.rs`. A language in one suite "
+        "alone has no mean across suites.",
     ]
     for label, metric in ACROSS:
         ratios = to_best(by_program, metric)
@@ -852,6 +863,7 @@ def across_suites(by_program):
                 [[found[language]] for _, found in rows if language in found]
             )
             for language in ratios
+            if not only_suite(language)
         }
         out += [f"{label}:", ratio_table([*rows, ("mean", overall)], list(ratios))]
     return out

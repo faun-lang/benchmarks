@@ -12,7 +12,7 @@
 
 ## Across suites
 
-Each language's time, instructions and peak memory as a multiple of the best language's on each program, so 1.00 is the best. A suite's row is the geometric mean of its programs, and the last row the mean of the suites' means, so that a large suite counts for no more than a small one. `C+` and `Rust+` are `expert.c` and `expert.rs`.
+Each language's time, instructions and peak memory as a multiple of the best language's on each program, so 1.00 is the best. A suite's row is the geometric mean of its programs, and the last row the mean of the suites' means, so that a large suite counts for no more than a small one. `C+` and `Rust+` are `expert.c` and `expert.rs`. A language in one suite alone has no mean across suites.
 
 Time:
 
@@ -20,8 +20,8 @@ Time:
 | ----------------- | ---- | ---- | ---- | ----- | ---- | ----- | ---- |
 | Everyday programs | 1.15 | -    | 1.18 | -     | 1.47 | -     | 3.06 |
 | Benchmarks game   | 1.16 | -    | 1.30 | -     | 1.81 | -     | 1.80 |
-| Goose             | 1.87 | 1.10 | 2.16 | 1.22  | -    | 1.24  | 4.46 |
-| mean              | 1.36 | 1.10 | 1.49 | 1.22  | 1.63 | 1.24  | 2.91 |
+| Goose             | 1.87 | 1.10 | 2.16 | 1.23  | -    | 1.24  | 4.46 |
+| mean              | 1.36 | -    | 1.49 | -     | 1.63 | -     | 2.91 |
 
 Instructions:
 
@@ -29,8 +29,8 @@ Instructions:
 | ----------------- | ---- | ---- | ---- | ----- | ---- | ----- | ---- |
 | Everyday programs | 1.19 | -    | 1.38 | -     | 2.07 | -     | 5.35 |
 | Benchmarks game   | 1.18 | -    | 1.43 | -     | 2.09 | -     | 2.80 |
-| Goose             | 1.87 | 1.11 | 2.15 | 1.34  | -    | 1.09  | 4.79 |
-| mean              | 1.38 | 1.11 | 1.62 | 1.34  | 2.08 | 1.09  | 4.15 |
+| Goose             | 1.87 | 1.11 | 2.15 | 1.35  | -    | 1.09  | 4.79 |
+| mean              | 1.38 | -    | 1.62 | -     | 2.08 | -     | 4.15 |
 
 Memory:
 
@@ -38,8 +38,8 @@ Memory:
 | ----------------- | ---- | ---- | ---- | ----- | ---- | ----- | ----- |
 | Everyday programs | 1.79 | -    | 1.69 | -     | 3.16 | -     | 15.15 |
 | Benchmarks game   | 6.61 | -    | 6.74 | -     | 6.74 | -     | 1.95  |
-| Goose             | 2.70 | 2.07 | 2.76 | 2.08  | -    | 1.75  | 2.66  |
-| mean              | 3.18 | 2.07 | 3.16 | 2.08  | 4.61 | 1.75  | 4.28  |
+| Goose             | 2.70 | 2.07 | 2.76 | 2.09  | -    | 1.75  | 2.66  |
+| mean              | 3.18 | -    | 3.16 | -     | 4.61 | -     | 4.28  |
 
 ## Everyday programs
 
@@ -692,7 +692,7 @@ Time:
 |           | C    | C+   | Rust | Rust+ | Goose | Faun  |
 | --------- | ---- | ---- | ---- | ----- | ----- | ----- |
 | sum       | 1.21 | 1.20 | 1.06 | -     | 1.00  | 2.09  |
-| push      | 1.33 | 1.05 | 2.30 | 1.10  | 1.00  | 1.16  |
+| push      | 1.33 | 1.05 | 2.30 | -     | 1.00  | 1.16  |
 | strlist   | 1.74 | 1.00 | 2.13 | 1.22  | 1.15  | 5.27  |
 | records   | 1.51 | 1.13 | 1.87 | -     | 1.00  | 4.56  |
 | tree      | 1.72 | 1.01 | 2.13 | 1.77  | 1.00  | 6.14  |
@@ -706,14 +706,14 @@ Time:
 | bintrees  | 6.70 | 1.00 | 8.43 | 1.75  | 1.09  | 3.22  |
 | respond   | 2.00 | 1.52 | 2.21 | 1.23  | 1.00  | 4.87  |
 | blur      | 1.32 | 1.06 | 1.69 | 1.00  | 1.23  | 26.09 |
-| mean      | 1.87 | 1.10 | 2.16 | 1.22  | 1.24  | 4.46  |
+| mean      | 1.87 | 1.10 | 2.16 | 1.23  | 1.24  | 4.46  |
 
 Instructions:
 
 |           | C    | C+   | Rust | Rust+ | Goose | Faun  |
 | --------- | ---- | ---- | ---- | ----- | ----- | ----- |
 | sum       | 1.04 | 1.00 | 1.07 | -     | 1.00  | 4.44  |
-| push      | 1.05 | 1.00 | 1.17 | 1.20  | 1.08  | 1.61  |
+| push      | 1.05 | 1.00 | 1.17 | -     | 1.08  | 1.61  |
 | strlist   | 1.85 | 1.07 | 2.40 | 1.54  | 1.00  | 4.20  |
 | records   | 1.61 | 1.00 | 2.17 | -     | 1.02  | 5.62  |
 | tree      | 2.80 | 1.16 | 3.17 | 1.54  | 1.00  | 3.08  |
@@ -727,14 +727,14 @@ Instructions:
 | bintrees  | 7.73 | 1.00 | 9.51 | 1.81  | 1.17  | 2.74  |
 | respond   | 2.73 | 2.29 | 2.54 | 1.30  | 1.00  | 6.99  |
 | blur      | 1.01 | 1.00 | 1.37 | 1.06  | 1.00  | 44.10 |
-| mean      | 1.87 | 1.11 | 2.15 | 1.34  | 1.09  | 4.79  |
+| mean      | 1.87 | 1.11 | 2.15 | 1.35  | 1.09  | 4.79  |
 
 Memory:
 
 |           | C     | C+    | Rust  | Rust+ | Goose | Faun  |
 | --------- | ----- | ----- | ----- | ----- | ----- | ----- |
 | sum       | 2.07  | 2.06  | 2.05  | -     | 2.07  | 1.00  |
-| push      | 2.00  | 2.00  | 1.99  | 1.99  | 2.00  | 1.00  |
+| push      | 2.00  | 2.00  | 1.99  | -     | 2.00  | 1.00  |
 | strlist   | 2.85  | 1.00  | 3.22  | 1.36  | 1.35  | 9.45  |
 | records   | 4.11  | 2.49  | 4.10  | -     | 1.00  | 14.27 |
 | tree      | 2.58  | 1.01  | 2.58  | 1.00  | 1.03  | 3.74  |
@@ -748,7 +748,7 @@ Memory:
 | bintrees  | 2.30  | 1.03  | 2.29  | 1.00  | 1.05  | 1.01  |
 | respond   | 19.03 | 18.97 | 18.17 | 18.23 | 19.87 | 1.00  |
 | blur      | 1.23  | 1.23  | 1.23  | 1.23  | 1.28  | 1.00  |
-| mean      | 2.70  | 2.07  | 2.76  | 2.08  | 1.75  | 2.66  |
+| mean      | 2.70  | 2.07  | 2.76  | 2.09  | 1.75  | 2.66  |
 
 ### goose/sum, 16,000,000
 
@@ -781,7 +781,6 @@ Running, and the source:
 | C     | 83        | 1.33  | 0.61       | 132      | 47    | 562      |
 | C+    | 65        | 1.05  | 0.58       | 132      | 43    | 547      |
 | Rust  | 143       | 2.30  | 0.68       | 132      | 48    | 445      |
-| Rust+ | 68        | 1.10  | 0.70       | 132      | 48    | 460      |
 | Goose | 62        | 1.00  | 0.63       | 132      | 22    | 277      |
 | Faun  | 72        | 1.16  | 0.94       | 66       | 25    | 351      |
 
@@ -792,7 +791,6 @@ Compiling, and the binary:
 | C     | 49        | 53       | 0.42       | 10.03       | 14          |
 | C+    | 52        | 56       | 0.40       | 9.53        | 14          |
 | Rust  | 168       | 170      | 0.72       | 41.54       | 402         |
-| Rust+ | 147       | 149      | 0.73       | 42.36       | 402         |
 | Goose | 145       | 153      | 1.44       | 24.94       | 19          |
 | Faun  | 24        | 24       | 0.22       | 10.42       | 13          |
 

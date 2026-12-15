@@ -135,6 +135,9 @@ body:has(#metric-instructions:checked) [data-metric="instructions"] { display: b
 .summary thead th { white-space: normal; vertical-align: bottom; }
 .summary :is(th, td):not(:first-child) { width: auto; padding-left: 2ch; }
 .summary tbody::before { display: none; }
+.summary .apart th[colspan] { padding-top: var(--row); color: var(--ink-muted); text-align: left; }
+.summary .apart { color: var(--ink-muted); }
+p.apart { margin: var(--row) 0 0; }
 
 pre .comment { color: var(--ink-muted); }
 pre .string { color: var(--code-string); }

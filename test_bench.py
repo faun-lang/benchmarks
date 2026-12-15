@@ -209,6 +209,15 @@ class Means(unittest.TestCase):
         self.assertIn("| Goose | 4.00 | 1.00 |", time)
         self.assertIn("| mean  | 2.00 | 2.00 |", time)
 
+    def test_a_language_in_one_suite_has_no_mean_across_suites(self):
+        entries = {
+            "goose/tree": {"c": entry(100), "goose": entry(200)},
+            "plb2/bedcov": {"c": entry(100), "go": entry(400)},
+        }
+        time = across_suites(entries)[3]
+        self.assertIn("| Goose | 1.00 | -    | 2.00  |", time)
+        self.assertIn("| mean  | 1.00 | 4.00 | -     |", time)
+
 
 class Published(unittest.TestCase):
     def run_of(self, date, *programs):
@@ -311,6 +320,20 @@ class Site(unittest.TestCase):
         self.assertEqual(
             [cell["best"] for cell in found["rows"][1]["cells"]], [False, True]
         )
+
+    def test_a_language_in_one_suite_is_not_ranked_across_suites(self):
+        overall = [
+            {"id": "time", "overall": {"c": 2.0, "goose": 1.0}},
+            {"id": "memory", "overall": {"c": 1.0, "goose": 0.5}},
+        ]
+        found = site_data.summary(overall, ["c", "goose"])
+        self.assertEqual([row["language"] for row in found["rows"]], ["c"])
+        self.assertEqual(
+            [cell["best"] for cell in found["rows"][0]["cells"]], [True, True]
+        )
+        [apart] = found["apart"]
+        self.assertEqual(apart["name"], "Measured in Goose's suite only")
+        self.assertEqual([row["language"] for row in apart["rows"]], ["goose"])
 
 
 class Units(unittest.TestCase):
