@@ -279,6 +279,39 @@ class Site(unittest.TestCase):
         self.assertEqual(len(shown["everyday/shapes"]["sources"]), 4)
         self.assertEqual(len(shown["goose/tree"]["sources"]), 6)
 
+    def test_instructions_per_cycle_come_from_the_samples(self):
+        sample = {"wall_ns": 1, "instructions": 30, "cycles": 10}
+        self.assertEqual(site_data.instructions_per_cycle(sample), 3)
+        self.assertIsNone(site_data.instructions_per_cycle({"instructions": 30}))
+        ipc = next(metric for metric in site_data.DETAILS if metric[0] == "ipc")
+        shown = site_data.chart(
+            ipc, {"c": {"run": [sample]}, "go": {"run": [sample | {"cycles": 20}]}}
+        )
+        # More is better, so the most comes first, with no multiple.
+        self.assertEqual([row["language"] for row in shown["rows"]], ["c", "go"])
+        self.assertEqual(shown["rows"][1]["times"], "")
+
+    def test_a_count_of_none_is_drawn_and_of_none_anywhere_left_out(self):
+        faults = next(m for m in site_data.DETAILS if m[0] == "major-faults")
+        system = next(m for m in site_data.DETAILS if m[0] == "system-time")
+        none = {"run": [{"major_faults": 0, "system_ns": 0}]}
+        some = {"run": [{"major_faults": 0, "system_ns": 5000}]}
+        self.assertIsNone(site_data.chart(faults, {"c": none, "go": some}))
+        shown = site_data.chart(system, {"c": none, "go": some})
+        self.assertEqual([row["times"] for row in shown["rows"]], ["", ""])
+
+    def test_the_summary_has_a_row_a_language_fastest_first(self):
+        overall = [
+            {"id": "time", "overall": {"c": 2.0, "go": 1.0}},
+            {"id": "memory", "overall": {"c": 1.0, "go": 3.0}},
+        ]
+        found = site_data.summary(overall, ["c", "go"])
+        self.assertEqual(found["columns"], ["Run time", "Memory"])
+        self.assertEqual([row["language"] for row in found["rows"]], ["go", "c"])
+        self.assertEqual(
+            [cell["best"] for cell in found["rows"][1]["cells"]], [False, True]
+        )
+
 
 class Units(unittest.TestCase):
     def written(self, units, values):
