@@ -32,7 +32,7 @@ from bench import (
     written_in,
 )
 from highlight import highlighted
-from quiet import busy_seconds, disturbed
+from quiet import busy_seconds, disturbed, judged, machine_seconds
 
 
 class Stripped(unittest.TestCase):
@@ -58,18 +58,36 @@ class Stripped(unittest.TestCase):
 
 
 class Quiet(unittest.TestCase):
-    def test_busy_leaves_out_idle_and_waiting(self):
-        stat = "cpu 300 0 0 900 50 0 0 0 0 0\ncpu1 100 0 0 1 1 0 0 0 0 0\n"
-        stat += "cpu11 200 0 0 1 1 0 0 0 0 0\nintr 5\n"
-        self.assertEqual(busy_seconds(stat), 3)
-        self.assertEqual(busy_seconds(stat, {1}), 1)
+    def test_busy_reads_each_cpus_run_time(self):
+        schedstat = "version 16\ntimestamp 1\ncpu0 0 0 0 0 0 0 1000000000 5 1\n"
+        schedstat += "cpu1 0 0 0 0 0 0 2000000000 5 1\ndomain0 ff 1 2 3\n"
+        self.assertEqual(busy_seconds(schedstat), 3)
+        self.assertEqual(busy_seconds(schedstat, {1}), 2)
+        self.assertEqual(machine_seconds("usage_usec 2500000\nuser_usec 1\n"), 2.5)
+
+    def test_work_no_cpu_has_counted_yet_may_be_on_the_core(self):
+        def reading(machine, cpu0, cpu1):
+            schedstat = f"cpu0 0 0 0 0 0 0 {cpu0} 0 0\ncpu1 0 0 0 0 0 0 {cpu1} 0 0\n"
+            return f"usage_usec {machine}\n", schedstat
+
+        before = reading(0, 0, 0)
+        # A second of work on cpu1, the core, that it has counted already.
+        _, core, noisy = judged(1, before, reading(1_000_000, 0, 10**9), {1})
+        self.assertEqual((core, noisy), (1, True))
+        # A second the machine counted and no CPU has yet, which may be the core's.
+        _, core, noisy = judged(1, before, reading(1_000_000, 0, 0), {1})
+        self.assertEqual((core, noisy), (1, True))
+        # A second on cpu0 alone leaves the core quiet.
+        machine, core, noisy = judged(1, before, reading(1_000_000, 10**9, 0), {1})
+        self.assertEqual((machine, core, noisy), (1, 0, False))
 
     def test_disturbed(self):
         self.assertFalse(disturbed(10, machine=10, core=0.1))
         self.assertTrue(disturbed(10, machine=20, core=0.1))
         self.assertTrue(disturbed(10, machine=10, core=1))
-        # A tick or two in a short sample is not a disturbance.
-        self.assertFalse(disturbed(0.01, machine=0.02, core=0.02))
+        # Starting a short sample, and a tick, are not a disturbance.
+        self.assertFalse(disturbed(0.01, machine=0.02, core=0.005))
+        self.assertTrue(disturbed(0.01, machine=0.03, core=0.005))
 
 
 class Resuming(unittest.TestCase):
