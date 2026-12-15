@@ -20,6 +20,9 @@
 #   being the folder bench.py builds in.
 # - `manifest` and `manifest_build`, optional: a program whose folder has the
 #   manifest is built by `manifest_build` instead.
+# - `baseline`, on one language: the one every other is compared with in the
+#   figures across programs, as a multiple of its figure on each program both
+#   have. It must be in every program.
 #
 # A program's `link` in its suite.toml adds to a language's build, after the
 # rest: `link = { c = ["-lgmp"] }` links C's to GMP.
@@ -27,6 +30,7 @@
 [languages.c]
 name = "C"
 source = "main.c"
+baseline = true
 comment = "//"
 build = ["cc", "-O3", "-s", "-I.", "main.c", "-o", "{output}", "-lm"]
 version = ["cc", "--version"]

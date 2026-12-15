@@ -40,10 +40,11 @@
 
 <h2>Code</h2>
 {% for source in program.sources %}
-<div class="text">
-  <h3>{{ source.name }} <a class="muted" href="{{ source.url }}" title="Lines neither blank nor only a comment">{{ source.lines }} lines of code</a></h3>
-</div>
-{{ macros::source(source=source) }}
+<details class="source">
+  <summary><strong>{{ source.name }}</strong> <span class="muted">{{ source.lines }} lines of code</span></summary>
+  <p class="muted"><a href="{{ source.url }}">On GitHub</a></p>
+  {{ macros::source(source=source) }}
+</details>
 {% endfor %}
 </main>
 {% endblock %}
