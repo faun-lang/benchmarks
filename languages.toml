@@ -139,9 +139,10 @@ grammar = "zig"
 ZIG_GLOBAL_CACHE_DIR = "{build}/zig-cache"
 ZIG_LOCAL_CACHE_DIR = ".zig-cache"
 
-# Goose's own program. Its size is a constant marked `BENCH_N`, as Goose's
-# harness sets it, so it is built again for each size; the C that Goose
-# writes is compiled as this repo's C is.
+# A program reads its size from its arguments, but Goose's own, in Plain vs
+# expert, have it as a constant marked `BENCH_N`, as Goose's harness sets it,
+# so the build sets that constant where there is one, and Goose is built
+# again for each size. The C that Goose writes is compiled as this repo's C is.
 [languages.goose]
 name = "Goose"
 source = "main.goose"
