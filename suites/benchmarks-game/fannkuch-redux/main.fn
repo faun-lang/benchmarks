@@ -37,7 +37,7 @@ Tally = {seen: Nat, checksum: Int, most: Nat}
 # even permutation and takes those of each odd one.
 walk : (Perm, Nat, Tally) -> Tally
 walk(p, r, {seen, checksum, most}) -> (
-  p = {count: List.range(r).map(|i| i + 1).concat(p.count.drop(r)), *p}
+  p = {count: List.range(r).map(.add(1)).concat(p.count.drop(r)), *p}
   flipped = flips(p.perm, 0)
   signed = if seen % 2 == 0 then Int.of_nat(flipped) else -Int.of_nat(flipped)
   tally = {seen: seen + 1, checksum: checksum + signed, most: most.max(flipped)}

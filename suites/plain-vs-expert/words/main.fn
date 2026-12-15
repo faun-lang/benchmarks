@@ -2,13 +2,13 @@
 
 package {uses: {rng: "../../../lib/rng/rng"}}
 
-import rng {next, seeds, letter}
+import rng {next, seeds, below, letter}
 
 # A word of 3 to 14 letters, after the seed its letters left.
 word : U64 -> (U64, Str)
 word(seed) -> (
   seed = next(seed)
-  letters = seeds(seed, 3 + (seed % 12).to_nat())
+  letters = seeds(seed, 3 + below(seed, 12))
   word = Str.from_ascii(letters.map(letter)).ok_or("")
   (letters.last().ok_or(seed), word)
 )
@@ -20,10 +20,10 @@ text(count) -> (
   size = count / 10 + 16
   (seed, vocabulary) = List.range(size).map_accum(12345, |seed, _| word(seed))
   picked = seeds(seed, count).map(|seed| (
-    at = (seed % U64.of_nat(size)).to_nat()
+    at = below(seed, size)
     vocabulary.get(at * at / size).ok_or("")
   ))
-  picked.map(|word| word.concat(" ")).join("")
+  picked.map(.concat(" ")).join("")
 )
 
 main!(host) -> (

@@ -11,14 +11,14 @@ parse(line) -> (
 )
 
 spending : List(Purchase) -> List(Str)
-spending(purchases) -> Map.grouped(purchases, |purchase| purchase.customer).to_list()
-  .map(|(customer, bought)| (bought.map(|purchase| purchase.cents).sum(), customer))
+spending(purchases) -> Map.grouped(purchases, .customer).to_list()
+  .map(|(customer, bought)| (bought.map(.cents).sum(), customer))
   .sort_on(|(cents, customer)| (Reverse(cents), customer))
   .take(3)
   .map(|(cents, customer)| "${customer} spent ${cents}")
 
 lengths : List(Purchase) -> List(Str)
-lengths(purchases) -> Map.grouped(purchases, |purchase| purchase.item.len()).to_list()
+lengths(purchases) -> Map.grouped(purchases, .item.len()).to_list()
   .sort_on(|(length, _)| length)
   .map(|(length, bought)| "${bought.len()} items of ${length} letters")
 

@@ -33,7 +33,7 @@ lines(n) -> (
   long_lived = Tree.new(most)
   rounds = List.range(most + 1).drop(least).step_by(2).map(|depth| (
     count = 2.pow(most - depth + least)
-    sum = count.times(0, |sum| sum + Tree.new(depth).len())
+    sum = count.times(0, .add(Tree.new(depth).len()))
     "${count}\t trees of depth ${depth}\t check: ${sum}"
   ))
   [stretched, *rounds, "long lived tree of depth ${most}\t check: ${long_lived.len()}"]
