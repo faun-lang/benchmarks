@@ -12,6 +12,7 @@ from pathlib import Path
 
 import site_data
 from bench import (
+    FOCUSES,
     LANGUAGES,
     PLAYLISTS,
     PROGRAMS,
@@ -213,6 +214,23 @@ class Suites(unittest.TestCase):
                 found = {path.name for path in folder.iterdir() if path.is_dir()}
                 self.assertEqual(found, set(config["programs"]))
                 self.assertLessEqual(set(config["languages"]), set(LANGUAGES))
+
+    def test_a_program_has_one_focus_of_focus_toml(self):
+        for program, spec in PROGRAMS.items():
+            with self.subTest(program=program):
+                self.assertIn(spec.get("focus"), FOCUSES)
+        for focus, spec in FOCUSES.items():
+            with self.subTest(focus=focus):
+                self.assertLessEqual({"name", "description"}, set(spec))
+                self.assertIn(focus, {spec["focus"] for spec in PROGRAMS.values()})
+
+    def test_a_suite_links_to_where_it_comes_from(self):
+        for suite, config in SUITES.items():
+            with self.subTest(suite=suite):
+                self.assertTrue(config["description"])
+                for key in ("upstream", "website"):
+                    if key in config:
+                        self.assertTrue(config[key].startswith("https://"), key)
 
     def test_a_program_has_its_readme_and_output(self):
         for program in PROGRAMS:

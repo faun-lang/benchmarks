@@ -72,6 +72,9 @@ PROGRAMS = {
 # The language the figures across programs are multiples of.
 BASELINE = next(name for name, spec in LANGUAGES.items() if spec.get("baseline"))
 PLAYLISTS = tomllib.loads((ROOT / "playlists.toml").read_text())["playlists"]
+# What a program mostly spends its time on, which each program names as its
+# `focus`: a second way to group the programs, beside their suites.
+FOCUSES = tomllib.loads((ROOT / "focus.toml").read_text())["focus"]
 # Code shared by programs, which each uses by a relative path.
 LIBRARY = ROOT / "lib"
 # What makes the `fasta` input: the benchmarks game's fasta, in C.

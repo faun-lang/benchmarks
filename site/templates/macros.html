@@ -129,11 +129,20 @@
 
 {# A choice of measure, and for each a section: with `programs`, the mean
    of every group's mean as a chart and a row for each program under its
-   group's mean; without, a row a suite. A figure is a multiple of the
-   baseline language's. #}
+   group's mean; without, a row a suite, or with the choice of grouping a
+   row a focus. A figure is a multiple of the baseline language's. #}
 {% macro metrics(metrics, programs=true) %}
+{% if not programs -%}
+<fieldset class="choices">
+  <legend>Group by</legend>
+  <span class="name" aria-hidden="true">Group by</span>
+  <label><input type="radio" name="group" id="group-source" checked>source</label>
+  <label><input type="radio" name="group" id="group-focus">focus</label>
+</fieldset>
+{%- endif %}
 <fieldset class="choices">
   <legend>Compare by</legend>
+  {% if not programs %}<span class="name" aria-hidden="true">Compare by</span>{% endif %}
   {% for metric in metrics -%}
   <label><input type="radio" name="metric" id="metric-{{ metric.id }}"{% if loop.first %} checked{% endif %}>{{ metric.label | lower }}</label>
   {% endfor %}
@@ -149,11 +158,12 @@
   {{ self::chart(rows=metric.summary, note="alone-" ~ metric.id) }}
   {{ self::table(t=metric.table, note="alone-" ~ metric.id, kind="multiples") }}
   {%- else -%}
-  {{ self::table(t=metric.suites, note="alone-" ~ metric.id, kind="multiples") }}
+  <div class="grouped" data-group="source">{{ self::table(t=metric.suites, note="alone-" ~ metric.id, kind="multiples") }}</div>
+  <div class="grouped" data-group="focus">{{ self::table(t=metric.focuses, note="alone-" ~ metric.id, kind="multiples") }}</div>
   {%- endif %}
   <p class="muted note">
     {{ metric.meaning }} Each figure is a multiple of {{ metric.baseline }}'s on the same program, so {{ metric.baseline }} is 1.00×.
-    {% if programs %}A group's first row is the geometric mean of its programs, and the chart the mean of those, each group counting the same.{% if metric.summary_log %} The chart is on a log scale.{% endif %}{% else %}A row is the geometric mean of the suite's programs.{% endif %}
+    {% if programs %}A group's first row is the geometric mean of its programs, and the chart the mean of those, each group counting the same.{% if metric.summary_log %} The chart is on a log scale.{% endif %}{% else %}<span class="grouped" data-group="source">A row is the geometric mean of the suite's programs.</span><span class="grouped" data-group="focus">A row is the mean of each suite's geometric mean of the programs of that focus, so that no suite counts for more than another.</span>{% endif %}
     Click a heading to sort.
   </p>
   {% if metric.marked %}<p class="muted note" id="alone-{{ metric.id }}">* In one suite alone, so its figure across suites is that suite's.</p>{% endif %}
@@ -161,3 +171,7 @@
 </section>
 {% endfor %}
 {% endmacro %}
+
+{# Where a suite's programs come from: their code, and the project's site
+   where it has one. #}
+{% macro links(suite) %}<span class="muted links"><a href="{{ suite.source }}">{% if suite.upstream %}Source{% else %}In this repository{% endif %}</a>{% if suite.website %} · <a href="{{ suite.website }}">Website</a>{% endif %}</span>{% endmacro %}
