@@ -41,7 +41,7 @@
 
 {# Each metric's tables: the mean of every group's mean as a chart, then a
    row a group, its mean, and with `programs` a row for each of its programs.
-   A number is a multiple of the best language's. #}
+   A number is a multiple of the baseline language's. #}
 {% macro metrics(metrics, languages, programs=true) %}
 <fieldset class="choices">
   <legend>Compare by</legend>
@@ -55,12 +55,8 @@
   {% if metric.summary -%}
   <div class="text">
     <h2>{{ metric.label }} overall</h2>
-    <p class="muted">{{ metric.meaning }} The geometric mean of the rows in bold below, each counting the same.{% if metric.summary_log %} The bars are on a log scale.{% endif %}</p>
+    <p class="muted">{{ metric.meaning }} As a multiple of {{ metric.baseline }}'s, the geometric mean of the rows in bold below, each counting the same.{% if metric.marked %} * In one suite alone, so that suite's mean.{% endif %}{% if metric.summary_log %} The bars are on a log scale.{% endif %}</p>
     {{ self::chart(rows=metric.summary) }}
-    {% for group in metric.apart -%}
-    <p class="muted apart">{{ group.name }}:</p>
-    {{ self::chart(rows=group.rows) }}
-    {% endfor %}
   </div>
   {%- else -%}
   <p class="muted">Not measured yet.</p>

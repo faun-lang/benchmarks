@@ -214,30 +214,34 @@ class Means(unittest.TestCase):
             suite_mean({"everyday/greeting": 100, "everyday/shapes": 2}), 2
         )
 
-    def test_across_gives_each_language_as_a_multiple_of_the_best(self):
+    def test_across_gives_each_language_as_a_multiple_of_the_baseline(self):
         entries = {"goose/tree": {"c": entry(100, 10), "go": entry(200, 5)}}
         *_, time, _, _, _, memory = across(entries)
         self.assertIn("| tree | 1.00 | 2.00 |", time)
-        self.assertIn("| mean | 2.00 | 1.00 |", memory)
+        self.assertIn("| mean | 1.00 | 0.50 |", memory)
 
     def test_across_suites_is_the_mean_of_the_suites(self):
         entries = {
-            "goose/tree": {"c": entry(400), "go": entry(100)},
-            "goose/sum": {"c": entry(400), "go": entry(100)},
-            "plb2/bedcov": {"c": entry(100), "go": entry(400)},
+            "goose/tree": {"c": entry(100), "go": entry(400)},
+            "goose/sum": {"c": entry(100), "go": entry(400)},
+            "plb2/bedcov": {"c": entry(100), "go": entry(25)},
         }
         time = across_suites(entries)[3]
-        self.assertIn("| Goose | 4.00 | 1.00 |", time)
-        self.assertIn("| mean  | 2.00 | 2.00 |", time)
+        self.assertIn("| Goose | 1.00 | 4.00 |", time)
+        self.assertIn("| mean  | 1.00 | 1.00 |", time)
 
-    def test_a_language_in_one_suite_has_no_mean_across_suites(self):
+    def test_a_language_in_one_suite_has_that_suites_mean(self):
         entries = {
             "goose/tree": {"c": entry(100), "goose": entry(200)},
             "plb2/bedcov": {"c": entry(100), "go": entry(400)},
         }
         time = across_suites(entries)[3]
         self.assertIn("| Goose | 1.00 | -    | 2.00  |", time)
-        self.assertIn("| mean  | 1.00 | 4.00 | -     |", time)
+        self.assertIn("| mean  | 1.00 | 4.00 | 2.00  |", time)
+
+
+def everything(entry):
+    return True
 
 
 class Published(unittest.TestCase):
@@ -253,14 +257,17 @@ class Published(unittest.TestCase):
 
     def test_each_program_comes_from_the_newest_run_to_have_it(self):
         merged = latest(
-            [self.run_of("1", "a", "b"), self.run_of("2", "b"), self.run_of("3", "c")]
+            [self.run_of("1", "a", "b"), self.run_of("2", "b"), self.run_of("3", "c")],
+            keep=everything,
         )
         found = {entry["program"]: entry["version"] for entry in merged["programs"]}
         self.assertEqual(found, {"a": "cc 1", "b": "cc 2", "c": "cc 3"})
         self.assertEqual(merged["date"], "3")
 
     def test_older_compilers_are_named(self):
-        merged = latest([self.run_of("1111", "a"), self.run_of("2222", "b")])
+        merged = latest(
+            [self.run_of("1111", "a"), self.run_of("2222", "b")], everything
+        )
         self.assertEqual(
             measured_on(merged["programs"], merged["versions"]),
             ["1111 with cc 1111", "2222"],
@@ -269,13 +276,25 @@ class Published(unittest.TestCase):
     def test_a_run_of_one_language_keeps_the_others(self):
         faun = self.run_of("2", "a")
         faun["programs"] = [{"program": "a", "language": "faun"}]
-        merged = latest([self.run_of("1", "a"), faun])
+        merged = latest([self.run_of("1", "a"), faun], everything)
         found = {entry["language"]: entry["date"] for entry in merged["programs"]}
         self.assertEqual(found, {"c": "1", "faun": "2"})
 
+    def test_a_run_whose_measures_are_all_gone_says_nothing(self):
+        # The newest run waited for quiet; an older one that did not has only
+        # a measure of a source since taken out.
+        newest = self.run_of("2", "goose/push")
+        older = self.run_of("1") | {"guarded": False}
+        older["programs"] = [{"program": "goose/push", "language": "rust-expert"}]
+        merged = latest([older, newest])
+        self.assertTrue(merged["guarded"])
+        self.assertEqual(len(merged["programs"]), 1)
+
     def test_runs_on_another_machine_are_left_out(self):
         other = self.run_of("2", "a") | {"arch": "aarch64"}
-        merged = latest([self.run_of("1", "a"), other, self.run_of("3", "c")])
+        merged = latest(
+            [self.run_of("1", "a"), other, self.run_of("3", "c")], everything
+        )
         found = {entry["program"]: entry["version"] for entry in merged["programs"]}
         self.assertEqual(found, {"a": "cc 1", "c": "cc 3"})
 
@@ -342,19 +361,14 @@ class Site(unittest.TestCase):
             [cell["best"] for cell in found["rows"][1]["cells"]], [False, True]
         )
 
-    def test_a_language_in_one_suite_is_not_ranked_across_suites(self):
+    def test_a_language_in_one_suite_is_ranked_and_marked(self):
         overall = [
-            {"id": "time", "overall": {"c": 2.0, "goose": 1.0}},
-            {"id": "memory", "overall": {"c": 1.0, "goose": 0.5}},
+            {"id": "time", "overall": {"c": 1.0, "goose": 0.5}},
+            {"id": "memory", "overall": {"c": 1.0, "goose": 2.0}},
         ]
         found = site_data.summary(overall, ["c", "goose"])
-        self.assertEqual([row["language"] for row in found["rows"]], ["c"])
-        self.assertEqual(
-            [cell["best"] for cell in found["rows"][0]["cells"]], [True, True]
-        )
-        [apart] = found["apart"]
-        self.assertEqual(apart["name"], "Measured in Goose's suite only")
-        self.assertEqual([row["language"] for row in apart["rows"]], ["goose"])
+        self.assertEqual([row["name"] for row in found["rows"]], ["Goose*", "C"])
+        self.assertEqual(found["alone"], [{"suite": "Goose", "languages": ["Goose"]}])
 
 
 class Units(unittest.TestCase):

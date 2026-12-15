@@ -6,11 +6,15 @@
 <main>
 <div class="text">
   <h1>{{ section.title }}</h1>
-  {{ section.content | safe }}
-  {% if suite.upstream %}<p class="muted">From <a href="{{ suite.upstream }}">{{ suite.upstream }}</a>.</p>{% endif %}
+  <p>{{ suite.description }}</p>
   {% if suite.runs %}<p class="muted">Measured {{ suite.runs | join(sep=" and ") }}.</p>{% endif %}
   {{ macros::preview(shown=data.preview) }}
 </div>
 {{ macros::metrics(metrics=suite.metrics, languages=suite.languages) }}
+<div class="text">
+  <h2>About the suite</h2>
+  {{ section.content | safe }}
+  {% if suite.upstream %}<p class="muted">From <a href="{{ suite.upstream }}">{{ suite.upstream }}</a>.</p>{% endif %}
+</div>
 </main>
 {% endblock %}

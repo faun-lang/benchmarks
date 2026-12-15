@@ -100,7 +100,7 @@ body:has(#metric-instructions:checked) [data-metric="instructions"] { display: b
 }
 .chart { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .chart :is(th, td) { padding: 0; border: 0; }
-.chart th { width: 6ch; font-weight: var(--weight-regular); text-align: left; }
+.chart th { width: 7ch; font-weight: var(--weight-regular); text-align: left; }
 /* What is kept clear on the right is room for the longest bar's value. */
 .plot { position: relative; height: var(--row); margin-right: 17ch; }
 .plot i { position: absolute; }
@@ -135,9 +135,15 @@ body:has(#metric-instructions:checked) [data-metric="instructions"] { display: b
 .summary thead th { white-space: normal; vertical-align: bottom; }
 .summary :is(th, td):not(:first-child) { width: auto; padding-left: 2ch; }
 .summary tbody::before { display: none; }
-.summary .apart th[colspan] { padding-top: var(--row); color: var(--ink-muted); text-align: left; }
-.summary .apart { color: var(--ink-muted); }
-p.apart { margin: var(--row) 0 0; }
+/* The suite's column stays put while the languages scroll past it. */
+.wide .times tbody th { position: sticky; left: 0; background: var(--paper); }
+.wide .times :is(th, td):not(:first-child) { padding-left: 1.5ch; }
+
+/* A source is folded until asked for, and scrolls inside its own box. */
+main pre { max-width: 100%; overflow-x: auto; overflow-wrap: normal; }
+.source { margin-bottom: var(--row); }
+.source summary { cursor: pointer; }
+.source[open] summary { margin-bottom: var(--row); }
 
 pre .comment { color: var(--ink-muted); }
 pre .string { color: var(--code-string); }
@@ -157,3 +163,6 @@ footer { margin-top: calc(var(--row) * 2); }
   .summary :is(th, td):not(:first-child) { width: auto; padding-left: 1ch; }
   .summary tbody th { padding-right: 0; }
 }
+
+/* A README's table scrolls inside itself, never the page. */
+.text > table:not(.chart) { display: block; max-width: 100%; overflow-x: auto; }
