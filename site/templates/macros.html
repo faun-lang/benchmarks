@@ -57,6 +57,10 @@
     <h2>{{ metric.label }} overall</h2>
     <p class="muted">{{ metric.meaning }} The geometric mean of the rows in bold below, each counting the same.{% if metric.summary_log %} The bars are on a log scale.{% endif %}</p>
     {{ self::chart(rows=metric.summary) }}
+    {% for group in metric.apart -%}
+    <p class="muted apart">{{ group.name }}:</p>
+    {{ self::chart(rows=group.rows) }}
+    {% endfor %}
   </div>
   {%- else -%}
   <p class="muted">Not measured yet.</p>
