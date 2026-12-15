@@ -80,6 +80,10 @@ TIMEOUT = 600
 # How many samples of each are taken, fewer where the first took over
 # LONG_NS, and how long a run waits for quiet in all before it gives up.
 SAMPLES = 5
+# Unrecorded runs, and builds, before a program's first sample of each in a
+# language: its first was the slowest of its samples in 41% of runs and 26% of
+# builds, where chance gives 20%, as caches and the page cache fill.
+WARM_UPS = 1
 LONG_SAMPLES = 3
 LONG_NS = 1e9
 PATIENCE_HOURS = 12
@@ -570,6 +574,7 @@ def fingerprint_parts(program, language, which, cpu):
         "files": [(file.name, contents(file)) for file in files],
         "input": made_by,
         "quiet": LIMITS,
+        "warm-ups": WARM_UPS,
     }
 
 
@@ -724,9 +729,24 @@ def run(programs, languages, progress):
                     if len(taken) <= trial < wanted(taken):
                         yield language
 
+        warm = set()
+
+        def warmed(kind, language, once):
+            """Run `once` unrecorded before a language's first sample of a
+            kind in this run."""
+            if (kind, language) not in warm:
+                warm.add((kind, language))
+                for _ in range(WARM_UPS):
+                    once()
+
         for i, language in enumerate(lacking("compile")):
             if i == 0:
                 guard.wait()
+            warmed(
+                "compile",
+                language,
+                lambda: build(program, language, time.time_ns(), which),
+            )
             progress.add(
                 keys[language],
                 "compile",
@@ -738,6 +758,11 @@ def run(programs, languages, progress):
             if i == 0:
                 guard.wait(cpu)
             command, stdin = invocation(program, language, which)
+            warmed(
+                "run",
+                language,
+                lambda: measured(command, cwd=BUILD, stdin=stdin),
+            )
             progress.add(
                 keys[language],
                 "run",
