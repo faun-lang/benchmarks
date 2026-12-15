@@ -72,11 +72,15 @@ Every run so far was on one x86-64 machine, which the site's footer and the meth
 
 ## Quiet
 
-`just bench` measures only while the rest of the machine is quiet. It waits for ten quiet seconds, then watches how much processor time goes to anything else while each sample runs. A sample is thrown away, and taken again after the next quiet spell, when other work kept busy:
+`just bench` first builds every program and checks what it prints, at its check size and, where there is no committed output, that the languages agree at its full size, in parallel on every core but the one programs run on. Only then does it measure, so nothing of its own runs beside a sample.
+
+It measures only while the rest of the machine is quiet. It waits for three quiet seconds, then counts how much processor time goes to anything else while each sample runs, over the sample's own span however short. A sample is thrown away, and taken again after the next quiet spell, when other work kept busy:
 
 - more than one and a half threads, anywhere on the machine, or
-- more than a twentieth of a thread on the core the program is pinned to, its other thread included.
+- more than a twentieth of a thread on the core the program is pinned to, its other thread included,
 
-A run waits up to 12 hours in all, then gives up and publishes nothing. Its samples are kept after each one, so running it again goes on from where it stopped, even after a reboot. Published samples are used again too, so a run measures only what is new. A sample is used again only while the program, its compiler, its size, the machine and the measuring code are the same. Each program and language has five samples of running and five of compiling. The limits are in [`quiet.py`](quiet.py). Some early runs were measured without waiting for quiet, and the report and the site say so where they are shown.
+beyond a hundredth of a second for starting the sample and the counters' tick. The machine's work is the root cgroup's `usage_usec` in `/sys/fs/cgroup/cpu.stat`, current to a tick. The core's is each of its threads' run time in `/proc/schedstat`, in nanoseconds; since that counts a task's time when it leaves the CPU, work the machine has counted and no CPU has yet is counted on the core too, as it may be there.
+
+A run waits up to 12 hours in all, then gives up and publishes nothing. Its samples are kept after each one, so running it again goes on from where it stopped, even after a reboot. Published samples are used again too, so a run measures only what is new. A sample is used again only while the program, its compiler, its size, the machine and the measuring code are the same. Each program and language has five samples of running and five of compiling, or three of either where its first took over a second, since a long sample varies less. The limits are in [`quiet.py`](quiet.py). Some early runs were measured without waiting for quiet, and the report and the site say so where they are shown.
 
 CI builds and checks every program but times nothing, since a shared machine's times say little.

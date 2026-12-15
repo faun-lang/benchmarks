@@ -11,6 +11,7 @@ has it, a suite, a playlist or a language. README.md says what is measured
 and how."""
 
 import argparse
+import concurrent.futures
 import datetime
 import difflib
 import fcntl
@@ -33,7 +34,7 @@ import tomllib
 from pathlib import Path
 
 from inputs import GENERATORS
-from quiet import Guard, last_core
+from quiet import Guard, core_of, last_core
 
 ROOT = Path(__file__).resolve().parent
 # BENCH_BUILD lets bench.py run from a read-only checkout, such as a flake
@@ -74,9 +75,11 @@ LIBRARY = ROOT / "lib"
 # What makes the `fasta` input: the benchmarks game's fasta, in C.
 FASTA = ROOT / "suites/benchmarks-game/fasta/main.c"
 TIMEOUT = 600
-# How many samples of each are taken, and how long a run waits for quiet in
-# all before it gives up.
+# How many samples of each are taken, fewer where the first took over
+# LONG_NS, and how long a run waits for quiet in all before it gives up.
 SAMPLES = 5
+LONG_SAMPLES = 3
+LONG_NS = 1e9
 PATIENCE_HOURS = 12
 
 
@@ -321,6 +324,63 @@ def check(program, languages):
         if PROGRAMS[program].get("by_name"):
             check_missing_file(program, language)
         print(f"ok  {program:32} {LANGUAGES[language]['name']}", file=sys.stderr)
+
+
+def wanted(samples):
+    """How many samples to take, given those taken: fewer where the first
+    took over a second, since a long sample varies less."""
+    return LONG_SAMPLES if samples and samples[0]["wall_ns"] > LONG_NS else SAMPLES
+
+
+def inputs(programs, sizes):
+    """The inputs `programs` read at `sizes`, as `(kind, size)`."""
+    return {
+        (spec["input"], int(spec[which]))
+        for spec in (PROGRAMS[program] for program in programs)
+        for which in sizes
+        if "input" in spec and which in spec
+    }
+
+
+def prepare(programs, languages, cpus, which=None):
+    """Build and check every program in each of `languages`, in parallel on
+    `cpus`, its inputs made first. With `which`, also build each at that size
+    where the size is built in, and see that the languages agree at it, where
+    there is no committed output to hold them to."""
+    build_tool(ROOT / "tools/measure.c", "measure")
+    build_tool(FASTA, "fasta")
+    everywhere = os.sched_getaffinity(0)
+    # The pool's threads, and all they start, take this thread's CPUs.
+    os.sched_setaffinity(0, cpus)
+    pool = concurrent.futures.ThreadPoolExecutor(len(cpus))
+    try:
+        sizes = ["check"] + ([which] if which else [])
+        for made in pool.map(lambda kind: made_input(*kind), inputs(programs, sizes)):
+            pass
+
+        def ready(program, language):
+            check(program, [language])
+            if not which:
+                return None
+            if sized(language):
+                build(program, language, "sized", which)
+            return hashlib.sha256(printed(program, language, which)).digest()
+
+        answers = {
+            (program, language): pool.submit(ready, program, language)
+            for program in programs
+            for language in written_in(program, languages)
+        }
+        answers = {pair: future.result() for pair, future in answers.items()}
+    finally:
+        pool.shutdown(cancel_futures=True)
+        os.sched_setaffinity(0, everywhere)
+    for program in programs if which else []:
+        found = {
+            answers[program, language] for language in written_in(program, languages)
+        }
+        if len(found) != 1:
+            raise SystemExit(f"{program}: the languages disagree at the {which} size")
 
 
 def check_missing_file(program, language):
@@ -611,31 +671,27 @@ def run(programs, languages, progress):
     }
     guard = Guard(PATIENCE_HOURS * 3600)
     everywhere = os.sched_getaffinity(0)
+    # Everything is built and checked first, on every CPU but the core that
+    # programs run on, so that nothing else runs while a sample is taken. The
+    # builds also warm the compilers' caches and Go's library.
+    prepare(programs, languages, everywhere - core_of(cpu), which)
     asked = languages
     for program in programs:
         languages = written_in(program, asked)
-        # Its builds also warm the compilers' caches and Go's library.
-        check(program, languages)
-        for language in filter(sized, languages):
-            build(program, language, "sized", which)
         keys = {
             language: fingerprint(program, language, which, cpu)
             for language in languages
         }
 
-        def lacking(kind, wanted):
-            """The languages in turn, until each has the samples wanted."""
-            for trial in range(wanted):
+        def lacking(kind):
+            """The languages in turn, until each has the samples it wants."""
+            for trial in range(SAMPLES):
                 for language in languages:
-                    if len(progress.of(keys[language], kind)) <= trial:
+                    taken = progress.of(keys[language], kind)
+                    if len(taken) <= trial < wanted(taken):
                         yield language
 
-        # At the measured size there is no committed output: the languages
-        # must agree.
-        answers = {printed(program, language, which) for language in languages}
-        if len(answers) != 1:
-            raise SystemExit(f"{program}: the languages disagree at the {which} size")
-        for i, language in enumerate(lacking("compile", SAMPLES)):
+        for i, language in enumerate(lacking("compile")):
             if i == 0:
                 guard.wait()
             progress.add(
@@ -645,7 +701,7 @@ def run(programs, languages, progress):
             )
         # Programs run on one CPU; compilers, as in use, on them all.
         os.sched_setaffinity(0, {cpu})
-        for i, language in enumerate(lacking("run", SAMPLES)):
+        for i, language in enumerate(lacking("run")):
             if i == 0:
                 guard.wait(cpu)
             command, stdin = invocation(program, language, which)
@@ -1029,8 +1085,7 @@ def main():
     except BlockingIOError:
         raise SystemExit("another bench.py is using build/")
     if args.command == "check":
-        for program in programs:
-            check(program, written_in(program, languages))
+        prepare(programs, languages, os.sched_getaffinity(0))
         return
     # Samples are kept as they are taken, so a run that stops goes on from
     # there, and published ones are used again where nothing they depend on

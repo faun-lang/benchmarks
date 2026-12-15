@@ -1,9 +1,12 @@
 """Measure only while the rest of the machine is quiet.
 
 Load averages lag by a minute and count the measurement itself, so this reads
-/proc/stat: how much processor time went to anything else while a sample ran.
-A sample that was disturbed is thrown away and taken again once the machine
-has been quiet for a while."""
+how much processor time went to anything else while a sample ran, from two
+counters the kernel keeps in nanoseconds: the root cgroup's `usage_usec` for
+the whole machine, which is current to a tick, and /proc/schedstat's run time
+of each CPU, which adds a task's time when it leaves the CPU. So a sample is
+judged over its own span, however short. A sample that was disturbed is thrown
+away and taken again once the machine has been quiet for a while."""
 
 import os
 import sys
@@ -17,28 +20,36 @@ MACHINE_LIMIT = 1.5
 # The same on the core a program is pinned to, both its threads together,
 # where other work slows it directly.
 CORE_LIMIT = 0.05
-# /proc/stat counts in hundredths of a second, too coarse to judge a short
-# sample by. The machine is watched for at least this long around each one,
-# and given a few hundredths before it is called disturbed.
-WATCH_SECONDS = 0.5
-SLACK_SECONDS = 0.05
+# What starting a sample and reading its result take on the core, which no
+# sample counts as its own, and a tick of the counters besides.
+SLACK_SECONDS = 0.01
 
-WINDOW_SECONDS = 2
-QUIET_WINDOWS = 5
-TICKS = os.sysconf("SC_CLK_TCK")
+# A machine is quiet after this many quiet windows in a row.
+WINDOW_SECONDS = 1
+QUIET_WINDOWS = 3
+MACHINE = Path("/sys/fs/cgroup/cpu.stat")
+SCHEDSTAT = Path("/proc/schedstat")
 
 
-def busy_seconds(stat, cpus=None):
-    """The seconds of work in /proc/stat's text, on `cpus` or on every one."""
-    names = {"cpu"} if cpus is None else {f"cpu{cpu}" for cpu in cpus}
-    total = 0
+def machine_seconds(stat):
+    """The seconds of work on the whole machine in the root cgroup's
+    cpu.stat: every process's, the kernel's among them."""
     for line in stat.splitlines():
+        name, value = line.split()
+        if name == "usage_usec":
+            return int(value) / 1e6
+    raise ValueError("cpu.stat has no usage_usec")
+
+
+def busy_seconds(schedstat, cpus=None):
+    """The seconds of work in /proc/schedstat's text, on `cpus` or on every
+    one: each CPU's eighth field, its tasks' run time in nanoseconds."""
+    total = 0
+    for line in schedstat.splitlines():
         name, *fields = line.split()
-        if name in names:
-            # user, nice, system, idle, iowait, irq, softirq, steal
-            ticks = [int(field) for field in fields[:8]]
-            total += sum(ticks) - ticks[3] - ticks[4]
-    return total / TICKS
+        if name.startswith("cpu") and (cpus is None or int(name[3:]) in cpus):
+            total += int(fields[6])
+    return total / 1e9
 
 
 def core_of(cpu):
@@ -71,22 +82,31 @@ class Activity:
 
     def __init__(self, cpu=None):
         self.core = set() if cpu is None else core_of(cpu)
+        self.before = MACHINE.read_text(), SCHEDSTAT.read_text()
         self.start = time.monotonic()
-        self.before = Path("/proc/stat").read_text()
 
     def others(self, own_seconds=0.0):
         """The threads' worth of work that was not the sample's own, which
         took `own_seconds`, on the machine and on the core, and whether it was
         enough to disturb it."""
         elapsed = time.monotonic() - self.start
-        after = Path("/proc/stat").read_text()
+        after = MACHINE.read_text(), SCHEDSTAT.read_text()
+        return judged(elapsed, self.before, after, self.core, own_seconds)
 
-        def used(cpus=None):
-            spent = busy_seconds(after, cpus) - busy_seconds(self.before, cpus)
-            return max(0.0, spent - own_seconds)
 
-        machine, core = used(), used(self.core)
-        return machine / elapsed, core / elapsed, disturbed(elapsed, machine, core)
+def judged(elapsed, before, after, core, own_seconds=0.0):
+    """What `others` says of `elapsed` seconds between two readings of
+    (cpu.stat, /proc/schedstat). Work still running when the span ends is in
+    the machine's count but not yet in any CPU's, so it is counted on the
+    core too: it may be there."""
+    machine = machine_seconds(after[0]) - machine_seconds(before[0])
+    seen = busy_seconds(after[1]) - busy_seconds(before[1])
+    on_core = busy_seconds(after[1], core) - busy_seconds(before[1], core)
+    unseen = max(0.0, machine - seen)
+    machine = max(0.0, machine - own_seconds)
+    # With no core, as for compiling on every CPU, only the machine counts.
+    core = max(0.0, on_core + unseen - own_seconds) if core else 0.0
+    return machine / elapsed, core / elapsed, disturbed(elapsed, machine, core)
 
 
 class Guard:
@@ -130,7 +150,6 @@ class Guard:
         while True:
             activity = Activity(cpu)
             taken = take()
-            time.sleep(max(0.0, activity.start + WATCH_SECONDS - time.monotonic()))
             others, _, noisy = activity.others(taken["cpu_ns"] / 1e9)
             taken["others"] = round(others, 2)
             if self.patience is None or not noisy:
