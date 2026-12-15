@@ -16,7 +16,7 @@
 <h2>Samples</h2>
 <p class="muted">
   {% if program.size %}Size {{ program.size | num_format }}. {% endif -%}
-  A bar is the median. The dots are the samples, joined from the lowest to the highest.
+  A bar is the median of the samples, and the thin line across its end their range, from the lowest to the highest, where it is wide enough to see. Each chart's samples are listed under it.
 </p>
 <div class="charts">
   {% for chart in program.charts %}

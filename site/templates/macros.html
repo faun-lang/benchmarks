@@ -4,9 +4,11 @@
 {# A name, linked where it has a page. #}
 {% macro named(item) %}{% if item.page %}<a href="{{ get_url(path='@/' ~ item.page) }}">{{ item.name }}</a>{% else %}{{ item.name }}{% endif %}{% endmacro %}
 
-{# A chart as a table: a row a language, fastest first, its bar from zero, or
+{# A chart as a table: a row a language, best first, its bar from zero, or
    on a log scale where the values span more than twenty times, and its value
-   at the bar's end. `samples` draws each sample on the bar too. #}
+   at the bar's end. With `samples` the bar is the median, and a thin whisker
+   spans the samples' range where it is wide enough to see; the samples are
+   listed in full in a folded table below. #}
 {% macro chart(rows, samples=false, note="") %}
 <table class="chart">
   <tbody>
@@ -14,13 +16,10 @@
     <tr class="{{ row.language }}">
       <th scope="row">{{ row.name }}{% if row.alone and note %}{{ self::star(note=note) }}{% endif %}</th>
       <td>
-        <div class="plot"{% if samples %} title="{{ row.range }}"{% endif %}>
+        <div class="plot"{% if samples %} title="{{ row.name }}: {{ row.listed }}"{% endif %}>
           {% if samples -%}
           <i class="bar" style="width:{{ row.median }}%"></i>
-          {% if row.samples -%}
-          <i class="range" style="left:{{ row.samples | first }}%;right:calc(100% - {{ row.samples | last }}%)"></i>
-          {% for at in row.samples %}<i class="sample" style="left:{{ at }}%"></i>{% endfor %}
-          {%- endif %}
+          {% if row.whisker %}<i class="whisker" style="left:{{ row.low }}%;right:calc(100% - {{ row.high }}%)"></i>{% endif %}
           <span style="left:{{ row.highest }}%">{{ row.value }}{% if row.times %} <small>{{ row.times }}</small>{% endif %}</span>
           {%- else -%}
           <i class="bar" style="width:{{ row.width }}%"></i>
@@ -28,6 +27,43 @@
           {%- endif %}
         </div>
       </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if samples -%}
+<details class="listed">
+  <summary>Samples</summary>
+  <dl>{% for row in rows %}<dt>{{ row.name }}</dt><dd>{{ row.listed }}</dd>{% endfor %}</dl>
+</details>
+{%- endif %}
+{% endmacro %}
+
+{# A strip on a log scale: a row a language, a faint dot for each program,
+   so that dots that fall together darken, a tick at the language's mean
+   with its value beside the row, and gridlines, the baseline's 1× the
+   strongest. #}
+{% macro strip(spread, note="") %}
+<table class="chart strip">
+  <thead>
+    <tr>
+      <td></td>
+      <td><div class="axis">{% for tick in spread.ticks %}{% if tick.label %}<span style="left:{{ tick.at }}%">{{ tick.label }}</span>{% endif %}{% endfor %}</div></td>
+      <th scope="col" class="value">Mean</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in spread.rows -%}
+    <tr>
+      <th scope="row">{{ row.name }}{% if row.alone and note %}{{ self::star(note=note) }}{% endif %}</th>
+      <td>
+        <div class="track" title="{{ row.name }}: {{ row.range }}">
+          {% for tick in spread.ticks %}<i class="grid{% if tick.one %} one{% endif %}" style="left:{{ tick.at }}%"></i>{% endfor %}
+          {% for dot in row.dots %}<i class="dot" style="left:{{ dot.at }}%" title="{{ dot.title }}"></i>{% endfor %}
+          <i class="mean" style="left:{{ row.mean }}%"></i>
+        </div>
+      </td>
+      <td class="value">{{ row.value }}</td>
     </tr>
     {% endfor %}
   </tbody>

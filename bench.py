@@ -167,8 +167,7 @@ def members(playlist):
 def named(name):
     """What `name` is, and the programs or languages it picks: a program as
     `suite/program` or by its name where only one suite has it, a suite, a
-    playlist or a language. A name that is both a suite and a language is the
-    suite, which holds every program in that language."""
+    playlist or a language. No two kinds share a name."""
     if name in SUITES:
         return "suite", [program for program in PROGRAMS if suite_of(program) == name]
     if name in PLAYLISTS:
@@ -963,7 +962,7 @@ def across_suites(by_program):
                     f"{LANGUAGES[language]['name']} {overall[language]:.2f}"
                 )
         out += [
-            f"In {SUITES[suite]['name']}'s suite alone: {', '.join(found)}."
+            f"In {SUITES[suite]['name']} alone: {', '.join(found)}."
             for suite, found in by_suite.items()
         ]
     return out

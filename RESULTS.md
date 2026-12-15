@@ -18,14 +18,14 @@ Time:
 | ----------------- | ---- | ---- | ---- | ---- |
 | Everyday programs | 1.00 | 1.02 | 1.25 | 1.40 |
 | Benchmarks game   | 1.00 | 0.93 | 1.81 | 0.70 |
-| Goose             | 1.00 | 1.01 | -    | 0.93 |
+| Plain vs expert   | 1.00 | 1.01 | -    | 0.93 |
 | Koka              | 1.00 | 1.42 | 1.77 | 0.75 |
 | Are We Fast Yet   | 1.00 | 1.08 | 1.65 | 2.63 |
 | plb2              | 1.00 | 1.09 | 1.37 | 0.51 |
 | Formats           | 1.00 | 1.11 | 0.67 | 1.37 |
 | mean              | 1.00 | 1.08 | 1.35 | 1.03 |
 
-In Goose's suite alone: C (expert) 0.60, Rust (expert) 0.56, Goose 0.63.
+In Plain vs expert alone: C (expert) 0.60, Rust (expert) 0.56, Goose 0.63.
 
 Instructions:
 
@@ -33,14 +33,14 @@ Instructions:
 | ----------------- | ---- | ---- | ---- | ---- |
 | Everyday programs | 1.00 | 1.15 | 1.73 | 1.88 |
 | Benchmarks game   | 1.00 | 0.99 | 1.98 | 0.81 |
-| Goose             | 1.00 | 1.01 | -    | 0.84 |
+| Plain vs expert   | 1.00 | 1.01 | -    | 0.84 |
 | Koka              | 1.00 | 1.82 | 3.09 | 1.14 |
 | Are We Fast Yet   | 1.00 | 1.34 | 2.18 | 4.16 |
 | plb2              | 1.00 | 1.12 | 1.78 | 0.84 |
 | Formats           | 1.00 | 1.05 | 0.32 | 1.50 |
 | mean              | 1.00 | 1.19 | 1.53 | 1.34 |
 
-In Goose's suite alone: C (expert) 0.56, Rust (expert) 0.57, Goose 0.51.
+In Plain vs expert alone: C (expert) 0.56, Rust (expert) 0.57, Goose 0.51.
 
 Memory:
 
@@ -48,14 +48,14 @@ Memory:
 | ----------------- | ---- | ---- | ---- | ---- |
 | Everyday programs | 1.00 | 0.99 | 1.88 | 3.16 |
 | Benchmarks game   | 1.00 | 1.16 | 1.65 | 0.13 |
-| Goose             | 1.00 | 0.98 | -    | 0.48 |
+| Plain vs expert   | 1.00 | 0.98 | -    | 0.48 |
 | Koka              | 1.00 | 0.98 | 1.28 | 0.61 |
 | Are We Fast Yet   | 1.00 | 0.95 | 2.60 | 0.14 |
 | plb2              | 1.00 | 1.12 | 1.10 | 0.74 |
 | Formats           | 1.00 | 1.11 | 1.12 | 1.08 |
 | mean              | 1.00 | 1.04 | 1.53 | 0.54 |
 
-In Goose's suite alone: C (expert) 0.68, Rust (expert) 0.66, Goose 0.59.
+In Plain vs expert alone: C (expert) 0.68, Rust (expert) 0.66, Goose 0.59.
 
 ## Everyday programs
 
@@ -768,9 +768,9 @@ Compiling, and the binary:
 | Go   | 64        | 121      | 0.68       | 44        | 1,745       |
 | Faun | 27        | 27       | 0.22       | 14        | 21          |
 
-## Goose
+## Plain vs expert
 
-[Goose](suites/goose), as its README says. Measured 2026-12-15. Each language's figures as a multiple of C's on each program:
+[Plain vs expert](suites/plain-vs-expert), as its README says. Measured 2026-12-15. Each language's figures as a multiple of C's on each program:
 
 Time:
 
@@ -835,7 +835,7 @@ Memory:
 | blur      | 1.00 | 0.99       | 1.01 | 1.01          | 1.01  | 0.94 |
 | mean      | 1.00 | 0.68       | 0.98 | 0.66          | 0.59  | 0.48 |
 
-### goose/sum, 16,000,000
+### plain-vs-expert/sum, 16,000,000
 
 Running, and the source:
 
@@ -857,7 +857,7 @@ Compiling, and the binary:
 | Goose      | 165       | 165      | 1,372      | 25.3      | 14.7        |
 | Faun       | 22        | 22       | 153        | 11.3      | 8.7         |
 
-### goose/push, 16,000,000
+### plain-vs-expert/push, 16,000,000
 
 Running, and the source:
 
@@ -879,7 +879,7 @@ Compiling, and the binary:
 | Goose      | 170       | 170      | 1,444      | 25.9      | 19          |
 | Faun       | 22        | 22       | 155        | 11.7      | 11          |
 
-### goose/strlist, 2,000,000
+### plain-vs-expert/strlist, 2,000,000
 
 Running, and the source:
 
@@ -903,7 +903,7 @@ Compiling, and the binary:
 | Goose         | 187       | 187      | 1,693      | 26.8      | 19          |
 | Faun          | 24        | 24       | 174        | 12.0      | 12          |
 
-### goose/records, 4,000,000
+### plain-vs-expert/records, 4,000,000
 
 Running, and the source:
 
@@ -925,7 +925,7 @@ Compiling, and the binary:
 | Goose      | 196       | 195      | 1.82       | 27.1      | 19          |
 | Faun       | 27        | 27       | 0.21       | 13.2      | 17          |
 
-### goose/tree, 20
+### plain-vs-expert/tree, 20
 
 Running, and the source:
 
@@ -949,7 +949,7 @@ Compiling, and the binary:
 | Goose         | 186       | 186      | 1,620      | 26.1      | 19          |
 | Faun          | 22        | 22       | 149        | 11.6      | 11          |
 
-### goose/interp, 24
+### plain-vs-expert/interp, 24
 
 Running, and the source:
 
@@ -973,7 +973,7 @@ Compiling, and the binary:
 | Goose         | 198       | 197      | 1,772      | 27.5      | 19          |
 | Faun          | 21        | 21       | 147        | 12.1      | 11          |
 
-### goose/graph, 500,000
+### plain-vs-expert/graph, 500,000
 
 Running, and the source:
 
@@ -997,7 +997,7 @@ Compiling, and the binary:
 | Goose         | 180       | 179      | 1.63       | 26.8      | 19          |
 | Faun          | 27        | 27       | 0.21       | 13.1      | 15          |
 
-### goose/words, 4,000,000
+### plain-vs-expert/words, 4,000,000
 
 Running, and the source:
 
@@ -1021,7 +1021,7 @@ Compiling, and the binary:
 | Goose         | 274       | 273      | 3.05       | 35.0      | 27          |
 | Faun          | 29        | 29       | 0.31       | 15.2      | 23          |
 
-### goose/particles, 1,000,000
+### plain-vs-expert/particles, 1,000,000
 
 Running, and the source:
 
@@ -1041,7 +1041,7 @@ Compiling, and the binary:
 | Goose | 182       | 181      | 1.59       | 26.9      | 19          |
 | Faun  | 45        | 45       | 0.44       | 16.0      | 15          |
 
-### goose/sexp, 100,000
+### plain-vs-expert/sexp, 100,000
 
 Running, and the source:
 
@@ -1065,7 +1065,7 @@ Compiling, and the binary:
 | Goose         | 270       | 269      | 2.73       | 31.6      | 27          |
 | Faun          | 25        | 25       | 0.24       | 14.1      | 17          |
 
-### goose/scene, 14
+### plain-vs-expert/scene, 14
 
 Running, and the source:
 
@@ -1089,7 +1089,7 @@ Compiling, and the binary:
 | Goose         | 233       | 232      | 2.40       | 29.9      | 23          |
 | Faun          | 46        | 46       | 0.48       | 16.5      | 28          |
 
-### goose/calc, 400,000
+### plain-vs-expert/calc, 400,000
 
 Running, and the source:
 
@@ -1113,7 +1113,7 @@ Compiling, and the binary:
 | Goose         | 245       | 244      | 2.33       | 30.1      | 27          |
 | Faun          | 34        | 34       | 0.27       | 13.7      | 17          |
 
-### goose/bintrees, 19
+### plain-vs-expert/bintrees, 19
 
 Running, and the source:
 
@@ -1137,7 +1137,7 @@ Compiling, and the binary:
 | Goose         | 194       | 193      | 1,802      | 26.7      | 19          |
 | Faun          | 22        | 23       | 158        | 11.9      | 14          |
 
-### goose/respond, 400,000
+### plain-vs-expert/respond, 400,000
 
 Running, and the source:
 
@@ -1161,7 +1161,7 @@ Compiling, and the binary:
 | Goose         | 232       | 231      | 2.39       | 32.0      | 19          |
 | Faun          | 35        | 35       | 0.31       | 14.5      | 18          |
 
-### goose/blur, 4,096
+### plain-vs-expert/blur, 4,096
 
 Running, and the source:
 
