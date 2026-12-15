@@ -3,20 +3,8 @@ description = "This repo's own small programs of everyday kinds, each in every l
 license = "../../LICENSE"
 order = 1
 
-[programs.greeting]
-topic = "Start here"
-tags = ["hello world", "arguments", "defaults", "strings", "printing"]
-args = ["Ada"]
-
-[programs.fizzbuzz]
-topic = "Start here"
-tags = ["conditionals", "pattern matching", "tuples", "loops", "remainder"]
-check = 100
-quick = 200_000
-full = 10_000_000
-
 [programs.shapes]
-topic = "Start here"
+topic = "Ideas"
 tags = ["tagged unions", "enums", "pattern matching", "error handling"]
 input = "shapes"
 check = 300
@@ -24,7 +12,7 @@ quick = 300_000
 full = 5_000_000
 
 [programs.quicksort]
-topic = "Start here"
+topic = "Data structures"
 tags = ["sorting", "recursion", "lists", "pattern matching", "generics"]
 input = "numbers"
 check = 300
