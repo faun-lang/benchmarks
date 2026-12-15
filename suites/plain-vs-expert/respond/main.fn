@@ -66,7 +66,7 @@ main!(host) -> (
   seeds = seeds(12345, count)
   (bytes, mixed) = seeds.enumerate().fold((0, 0), |(bytes, mixed), (at, seed)| (
     written = Response.new(seed).to_json()
-    (bytes + written.len(), mixed ^ (hash(written) * 31 + U64.of_nat(at)))
+    (bytes + written.len(), mixed ^ (hash(written) * 31 + U64.wrap(at)))
   ))
   host.print_lines!([count, bytes].map(.to_str()))
   host.println!("${mixed}")
