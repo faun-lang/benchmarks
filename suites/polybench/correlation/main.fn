@@ -1,0 +1,47 @@
+# Correlation: the correlation matrix of a data set's columns, after
+# PolyBench/C 4.2.1's datamining/correlation (OSU), the data made from the
+# round's number each round.
+
+rounds : Nat
+rounds = 2
+
+Rows = List(List(F64))
+
+# The value at `index` of `values`.
+at : (List(F64), Nat) -> F64
+at(values, index) -> values.get(index).ok_or(0.0)
+
+# The list at `index` of `rows`.
+row : (Rows, Nat) -> List(F64)
+row(rows, index) -> rows.get(index).ok_or([])
+
+# The correlation of each two of the data's `m` columns, in a row for each.
+correlation : (Rows, Nat) -> Rows
+correlation(data, m) -> (
+  float_n = F64.of_nat(data.len())
+  columns = List.range(m).map(|j| data.map(|values| at(values, j)))
+  mean = columns.map(|column| column.sum() / float_n)
+  stddev = columns.map2(mean, |column, mu| (
+    s = (column.map(|x| (x - mu) * (x - mu)).sum() / float_n).sqrt()
+    if s <= 0.1 then 1.0 else s
+  ))
+  # Each column less its mean, over its deviation and the root of the rows.
+  normal = columns.map2(mean.zip(stddev), |column, (mu, sd)| column.map(|x| (x - mu) / (float_n.sqrt() * sd)))
+  # Each pair once, the first column left of the second.
+  upper = List.range(m).map(|i| List.range(m).map(|j| if j > i then row(normal, i).map2(row(normal, j), |x, y| x * y).sum() else 1.0))
+  List.range(m).map(|i| List.range(m).map(|j| if j >= i then at(row(upper, i), j) else at(row(upper, j), i)))
+)
+
+main!(host) -> (
+  # As many columns as rows.
+  host.args.get(1).and_then(Nat.from_utf8) is Ok(m) else return host.exit!(2)
+  n = m
+  # Each value, in millionths, cut to a whole number and summed.
+  checksum = List.range(rounds).fold(0, |checksum, r| (
+    data = List.range(n).map(|i| List.range(m).map(|j| F64.of_nat((i * j + r) % m) / F64.of_nat(m)))
+    checksum + correlation(data, m).map(|values| values.map(|v| (v * 1000000.0).integer_part().ok_or(0)).sum()).sum()
+  ))
+  host.println!("${m}")
+  host.println!("${checksum}")
+  host.exit!(0)
+)
