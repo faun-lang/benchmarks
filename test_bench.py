@@ -406,7 +406,7 @@ class Site(unittest.TestCase):
         }
         shown = site_data.data(results)["programs"]
         self.assertEqual(len(shown["everyday/shapes"]["sources"]), 6)
-        self.assertEqual(len(shown["plain-vs-expert/tree"]["sources"]), 6)
+        self.assertEqual(len(shown["plain-vs-expert/tree"]["sources"]), 7)
 
     def test_instructions_per_cycle_come_from_the_samples(self):
         sample = {"wall_ns": 1, "instructions": 30, "cycles": 10}
