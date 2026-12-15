@@ -21,6 +21,7 @@ from bench import (
     LANGUAGES,
     PLAYLISTS,
     PROGRAMS,
+    RATIO,
     ROOT,
     SIZE,
     SUITES,
@@ -96,13 +97,97 @@ METRICS = [
 ]
 
 
+def instructions_per_cycle(sample):
+    """How many instructions a sample ran in each cycle, worked out from the
+    two counts it keeps."""
+    if sample.get("instructions") is None or not sample.get("cycles"):
+        return None
+    return sample["instructions"] / sample["cycles"]
+
+
+# What a program's page shows below the measures above: more of how each
+# program ran, from counts the kernel keeps the same way for every language.
+DETAILS = [
+    (
+        "user-time",
+        "User time",
+        "Processor time spent in the program's own code and its libraries.",
+        TIME,
+        ("run", "user_ns"),
+    ),
+    (
+        "system-time",
+        "System time",
+        "Processor time the kernel spent on the program's behalf, such as mapping "
+        "the memory it asks for.",
+        TIME,
+        ("run", "system_ns"),
+    ),
+    (
+        "minor-faults",
+        "Minor page faults",
+        "Pages of memory the kernel mapped in as the program first touched them.",
+        COUNT,
+        ("run", "minor_faults"),
+    ),
+    (
+        "major-faults",
+        "Major page faults",
+        "Pages the program had to wait for the disk to read.",
+        COUNT,
+        ("run", "major_faults"),
+    ),
+    (
+        "cycles",
+        "Cycles",
+        "Processor cycles in user space.",
+        COUNT,
+        ("run", "cycles"),
+    ),
+    (
+        "ipc",
+        "Instructions per cycle",
+        "Instructions over cycles: how much work the processor did in each cycle. "
+        "Higher is better here, but a program that runs fewer instructions does "
+        "better still.",
+        RATIO,
+        ("run", instructions_per_cycle),
+    ),
+    (
+        "branch-misses",
+        "Branch misses",
+        "Branches the processor guessed wrong, each costing it a refill.",
+        COUNT,
+        ("run", "branch_misses"),
+    ),
+    (
+        "l1d-misses",
+        "L1 data misses",
+        "Reads that missed the level-1 data cache.",
+        COUNT,
+        ("run", "l1d_misses"),
+    ),
+    (
+        "llc-misses",
+        "Last-level cache misses",
+        "Reads that missed every cache and went to memory.",
+        COUNT,
+        ("run", "llc_misses"),
+    ),
+]
+# Where more is better.
+HIGHER = {"ipc"}
+
+
 def samples_of(entry, where):
-    """Every sample an entry has of a metric, or its one value."""
+    """Every sample an entry has of a metric, or its one value. A metric is
+    a sample's field, or worked out from the sample."""
     if len(where) == 1:
         # Runs from before a measure was kept have none of it.
         return [] if entry.get(where[0]) is None else [entry[where[0]]]
     kind, metric = where
-    return [sample[metric] for sample in entry[kind] if sample[metric] is not None]
+    of = metric if callable(metric) else (lambda sample: sample.get(metric))
+    return [value for sample in entry[kind] if (value := of(sample)) is not None]
 
 
 def times(ratio):
@@ -128,40 +213,47 @@ def scale(values):
         return (lambda value: round(100 * value / most, 2)), False
     start = least / 2
     span = math.log(most / start)
-    return (lambda value: round(100 * math.log(value / start) / span, 2)), True
+    # A count can be none at all, which has no bar.
+    return (
+        lambda value: round(100 * math.log(value / start) / span, 2) if value else 0
+    ), True
 
 
-def rows(found):
-    """Languages from the least value to the most, each as a multiple of the
-    least, and as a share of the most for its bar."""
+def rows(found, higher=False):
+    """Languages from the best value to the worst, the least first unless
+    `higher` is better, each as a multiple of the least where less is better,
+    and as a share of the most for its bar."""
     least = min(found.values(), default=0)
     at, _ = scale(found.values())
     return [
         {
             "language": language,
             "name": LANGUAGES[language]["name"],
-            "times": times(value / least) if value > least else "",
+            "times": times(value / least) if 0 < least < value and not higher else "",
             "width": at(value),
         }
-        for language, value in sorted(found.items(), key=lambda item: item[1])
+        for language, value in sorted(
+            found.items(), key=lambda item: item[1], reverse=higher
+        )
     ]
 
 
 def chart(metric, entries):
     """One metric of one example: each language's median, and its samples."""
-    _, label, meaning, units, where = metric
+    name, label, meaning, units, where = metric
     samples = {
         language: found
         for language, entry in entries.items()
         if (found := samples_of(entry, where))
     }
-    if not samples:
-        return None
     medians = {name: statistics.median(found) for name, found in samples.items()}
+    # Nothing to compare, as where no language's program waited for the disk.
+    if not any(medians.values()):
+        return None
     # A bar ends at its median, so every sample bears on the scale.
     at, log = scale(sample for found in samples.values() for sample in found)
     column = Column(units, medians.values())
-    shown = rows(medians)
+    shown = rows(medians, name in HIGHER)
     for row in shown:
         found, median = sorted(samples[row["language"]]), medians[row["language"]]
         places = [at(sample) for sample in found]
@@ -264,9 +356,53 @@ def overview(metric, entries, groups, languages):
         "id": name,
         "label": label,
         "meaning": meaning,
+        "overall": overall,
         "summary": summary,
         "summary_log": summary_log,
         "groups": shown,
+    }
+
+
+# The front page's table: a column for each of these measures, so headed.
+SUMMARY = {
+    "time": "Run time",
+    "memory": "Memory",
+    "compile-time": "Compile time",
+    "binary": "Binary",
+    "source": "Source",
+}
+
+
+def summary(overall, languages):
+    """A row for each language, the fastest to run first, and a column for
+    each measure of SUMMARY: the language's mean across suites, as a multiple
+    of the best language's, the best in each column marked."""
+    found = {metric["id"]: metric for metric in overall if metric["id"] in SUMMARY}
+    columns = [found[name] for name in SUMMARY if name in found]
+    best = {
+        metric["id"]: min(metric["overall"].values(), default=None)
+        for metric in columns
+    }
+    measured = [language for language in languages if language in columns[0]["overall"]]
+    measured.sort(key=lambda language: columns[0]["overall"][language])
+    return {
+        "columns": [SUMMARY[metric["id"]] for metric in columns],
+        "rows": [
+            {
+                "language": language,
+                "name": LANGUAGES[language]["name"],
+                "cells": [
+                    {
+                        "times": "-"
+                        if (ratio := metric["overall"].get(language)) is None
+                        else times(ratio),
+                        "best": ratio is not None and ratio == best[metric["id"]],
+                    }
+                    for metric in columns
+                ],
+            }
+            for language in measured
+        ],
     }
 
 
@@ -399,6 +535,22 @@ def data(results):
                 overview(metric, entries, groups, languages) for metric in METRICS
             ],
         }
+    # Every suite's programs as one group each, for the front page.
+    overall = [
+        overview(
+            metric,
+            entries,
+            [
+                (
+                    {"name": suites[suite]["name"], "page": f"{suite}/_index.md"},
+                    [p for p in PROGRAMS if suite_of(p) == suite],
+                )
+                for suite in SUITES
+            ],
+            languages,
+        )
+        for metric in METRICS
+    ]
     return {
         "repository": REPOSITORY,
         "date": results["date"][:10],
@@ -410,22 +562,8 @@ def data(results):
         "hardware": hardware(results),
         "suites": list(suites.values()),
         "playlists": list(playlists.values()),
-        # Every suite's programs as one group each, for the overall page.
-        "metrics": [
-            overview(
-                metric,
-                entries,
-                [
-                    (
-                        {"name": suites[suite]["name"], "page": f"{suite}/_index.md"},
-                        [p for p in PROGRAMS if suite_of(p) == suite],
-                    )
-                    for suite in SUITES
-                ],
-                languages,
-            )
-            for metric in METRICS
-        ],
+        "metrics": overall,
+        "summary": summary(overall, languages),
         "programs": {
             program: {
                 "title": title_of(program),
@@ -435,6 +573,11 @@ def data(results):
                 "charts": [
                     found
                     for metric in METRICS
+                    if (found := chart(metric, entries[program]))
+                ],
+                "details": [
+                    found
+                    for metric in DETAILS
                     if (found := chart(metric, entries[program]))
                 ],
                 "sources": [

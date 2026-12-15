@@ -38,6 +38,14 @@ Every language here is compiled ahead of time to a native program, Goose's by wa
 - **Time:** elapsed, from the program's start to its exit.
 - **Instructions:** run in user space. They hold still on a busy machine, so they are good for following one language over time. They are not seconds, so compare languages by time.
 - **Memory:** peak resident memory. The kernel's count can be off by about a quarter of a megabyte. C and Rust load the C library, which is most of what the greeting shows.
+- **How it ran**, below those on each program's page, to help explain the times. Each is counted the same way for every language, by the kernel, from outside the program:
+  - **User and system time:** processor time in the program's own code and in the kernel on its behalf, such as mapping the memory it asks for.
+  - **Page faults:** minor ones, pages mapped as the program first touches them, which grow with the memory it takes; major ones, waits for the disk, which a program here should not have.
+  - **Cycles** and **instructions per cycle:** the processor's cycles in user space, and the instructions over them, which shows how well a program keeps the processor busy. It is worked out from the samples, not kept.
+  - **Branch misses:** branches the processor guessed wrong, each costing a refill of its pipeline.
+  - **L1 data and last-level cache misses:** reads that missed the first cache, and those that missed every cache and went to memory, which is where a program about memory spends its time.
+
+  Cycles, instructions and branch misses are counted together, and the cache misses together, so each group covers the same span. A processor has only a few counters, and another program, such as one watching the machine, may hold some; a group that could not be counted for the whole run is left out rather than estimated.
 - **Binary:** the stripped program's size. C and Rust link the C library dynamically, so it is not counted; a program that links no library dynamically, as Go's do, counts all of its code.
 - **Source**, two ways:
   - **Lines:** those that are neither blank nor only a comment. It is the count most people mean, but it rewards long lines.

@@ -4,25 +4,33 @@
 <main>
 <div class="text">
   <h1>Compiled-language benchmarks</h1>
-  <p>
-    The same programs in several compiled languages, each checked to print the same
-    output, and measured: how long each takes to run and to compile, how much memory
-    it takes, and how large it is. Every language is compiled ahead of time to a
-    native program, so the times are of each language and its compiler doing the
-    work, starting up included.
-  </p>
-  <p>
-    <a href="{{ get_url(path='@/methodology.md') }}">The methodology</a> says how the
-    comparison is kept fair: programs from outside suites are kept as their authors
-    wrote them, every language does the same work by the same algorithm on one
-    thread, and every program is measured on one quiet machine.
-  </p>
-  <p>
-    A number is how many times the best language's it is, so 1× is the best and lower
-    is better. A suite counts the same however many programs it has. C+ and Rust+ are
-    the expert C and Rust of Goose's suite.
-  </p>
+  <p>The same programs in each language, measured on one quiet machine. Lower is better, and 1× is the best language.</p>
   {{ macros::preview(shown=data.preview) }}
+</div>
+
+<div class="wide">
+<table class="times summary">
+  <thead>
+    <tr>
+      <td></td>
+      {% for column in data.summary.columns %}<th scope="col">{{ column }}</th>{% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in data.summary.rows -%}
+    <tr>
+      <th scope="row">{{ row.name }}</th>
+      {% for cell in row.cells %}<td class="{% if cell.best %}best{% endif %}">{{ cell.times }}</td>{% endfor %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="muted">Each language's mean across suites, as a multiple of the best language's on each program. Memory is the peak while running, and source the gzipped source, which stands for its length. C+ and Rust+ are the expert C and Rust of Goose's suite, and only it has them and Goose.</p>
+
+{{ macros::metrics(metrics=data.metrics, languages=data.languages, programs=false) }}
+
+<div class="text">
   <h2>Suites</h2>
   <ul>
     {% for suite in data.suites -%}
@@ -35,7 +43,17 @@
     <li><a href="{{ get_url(path='@/playlists/' ~ playlist.id ~ '.md') }}">{{ playlist.name }}</a>: {{ playlist.description }}</li>
     {% endfor %}
   </ul>
+  <h2>How</h2>
+  <p>
+    Every language is compiled ahead of time to a native program, so a time is of the
+    language and its compiler, starting up included. Each program prints the same
+    output in every language, and a suite counts the same however many programs it has.
+  </p>
+  <p>
+    <a href="{{ get_url(path='@/methodology.md') }}">The methodology</a> says how the
+    comparison is kept fair: programs from elsewhere are kept as their authors wrote
+    them, and every language does the same work by the same algorithm on one thread.
+  </p>
 </div>
-{{ macros::metrics(metrics=data.metrics, languages=data.languages, programs=false) }}
 </main>
 {% endblock %}
