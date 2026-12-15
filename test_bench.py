@@ -17,7 +17,6 @@ from bench import (
     Progress,
     across,
     across_suites,
-    chosen,
     fingerprint,
     folder_of,
     latest,
@@ -25,6 +24,8 @@ from bench import (
     mean_of_means,
     measured_on,
     members,
+    named,
+    selected,
     stripped,
     suite_mean,
     suite_of,
@@ -80,7 +81,7 @@ class Resuming(unittest.TestCase):
             self.assertEqual(Progress(path).of("other", "run"), [])
 
     def test_fingerprint_tells_sizes_and_languages_apart(self):
-        kinds = [("c", "full"), ("c", "quick"), ("go", "full")]
+        kinds = [("c", "full"), ("c", "check"), ("go", "full")]
         prints = {fingerprint("benchmarks-game/n-body", *kind, cpu=2) for kind in kinds}
         self.assertEqual(len(prints), 3)
 
@@ -123,17 +124,52 @@ class Suites(unittest.TestCase):
                 )
                 self.assertIn(spec["comment"], ("//", "#"))
 
-    def test_only_takes_a_program_a_suite_or_a_playlist(self):
-        self.assertEqual(chosen("goose/sum"), ["goose/sum"])
-        self.assertEqual(chosen("bedcov"), ["plb2/bedcov"])
+    def test_a_name_is_a_program_a_suite_a_playlist_or_a_language(self):
+        self.assertEqual(selected(["goose/sum"]), (["goose/sum"], list(LANGUAGES)))
+        self.assertEqual(selected(["bedcov"])[0], ["plb2/bedcov"])
         self.assertEqual(
-            chosen("plb2,goose/sum"),
-            ["plb2/sudoku", "plb2/bedcov", "plb2/matmul", "goose/sum"],
+            selected(["plb2", "goose/sum"])[0],
+            ["goose/sum", "plb2/sudoku", "plb2/bedcov", "plb2/matmul"],
         )
-        self.assertEqual(chosen("allocation"), members(PLAYLISTS["allocation"]))
-        self.assertEqual(chosen(""), list(PROGRAMS))
+        self.assertEqual(selected(["allocation"])[0], members(PLAYLISTS["allocation"]))
+        self.assertEqual(selected([]), (list(PROGRAMS), list(LANGUAGES)))
+
+    def test_names_of_a_kind_add_up_and_kinds_narrow(self):
+        self.assertEqual(
+            selected(["n-body", "faun"]), (["benchmarks-game/n-body"], ["faun"])
+        )
+        self.assertEqual(selected(["go", "c"])[1], ["c", "go"])
+        programs, languages = selected(["faun"])
+        self.assertEqual(languages, ["faun"])
+        self.assertEqual(
+            programs, [program for program in PROGRAMS if written_in(program, ["faun"])]
+        )
+
+    def test_a_name_that_picks_nothing_is_refused(self):
         with self.assertRaises(SystemExit):
-            chosen("sudoku")
+            selected(["goose/blur", "go"])
+        with self.assertRaises(SystemExit):
+            selected(["everyday", "c-expert"])
+
+    def test_an_ambiguous_or_unknown_name_is_refused_with_nearby_names(self):
+        with self.assertRaisesRegex(SystemExit, "everyday/sudoku, plb2/sudoku"):
+            named("sudoku")
+        with self.assertRaisesRegex(SystemExit, "nearby: .*n-body"):
+            named("nbody")
+        with self.assertRaisesRegex(SystemExit, "Suites: "):
+            named("zzzzzz")
+
+    def test_a_suite_named_as_a_language_holds_all_its_programs(self):
+        for name in set(SUITES) & set(LANGUAGES):
+            with self.subTest(name=name):
+                self.assertEqual(named(name)[0], "suite")
+                self.assertTrue(
+                    all(
+                        suite_of(program) == name
+                        for program in PROGRAMS
+                        if written_in(program, [name])
+                    )
+                )
 
     def test_a_playlist_names_only_programs_and_no_suite(self):
         for playlist, config in PLAYLISTS.items():
@@ -199,6 +235,13 @@ class Published(unittest.TestCase):
             measured_on(merged["programs"], merged["versions"]),
             ["1111 with cc 1111", "2222"],
         )
+
+    def test_a_run_of_one_language_keeps_the_others(self):
+        faun = self.run_of("2", "a")
+        faun["programs"] = [{"program": "a", "language": "faun"}]
+        merged = latest([self.run_of("1", "a"), faun])
+        found = {entry["language"]: entry["date"] for entry in merged["programs"]}
+        self.assertEqual(found, {"c": "1", "faun": "2"})
 
     def test_runs_on_another_machine_are_left_out(self):
         other = self.run_of("2", "a") | {"arch": "aarch64"}

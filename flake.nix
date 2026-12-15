@@ -73,7 +73,6 @@
         site = pkgs.mkShell {
           packages = [
             python
-            pkgs.just
             pkgs.zola
           ];
           GRAMMARS = grammars;
