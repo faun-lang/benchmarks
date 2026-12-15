@@ -1,6 +1,6 @@
-// Qsort: sort a linked list of random numbers a hundred times with quicksort.
+// Qsort: sort a hundred linked lists of random numbers with quicksort, each from a seed of its own.
 // A Rust translation of Koka's test/fip/src/qsort/qsort-std.kk (Apache-2.0), changed to take its size as an argument,
-// to sort the list a fixed hundred times, to hold unsigned 32-bit numbers, and to sort a copy by relinking its nodes.
+// to sort a fixed hundred lists, round i's made from seed i, to hold unsigned 32-bit numbers, and to sort by relinking nodes.
 
 struct Node {
     value: u32,
@@ -19,20 +19,6 @@ fn rand_list(n: usize, mut seed: u32) -> List {
             next: None,
         }));
         tail = &mut node.next;
-    }
-    head
-}
-
-fn copy(mut list: &List) -> List {
-    let mut head = None;
-    let mut tail = &mut head;
-    while let Some(node) = list {
-        let copied = tail.insert(Box::new(Node {
-            value: node.value,
-            next: None,
-        }));
-        tail = &mut copied.next;
-        list = &node.next;
     }
     head
 }
@@ -80,13 +66,11 @@ fn main() {
         .nth(1)
         .and_then(|size| size.parse().ok())
         .expect("usage: qsort SIZE");
-    let xs = rand_list(n, 13);
     let mut total: u32 = 0;
-    for _ in 0..100 {
-        let ys = quicksort(copy(&xs), None);
+    for i in 1..=100 {
+        let ys = quicksort(rand_list(n, i), None);
         total = total.wrapping_add(last(&ys, 0));
         destroy(ys);
     }
     println!("total: {total}");
-    destroy(xs);
 }

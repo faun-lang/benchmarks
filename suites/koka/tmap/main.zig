@@ -1,7 +1,7 @@
-// Tmap: copy a balanced tree of the numbers 1 to n with each number increased, a thousand times, and sum each copy.
+// Tmap: copy a balanced tree of the numbers 1 to n a thousand times, round i adding i to each number, and sum each copy.
 // Zig after Koka's test/fip/src/tmap/tmap-std.c (Apache-2.0), as this repo's C
-// has it: the tree copied a fixed thousand times, summed in unsigned 32-bit
-// numbers that wrap, and each copy freed as it is summed.
+// has it: the tree copied a fixed thousand times, round i adding i, summed in
+// unsigned 32-bit numbers that wrap, and each copy freed as it is summed.
 
 const std = @import("std");
 const Allocator = std.mem.Allocator;
@@ -35,23 +35,19 @@ fn sumTree(gpa: Allocator, tree: ?*Node) u32 {
     return n;
 }
 
-// A copy of `tree` with `f` applied to each number, in `dest`: down each
+// A copy of `tree` with `k` added to each number, in `dest`: down each
 // right spine in a loop, and each left subtree by recursion.
-fn tmap(gpa: Allocator, tree: ?*const Node, f: fn (u32) u32, first: *?*Node) !void {
+fn tmap(gpa: Allocator, tree: ?*const Node, k: u32, first: *?*Node) !void {
     var dest = first;
     var at = tree;
     while (at) |root| : (at = root.right) {
         const copy = try createNode(gpa, root.data);
-        try tmap(gpa, root.left, f, &copy.left);
-        copy.data = f(copy.data);
+        try tmap(gpa, root.left, k, &copy.left);
+        copy.data = copy.data +% k;
         dest.* = copy;
         dest = &copy.right;
     }
     dest.* = null;
-}
-
-fn increment(x: u32) u32 {
-    return x +% 1;
 }
 
 pub fn main(init: std.process.Init) !void {
@@ -62,9 +58,9 @@ pub fn main(init: std.process.Init) !void {
 
     const xs = try insertRange(gpa, 1, n);
     var x: u32 = 0;
-    for (0..1000) |_| {
+    for (1..1001) |i| {
         var ys: ?*Node = null;
-        try tmap(gpa, xs, increment, &ys);
+        try tmap(gpa, xs, @intCast(i), &ys);
         x +%= sumTree(gpa, ys);
     }
     _ = sumTree(gpa, xs); // free xs

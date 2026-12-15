@@ -1,6 +1,6 @@
-// Qsort: sort a linked list of random numbers a hundred times with quicksort.
+// Qsort: sort a hundred linked lists of random numbers with quicksort, each from a seed of its own.
 // A C translation of Koka's test/fip/src/qsort/qsort-std.kk (Apache-2.0), changed to take its size as an argument,
-// to sort the list a fixed hundred times, to hold unsigned 32-bit numbers, and to sort a copy by relinking its nodes.
+// to sort a fixed hundred lists, round i's made from seed i, to hold unsigned 32-bit numbers, and to sort by relinking nodes.
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,18 +16,6 @@ static Node *rand_list(int n, uint32_t seed) {
         seed = 22695477u * seed + 1;
         Node *node = malloc(sizeof *node);
         node->value = seed;
-        node->next = NULL;
-        *tail = node;
-        tail = &node->next;
-    }
-    return head;
-}
-
-static Node *copy(const Node *list) {
-    Node *head = NULL, **tail = &head;
-    for (; list; list = list->next) {
-        Node *node = malloc(sizeof *node);
-        node->value = list->value;
         node->next = NULL;
         *tail = node;
         tail = &node->next;
@@ -75,14 +63,12 @@ int main(int argc, char **argv) {
         return 2;
     }
     int n = atoi(argv[1]);
-    Node *xs = rand_list(n, 13);
     uint32_t total = 0;
-    for (int i = 0; i < 100; i++) {
-        Node *ys = quicksort(copy(xs), NULL);
+    for (int i = 1; i <= 100; i++) {
+        Node *ys = quicksort(rand_list(n, i), NULL);
         total += last(ys, 0);
         destroy(ys);
     }
     printf("total: %u\n", total);
-    destroy(xs);
     return 0;
 }

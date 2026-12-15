@@ -37,9 +37,10 @@ What differs from Koka's suite:
 
 - The plain `-std` program is followed, not the fully in-place one, so each language reuses what its compiler or its program does on its own. Faun's lists are buffers, built by appending.
 - The size is how many numbers, and the work is repeated a fixed number of times: a hundred sorts, a thousand copies of the tree. Koka repeats it 10,000,000/n times (100,000,000/n for tmap), which keeps the work nearly constant whatever the size. At the full size, 100,000, the two are the same.
+- Each round differs by its number, as `cfold`'s do, so no round can be worked out once and its answer reused: round i of `msort` and `qsort` sorts a list made from seed i, where Koka sorts one list every time, and round i of `tmap` adds i to each number, where Koka adds 1.
 - The numbers are unsigned 32-bit words, where Koka's are signed, so that every language here has the same type. The lists hold n numbers, not n+1.
-- Koka's fip suite has C only for tmap and the in-place rbtree, so msort's and qsort's C, and every Rust, Go, Zig and Goose, are this repo's own. C, Rust, Go, Zig and Goose sort a copy of the list by relinking its nodes.
-- tmap's `main.c` is Koka's `tmap-std.c`, changed to copy the tree a thousand times, to sum in a word that wraps where its `int` overflowed, and to exit 2 without a size. Its pointer-reversing `tmap-fip.c` was slower, so there is no `expert.c`.
+- Koka's fip suite has C only for tmap and the in-place rbtree, so msort's and qsort's C, and every Rust, Go, Zig and Goose, are this repo's own. C, Rust, Go, Zig and Goose sort by relinking nodes: `qsort` the list's own, `msort` a copy's.
+- tmap's `main.c` is Koka's `tmap-std.c`, changed to copy the tree a thousand times, adding the round's number, to sum in a word that wraps where its `int` overflowed, and to exit 2 without a size. Its pointer-reversing `tmap-fip.c` was slower, so there is no `expert.c`.
 - `qsort` is kept over Lean's array quicksort, `tests/bench/qsort`, which prints only the array's size. `rbtree`, the same as above, and `ftree` are left out.
 
 ## License

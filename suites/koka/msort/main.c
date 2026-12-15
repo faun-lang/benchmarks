@@ -1,6 +1,6 @@
-// Msort: sort a linked list of random numbers a hundred times with Haskell's merge sort.
+// Msort: sort a hundred linked lists of random numbers with Haskell's merge sort, each from a seed of its own.
 // A C translation of Koka's test/fip/src/msort/msort-std.kk (Apache-2.0), changed to take its size as an argument,
-// to sort the list a fixed hundred times, and to hold unsigned 32-bit numbers.
+// to sort a fixed hundred lists, round i's made from seed i, and to hold unsigned 32-bit numbers.
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -132,14 +132,14 @@ int main(int argc, char **argv) {
         return 2;
     }
     int n = atoi(argv[1]);
-    Node *xs = rand_list(n, 13);
     uint32_t total = 0;
-    for (int i = 0; i < 100; i++) {
+    for (int i = 1; i <= 100; i++) {
+        Node *xs = rand_list(n, i);
         Node *ys = merge_all(sequences(xs));
         total += last(ys, 0);
         destroy(ys);
+        destroy(xs);
     }
     printf("total: %u\n", total);
-    destroy(xs);
     return 0;
 }

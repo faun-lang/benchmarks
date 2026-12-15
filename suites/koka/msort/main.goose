@@ -1,7 +1,8 @@
-// Msort: sort a linked list of random numbers a hundred times with Haskell's merge sort.
+// Msort: sort a hundred linked lists of random numbers with Haskell's merge sort,
+// each from a seed of its own.
 // After Koka's test/fip/src/msort/msort-std.kk (Apache-2.0), taking its size as an
-// argument, sorting the list a fixed hundred times, holding unsigned 32-bit
-// numbers, and keeping the runs in an array.
+// argument, sorting a fixed hundred lists, round i's made from seed i, holding
+// unsigned 32-bit numbers, and keeping the runs in an array.
 import std;
 import os;
 
@@ -96,11 +97,11 @@ fn main() {
     guard given.len > 1 else { abort("usage: msort SIZE"); }
     let n, ok = parse_int(given[1]);
     guard ok else { abort("usage: msort SIZE"); }
-    var list: Node[>..] = [];
-    let xs = rand_list(list, n, 13);
     var total: u32 = 0;
     for i in 100 {
-        // Each round's nodes and runs are arrays of its own, gone at its end.
+        // Each round's list, nodes and runs are arrays of its own, gone at its end.
+        var list: Node[>..] = [];
+        let xs = rand_list(list, n, (i + 1) as! u32);
         var nodes: Node[>..] = [];
         var runs: (Node?)[>..] = [];
         sequences(nodes, runs, xs);
