@@ -183,9 +183,20 @@ class Suites(unittest.TestCase):
             suite = SUITES[suite_of(program)]
             # Goose's suite has expert rows only where Goose has an expert
             # program, as its README says.
+            # A program's `without` names the languages it leaves out, each
+            # for a reason its README gives.
             if suite_of(program) != "plain-vs-expert":
+                without = PROGRAMS[program].get("without", [])
                 with self.subTest(program=program):
-                    self.assertEqual(written_in(program, LANGUAGES), suite["languages"])
+                    self.assertEqual(
+                        written_in(program, LANGUAGES),
+                        [name for name in suite["languages"] if name not in without],
+                    )
+                    for name in without:
+                        self.assertIn(
+                            LANGUAGES[name]["name"],
+                            (folder_of(program) / "README.md").read_text(),
+                        )
 
     def test_a_language_is_defined_in_full(self):
         for language, spec in LANGUAGES.items():
@@ -217,9 +228,8 @@ class Suites(unittest.TestCase):
         self.assertEqual(named("goose"), ("language", ["goose"]))
         programs, languages = selected(["goose"])
         self.assertEqual(languages, ["goose"])
-        self.assertTrue(
-            all(suite_of(program) == "plain-vs-expert" for program in programs)
-        )
+        self.assertIn("plain-vs-expert/sum", programs)
+        self.assertIn("everyday/greeting", programs)
 
     def test_names_of_a_kind_add_up_and_kinds_narrow(self):
         self.assertEqual(
@@ -298,14 +308,14 @@ class Means(unittest.TestCase):
 
     def test_a_language_in_one_suite_has_that_suites_mean(self):
         entries = {
-            "plain-vs-expert/tree": {"c": entry(100), "goose": entry(200)},
+            "plain-vs-expert/tree": {"c": entry(100), "c-expert": entry(200)},
             "plb2/bedcov": {"c": entry(100), "go": entry(400)},
         }
         found = across_suites(entries)
         # Its mean is under the table, not in a column empty but for one row.
         self.assertIn("| Plain vs expert | 1.00 | -    |", found[3])
         self.assertIn("| mean            | 1.00 | 4.00 |", found[3])
-        self.assertEqual(found[4], "In Plain vs expert alone: Goose 2.00.")
+        self.assertEqual(found[4], "In Plain vs expert alone: C (expert) 2.00.")
 
 
 def everything(entry):
@@ -395,7 +405,7 @@ class Site(unittest.TestCase):
             "programs": [],
         }
         shown = site_data.data(results)["programs"]
-        self.assertEqual(len(shown["everyday/shapes"]["sources"]), 5)
+        self.assertEqual(len(shown["everyday/shapes"]["sources"]), 6)
         self.assertEqual(len(shown["plain-vs-expert/tree"]["sources"]), 6)
 
     def test_instructions_per_cycle_come_from_the_samples(self):
@@ -465,14 +475,14 @@ class Site(unittest.TestCase):
 
     def test_a_language_in_one_suite_is_ranked_and_marked(self):
         overall = [
-            {"id": "time", "overall": {"c": 1.0, "goose": 0.5}},
-            {"id": "memory", "overall": {"c": 1.0, "goose": 2.0}},
+            {"id": "time", "overall": {"c": 1.0, "c-expert": 0.5}},
+            {"id": "memory", "overall": {"c": 1.0, "c-expert": 2.0}},
         ]
-        found = site_data.summary(overall, ["c", "goose"])
-        self.assertEqual([row["name"] for row in found["rows"]], ["Goose", "C"])
+        found = site_data.summary(overall, ["c", "c-expert"])
+        self.assertEqual([row["name"] for row in found["rows"]], ["C (expert)", "C"])
         self.assertEqual([row["alone"] for row in found["rows"]], [True, False])
         self.assertEqual(
-            found["alone"], [{"suite": "Plain vs expert", "languages": ["Goose"]}]
+            found["alone"], [{"suite": "Plain vs expert", "languages": ["C (expert)"]}]
         )
 
 
