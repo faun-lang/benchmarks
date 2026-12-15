@@ -1,0 +1,41 @@
+name = "Kernels"
+description = "Halide's image pipelines as plain loops over arrays of floats and bytes: stencils, separable filters, recurrences, histograms and grids."
+upstream = "https://github.com/halide/Halide/tree/main/apps"
+license = "LICENSE"
+order = 7
+
+[programs.unsharp]
+tags = ["floats", "arrays"]
+check = 64
+quick = 400
+full = 2000
+
+[programs.harris]
+tags = ["floats", "arrays"]
+check = 64
+quick = 400
+full = 2000
+
+[programs.max-filter]
+tags = ["floats", "arrays"]
+check = 64
+quick = 300
+full = 1500
+
+[programs.histogram]
+tags = ["bytes", "floats", "arrays"]
+check = 64
+quick = 400
+full = 2000
+
+[programs.iir-blur]
+tags = ["floats", "arrays"]
+check = 64
+quick = 400
+full = 2000
+
+[programs.bilateral-grid]
+tags = ["floats", "arrays"]
+check = 64
+quick = 400
+full = 2000
