@@ -43,7 +43,7 @@ row : (Nat, Nat) -> List(U8)
 row(y, n) -> (
   im = coordinate(y, n, 1.0)
   List.range((n + 7) / 8).map(|i| (
-    (_, byte) = 8.times((i * 8, U8.of_nat(0)), |(x, byte)| (
+    (_, byte) = 8.times((i * 8, 0), |(x, byte)| (
       set = x < n & pixel(coordinate(x, n, 1.5), im)
       (x + 1, byte + byte + set.select(1, 0))
     ))

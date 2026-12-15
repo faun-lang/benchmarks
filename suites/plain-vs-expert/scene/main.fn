@@ -2,7 +2,7 @@
 
 package {uses: {rng: "../../../lib/rng/rng"}}
 
-import rng {next}
+import rng {next, below}
 
 Vec3 : {x: F32, y: F32, z: F32}.(
   of : (F32, F32, F32) -> Vec3
@@ -39,9 +39,9 @@ Transform : {x: Vec3, y: Vec3, z: Vec3, shift: Vec3}.(
     )
     shift = Vec3.of(F32.of_u64((seed >> 16) % 9), F32.of_u64((seed >> 24) % 9), F32.of_u64((seed >> 32) % 9))
     seed % 3 is (
-      0 then Transform({x: Vec3.of(1.0, 0.0, 0.0), y: Vec3.of(0.0, c, 0.0 - s), z: Vec3.of(0.0, s, c), shift})
-      1 then Transform({x: Vec3.of(c, 0.0, s), y: Vec3.of(0.0, 1.0, 0.0), z: Vec3.of(0.0 - s, 0.0, c), shift})
-      _ then Transform({x: Vec3.of(c, 0.0 - s, 0.0), y: Vec3.of(s, c, 0.0), z: Vec3.of(0.0, 0.0, 1.0), shift})
+      0 then Transform({x: Vec3.of(1.0, 0.0, 0.0), y: Vec3.of(0.0, c, -s), z: Vec3.of(0.0, s, c), shift})
+      1 then Transform({x: Vec3.of(c, 0.0, s), y: Vec3.of(0.0, 1.0, 0.0), z: Vec3.of(-s, 0.0, c), shift})
+      _ then Transform({x: Vec3.of(c, -s, 0.0), y: Vec3.of(s, c, 0.0), z: Vec3.of(0.0, 0.0, 1.0), shift})
     )
   )
 
@@ -66,7 +66,7 @@ Node : {id: Nat, local: Transform, world: Transform, children: List(Node)}.(
   new : (Nat, U64, Nat) -> (Nat, Node)
   new(depth, seed, id) -> (
     seed = next(seed)
-    count = if depth == 0 then 0 else 1 + ((seed >> 40) % 4).to_nat()
+    count = if depth == 0 then 0 else 1 + below(seed >> 40, 4)
     (after, children) = List.range(count).map_accum(id + 1, |id, child| new(depth - 1, next(seed + U64.of_nat(child)), id))
     (after, Node({id, local: Transform.new(seed), world: Transform.identity, children}))
   )
@@ -76,14 +76,14 @@ Node : {id: Nat, local: Transform, world: Transform, children: List(Node)}.(
   moved(Node({id, local, world, children}), frame) -> (
     step = F32.of_nat(frame % 5)
     local = if id % 7 == frame % 7 then local.shifted(Vec3.of(step, local.shift.y, 8.0 - step)) else local
-    Node({id, local, world, children: children.map(|child| child.moved(frame))})
+    Node({id, local, world, children: children.map(.moved(frame))})
   )
 
   # Every node placed in the world, its parent being at `parent`.
   placed : (Node, Transform) -> Node
   placed(Node({id, local, children, *}), parent) -> (
     world = parent * local
-    Node({id, local, world, children: children.map(|child| child.placed(world))})
+    Node({id, local, world, children: children.map(.placed(world))})
   )
 
   # How far along the three axes every node is, added together.

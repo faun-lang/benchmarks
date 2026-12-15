@@ -37,12 +37,12 @@ third(lines) -> lines.drop_while(|line| !line.starts_with(">THREE")).drop(1)
 # rolls on a base at a time, keeping its last `k`.
 runs : (List(U64), Nat) -> Map(U64, U32)
 runs(codes, k) -> (
-  mask = U64.of_nat(1).shift_left(2 * k) - 1
+  mask = 1.shift_left(2 * k) - 1
   (front, rest) = codes.split_at(k - 1)
-  key = front.fold(U64.zero, |key, base| key.shift_left(2) | base)
+  key = front.fold(0, |key, base| key.shift_left(2) | base)
   (_, counts) = rest.fold((key, Map.empty), |(key, counts), base| (
     key = (key.shift_left(2) | base) & mask
-    (key, counts.update_or(key, 0, |count| count + 1))
+    (key, counts.update_or(key, 0, .add(1)))
   ))
   counts
 )
@@ -60,7 +60,7 @@ shares : (List(U64), Nat) -> List(Str)
 shares(codes, k) -> (
   total = codes.len() - k + 1
   runs(codes, k).to_list().sort_on(|(key, count)| (Reverse(count), key)).map(|(key, count)| (
-    share = 100.0 * F64.of_nat(count.to_nat()) / F64.of_nat(total)
+    share = 100.0 * F64.of_u32(count) / F64.of_nat(total)
     "${named(key, k)} ${share.to_fixed(3)}"
   ))
 )
@@ -68,7 +68,7 @@ shares(codes, k) -> (
 # How often `run` occurs in `codes`.
 occurrences : (List(U64), Str) -> Str
 occurrences(codes, run) -> (
-  key = run.to_utf8().fold(U64.zero, |key, base| key.shift_left(2) | code(base))
+  key = run.to_utf8().fold(0, |key, base| key.shift_left(2) | code(base))
   "${runs(codes, run.len()).get(key).ok_or(0)}\t${run}"
 )
 

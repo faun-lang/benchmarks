@@ -2,7 +2,7 @@
 
 package {uses: {rng: "../../../lib/rng/rng"}}
 
-import rng {next, seeds}
+import rng {next, seeds, below}
 
 Problem = [UnexpectedEnd, Unclosed, UnexpectedToken, DivisionByZero]
 
@@ -61,7 +61,7 @@ damaged(text, seed) -> seed % 16 is (
     Ok(from_end) then text.put(text.len() - 1 - from_end, ' ')
     Err(_) then text.put(0, '#')
   )
-  1 then text.put(((seed >> 8) % U64.of_nat(text.len())).to_nat(), '#')
+  1 then text.put(below(seed >> 8, text.len()), '#')
   2 then text.take(text.len() / 2)
   3 then text.concat(" / 0".to_utf8())
   _ then text
@@ -143,7 +143,7 @@ Tally = {
 # `tally` with the expression `seed` picks counted.
 counted : (Tally, U64) -> Tally
 counted(tally, seed) -> (
-  (text, seed) = written([], 3 + (seed % 4).to_nat(), seed >> 8)
+  (text, seed) = written([], 3 + below(seed, 4), seed >> 8)
   text = damaged(text, seed)
   tally = {characters: tally.characters + text.len(), *tally}
   calculate(text) is (

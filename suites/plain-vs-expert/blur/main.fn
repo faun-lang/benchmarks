@@ -8,7 +8,7 @@ import rng {seeds}
 Image : {width: Nat, pixels: List(U8)}.(
   # An image of pixels drawn from the generator.
   new : Nat -> Image
-  new(width) -> Image({width, pixels: seeds(12345, width * width).map(|seed| U8.wrap(seed))})
+  new(width) -> Image({width, pixels: seeds(12345, width * width).map(U8.wrap)})
 
   # An image of black pixels.
   blank : Nat -> Image
