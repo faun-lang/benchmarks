@@ -218,7 +218,7 @@ Finder : {
   with_non_back_pred(Finder(s), w, v) -> Finder({non_back_preds: s.non_back_preds.update(w, |set| with_added(set, v)), *s})
 
   with_back_pred : (Finder, Nat, Nat) -> Finder
-  with_back_pred(Finder(s), w, v) -> Finder({back_preds: s.back_preds.update(w, |preds| preds.append(v)), *s})
+  with_back_pred(Finder(s), w, v) -> Finder({back_preds: s.back_preds.update(w, .append(v)), *s})
 
   is_ancestor : (Finder, Nat, Nat) -> Bool
   is_ancestor(Finder({last, *}), w, v) -> w <= v & v <= last.get(w).ok_or(0)

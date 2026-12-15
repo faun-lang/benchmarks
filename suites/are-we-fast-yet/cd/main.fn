@@ -170,7 +170,7 @@ Voxels = SortedMap(Vector2D, List(Motion))
 drawn : ((Voxels, SortedSet(Vector2D)), Vector2D, Motion) -> (Voxels, SortedSet(Vector2D))
 drawn((voxels, seen), voxel, motion) -> (
   if !motion.in_voxel(voxel) | seen.contains(voxel) return (voxels, seen)
-  voxels = voxels.update_or(voxel, [], |motions| motions.append(motion))
+  voxels = voxels.update_or(voxel, [], .append(motion))
   [
     voxel - horizontal,
     voxel + horizontal,

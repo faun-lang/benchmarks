@@ -2,7 +2,7 @@
 
 package {uses: {rng: "../../../lib/rng/rng"}}
 
-import rng {next}
+import rng {next, below}
 
 # Values are kept below a prime, so none grows without bound.
 modulus : Nat
@@ -14,7 +14,7 @@ Expr : [Number(Nat), Add(Expr, Expr), Multiply(Expr, Expr), Negate(Expr)].(
   new(depth, seed) -> (
     seed = next(seed)
     kind = seed % 8
-    if depth == 0 then Number((seed % 1000).to_nat())
+    if depth == 0 then Number(below(seed, 1000))
     if kind < 1 then Negate(new(depth - 1, seed))
     else (
       left = new(depth - 1, seed)

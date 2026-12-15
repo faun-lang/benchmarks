@@ -4,7 +4,7 @@
 # the same generator, so every language builds the same input and prints
 # the same checksums.
 
-export {next, seeds, letter}
+export {next, seeds, below, letter}
 
 # The state after `x`.
 next : U64 -> U64
@@ -18,10 +18,15 @@ next(x) -> (
 seeds : (U64, Nat) -> List(U64)
 seeds(seed, count) -> List.range(count).trail(seed, |seed, _| next(seed))
 
+# The number below `n` a state picks.
+below : (U64, Nat) -> Nat
+below(seed, n) -> (seed % U64.of_nat(n)).to_nat()
+
 # The lowercase letter a state picks.
 letter : U64 -> U8
 letter(seed) -> 'a' + U8.wrap(seed % 26)
 
 expect next(1) == 1082269761
 expect seeds(1, 2) == [next(1), next(next(1))]
+expect below(1003, 1000) == 3
 expect letter(27) == 'b'

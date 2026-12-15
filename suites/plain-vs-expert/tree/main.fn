@@ -2,14 +2,14 @@
 
 package {uses: {rng: "../../../lib/rng/rng"}}
 
-import rng {next}
+import rng {next, below}
 
 # A complete binary tree, each value drawn from the generator.
 Tree : [Leaf(Nat), Node(Nat, Tree, Tree)].(
   # A tree `depth` levels deep, its values drawn from `seed` on.
   new : (Nat, U64) -> Tree
-  new(0, seed) -> Leaf((seed % 1000).to_nat())
-  new(depth, seed) -> Node((seed % 1000).to_nat(), new(depth - 1, next(seed)), new(depth - 1, next(seed + 1)))
+  new(0, seed) -> Leaf(below(seed, 1000))
+  new(depth, seed) -> Node(below(seed, 1000), new(depth - 1, next(seed)), new(depth - 1, next(seed + 1)))
 
   len : Tree -> Nat
   len(Leaf(_)) -> 1

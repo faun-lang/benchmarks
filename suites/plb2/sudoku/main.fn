@@ -38,7 +38,7 @@ Cover : {meets: List(List(Nat)), choices: List(List(Nat))}.(
   choose : (Cover, Grid, Nat) -> (Grid, (Nat, Nat))
   choose(cover, {blocked, open, cells}, r) -> (
     meets = cover.meeting(r)
-    open = meets.fold(open, |open, c| open.update(c, |n| n + 128))
+    open = meets.fold(open, |open, c| open.update(c, .add(128)))
     (blocked, open, fewest) = meets.fold((blocked, open, (10, 0)), |state, c| cover.choices.get(c).ok_or([]).fold(state, |state, other| block(cover, state, other)))
     ({blocked, open, cells: cells.put(r / 9, U8.of_nat(r % 9) + '1')}, fewest)
   )
@@ -59,7 +59,7 @@ Cover : {meets: List(List(Nat)), choices: List(List(Nat))}.(
   unchoose : (Cover, Grid, Nat) -> Grid
   unchoose(cover, {blocked, open, cells}, r) -> (
     meets = cover.meeting(r)
-    open = meets.fold(open, |open, c| open.update(c, |n| n - 128))
+    open = meets.fold(open, |open, c| open.update(c, .sub(128)))
     (blocked, open) = meets.fold((blocked, open), |state, c| cover.choices.get(c).ok_or([]).fold(state, |state, other| unblock(cover, state, other)))
     {blocked, open, cells}
   )
@@ -69,7 +69,7 @@ Cover : {meets: List(List(Nat)), choices: List(List(Nat))}.(
     times = blocked.get(other).ok_or(1) - 1
     blocked = blocked.put(other, times)
     if times > 0 then (blocked, open)
-    else (blocked, cover.meeting(other).fold(open, |open, c| open.update(c, |n| n + 1)))
+    else (blocked, cover.meeting(other).fold(open, |open, c| open.update(c, .add(1))))
   )
 
   # Every solution from here, after `found`, with `left` cells to fill.

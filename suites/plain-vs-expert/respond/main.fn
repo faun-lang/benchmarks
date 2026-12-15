@@ -2,7 +2,7 @@
 
 package {uses: {rng: "../../../lib/rng/rng"}}
 
-import rng {next, seeds, letter}
+import rng {next, seeds, below, letter}
 
 # A name of 3 to 10 letters. One in eight has a quote or a backslash for
 # its second, which JSON must escape.
@@ -10,7 +10,7 @@ name : U64 -> Str
 name(seed) -> (
   seed = next(seed)
   awkward = (seed >> 8) % 8 == 0
-  letters = seeds(seed, 3 + (seed % 8).to_nat()).enumerate().map(|(at, seed)|
+  letters = seeds(seed, 3 + below(seed, 8)).enumerate().map(|(at, seed)|
     if awkward & at == 1 then (if seed % 2 == 0 then '"' else '\\') else letter(seed))
   Str.from_ascii(letters).ok_or("")
 )
@@ -33,8 +33,8 @@ Item : {sku: Str, quantity: Nat, price: Nat}.(
   new : U64 -> Item
   new(seed) -> Item({
     sku: sku(seed),
-    quantity: 1 + ((seed >> 8) % 5).to_nat(),
-    price: 100 + ((seed >> 16) % 99900).to_nat(),
+    quantity: 1 + below(seed >> 8, 5),
+    price: 100 + below(seed >> 16, 99900),
   })
 
   to_json : Item -> Str
@@ -45,8 +45,8 @@ Response : {id: Nat, user: Str, items: List(Item)}.(
   new : U64 -> Response
   new(seed) -> (
     seed = next(seed)
-    items = seeds(seed >> 16, 1 + (seed % 8).to_nat()).map(Item.new)
-    Response({id: ((seed >> 4) % 1000000).to_nat(), user: name(seed >> 8), items})
+    items = seeds(seed >> 16, 1 + below(seed, 8)).map(Item.new)
+    Response({id: below(seed >> 4, 1000000), user: name(seed >> 8), items})
   )
 
   to_json : Response -> Str

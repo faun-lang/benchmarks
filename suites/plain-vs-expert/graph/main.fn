@@ -2,16 +2,14 @@
 
 package {uses: {rng: "../../../lib/rng/rng"}}
 
-import rng {seeds}
+import rng {seeds, below}
 
 # Where each vertex's edges lead.
 Graph : List(List(Nat)).(
   # A graph of `size` vertices, with eight edges for each.
   new : Nat -> Graph
   new(size) -> Graph(seeds(12345, size * 8).fold(List.repeat([], size), |edges, seed| (
-    from = (seed % U64.of_nat(size)).to_nat()
-    to = ((seed >> 24) % U64.of_nat(size)).to_nat()
-    edges.update(from, |leaving| leaving.append(to))
+    edges.update(below(seed, size), .append(below(seed >> 24, size)))
   )))
 
   # How many edges the graph has.
@@ -39,7 +37,7 @@ enter(found, _) -> found
 main!(host) -> (
   host.args.get(1).and_then(Nat.from_utf8) is Ok(size) else return host.exit!(2)
   graph = Graph.new(size)
-  sources = seeds(999, 4).map(|seed| (seed % U64.of_nat(size)).to_nat())
+  sources = seeds(999, 4).map(|seed| below(seed, size))
   host.println!("${size + graph.edges()}")
   host.println!("${sources.map(|source| graph.distances(source)).sum()}")
   host.exit!(0)

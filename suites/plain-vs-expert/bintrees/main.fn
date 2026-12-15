@@ -21,7 +21,7 @@ rounds : (Nat, Nat) -> List(Nat)
 rounds(depth, most) if depth > most then []
 rounds(depth, most) -> (
   count = 2.pow(most - depth + least)
-  nodes = count.times(0, |nodes| nodes + Tree.new(depth).len())
+  nodes = count.times(0, .add(Tree.new(depth).len()))
   [count, depth, nodes, *rounds(depth + 2, most)]
 )
 
