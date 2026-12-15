@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+import unittest.mock
 from html import unescape
 from pathlib import Path
 
@@ -229,7 +230,7 @@ class Suites(unittest.TestCase):
         programs, languages = selected(["goose"])
         self.assertEqual(languages, ["goose"])
         self.assertIn("plain-vs-expert/sum", programs)
-        self.assertIn("everyday/greeting", programs)
+        self.assertIn("everyday/shapes", programs)
 
     def test_names_of_a_kind_add_up_and_kinds_narrow(self):
         self.assertEqual(
@@ -282,13 +283,20 @@ class Means(unittest.TestCase):
 
     def test_everyday_is_the_mean_of_its_topics(self):
         # Two programs of one topic and one of another.
-        ratios = {"everyday/shapes": 4, "everyday/quicksort": 4, "everyday/primes": 1}
+        ratios = {
+            "everyday/shapes": 4,
+            "everyday/error-handling": 4,
+            "everyday/primes": 1,
+        }
         self.assertAlmostEqual(suite_mean(ratios), 2)
 
     def test_a_program_that_does_no_work_is_left_out(self):
-        self.assertAlmostEqual(
-            suite_mean({"everyday/greeting": 100, "everyday/shapes": 2}), 2
-        )
+        # A program with no size to work at, as one that only prints a line.
+        idle = {"everyday/idle": {"topic": "Ideas", "args": ["Ada"]}}
+        with unittest.mock.patch.dict(PROGRAMS, idle):
+            self.assertAlmostEqual(
+                suite_mean({"everyday/idle": 100, "everyday/shapes": 2}), 2
+            )
 
     def test_across_gives_each_language_as_a_multiple_of_the_baseline(self):
         entries = {"plain-vs-expert/tree": {"c": entry(100, 10), "go": entry(200, 5)}}
