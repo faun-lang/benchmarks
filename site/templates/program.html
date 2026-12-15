@@ -24,6 +24,18 @@
   </div>
   {% endfor %}
 </div>
+{% if program.details %}
+<h2>How it ran</h2>
+<p class="muted">Counts the kernel keeps the same way for every language, which help explain the times above.</p>
+<div class="charts">
+  {% for chart in program.details %}
+  <div>
+    <h3 title="{{ chart.meaning }}">{{ chart.label }}{% if chart.log %} <small class="muted">log scale</small>{% endif %}</h3>
+    {{ macros::chart(rows=chart.rows, samples=true) }}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
 {% endif %}
 
 <h2>Code</h2>

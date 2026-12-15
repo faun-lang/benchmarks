@@ -128,6 +128,13 @@ body:has(#metric-instructions:checked) [data-metric="instructions"] { display: b
 .times .mean { color: var(--ink-muted); }
 .times .mean th { color: var(--ink); font-weight: var(--weight-strong); }
 .times .best { font-weight: var(--weight-strong); }
+/* A table wider than a phone scrolls on its own, not the page. */
+.wide { max-width: 90ch; overflow-x: auto; margin-bottom: var(--row); }
+.wide > .times { margin-bottom: 0; }
+/* The front page's table: a column a measure, its heading wrapping. */
+.summary thead th { white-space: normal; vertical-align: bottom; }
+.summary :is(th, td):not(:first-child) { width: auto; padding-left: 2ch; }
+.summary tbody::before { display: none; }
 
 pre .comment { color: var(--ink-muted); }
 pre .string { color: var(--code-string); }
@@ -144,4 +151,6 @@ footer { margin-top: calc(var(--row) * 2); }
   body { padding-inline: 2ch; }
   .times { font-size: 14px; }
   .times :is(th, td):not(:first-child) { width: 6ch; }
+  .summary :is(th, td):not(:first-child) { width: auto; padding-left: 1ch; }
+  .summary tbody th { padding-right: 0; }
 }
