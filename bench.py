@@ -454,6 +454,15 @@ def versions(languages):
     return found
 
 
+def contents(file):
+    """A file's text, or the digest of its bytes where they are not text, as
+    the binary image mandelbrot prints is."""
+    try:
+        return file.read_text()
+    except UnicodeDecodeError:
+        return hashlib.sha256(file.read_bytes()).hexdigest()
+
+
 def fingerprint(program, language, which, cpu):
     """What a sample depends on: samples with one fingerprint can be mixed,
     whenever they were taken."""
@@ -486,7 +495,7 @@ def fingerprint(program, language, which, cpu):
         # A path in the Nix store names the exact compiler.
         os.path.realpath(shutil.which(spec["build"][0]) or ""),
         PROGRAMS[program].get(which, PROGRAMS[program].get("args")),
-        [(file.name, file.read_text()) for file in files],
+        [(file.name, contents(file)) for file in files],
         made_by,
     ]
     return hashlib.sha256(json.dumps(parts).encode()).hexdigest()
