@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% import "macros.html" as macros %}
+{% block title %}{{ page.title }} · {{ config.title }}{% endblock %}
+{% block content %}
+{% set found = data.pairs[page.extra.pair] %}
+{% set one = data.language_pages[found.one.id] %}
+<main>
+<p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / <a href="{{ get_url(path='@/languages/' ~ found.one.id ~ '.md') }}">{{ found.one.name }}</a> / Versus</p>
+<h1>{{ found.one.name }} <span class="muted">versus</span> {{ found.other.name }}</h1>
+<p><strong>Versus</strong>{% for other in one.versus %} {% if other.id == found.other.id %}<span>{{ other.name }}</span>{% else %}<a href="{{ get_url(path='@/' ~ other.page) }}">{{ other.name }}</a>{% endif %}{% if not loop.last %} ·{% endif %}{% endfor %}</p>
+{{ macros::preview(shown=data.preview) }}
+<p>Over the {{ found.programs }} programs both ran, {{ found.one.name }}'s figures as a multiple of {{ found.other.name }}'s, as a geometric mean:</p>
+<dl class="legend means">
+  {% for mean in found.means %}<div><dt>{{ mean.label }}</dt><dd>{{ mean.times }}</dd></div>{% endfor %}
+</dl>
+{{ macros::table(t=found.table, kind="pair") }}
+{{ macros::legend(items=data.legend | slice(start=1, end=4)) }}
+<p class="muted note">Each figure is the median of the samples, the better of the two bold. Click a heading to sort within each suite. <a href="{{ get_url(path='@/languages/' ~ found.other.id ~ '-vs-' ~ found.one.id ~ '.md') }}">The other way round</a>.</p>
+</main>
+{% endblock %}

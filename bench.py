@@ -167,8 +167,7 @@ def members(playlist):
 def named(name):
     """What `name` is, and the programs or languages it picks: a program as
     `suite/program` or by its name where only one suite has it, a suite, a
-    playlist or a language. A name that is both a suite and a language is the
-    suite, which holds every program in that language."""
+    playlist or a language. No two kinds share a name."""
     if name in SUITES:
         return "suite", [program for program in PROGRAMS if suite_of(program) == name]
     if name in PLAYLISTS:
@@ -924,9 +923,11 @@ def across_suites(by_program):
         f"on each program, so {base} is 1.00 and less is better. A suite's row is the "
         "geometric mean of its programs, and the last row the mean of the suites' "
         "means, so that a large suite counts for no more than a small one. "
-        "`C+` and `Rust+` are `expert.c` and `expert.rs`."
+        "C (expert) and Rust (expert) are `expert.c` and `expert.rs`."
         + (
-            f" {', '.join(alone)} are in one suite alone, so their mean is that suite's."
+            f" {', '.join(alone)} are in one suite alone, so their mean is that "
+            "suite's, given under each table rather than in a column that would be "
+            "empty but for one row."
             if alone
             else ""
         ),
@@ -952,7 +953,18 @@ def across_suites(by_program):
             )
             for language in ratios
         }
-        out += [f"{label}:", ratio_table([*rows, ("mean", overall)], list(ratios))]
+        everywhere = [language for language in ratios if not only_suite(language)]
+        out += [f"{label}:", ratio_table([*rows, ("mean", overall)], everywhere)]
+        by_suite = {}
+        for language in ratios:
+            if (suite := only_suite(language)) and language in overall:
+                by_suite.setdefault(suite, []).append(
+                    f"{LANGUAGES[language]['name']} {overall[language]:.2f}"
+                )
+        out += [
+            f"In {SUITES[suite]['name']} alone: {', '.join(found)}."
+            for suite, found in by_suite.items()
+        ]
     return out
 
 
@@ -1070,7 +1082,7 @@ def program_tables(program, entries):
                     ("Time", TIME),
                     ("CPU", TIME),
                     ("Instr.", COUNT),
-                    ("Memory", SIZE),
+                    ("Mem.", SIZE),
                     ("Binary", SIZE),
                 ],
             )

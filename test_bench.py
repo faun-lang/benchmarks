@@ -1,3 +1,4 @@
+import itertools
 import re
 import tempfile
 import unittest
@@ -133,7 +134,7 @@ class Suites(unittest.TestCase):
             suite = SUITES[suite_of(program)]
             # Goose's suite has expert rows only where Goose has an expert
             # program, as its README says.
-            if suite_of(program) != "goose":
+            if suite_of(program) != "plain-vs-expert":
                 with self.subTest(program=program):
                     self.assertEqual(written_in(program, LANGUAGES), suite["languages"])
 
@@ -146,14 +147,30 @@ class Suites(unittest.TestCase):
                 self.assertIn(spec["comment"], ("//", "#"))
 
     def test_a_name_is_a_program_a_suite_a_playlist_or_a_language(self):
-        self.assertEqual(selected(["goose/sum"]), (["goose/sum"], list(LANGUAGES)))
+        self.assertEqual(
+            selected(["plain-vs-expert/sum"]),
+            (["plain-vs-expert/sum"], list(LANGUAGES)),
+        )
         self.assertEqual(selected(["bedcov"])[0], ["plb2/bedcov"])
         self.assertEqual(
-            selected(["plb2", "goose/sum"])[0],
-            ["goose/sum", "plb2/sudoku", "plb2/bedcov", "plb2/matmul"],
+            selected(["plb2", "plain-vs-expert/sum"])[0],
+            ["plain-vs-expert/sum", "plb2/sudoku", "plb2/bedcov", "plb2/matmul"],
         )
         self.assertEqual(selected(["allocation"])[0], members(PLAYLISTS["allocation"]))
         self.assertEqual(selected([]), (list(PROGRAMS), list(LANGUAGES)))
+
+    def test_no_two_kinds_share_a_name(self):
+        kinds = [set(SUITES), set(PLAYLISTS), set(LANGUAGES)]
+        for one, other in itertools.combinations(kinds, 2):
+            self.assertFalse(one & other)
+
+    def test_goose_is_the_language(self):
+        self.assertEqual(named("goose"), ("language", ["goose"]))
+        programs, languages = selected(["goose"])
+        self.assertEqual(languages, ["goose"])
+        self.assertTrue(
+            all(suite_of(program) == "plain-vs-expert" for program in programs)
+        )
 
     def test_names_of_a_kind_add_up_and_kinds_narrow(self):
         self.assertEqual(
@@ -168,7 +185,7 @@ class Suites(unittest.TestCase):
 
     def test_a_name_that_picks_nothing_is_refused(self):
         with self.assertRaises(SystemExit):
-            selected(["goose/blur", "go"])
+            selected(["plain-vs-expert/blur", "go"])
         with self.assertRaises(SystemExit):
             selected(["everyday", "c-expert"])
 
@@ -215,29 +232,31 @@ class Means(unittest.TestCase):
         )
 
     def test_across_gives_each_language_as_a_multiple_of_the_baseline(self):
-        entries = {"goose/tree": {"c": entry(100, 10), "go": entry(200, 5)}}
+        entries = {"plain-vs-expert/tree": {"c": entry(100, 10), "go": entry(200, 5)}}
         *_, time, _, _, _, memory = across(entries)
         self.assertIn("| tree | 1.00 | 2.00 |", time)
         self.assertIn("| mean | 1.00 | 0.50 |", memory)
 
     def test_across_suites_is_the_mean_of_the_suites(self):
         entries = {
-            "goose/tree": {"c": entry(100), "go": entry(400)},
-            "goose/sum": {"c": entry(100), "go": entry(400)},
+            "plain-vs-expert/tree": {"c": entry(100), "go": entry(400)},
+            "plain-vs-expert/sum": {"c": entry(100), "go": entry(400)},
             "plb2/bedcov": {"c": entry(100), "go": entry(25)},
         }
         time = across_suites(entries)[3]
-        self.assertIn("| Goose | 1.00 | 4.00 |", time)
-        self.assertIn("| mean  | 1.00 | 1.00 |", time)
+        self.assertIn("| Plain vs expert | 1.00 | 4.00 |", time)
+        self.assertIn("| mean            | 1.00 | 1.00 |", time)
 
     def test_a_language_in_one_suite_has_that_suites_mean(self):
         entries = {
-            "goose/tree": {"c": entry(100), "goose": entry(200)},
+            "plain-vs-expert/tree": {"c": entry(100), "goose": entry(200)},
             "plb2/bedcov": {"c": entry(100), "go": entry(400)},
         }
-        time = across_suites(entries)[3]
-        self.assertIn("| Goose | 1.00 | -    | 2.00  |", time)
-        self.assertIn("| mean  | 1.00 | 4.00 | 2.00  |", time)
+        found = across_suites(entries)
+        # Its mean is under the table, not in a column empty but for one row.
+        self.assertIn("| Plain vs expert | 1.00 | -    |", found[3])
+        self.assertIn("| mean            | 1.00 | 4.00 |", found[3])
+        self.assertEqual(found[4], "In Plain vs expert alone: Goose 2.00.")
 
 
 def everything(entry):
@@ -283,9 +302,11 @@ class Published(unittest.TestCase):
     def test_a_run_whose_measures_are_all_gone_says_nothing(self):
         # The newest run waited for quiet; an older one that did not has only
         # a measure of a source since taken out.
-        newest = self.run_of("2", "goose/push")
+        newest = self.run_of("2", "plain-vs-expert/push")
         older = self.run_of("1") | {"guarded": False}
-        older["programs"] = [{"program": "goose/push", "language": "rust-expert"}]
+        older["programs"] = [
+            {"program": "plain-vs-expert/push", "language": "rust-expert"}
+        ]
         merged = latest([older, newest])
         self.assertTrue(merged["guarded"])
         self.assertEqual(len(merged["programs"]), 1)
@@ -326,7 +347,7 @@ class Site(unittest.TestCase):
         }
         shown = site_data.data(results)["programs"]
         self.assertEqual(len(shown["everyday/shapes"]["sources"]), 4)
-        self.assertEqual(len(shown["goose/tree"]["sources"]), 6)
+        self.assertEqual(len(shown["plain-vs-expert/tree"]["sources"]), 6)
 
     def test_instructions_per_cycle_come_from_the_samples(self):
         sample = {"wall_ns": 1, "instructions": 30, "cycles": 10}
@@ -361,12 +382,36 @@ class Site(unittest.TestCase):
             [cell["best"] for cell in found["rows"][1]["cells"]], [False, True]
         )
 
+    def test_a_programs_table_is_fastest_first_against_the_baseline(self):
+        found = site_data.program_table(
+            {"c": entry(2e9, rss=4e6), "go": entry(1e9, rss=8e6), "rust": {}}
+        )
+        rows = found["groups"][0]["rows"]
+        self.assertEqual([row["name"] for row in rows], ["Go", "C"])
+        # The multiple of C's time, then seconds and megabytes.
+        self.assertEqual(
+            [cell["text"] for cell in rows[0]["cells"][:3]], ["0.50×", "1.00", "8.0"]
+        )
+        self.assertEqual(
+            [cell["best"] for cell in rows[1]["cells"][:3]], [False, False, True]
+        )
+
+    def test_a_pair_is_the_geometric_mean_of_the_programs_both_ran(self):
+        programs = [p for p in site_data.PROGRAMS if site_data.does_work(p)][:2]
+        entries = {p: {} for p in site_data.PROGRAMS}
+        entries[programs[0]] = {"c": entry(1e9), "go": entry(2e9)}
+        entries[programs[1]] = {"c": entry(4e9), "go": entry(2e9)}
+        found = site_data.pair("go", "c", entries)
+        self.assertEqual(found["programs"], 2)
+        self.assertEqual(found["means"][0], {"label": "run time", "times": "1.00×"})
+        self.assertIsNone(site_data.pair("go", "faun", entries))
+
     def test_a_table_writes_multiples_as_the_summary_does(self):
         found = site_data.cells(
             {"c": 1.0, "go": 1.5, "rust": 24.0}, ["c", "go", "rust", "faun"]
         )
         self.assertEqual(
-            [cell["times"] for cell in found], ["1.00×", "1.5×", "24×", "-"]
+            [cell["text"] for cell in found], ["1.00×", "1.5×", "24×", "-"]
         )
 
     def test_a_language_in_one_suite_is_ranked_and_marked(self):
@@ -377,7 +422,9 @@ class Site(unittest.TestCase):
         found = site_data.summary(overall, ["c", "goose"])
         self.assertEqual([row["name"] for row in found["rows"]], ["Goose", "C"])
         self.assertEqual([row["alone"] for row in found["rows"]], [True, False])
-        self.assertEqual(found["alone"], [{"suite": "Goose", "languages": ["Goose"]}])
+        self.assertEqual(
+            found["alone"], [{"suite": "Plain vs expert", "languages": ["Goose"]}]
+        )
 
 
 class Units(unittest.TestCase):

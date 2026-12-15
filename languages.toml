@@ -41,7 +41,7 @@ grammar = "c"
 # input, storage reserved at its final size. `main.c` and `main.rs` are what
 # is written first: an allocation for each node and each string.
 [languages.c-expert]
-name = "C+"
+name = "C (expert)"
 source = "expert.c"
 comment = "//"
 build = ["cc", "-O3", "-s", "-I.", "expert.c", "-o", "{output}", "-lm"]
@@ -80,7 +80,7 @@ cp target/release/main "$0"
 ]
 
 [languages.rust-expert]
-name = "Rust+"
+name = "Rust (expert)"
 source = "expert.rs"
 comment = "//"
 build = [
