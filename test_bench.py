@@ -361,13 +361,22 @@ class Site(unittest.TestCase):
             [cell["best"] for cell in found["rows"][1]["cells"]], [False, True]
         )
 
+    def test_a_table_writes_multiples_as_the_summary_does(self):
+        found = site_data.cells(
+            {"c": 1.0, "go": 1.5, "rust": 24.0}, ["c", "go", "rust", "faun"]
+        )
+        self.assertEqual(
+            [cell["times"] for cell in found], ["1.00×", "1.5×", "24×", "-"]
+        )
+
     def test_a_language_in_one_suite_is_ranked_and_marked(self):
         overall = [
             {"id": "time", "overall": {"c": 1.0, "goose": 0.5}},
             {"id": "memory", "overall": {"c": 1.0, "goose": 2.0}},
         ]
         found = site_data.summary(overall, ["c", "goose"])
-        self.assertEqual([row["name"] for row in found["rows"]], ["Goose*", "C"])
+        self.assertEqual([row["name"] for row in found["rows"]], ["Goose", "C"])
+        self.assertEqual([row["alone"] for row in found["rows"]], [True, False])
         self.assertEqual(found["alone"], [{"suite": "Goose", "languages": ["Goose"]}])
 
 
