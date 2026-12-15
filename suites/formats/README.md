@@ -8,7 +8,7 @@ Work nearly every program does on bytes and text: two digests and a JSON parser.
 | [sha256](sha256) | by hand | `crypto/sha256` | std.crypto | [sha256][sha256] |
 | [json](json)     | by hand | `encoding/json` | std.json   | [json][json]     |
 
-Faun's are libraries of its own project, each in a repository of its own, which a program depends on by the URL of a release's bundle, as [`lib`](../../lib/README.md) says. The digests read random bytes on standard input and print the digest as lowercase hex.
+Goose writes the digests by hand, as C and Rust do, and parses JSON with its standard library's `json`. Faun's are libraries of its own project, each in a repository of its own, which a program depends on by the URL of a release's bundle, as [`lib`](../../lib/README.md) says. The digests read random bytes on standard input and print the digest as lowercase hex.
 
 The JSON document is an array of user records with integers, floats, escaped and non-ASCII strings, booleans, null, and objects and arrays inside them. Each program parses it into a tree and walks the tree, so the document is read in full; none writes it back, since Go's `encoding/json` keeps an object's members in a map and would write them in another order.
 
