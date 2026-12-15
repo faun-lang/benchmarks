@@ -675,18 +675,45 @@ class Progress:
         that a run measures only what changed since."""
         for results in reversed(published(folder)):
             for entry in results["programs"]:
-                kinds = {kind: entry[kind] for kind in ("compile", "run")}
-                self.samples.setdefault(entry["fingerprint"], kinds)
+                kept = {kind: entry[kind] for kind in ("compile", "run")}
+                kept["binary_bytes"] = entry.get("binary_bytes")
+                self.samples.setdefault(entry["fingerprint"], kept)
+
+    def complete(self, key):
+        """Whether a fingerprint has every sample it wants of both kinds, and
+        the size of its binary, so that nothing of it is built again."""
+        found = self.samples.get(key, {})
+        return found.get("binary_bytes") is not None and all(
+            len(taken := found.get(kind, [])) >= wanted(taken)
+            for kind in ("compile", "run")
+        )
+
+    def keep(self, key, name, value):
+        self.samples.setdefault(key, {})[name] = value
+        self.save()
 
     def of(self, key, kind):
         return self.samples.setdefault(key, {}).setdefault(kind, [])
 
     def add(self, key, kind, sample):
         self.of(key, kind).append(sample)
+        self.save()
+
+    def save(self):
         # Renamed into place, so stopping midway leaves the last one whole.
         partial = self.path.with_suffix(".partial")
         partial.write_text(json.dumps(self.samples))
         partial.rename(self.path)
+
+
+def needing(every, progress):
+    """The programs with a language whose samples are not all kept, given
+    each program's fingerprint in each of its languages."""
+    return [
+        program
+        for program, keys in every.items()
+        if not all(progress.complete(key) for key in keys.values())
+    ]
 
 
 def run(programs, languages, progress):
@@ -709,17 +736,26 @@ def run(programs, languages, progress):
     }
     guard = Guard(PATIENCE_HOURS * 3600)
     everywhere = os.sched_getaffinity(0)
-    # Everything is built and checked first, on every CPU but the core that
-    # programs run on, so that nothing else runs while a sample is taken. The
-    # builds also warm the compilers' caches and Go's library.
-    prepare(programs, languages, everywhere - core_of(cpu), which)
     asked = languages
-    for program in programs:
-        languages = written_in(program, asked)
-        keys = {
+    every = {
+        program: {
             language: fingerprint(program, language, which, cpu)
-            for language in languages
+            for language in written_in(program, asked)
         }
+        for program in programs
+    }
+    # A program whose samples are all kept is neither built nor run: a run
+    # with nothing new to measure builds nothing.
+    measuring = needing(every, progress)
+    # What is measured is built and checked first, on every CPU but the core
+    # that programs run on, so that nothing else runs while a sample is taken.
+    # Every language of such a program is, so that they can be seen to agree.
+    # The builds also warm the compilers' caches and Go's library.
+    if measuring:
+        prepare(measuring, asked, everywhere - core_of(cpu), which)
+    for program in programs:
+        keys = every[program]
+        languages = list(keys)
 
         def lacking(kind):
             """The languages in turn, until each has the samples it wants."""
@@ -770,6 +806,9 @@ def run(programs, languages, progress):
             )
         os.sched_setaffinity(0, everywhere)
         for language in languages:
+            if program in measuring:
+                size = binary(program, language).stat().st_size
+                progress.keep(keys[language], "binary_bytes", size)
             results["programs"].append(
                 {
                     "program": program,
@@ -778,7 +817,7 @@ def run(programs, languages, progress):
                     "size": PROGRAMS[program].get(which),
                     "source_bytes": source_bytes(program, language),
                     "source_lines": source_lines(program, language),
-                    "binary_bytes": binary(program, language).stat().st_size,
+                    "binary_bytes": progress.samples[keys[language]]["binary_bytes"],
                     "compile": progress.of(keys[language], "compile"),
                     "run": progress.of(keys[language], "run"),
                 }
