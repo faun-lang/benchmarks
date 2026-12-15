@@ -2,7 +2,7 @@
 
 package {uses: {rng: "../../../lib/rng/rng"}}
 
-import rng {next}
+import rng {next, below}
 
 Item = {key: Nat, value: Nat}
 
@@ -10,7 +10,7 @@ items : Nat -> List(Item)
 items(count) -> (
   (items, _) = List.range(count).fold(([], 12345), |(items, seed), i| (
     seed = next(seed)
-    (items.append({key: (seed % 1000000).to_nat(), value: i % 97}), seed)
+    (items.append({key: below(seed, 1000000), value: i % 97}), seed)
   ))
   items
 )

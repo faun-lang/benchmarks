@@ -2,10 +2,10 @@
 
 package {uses: {rng: "../../../lib/rng/rng"}}
 
-import rng {seeds}
+import rng {seeds, below}
 
 numbers : Nat -> List(Nat)
-numbers(count) -> seeds(12345, count).map(|seed| (seed % 1000).to_nat())
+numbers(count) -> seeds(12345, count).map(|seed| below(seed, 1000))
 
 # Each number is mixed with the number of the pass, so no two passes are alike.
 total : List(Nat) -> Nat

@@ -29,7 +29,7 @@ Expr : [
   evaluate(Binary(operator, a, b), arguments, bodies) ->
     Ok(operator.apply(a.evaluate(arguments, bodies)?, b.evaluate(arguments, bodies)?))
   evaluate(Call(function, parts), arguments, bodies) -> (
-    values = parts.try_map(|part| part.evaluate(arguments, bodies))?
+    values = parts.try_map(.evaluate(arguments, bodies))?
     bodies.get(function).err_as(MissingFunction)?.evaluate(values, bodies)
   )
 )
@@ -101,7 +101,7 @@ main!(host) -> (
   host.args.get(1).and_then(U64.from_utf8) is Ok(n) else return host.exit!(2)
   input = host.stdin.read_to_str!()
   input is Ok(source) else return host.exit!(1)
-  Program.from_str(source).and_then(|program| program.run(n)) is Ok(result) else return host.exit!(1)
+  Program.from_str(source).and_then(.run(n)) is Ok(result) else return host.exit!(1)
   printed = host.println!("${result}")
   host.exit!(if printed.is_ok() then 0 else 1)
 )

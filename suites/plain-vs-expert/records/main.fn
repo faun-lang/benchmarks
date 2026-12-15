@@ -2,19 +2,19 @@
 
 package {uses: {rng: "../../../lib/rng/rng"}}
 
-import rng {next, seeds, letter}
+import rng {next, seeds, below, letter}
 
 # A word of 4 to 15 letters.
 word : U64 -> Str
 word(seed) -> (
   seed = next(seed)
-  letters = seeds(seed, 4 + (seed % 12).to_nat())
+  letters = seeds(seed, 4 + below(seed, 12))
   Str.from_ascii(letters.map(letter)).ok_or("")
 )
 
 # A step of 100 either way.
 step : U64 -> Int
-step(seed) -> Int.of_nat((seed % 201).to_nat()) - 100
+step(seed) -> Int.of_nat(below(seed, 201)) - 100
 
 Event : [
   Tick,
@@ -25,11 +25,11 @@ Event : [
   # The event a state of the generator picks.
   new : U64 -> Event
   new(seed) -> (
-    id = ((seed >> 3) % 100000).to_nat()
+    id = below(seed >> 3, 100000)
     seed % 8 is (
       0..3 then Move({id, dx: step(seed >> 20), dy: step(seed >> 40)})
       4..5 then Say({id, text: word(seed)})
-      6 then Quit({id, code: ((seed >> 20) % 256).to_nat()})
+      6 then Quit({id, code: below(seed >> 20, 256)})
       _ then Tick
     )
   )
@@ -45,6 +45,6 @@ main!(host) -> (
   host.args.get(1).and_then(Nat.from_utf8) is Ok(count) else return host.exit!(2)
   log = seeds(12345, count).map(Event.new)
   host.println!("${log.len()}")
-  host.println!("${4.times(0, |total| total + log.map(.weight()).sum())}")
+  host.println!("${4.times(0, .add(log.map(.weight()).sum()))}")
   host.exit!(0)
 )
