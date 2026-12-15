@@ -243,6 +243,11 @@ def rows(found, higher=False, among=None):
     ]
 
 
+# The least range drawn, as a share of the bar's full length: about two
+# pixels on a phone.
+WHISKER = 1.0
+
+
 def chart(metric, entries):
     """One metric of one example: each language's median, and its samples."""
     name, label, meaning, units, where = metric
@@ -264,10 +269,13 @@ def chart(metric, entries):
         places = [at(sample) for sample in found]
         row["value"] = column.write(median)
         row["median"] = at(median)
-        # Sizes have one value, and no spread to draw.
-        row["samples"] = places if len(places) > 1 else []
-        row["highest"] = places[-1]
+        # The samples' range is drawn as a whisker, but not one too narrow to
+        # see, and not for sizes, which have one value.
+        row["low"], row["high"] = places[0], places[-1]
+        row["whisker"] = len(places) > 1 and places[-1] - places[0] >= WHISKER
+        row["highest"] = max(places[-1], row["median"])
         row["range"] = f"{column.write(found[0])} to {column.write(found[-1])}"
+        row["listed"] = ", ".join(column.write(sample) for sample in found)
     return {
         "label": column.headed(label),
         "meaning": meaning,
@@ -570,33 +578,59 @@ def pair(one, other, entries):
 
 
 def spread(time, entries, languages):
-    """Run time program by program, as the benchmarks game's box plots: a row
-    a language, its bar the mean across suites and a dot for each program's
-    multiple of the baseline's, on one scale."""
+    """Run time program by program, as a strip on a log scale: a row a
+    language, in the summary's order, a dot for each program's multiple of
+    the baseline's, and a tick at the language's mean across suites."""
     found = {language: [] for language in time["overall"]}
     for program in PROGRAMS:
         if not does_work(program):
             continue
         for language, ratio in ratios_of(BY_ID["time"], entries[program]).items():
             if language in found:
-                found[language].append(ratio)
-    at, log = scale([ratio for got in found.values() for ratio in got])
+                found[language].append((ratio, title_of(program)))
+    every = [ratio for got in found.values() for ratio, _ in got]
+    if not every:
+        return {"rows": [], "ticks": []}
+    least, most = min(every), max(every)
+    start, end = math.log(least) - 0.15, math.log(most) + 0.15
+
+    def at(ratio):
+        return round(100 * (math.log(ratio) - start) / (end - start), 2)
+
+    # Gridlines at 1, 2 and 5 of each power of ten, labelled at the powers,
+    # so that the labels stay apart on a phone.
+    ticks = [
+        {
+            "at": at(ratio),
+            "label": f"{ratio:g}×" if step == 1 else "",
+            "one": ratio == 1,
+        }
+        for power in range(-4, 4)
+        for step in (1, 2, 5)
+        if least <= (ratio := step * 10.0**power) <= most or ratio == 1
+    ]
     shown = []
     for row in time["summary"]:
         got = sorted(found[row["language"]])
         if not got:
             continue
-        places = [at(ratio) for ratio in got]
+        mean = time["overall"][row["language"]]
         shown.append(
-            row
-            | {
-                "median": at(time["overall"][row["language"]]),
-                "samples": places,
-                "highest": places[-1],
-                "range": f"{times(got[0])} to {times(got[-1])} over {len(got)} programs",
+            {
+                "language": row["language"],
+                "name": row["name"],
+                "alone": row.get("alone"),
+                "value": times(mean),
+                "mean": at(mean),
+                "dots": [
+                    {"at": at(ratio), "title": f"{title}: {times(ratio)}"}
+                    for ratio, title in got
+                ],
+                "range": f"{times(got[0][0])} to {times(got[-1][0])} over "
+                f"{len(got)} programs",
             }
         )
-    return {"rows": shown, "log": log}
+    return {"rows": shown, "ticks": ticks}
 
 
 def overview(metric, entries, groups, languages, across=False):

@@ -1,4 +1,6 @@
-# Goose's benchmarks
+# Plain vs expert
+
+Goose's benchmarks of building values in place, measured against plain and expert C and Rust. They come from Goose's [`bench`](https://github.com/aardappel/goose/tree/master/bench) and are under [Goose's license](LICENSE).
 
 [Goose](https://github.com/aardappel/goose) is a language with no heap, in which every value is built where it will stay. Its [benchmarks](https://github.com/aardappel/goose/blob/master/bench/results.md) show what that is worth against C++ and Rust, so they measure how each language builds values in place.
 

@@ -10,11 +10,11 @@
 {{ macros::table(t=data.summary.table, note="alone", kind="summary") }}
 {{ macros::legend(items=data.summary.legend) }}
 <p class="muted note">Each language's geometric mean across suites, each suite counting the same however many programs it has. The best in each column is bold. Click a heading to sort.</p>
-{% if data.summary.alone %}<p class="muted note" id="alone">{% for group in data.summary.alone %}* {{ group.languages | join(sep=", ") }}: in {{ group.suite }}'s suite only, so measured against {{ data.summary.baseline }} on its programs alone.{% endfor %}</p>{% endif %}
+{% if data.summary.alone %}<p class="muted note" id="alone">{% for group in data.summary.alone %}* {{ group.languages | join(sep=", ") }}: in {{ group.suite }} only, so measured against {{ data.summary.baseline }} on its programs alone.{% endfor %}</p>{% endif %}
 
 <h2>Run time, program by program</h2>
-<p class="muted note">A dot for each program, its run time as a multiple of {{ data.summary.baseline }}'s; the bar ends at the overall figure above.{% if data.spread.log %} On a log scale.{% endif %}</p>
-{{ macros::chart(rows=data.spread.rows, samples=true, note="alone") }}
+{{ macros::strip(spread=data.spread, note="alone") }}
+<p class="muted note">A dot for each program: its run time as a multiple of {{ data.summary.baseline }}'s, on a log scale, where dots that fall together show darker. The upright tick, and the figure beside it, is the language's mean across suites, as in the table above. The stronger line is {{ data.summary.baseline }}'s 1×.</p>
 
 <h2>By suite</h2>
 {{ macros::metrics(metrics=data.metrics, programs=false) }}

@@ -6,7 +6,7 @@
 <main>
 <p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / Language</p>
 <h1>{{ language.name }}</h1>
-<p class="muted">{{ language.version }}{% if language.alone %}. In {{ language.alone }}'s suite only.{% endif %}</p>
+<p class="muted">{{ language.version }}{% if language.alone %}. In {{ language.alone }} only.{% endif %}</p>
 {{ macros::preview(shown=data.preview) }}
 {% if language.versus %}
 <p><strong>Versus</strong>{% for other in language.versus %} <a href="{{ get_url(path='@/' ~ other.page) }}">{{ other.name }}</a>{% if not loop.last %} ·{% endif %}{% endfor %}</p>

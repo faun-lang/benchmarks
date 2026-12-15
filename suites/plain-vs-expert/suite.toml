@@ -1,5 +1,5 @@
-name = "Goose"
-description = "Goose's benchmarks of building values in place, against plain and expert C and Rust and Goose itself."
+name = "Plain vs expert"
+description = "Goose's benchmarks of building values in place, measured against plain and expert C and Rust."
 upstream = "https://github.com/aardappel/goose/tree/master/bench"
 license = "LICENSE"
 order = 3

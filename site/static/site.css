@@ -4,7 +4,10 @@
 
 :root {
   /* Every language's bars are one colour, told apart by name. */
-  --bar: var(--caret);
+  /* The measured value's one accent, checked against the paper in both themes. */
+  --bar: light-dark(#358ee6, #4a9ef8);
+  --grid: color-mix(in srgb, var(--ink) 12%, transparent);
+  --reference: color-mix(in srgb, var(--ink) 45%, transparent);
   --code-string: light-dark(#0a6640, #7cc99a);
   --code-constant: light-dark(#9a3c00, #f0a070);
   --code-keyword: light-dark(#8a2386, #d99ae0);
@@ -124,16 +127,43 @@ body:has(#metric-instructions:checked) [data-metric="instructions"] { display: b
 .plot i { position: absolute; }
 .plot span { position: absolute; padding-left: 0.5em; white-space: nowrap; }
 .plot small { font-size: 1em; font-weight: var(--weight-regular); }
-.bar { top: 5px; bottom: 5px; min-width: 2px; background: var(--bar); }
-.range { top: calc(50% - 0.5px); height: 1px; background: var(--ink); }
-.sample {
-  top: calc(50% - 2.5px);
-  width: 5px;
-  height: 5px;
-  margin-left: -2.5px;
-  border-radius: 50%;
-  background: var(--ink);
+/* Two charts side by side leave their bars room by keeping the names and
+   values to what they need. */
+.charts .chart th { width: 7rem; }
+.charts .plot { margin-right: 6.5rem; }
+.bar { top: 5px; bottom: 5px; min-width: 2px; border-radius: 0 3px 3px 0; background: var(--bar); }
+/* The samples' range: a thin muted line with end caps, across the bar's end. */
+.whisker {
+  top: calc(50% - 4px);
+  height: 8px;
+  border-inline: 1.5px solid var(--ink-muted);
+  background: linear-gradient(var(--ink-muted), var(--ink-muted)) center / 100% 1.5px no-repeat;
 }
+.listed { margin: calc(var(--row) / -2) 0 var(--row); font-size: 0.875rem; color: var(--ink-muted); }
+.listed summary { cursor: pointer; }
+.listed dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 1rem; margin: 0; }
+.listed dt { color: var(--ink); }
+
+/* The front page's strip: a dot a program on a log scale. */
+.strip :is(tbody th, thead td:first-child) { width: 8.5rem; }
+.strip .value { width: 4rem; padding-left: 0.75rem; text-align: right; white-space: nowrap; }
+.strip thead .value { color: var(--ink-muted); font-weight: var(--weight-regular); font-size: 0.8rem; }
+.axis { position: relative; height: 1.25rem; font-size: 0.75rem; color: var(--ink-muted); }
+.axis span { position: absolute; bottom: 0; transform: translateX(-50%); white-space: nowrap; }
+.track { position: relative; height: var(--row); }
+.track i { position: absolute; }
+.grid { top: 0; bottom: 0; width: 1px; background: var(--grid); }
+.grid.one { background: var(--reference); }
+.dot {
+  top: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: var(--bar);
+  opacity: 0.35;
+}
+.mean { top: 3px; bottom: 3px; width: 3px; margin-left: -1.5px; border-radius: 1px; background: var(--ink); }
 
 /* A table of figures: a column for its names, and the rest all one width,
    at least wide enough for a figure; one wider than the page scrolls on its
@@ -220,5 +250,7 @@ main > table:not(.chart) { display: block; max-width: 100%; overflow-x: auto; }
   .figures.summary :is(th, td):not(:first-child) { padding-left: 0.25rem; }
   .figures.summary thead { font-size: 12px; }
   .chart th { width: 7rem; }
-  .plot { margin-right: 8rem; }
+  .plot, .charts .plot { margin-right: 8rem; }
+  .strip :is(tbody th, thead td:first-child) { width: 6.5rem; }
+  .strip .value { width: 3.25rem; padding-left: 0.5rem; }
 }

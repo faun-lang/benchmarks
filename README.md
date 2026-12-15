@@ -14,7 +14,7 @@ Each folder in [`suites`](suites) holds programs from one source, and its README
 
 - [`everyday`](suites/everyday): this repo's own small programs of everyday kinds, grouped by topic.
 - [`benchmarks-game`](suites/benchmarks-game): the Computer Language Benchmarks Game's.
-- [`goose`](suites/goose): Goose's benchmarks of building values in place, against expert C and Rust as well.
+- [`plain-vs-expert`](suites/plain-vs-expert): Goose's benchmarks of building values in place, measured against plain and expert C and Rust.
 - [`koka`](suites/koka): Koka's benchmarks of reference counting and reuse in place.
 - [`are-we-fast-yet`](suites/are-we-fast-yet): Are We Fast Yet's larger programs.
 - [`plb2`](suites/plb2): Attractive Chaos's programming language benchmark v2.
@@ -49,7 +49,7 @@ $ just test [NAME...]    # build every program and check what it prints
 $ just bench [NAME...]   # measure at full size, add the run to results/, and write RESULTS.md
 ```
 
-A name is a program (`goose/tree`, or `tree` where only one suite has it), a suite (`koka`), a playlist (`allocation`) or a language (`faun`). Programs, suites and playlists add up, as languages do, and each narrows the other: `just test n-body faun` checks Faun's n-body, and `just bench faun` measures Faun's programs. `goose` is the suite, which holds every Goose program. An unknown name is refused with the names near it.
+A name is a program (`plain-vs-expert/tree`, or `tree` where only one suite has it), a suite (`koka`), a playlist (`allocation`) or a language (`faun`). Programs, suites and playlists add up, as languages do, and each narrows the other: `just test n-body faun` checks Faun's n-body, and `just bench faun` measures Faun's programs. An unknown name is refused with the names near it.
 
 `just bench` waits for a quiet machine, so it can be left running on one in use: see [Methodology](METHODOLOGY.md#quiet). It uses again every sample whose program, compiler, size and machine are unchanged, so it measures only what is new, and goes on from where it stopped if it is interrupted. Each run is a file in `results`, and the report and the site show each program's newest measures in each language, so a run of one suite or language leaves the others as they were. `just format` formats the code and docs, as CI and the pre-commit hook check.
 
@@ -67,4 +67,4 @@ To measure a new compiler, move its flake input, or nixpkgs for the compilers th
 
 ## Licenses
 
-Each suite's programs are under the license in its folder, and `khash.h` under the MIT license it carries. `lib/rng` follows Goose's `rng.goose`, so it is under [Goose's license](suites/goose/LICENSE). The rest is under [this one](LICENSE).
+Each suite's programs are under the license in its folder, and `khash.h` under the MIT license it carries. `lib/rng` follows Goose's `rng.goose`, so it is under [Goose's license](suites/plain-vs-expert/LICENSE). The rest is under [this one](LICENSE).
