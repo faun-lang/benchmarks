@@ -1,8 +1,7 @@
 name = "Benchmarks game"
-description = "Programs from the Computer Language Benchmarks Game, its C, Rust and Go, and the same in Faun."
+description = "Programs from the Computer Language Benchmarks Game: its own where it has the language, and the same programs written here where it has not."
 upstream = "https://benchmarksgame-team.pages.debian.net/benchmarksgame/"
 license = "LICENSE"
-languages = ["c", "rust", "go", "faun"]
 order = 2
 
 [programs.binary-trees]

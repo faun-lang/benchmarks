@@ -31,6 +31,7 @@ from bench import (
     latest,
     lines_of_code,
     mean_of_means,
+    measured_on,
     members,
     published,
     suite_mean,
@@ -41,9 +42,6 @@ from highlight import highlighted
 
 SITE = ROOT / "site"
 REPOSITORY = "https://github.com/faun-lang/benchmarks"
-
-# The grammar that colours a source, by its file's extension. Goose has none.
-GRAMMARS = {".c": "c", ".rs": "rust", ".go": "go", ".fn": "faun"}
 
 # What the site can show: its name, what it means, the units it can be in, and
 # where an entry keeps it.
@@ -298,7 +296,7 @@ def source(program, language):
     spec = LANGUAGES[language]
     path = folder_of(program) / spec["source"]
     text = without_heading(path.read_text(), spec["comment"])
-    grammar = GRAMMARS.get(path.suffix)
+    grammar = spec.get("grammar")
     return {
         "language": language,
         "name": spec["name"],
@@ -354,13 +352,6 @@ def data(results):
         for program in programs:
             topics.setdefault(PROGRAMS[program].get("topic"), []).append(program)
         found = [entry for program in programs for entry in entries[program].values()]
-        runs = sorted(
-            {
-                (entry["date"][:10], entry["faun"])
-                for entry in found
-                if entry.get("faun")
-            }
-        )
         shown = [language for language in config["languages"] if language in languages]
         suites[suite] = {
             "id": suite,
@@ -371,7 +362,7 @@ def data(results):
                 {"id": language, "name": LANGUAGES[language]["name"]}
                 for language in shown
             ],
-            "runs": [f"{date} with {faun}" for date, faun in runs],
+            "runs": measured_on(found, results["versions"]),
             "topics": [
                 {"name": topic, "id": slug(topic), "programs": found}
                 for topic, found in topics.items()

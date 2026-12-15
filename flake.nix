@@ -1,11 +1,11 @@
 {
   inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
-  # The compiler measured: `nix flake update faun` moves to the newest.
+  # The compilers that nixpkgs lacks come from their own repositories.
+  # `nix flake update INPUT` moves one to its newest.
   inputs.faun = {
     url = "github:faun-lang/faun";
     inputs.nixpkgs.follows = "nixpkgs";
   };
-  # Goose, whose benchmarks the collection measures beside its own programs.
   inputs.goose = {
     url = "github:aardappel/goose";
     flake = false;
@@ -19,11 +19,11 @@
       goose,
     }:
     let
-      # The measurements read Linux's counters, and Faun's native target is
-      # x86-64 Linux.
+      # The measurements read Linux's counters, and every language builds for
+      # x86-64.
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
-      # Its tests are its own repo's to run.
+      # A compiler's tests are its own repo's to run.
       faunCompiler = faun.packages.${system}.default.overrideAttrs { doCheck = false; };
       # Goose has no package: its compiler is built as its README says, and
       # told where its standard library is kept.
@@ -57,7 +57,8 @@
           )
         );
       };
-      # The page is coloured by tree-sitter, Faun by its own grammar.
+      # The page is coloured by tree-sitter, each language by the grammar its
+      # entry in languages.toml names.
       python = pkgs.python3.withPackages (python: [ python.tree-sitter ]);
       grammars = pkgs.linkFarm "grammars" {
         c = pkgs.tree-sitter-grammars.tree-sitter-c;
@@ -88,12 +89,12 @@
             python
             zola
             # The languages compared. C is the shell's own gcc.
-            faunCompiler
             rustc
             rustfmt
             cargo
             go
             gooseCompiler
+            faunCompiler
             # Libraries programs use, as METHODOLOGY.md allows.
             gmp
           ];
@@ -101,6 +102,7 @@
           # Nixpkgs' gcc turns on fortified calls, stack protectors and the like,
           # which a C compiler elsewhere would not, and which C alone would pay for.
           hardeningDisable = [ "all" ];
+          # Faun's compiler names no revision, which its `version` adds.
           FAUN_REVISION = faun.shortRev or "unknown";
         };
       };

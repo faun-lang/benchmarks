@@ -2,7 +2,7 @@
 
 The same small programs are written in each language, checked to print the same output, and measured on one machine while nothing else is running.
 
-The benchmarks are kept by the author of Faun, one of the languages measured. So that this does not tilt them, a program taken from elsewhere is kept as its authors wrote it, every language does the same work by the same algorithm on one thread, Faun's programs get no hints the others are denied, and where Faun is slow the compiler is what changes, not the program. The rules below say this in full.
+So that no language is favoured, a program taken from elsewhere is kept as its authors wrote it, every language does the same work by the same algorithm on one thread, and no language's programs get hints the others are denied. The rules below say this in full.
 
 ## Where the programs come from
 
@@ -12,7 +12,7 @@ A suite taken from elsewhere keeps its source's programs as they are spelled the
 
 ## Libraries
 
-A program may use a library where the people who write that language would reach for one: a simple, common one, such as GMP for big integers in C, a well-known crate in Rust or module in Go, or one of Faun's own in the faun-lang organisation. Nothing niche, and nothing written for the benchmark. A suite taken from elsewhere uses what its source's program uses. Each program's README names any library it uses, and where one is used the numbers are partly the library's, as a big-integer program's are GMP's.
+A program may use a library where the people who write that language would reach for one: a simple, common one, such as GMP for big integers in C, a well-known crate in Rust or module in Go, or one that a language's own project publishes. Nothing niche, and nothing written for the benchmark. A suite taken from elsewhere uses what its source's program uses. Each program's README names any library it uses, and where one is used the numbers are partly the library's, as a big-integer program's are GMP's.
 
 Every library comes through the flake, from nixpkgs, a pinned flake input, or a Cargo or Go lockfile vendored by Nix, so that every build is the same and needs no network.
 
@@ -22,12 +22,12 @@ Every language here is compiled ahead of time to a native program, Goose's by wa
 
 ## Rules for programs
 
-- One program per language. In this repo's own programs, written plainly, as one would in code others will read; a suite taken from elsewhere keeps its source's, as [above](#where-the-programs-come-from) says. Where Faun's is slow, the compiler is what should change.
-- The same algorithm and the same work, as far as a language's own way of working allows: in quicksort Faun builds new lists, where the others sort in place. In binary-trees every node is a heap allocation, the leaves among them, or taken from an arena where the game's program uses one; in k-nucleotide each length of run is counted in a pass of its own, into a hash map, keyed as each of the game's programs keys it: by the bases packed into a 64-bit word in C, as bytes in Rust and as a string in Go. Faun packs them as C does.
+- One program per language. In this repo's own programs, written plainly, as one would in code others will read; a suite taken from elsewhere keeps its source's, as [above](#where-the-programs-come-from) says.
+- The same algorithm and the same work, as far as a language's own way of working allows: a language whose lists never change builds new ones in quicksort, where the others sort in place. In binary-trees every node is a heap allocation, the leaves among them, or taken from an arena where the game's program uses one; in k-nucleotide each length of run is counted in a pass of its own, into a hash map, keyed as each of the game's programs keys it. Each program's README says how its languages differ.
 - One thread. Go's garbage collector may start others, which share the one CPU.
 - No intrinsics, no `unsafe`, and in this repo's own programs no hints to the compiler. A program from elsewhere keeps its source's hints, such as plb2's `inline` and the k-nucleotide C's OpenMP pragmas, which do nothing in a build without OpenMP.
-- No run is a computation that could be worked out once for all. Faun works out a pure computation on constants only once, when it compiles the program, and would then repeat nothing: so a program that does the same work several times varies each run's input, by the run's number or by what the run before left, in every language. Koka's cfold starts each round's numbers from its number, and Are We Fast Yet's json, towers, richards and havlak do likewise.
-- A library only as [Libraries](#libraries) says. C has no hash map, so its k-nucleotide, word-frequency and access-log use klib's `khash.h`, and Goose's words in C does too, where Goose's C++ uses the standard map. The game's k-nucleotide C also brings its own cheap hash function, where Rust, Go and Faun use their default.
+- No run is a computation that could be worked out once for all. A compiler may work out a pure computation on constants when it compiles the program, and would then repeat nothing: so a program that does the same work several times varies each run's input, by the run's number or by what the run before left, in every language. Koka's cfold starts each round's numbers from its number, and Are We Fast Yet's json, towers, richards and havlak do likewise.
+- A library only as [Libraries](#libraries) says. C has no hash map, so its k-nucleotide, word-frequency and access-log use klib's `khash.h`, and Goose's words in C does too, where Goose's C++ uses the standard map. The game's k-nucleotide C also brings its own cheap hash function, where the other languages use their default.
 - A program handles a missing or malformed argument however reads simplest, with a default, by exiting 0 or with an error, and programs need not agree, since the harness always passes one. A program from elsewhere reads it as its source does, where its source reads one.
 - An everyday program is something people write themselves. Where a library is what anyone would use, as for JSON, there is no everyday program of writing it by hand. Quicksort and the binary search tree are the exceptions. Anyone would use a library's, but they show a language well in a few lines.
 
@@ -37,8 +37,8 @@ Every language here is compiled ahead of time to a native program, Goose's by wa
 
 - **Time:** elapsed, from the program's start to its exit.
 - **Instructions:** run in user space. They hold still on a busy machine, so they are good for following one language over time. They are not seconds, so compare languages by time.
-- **Memory:** peak resident memory. The kernel's count can be off by about a quarter of a megabyte. C and Rust load the C library, which is most of what the greeting shows; Faun has none.
-- **Binary:** the stripped program's size. C and Rust link the C library dynamically, so it is not counted; Go's and Faun's programs stand alone.
+- **Memory:** peak resident memory. The kernel's count can be off by about a quarter of a megabyte. C and Rust load the C library, which is most of what the greeting shows.
+- **Binary:** the stripped program's size. C and Rust link the C library dynamically, so it is not counted; a program that links no library dynamically, as Go's do, counts all of its code.
 - **Source**, two ways:
   - **Lines:** those that are neither blank nor only a comment. It is the count most people mean, but it rewards long lines.
   - **Gzip:** comments removed, white space collapsed, and the rest compressed by gzip at its lowest level, as the benchmarks game scores it. It stands for how long and intricate a program is, since long names and repeated lines compress to little.
@@ -50,7 +50,7 @@ A program's `full` size is large enough that its data outgrows the machine's cac
 - **Time**, **CPU time** and **instructions:** of the compiler and every process it starts, the assembler and linker among them.
 - **Memory:** the peak of all those processes together, from a cgroup of their own. It leaves out files already in the page cache, so a compiler's own code is mostly not counted.
 
-Every build starts from a fresh copy of the source that no cache has seen. Standard libraries are compiled already: C's and Rust's come that way, and Go's is built once before anything is measured. Faun has no such library and compiles what a program uses of its own each time. A library a Faun program depends on by URL is downloaded into the compiler's cache when the program is first checked, before anything is measured, so a build reads it from disk. Other libraries are built already, as GMP comes from nixpkgs, but for Rust's crates, which Cargo builds with the program, as it would for anyone building it fresh.
+Every build starts from a fresh copy of the source that no cache has seen. Standard libraries are compiled already where a language's compiler keeps them compiled: C's and Rust's come that way, and Go's is built once before anything is measured. A compiler that keeps none compiles what a program uses of its standard library each time. A library a program depends on by URL is downloaded into the compiler's cache when the program is first checked, before anything is measured, so a build reads it from disk. Other libraries are built already, as GMP comes from nixpkgs, but for Rust's crates, which Cargo builds with the program, as it would for anyone building it fresh.
 
 Every compiler builds for baseline x86-64 at its usual release setting. Nixpkgs' hardening flags are turned off, since C alone would pay for them.
 
@@ -60,7 +60,7 @@ The site draws a chart for each program and each measure, with a bar for each la
 
 ## Machines
 
-Every run so far was on one x86-64 machine, which the site's footer and the methodology page name. Each file in [`results`](results) names its machine, and the report and the site show the newest run's machine alone, never times from two machines side by side. A run on another machine can be published beside the others, and `just site FILE` shows it. That waits on Faun: its native targets are x86-64 Linux and AArch64 macOS, and the measuring reads Linux's counters, so an Arm machine needs Faun to build for AArch64 Linux first.
+Every run so far was on one x86-64 machine, which the site's footer and the methodology page name. Each file in [`results`](results) names its machine, and the report and the site show the newest run's machine alone, never times from two machines side by side. A run on another machine can be published beside the others, and `just site FILE` shows it. The measuring reads Linux's counters, so another machine must run Linux, on a processor every language here can build for.
 
 ## Quiet
 

@@ -1,6 +1,6 @@
 # Goose's benchmarks
 
-[Goose](https://github.com/aardappel/goose) is a language with no heap, in which every value is built where it will stay. Its [benchmarks](https://github.com/aardappel/goose/blob/master/bench/results.md) show what that is worth against C++ and Rust, so they are what to hold Faun's own building of values in place to.
+[Goose](https://github.com/aardappel/goose) is a language with no heap, in which every value is built where it will stay. Its [benchmarks](https://github.com/aardappel/goose/blob/master/bench/results.md) show what that is worth against C++ and Rust, so they measure how each language builds values in place.
 
 | Benchmark              | What it builds                           |
 | ---------------------- | ---------------------------------------- |
@@ -25,9 +25,9 @@ Each is in up to six rows:
 - `main.goose` is Goose's own program, with the `rng.goose` it imports.
 - `main.c` and `main.rs` are Goose's idiomatic C++, in C, and its first Rust: an allocation for each node and each string.
 - `expert.c` and `expert.rs` are its expert C++, in C, and its Rust arenas: an arena of nodes naming each other by index, strings that are parts of the input, storage reserved at its final size. The tables call them `C+` and `Rust+`.
-- `main.fn` is Faun written plainly.
+- `main.fn` is this repo's Faun, written plainly, since Goose's suite has none.
 
-The C and Rust are Goose's programs, spelled as Goose's are. What differs from Goose's own suite:
+The C and Rust are Goose's programs, spelled as Goose's are. They are copies, so moving to a newer Goose with `nix flake update goose` means bringing them up to date by hand. What differs from Goose's own suite:
 
 - A program takes its size as an argument. Goose's has it compiled in, so `main.goose` is built again for each size.
 - Each C and Rust program is one file, so the few helpers of Goose's `bench.h` and `bench.rs` it uses are copied into it. Rust is laid out by rustfmt.
@@ -46,7 +46,7 @@ The C and Rust are Goose's programs, spelled as Goose's are. What differs from G
 - The sizes are Goose's small and medium ones, but for the full sizes of `interp`, `bintrees` and `blur`, which are raised to 24, 19 and 4096 so that their data outgrows the caches. At Goose's sizes it fit in them.
 - `calc` leaves out the count of nodes built, which a parser that returns early does not keep, and `sexp` the length of an error that never happens.
 - `words` is measured against Goose's program that uses its standard dictionary, not the one with a table written by hand.
-- `lru` is left out. It is a cache whose entries are unlinked and linked again where they lie, and a cache in Faun, which has no links to change, would be another program.
+- `lru` is left out. It is a cache whose entries are unlinked and linked again where they lie, which a language with no links to change, as Faun, would write as another program.
 
 ## License
 
