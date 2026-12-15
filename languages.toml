@@ -118,6 +118,9 @@ CGO_ENABLED = "0"
 # cache of its own in the fresh folder. Zig links no C library. The programs
 # start no threads, but `-fsingle-threaded` is left off: with it, the
 # allocator Zig gives `main` would be its debugging one.
+# Zig imports no file outside a program's folder by its path, so lib/rng
+# is given to every program as the module `rng`, which one that does not
+# import it never compiles.
 [languages.zig]
 name = "Zig"
 source = "main.zig"
@@ -129,8 +132,11 @@ build = [
   "ReleaseFast",
   "-mcpu=baseline",
   "-fstrip",
-  "main.zig",
   "-femit-bin={output}",
+  "--dep",
+  "rng",
+  "-Mroot=main.zig",
+  "-Mrng=../../../lib/rng/rng.zig",
 ]
 version = ["zig", "version"]
 grammar = "zig"

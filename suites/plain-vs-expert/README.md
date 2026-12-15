@@ -22,12 +22,13 @@ Goose's benchmarks of building values in place, measured against plain and exper
 | [respond](respond)     | a record of strings and lists, as JSON   |
 | [blur](blur)           | an image, sixteen times                  |
 
-Each is in up to six rows:
+Each is in up to seven rows:
 
 - `main.goose` is Goose's own program, with the `rng.goose` it imports.
 - `main.c` and `main.rs` are Goose's idiomatic C++, in C, and its first Rust: an allocation for each node and each string.
 - `expert.c` and `expert.rs` are its expert C++, in C, and its Rust arenas: an arena of nodes naming each other by index, strings that are parts of the input, storage reserved at its final size. The tables call them C (expert) and Rust (expert).
 - `main.fn` is this repo's Faun, written plainly, since Goose's suite has none.
+- `main.zig` is this repo's Zig, also written plainly: an allocation for each node and each string from its general allocator.
 
 The C and Rust are Goose's programs, spelled as Goose's are. They are copies, so moving to a newer Goose with `nix flake update goose` means bringing them up to date by hand. What differs from Goose's own suite:
 
@@ -52,4 +53,4 @@ The C and Rust are Goose's programs, spelled as Goose's are. They are copies, so
 
 ## License
 
-Goose's programs, and the C and Rust that follow its C++ and Rust, are under its [Apache license](LICENSE), as is [`lib/rng`](../../lib/rng), which follows its `rng.goose`. Each program says in its first lines which of Goose's files it follows and how it was changed.
+Goose's programs, and the C and Rust that follow its C++ and Rust, are under its [Apache license](LICENSE), as is [`lib/rng`](../../lib/rng), whose Faun and Zig follow its `rng.goose`. Each program says in its first lines which of Goose's files it follows and how it was changed.
