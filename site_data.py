@@ -34,6 +34,7 @@ from bench import (
     mean_of_means,
     measured_on,
     members,
+    only_suite,
     published,
     suite_mean,
     suite_of,
@@ -219,12 +220,13 @@ def scale(values):
     ), True
 
 
-def rows(found, higher=False):
+def rows(found, higher=False, among=None):
     """Languages from the best value to the worst, the least first unless
     `higher` is better, each as a multiple of the least where less is better,
-    and as a share of the most for its bar."""
+    and as a share of the most for its bar, or of the most `among` values
+    drawn on the same scale."""
     least = min(found.values(), default=0)
-    at, _ = scale(found.values())
+    at, _ = scale(found.values() if among is None else among)
     return [
         {
             "language": language,
@@ -313,11 +315,13 @@ def ratios_of(metric, entries):
     )
 
 
-def overview(metric, entries, groups, languages):
+def overview(metric, entries, groups, languages, across=False):
     """One metric of some programs: a row each, in groups, each group's mean,
     and over them all the mean of the groups' means, so that a group with many
     programs counts for no more than one with few. A group is a suite, or a
-    topic of one, and its mean is the suite's mean of its programs."""
+    topic of one, and its mean is the suite's mean of its programs. Where the
+    groups are suites, `across`, a language in one suite alone stands apart,
+    since its mean is that suite's."""
     name, label, meaning, _, _ = metric
     shown, means = [], []
     for group, programs in groups:
@@ -347,20 +351,43 @@ def overview(metric, entries, groups, languages):
         for language in languages
         if any(language in mean for mean in means)
     }
-    summary = rows(overall)
+    ranked, apart = split(overall, across)
     _, summary_log = scale(overall.values())
-    for row in summary:
-        # Its value is a multiple already.
-        row["value"], row["times"] = times(overall[row["language"]]), ""
+
+    def drawn(found):
+        shown = rows(found, among=overall.values())
+        for row in shown:
+            # Its value is a multiple already.
+            row["value"], row["times"] = times(overall[row["language"]]), ""
+        return shown
+
     return {
         "id": name,
         "label": label,
         "meaning": meaning,
         "overall": overall,
-        "summary": summary,
+        "summary": drawn(ranked),
+        "apart": [
+            {"name": name, "rows": drawn(found)} for name, found in apart.items()
+        ],
         "summary_log": summary_log,
         "groups": shown,
     }
+
+
+def split(overall, across):
+    """`{language: mean}` as the means ranked together, and those of languages
+    in one suite alone, `{heading: {language: mean}}` by their suite."""
+    if not across:
+        return overall, {}
+    ranked, apart = {}, {}
+    for language, mean in overall.items():
+        if suite := only_suite(language):
+            heading = f"Measured in {SUITES[suite]['name']}'s suite only"
+            apart.setdefault(heading, {})[language] = mean
+        else:
+            ranked[language] = mean
+    return ranked, apart
 
 
 # The front page's table: a column for each of these measures, so headed.
@@ -376,32 +403,56 @@ SUMMARY = {
 def summary(overall, languages):
     """A row for each language, the fastest to run first, and a column for
     each measure of SUMMARY: the language's mean across suites, as a multiple
-    of the best language's, the best in each column marked."""
+    of the best language's, the best in each column marked. Languages in one
+    suite alone follow, apart, under their suite."""
     found = {metric["id"]: metric for metric in overall if metric["id"] in SUMMARY}
     columns = [found[name] for name in SUMMARY if name in found]
+    ranked, apart = split(
+        {
+            language: columns[0]["overall"][language]
+            for language in languages
+            if language in columns[0]["overall"]
+        },
+        True,
+    )
     best = {
-        metric["id"]: min(metric["overall"].values(), default=None)
+        metric["id"]: min(
+            (
+                metric["overall"][language]
+                for language in ranked
+                if language in metric["overall"]
+            ),
+            default=None,
+        )
         for metric in columns
     }
-    measured = [language for language in languages if language in columns[0]["overall"]]
-    measured.sort(key=lambda language: columns[0]["overall"][language])
+
+    def row(language, marked):
+        return {
+            "language": language,
+            "name": LANGUAGES[language]["name"],
+            "cells": [
+                {
+                    "times": "-"
+                    if (ratio := metric["overall"].get(language)) is None
+                    else times(ratio),
+                    "best": marked
+                    and ratio is not None
+                    and ratio == best[metric["id"]],
+                }
+                for metric in columns
+            ],
+        }
+
+    def fastest(found):
+        return sorted(found, key=found.get)
+
     return {
         "columns": [SUMMARY[metric["id"]] for metric in columns],
-        "rows": [
-            {
-                "language": language,
-                "name": LANGUAGES[language]["name"],
-                "cells": [
-                    {
-                        "times": "-"
-                        if (ratio := metric["overall"].get(language)) is None
-                        else times(ratio),
-                        "best": ratio is not None and ratio == best[metric["id"]],
-                    }
-                    for metric in columns
-                ],
-            }
-            for language in measured
+        "rows": [row(language, True) for language in fastest(ranked)],
+        "apart": [
+            {"name": name, "rows": [row(language, False) for language in fastest(by)]}
+            for name, by in apart.items()
         ],
     }
 
@@ -532,7 +583,8 @@ def data(results):
             "name": config["name"],
             "description": config["description"],
             "metrics": [
-                overview(metric, entries, groups, languages) for metric in METRICS
+                overview(metric, entries, groups, languages, across=True)
+                for metric in METRICS
             ],
         }
     # Every suite's programs as one group each, for the front page.
@@ -548,6 +600,7 @@ def data(results):
                 for suite in SUITES
             ],
             languages,
+            across=True,
         )
         for metric in METRICS
     ]
