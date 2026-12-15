@@ -1,0 +1,34 @@
+name = "PolyBench"
+description = "PolyBench/C's loop nests over arrays of doubles: stencils, a factorisation and statistics, each as its loops are written."
+upstream = "https://sourceforge.net/projects/polybench/files/"
+website = "https://sourceforge.net/projects/polybench/"
+license = "LICENSE"
+order = 8
+
+[programs.jacobi-2d]
+tags = ["floats", "arrays", "stencils"]
+focus = "compute"
+check = 20
+quick = 300
+full = 1000
+
+[programs.seidel-2d]
+tags = ["floats", "arrays", "stencils", "in place"]
+focus = "compute"
+check = 20
+quick = 300
+full = 1000
+
+[programs.lu]
+tags = ["floats", "arrays", "matrices", "in place"]
+focus = "compute"
+check = 20
+quick = 300
+full = 1000
+
+[programs.correlation]
+tags = ["floats", "arrays", "matrices"]
+focus = "compute"
+check = 20
+quick = 300
+full = 800
