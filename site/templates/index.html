@@ -24,9 +24,20 @@
     </tr>
     {% endfor %}
   </tbody>
+  {% for group in data.summary.apart -%}
+  <tbody class="apart">
+    <tr><th scope="rowgroup" colspan="{{ data.summary.columns | length + 1 }}">{{ group.name }}</th></tr>
+    {% for row in group.rows -%}
+    <tr>
+      <th scope="row">{{ row.name }}</th>
+      {% for cell in row.cells %}<td>{{ cell.times }}</td>{% endfor %}
+    </tr>
+    {% endfor %}
+  </tbody>
+  {% endfor %}
 </table>
 </div>
-<p class="muted">Each language's mean across suites, as a multiple of the best language's on each program. Memory is the peak while running, and source the gzipped source, which stands for its length. C+ and Rust+ are the expert C and Rust of Goose's suite, and only it has them and Goose.</p>
+<p class="muted">Each language's mean across suites, as a multiple of the best language's on each program. Memory is the peak while running, and source the gzipped source, which stands for its length. A language in one suite alone, such as Goose and the expert C+ and Rust+ of Goose's suite, has that suite's mean, so it is shown apart.</p>
 
 {{ macros::metrics(metrics=data.metrics, languages=data.languages, programs=false) }}
 
