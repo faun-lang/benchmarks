@@ -235,9 +235,11 @@ class Means(unittest.TestCase):
             "goose/tree": {"c": entry(100), "goose": entry(200)},
             "plb2/bedcov": {"c": entry(100), "go": entry(400)},
         }
-        time = across_suites(entries)[3]
-        self.assertIn("| Goose | 1.00 | -    | 2.00  |", time)
-        self.assertIn("| mean  | 1.00 | 4.00 | 2.00  |", time)
+        found = across_suites(entries)
+        # Its mean is under the table, not in a column empty but for one row.
+        self.assertIn("| Goose | 1.00 | -    |", found[3])
+        self.assertIn("| mean  | 1.00 | 4.00 |", found[3])
+        self.assertEqual(found[4], "In Goose's suite alone: Goose 2.00.")
 
 
 def everything(entry):
@@ -361,12 +363,36 @@ class Site(unittest.TestCase):
             [cell["best"] for cell in found["rows"][1]["cells"]], [False, True]
         )
 
+    def test_a_programs_table_is_fastest_first_against_the_baseline(self):
+        found = site_data.program_table(
+            {"c": entry(2e9, rss=4e6), "go": entry(1e9, rss=8e6), "rust": {}}
+        )
+        rows = found["groups"][0]["rows"]
+        self.assertEqual([row["name"] for row in rows], ["Go", "C"])
+        # The multiple of C's time, then seconds and megabytes.
+        self.assertEqual(
+            [cell["text"] for cell in rows[0]["cells"][:3]], ["0.50×", "1.00", "8.0"]
+        )
+        self.assertEqual(
+            [cell["best"] for cell in rows[1]["cells"][:3]], [False, False, True]
+        )
+
+    def test_a_pair_is_the_geometric_mean_of_the_programs_both_ran(self):
+        programs = [p for p in site_data.PROGRAMS if site_data.does_work(p)][:2]
+        entries = {p: {} for p in site_data.PROGRAMS}
+        entries[programs[0]] = {"c": entry(1e9), "go": entry(2e9)}
+        entries[programs[1]] = {"c": entry(4e9), "go": entry(2e9)}
+        found = site_data.pair("go", "c", entries)
+        self.assertEqual(found["programs"], 2)
+        self.assertEqual(found["means"][0], {"label": "run time", "times": "1.00×"})
+        self.assertIsNone(site_data.pair("go", "faun", entries))
+
     def test_a_table_writes_multiples_as_the_summary_does(self):
         found = site_data.cells(
             {"c": 1.0, "go": 1.5, "rust": 24.0}, ["c", "go", "rust", "faun"]
         )
         self.assertEqual(
-            [cell["times"] for cell in found], ["1.00×", "1.5×", "24×", "-"]
+            [cell["text"] for cell in found], ["1.00×", "1.5×", "24×", "-"]
         )
 
     def test_a_language_in_one_suite_is_ranked_and_marked(self):

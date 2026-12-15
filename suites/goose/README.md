@@ -24,7 +24,7 @@ Each is in up to six rows:
 
 - `main.goose` is Goose's own program, with the `rng.goose` it imports.
 - `main.c` and `main.rs` are Goose's idiomatic C++, in C, and its first Rust: an allocation for each node and each string.
-- `expert.c` and `expert.rs` are its expert C++, in C, and its Rust arenas: an arena of nodes naming each other by index, strings that are parts of the input, storage reserved at its final size. The tables call them `C+` and `Rust+`.
+- `expert.c` and `expert.rs` are its expert C++, in C, and its Rust arenas: an arena of nodes naming each other by index, strings that are parts of the input, storage reserved at its final size. The tables call them C (expert) and Rust (expert).
 - `main.fn` is this repo's Faun, written plainly, since Goose's suite has none.
 
 The C and Rust are Goose's programs, spelled as Goose's are. They are copies, so moving to a newer Goose with `nix flake update goose` means bringing them up to date by hand. What differs from Goose's own suite:

@@ -189,7 +189,9 @@ def samples_of(entry, where):
         return [] if entry.get(where[0]) is None else [entry[where[0]]]
     kind, metric = where
     of = metric if callable(metric) else (lambda sample: sample.get(metric))
-    return [value for sample in entry[kind] if (value := of(sample)) is not None]
+    return [
+        value for sample in entry.get(kind, []) if (value := of(sample)) is not None
+    ]
 
 
 def times(ratio):
@@ -282,8 +284,9 @@ def cells(ratios, languages):
     return [
         {
             "language": language,
-            "times": "-" if (ratio := ratios.get(language)) is None else times(ratio),
-            "best": ratios.get(language) == best,
+            "text": "-" if (ratio := ratios.get(language)) is None else times(ratio),
+            "value": ratio,
+            "best": ratio == best,
         }
         for language in languages
     ]
@@ -306,9 +309,294 @@ def ratios_of(metric, entries):
 
 def in_one_suite(language):
     """Whether a language is in one suite alone, so that its mean across
-    suites is that suite's, and its name is marked with a dagger: a star
-    would read as part of names such as C+."""
+    suites is that suite's, and its name is starred."""
     return only_suite(language) is not None
+
+
+def table(columns, groups, corner=""):
+    """A table as every page draws it: a heading for each column, and groups
+    of rows, each group with a heading row of its own where it has a name.
+    Its columns sort, within each group."""
+    return {"corner": corner, "columns": columns, "groups": groups}
+
+
+def column(label, note=""):
+    return {"label": label, "note": note}
+
+
+def language_columns(languages, across):
+    return [
+        column(LANGUAGES[language]["name"])
+        | {"alone": across and in_one_suite(language)}
+        for language in languages
+    ]
+
+
+def multiples_table(shown, languages, programs, across):
+    """An overview's groups as a table, a column a language: with `programs`
+    a group's mean heads a row for each of its programs, and without, a row
+    is a group's mean."""
+    if programs:
+        groups = [
+            {
+                "name": group["name"],
+                "page": group.get("page"),
+                "cells": group["cells"],
+                "rows": [
+                    {"name": row["title"], "page": row["page"], "cells": row["cells"]}
+                    for row in group["rows"]
+                ],
+            }
+            for group in shown
+        ]
+        corner = "Program"
+    else:
+        groups = [
+            {
+                "rows": [
+                    {
+                        "name": group["name"],
+                        "page": group.get("page"),
+                        "cells": group["cells"],
+                    }
+                    for group in shown
+                ]
+            }
+        ]
+        corner = "Suite"
+    return table(language_columns(languages, across), groups, corner)
+
+
+def seconds(ns):
+    found = ns / 1e9
+    if found < 10:
+        return f"{found:.2f}"
+    return f"{found:.1f}" if found < 100 else f"{found:,.0f}"
+
+
+def megabytes(size):
+    found = size / 1e6
+    return f"{found:.1f}" if found < 10 else f"{found:,.0f}"
+
+
+def kilobytes(size):
+    return f"{size / 1e3:,.0f}"
+
+
+def whole(count):
+    return f"{count:,.0f}"
+
+
+# A program's table, as the benchmarks game's: a column for each of these
+# medians, headed and explained.
+MEASURES = [
+    ("time", "secs", "seconds to run, from start to exit", seconds),
+    ("memory", "mem", "peak memory while running, in MB", megabytes),
+    ("source", "gz", "bytes of gzipped source, without comments", whole),
+    ("compile-time", "build", "seconds to compile and link", seconds),
+    ("binary", "binary", "size of the stripped program, in kB", kilobytes),
+]
+BY_ID = {metric[0]: metric for metric in METRICS}
+
+
+def medians(entry):
+    """An entry's median of each of MEASURES that it has."""
+    found = {}
+    for name, *_ in MEASURES:
+        if samples := samples_of(entry, BY_ID[name][4]):
+            found[name] = statistics.median(samples)
+    return found
+
+
+def measure_cells(found, base, best):
+    """The cells of a program's row: its time as a multiple of the baseline's,
+    then each median, the best in each column bold."""
+    ratio = found["time"] / base if base else None
+    cells = [
+        {
+            "text": "-" if ratio is None else times(ratio),
+            "value": ratio,
+            "best": found["time"] == best.get("time"),
+        }
+    ]
+    for name, _, _, write in MEASURES:
+        value = found.get(name)
+        cells.append(
+            {
+                "text": "-" if value is None else write(value),
+                "value": value,
+                "best": value is not None and value == best.get(name),
+            }
+        )
+    return cells
+
+
+def measure_columns():
+    base = LANGUAGES[BASELINE]["name"]
+    return [column("×", f"{base}'s time")] + [
+        column(label) for _, label, _, _ in MEASURES
+    ]
+
+
+def legend():
+    """What each column of a program's table means, to be shown under it."""
+    base = LANGUAGES[BASELINE]["name"]
+    return [{"label": "×", "meaning": f"run time as a multiple of {base}'s"}] + [
+        {"label": label, "meaning": meaning} for _, label, meaning, _ in MEASURES
+    ]
+
+
+def program_table(entries):
+    """A program's languages, the fastest first, with every measure."""
+    found = {
+        language: got
+        for language, entry in entries.items()
+        if "time" in (got := medians(entry))
+    }
+    base = found.get(BASELINE, {}).get("time")
+    best = {
+        name: min(got[name] for got in found.values() if name in got)
+        for name, *_ in MEASURES
+        if any(name in got for got in found.values())
+    }
+    rows_shown = [
+        {
+            "name": LANGUAGES[language]["name"],
+            "page": f"languages/{language}.md",
+            "cells": measure_cells(got, base, best),
+        }
+        for language, got in sorted(found.items(), key=lambda item: item[1]["time"])
+    ]
+    return table(measure_columns(), [{"rows": rows_shown}], "Language")
+
+
+def language_table(language, entries):
+    """A language's programs, suite by suite, with every measure. A column's
+    best is its least across the programs, which says little, so none is
+    bold."""
+    groups = []
+    for suite, config in SUITES.items():
+        rows_shown = []
+        for program in PROGRAMS:
+            if suite_of(program) != suite or not does_work(program):
+                continue
+            got = medians(entries[program].get(language, {}))
+            if "time" not in got:
+                continue
+            base = medians(entries[program].get(BASELINE, {})).get("time")
+            rows_shown.append(
+                {
+                    "name": title_of(program),
+                    "page": page_of(program),
+                    "cells": measure_cells(got, base, {}),
+                }
+            )
+        if rows_shown:
+            groups.append(
+                {
+                    "name": config["name"],
+                    "page": f"{suite}/_index.md",
+                    "rows": rows_shown,
+                }
+            )
+    return table(measure_columns(), groups, "Program")
+
+
+# A pair's table: these measures, a column for each language.
+PAIRED = ["time", "memory", "source"]
+
+
+def pair(one, other, entries):
+    """Two languages program by program: each one's medians side by side, the
+    better bold, and over the programs both ran, the geometric mean of the
+    first's as a multiple of the second's."""
+    labels = {name: label for name, label, _, _ in MEASURES}
+    writes = {name: write for name, _, _, write in MEASURES}
+    names = LANGUAGES[one]["name"], LANGUAGES[other]["name"]
+    columns = [column(labels[name], names[side]) for name in PAIRED for side in (0, 1)]
+    groups, ratios = [], {name: [] for name in PAIRED}
+    for suite, config in SUITES.items():
+        rows_shown = []
+        for program in PROGRAMS:
+            if suite_of(program) != suite or not does_work(program):
+                continue
+            a = medians(entries[program].get(one, {}))
+            b = medians(entries[program].get(other, {}))
+            if "time" not in a or "time" not in b:
+                continue
+            cells = []
+            for name in PAIRED:
+                if a.get(name) and b.get(name):
+                    ratios[name].append(a[name] / b[name])
+                for got, against in ((a, b), (b, a)):
+                    value = got.get(name)
+                    cells.append(
+                        {
+                            "text": "-" if value is None else writes[name](value),
+                            "value": value,
+                            "best": value is not None
+                            and against.get(name) is not None
+                            and value < against[name],
+                        }
+                    )
+            rows_shown.append(
+                {"name": title_of(program), "page": page_of(program), "cells": cells}
+            )
+        if rows_shown:
+            groups.append(
+                {
+                    "name": config["name"],
+                    "page": f"{suite}/_index.md",
+                    "rows": rows_shown,
+                }
+            )
+    if not groups:
+        return None
+    return {
+        "id": f"{one}-vs-{other}",
+        "one": {"id": one, "name": names[0]},
+        "other": {"id": other, "name": names[1]},
+        "programs": sum(len(group["rows"]) for group in groups),
+        "means": [
+            {
+                "label": BY_ID[name][1].lower(),
+                "times": times(math.exp(statistics.fmean(map(math.log, found)))),
+            }
+            for name, found in ratios.items()
+            if found
+        ],
+        "table": table(columns, groups, "Program"),
+    }
+
+
+def spread(time, entries, languages):
+    """Run time program by program, as the benchmarks game's box plots: a row
+    a language, its bar the mean across suites and a dot for each program's
+    multiple of the baseline's, on one scale."""
+    found = {language: [] for language in time["overall"]}
+    for program in PROGRAMS:
+        if not does_work(program):
+            continue
+        for language, ratio in ratios_of(BY_ID["time"], entries[program]).items():
+            if language in found:
+                found[language].append(ratio)
+    at, log = scale([ratio for got in found.values() for ratio in got])
+    shown = []
+    for row in time["summary"]:
+        got = sorted(found[row["language"]])
+        if not got:
+            continue
+        places = [at(ratio) for ratio in got]
+        shown.append(
+            row
+            | {
+                "median": at(time["overall"][row["language"]]),
+                "samples": places,
+                "highest": places[-1],
+                "range": f"{times(got[0])} to {times(got[-1])} over {len(got)} programs",
+            }
+        )
+    return {"rows": shown, "log": log}
 
 
 def overview(metric, entries, groups, languages, across=False):
@@ -363,16 +651,19 @@ def overview(metric, entries, groups, languages, across=False):
         "summary": summary,
         "summary_log": summary_log,
         "groups": shown,
+        "table": multiples_table(shown, languages, True, across),
+        "suites": multiples_table(shown, languages, False, across),
     }
 
 
-# The front page's table: a column for each of these measures, so headed.
+# The front page's table: a column for each of these measures, so headed,
+# and what each means, shown under it.
 SUMMARY = {
-    "time": "Run time",
-    "memory": "Memory",
-    "compile-time": "Compile time",
-    "binary": "Binary",
-    "source": "Source",
+    "time": ("Run time", "time to run, from start to exit"),
+    "memory": ("Memory", "peak memory while running"),
+    "compile-time": ("Build", "time to compile and link from source"),
+    "binary": ("Binary", "size of the stripped program"),
+    "source": ("Source", "gzipped source without comments, for its length"),
 }
 
 
@@ -396,30 +687,42 @@ def summary(overall, languages):
         ]
         for suite in {only_suite(language) for language in measured} - {None}
     }
+    rows_shown = [
+        {
+            "language": language,
+            "name": LANGUAGES[language]["name"],
+            "page": f"languages/{language}.md",
+            "alone": in_one_suite(language),
+            "cells": [
+                {
+                    "text": "-"
+                    if (ratio := metric["overall"].get(language)) is None
+                    else times(ratio),
+                    "value": ratio,
+                    "best": ratio is not None and ratio == best[metric["id"]],
+                }
+                for metric in columns
+            ],
+        }
+        for language in measured
+    ]
     return {
-        "columns": [SUMMARY[metric["id"]] for metric in columns],
+        "columns": [SUMMARY[metric["id"]][0] for metric in columns],
+        "legend": [
+            {"label": SUMMARY[metric["id"]][0], "meaning": SUMMARY[metric["id"]][1]}
+            for metric in columns
+        ],
         "baseline": LANGUAGES[BASELINE]["name"],
         "alone": [
             {"suite": SUITES[suite]["name"], "languages": names}
             for suite, names in alone.items()
         ],
-        "rows": [
-            {
-                "language": language,
-                "name": LANGUAGES[language]["name"],
-                "alone": in_one_suite(language),
-                "cells": [
-                    {
-                        "times": "-"
-                        if (ratio := metric["overall"].get(language)) is None
-                        else times(ratio),
-                        "best": ratio is not None and ratio == best[metric["id"]],
-                    }
-                    for metric in columns
-                ],
-            }
-            for language in measured
-        ],
+        "rows": rows_shown,
+        "table": table(
+            [column(SUMMARY[metric["id"]][0]) for metric in columns],
+            [{"rows": rows_shown}],
+            "Language",
+        ),
     }
 
 
@@ -519,6 +822,12 @@ def data(results):
         for suite in SUITES
     ]
     languages = by_run_time(languages, entries, front)
+    pairs = {
+        f"{one}-vs-{other}": found
+        for one in languages
+        for other in languages
+        if one != other and (found := pair(one, other, entries))
+    }
     suites = {}
     for suite, config in SUITES.items():
         programs = [program for program in PROGRAMS if suite_of(program) == suite]
@@ -577,12 +886,39 @@ def data(results):
     overall = [
         overview(metric, entries, front, languages, across=True) for metric in METRICS
     ]
+    versions = results["versions"]
+    language_pages = {
+        language: {
+            "id": language,
+            "name": LANGUAGES[language]["name"],
+            "version": versions.get(language),
+            "alone": SUITES[only_suite(language)]["name"]
+            if only_suite(language)
+            else None,
+            "table": language_table(language, entries),
+            "versus": [
+                {
+                    "id": other,
+                    "name": LANGUAGES[other]["name"],
+                    "page": f"languages/{language}-vs-{other}.md",
+                }
+                for other in languages
+                if other != language and pairs.get(f"{language}-vs-{other}")
+            ],
+        }
+        for language in languages
+    }
     return {
         "repository": REPOSITORY,
         "date": results["date"][:10],
         "preview": not results["guarded"] or results["sizes"] != "full",
         "languages": [
-            {"id": language, "name": LANGUAGES[language]["name"]}
+            {
+                "id": language,
+                "name": LANGUAGES[language]["name"],
+                "version": versions.get(language),
+                "page": f"languages/{language}.md",
+            }
             for language in languages
         ],
         "hardware": hardware(results),
@@ -590,12 +926,17 @@ def data(results):
         "playlists": list(playlists.values()),
         "metrics": overall,
         "summary": summary(overall, languages),
+        "spread": spread(overall[0], entries, languages),
+        "legend": legend(),
+        "language_pages": language_pages,
+        "pairs": pairs,
         "programs": {
             program: {
                 "title": title_of(program),
                 "suite": suites[suite_of(program)]["name"],
                 "suite_page": f"{suite_of(program)}/_index.md",
                 "size": PROGRAMS[program].get(results["sizes"]),
+                "table": program_table(entries[program]),
                 "charts": [
                     found
                     for metric in METRICS
@@ -668,6 +1009,19 @@ def main():
             "program.html",
             weight,
             {"program": program},
+        )
+    (content / "languages").mkdir()
+    (content / "languages" / "_index.md").write_text("+++\nrender = false\n+++\n")
+    for weight, language in enumerate(shown["language_pages"].values()):
+        (content / "languages" / f"{language['id']}.md").write_text(
+            f'+++\ntitle = {json.dumps(language["name"])}\ntemplate = "language.html"\n'
+            f'weight = {weight}\n[extra]\nlanguage = "{language["id"]}"\n+++\n'
+        )
+    for weight, found in enumerate(shown["pairs"].values()):
+        name = f"{found['one']['name']} versus {found['other']['name']}"
+        (content / "languages" / f"{found['id']}.md").write_text(
+            f'+++\ntitle = {json.dumps(name)}\ntemplate = "pair.html"\n'
+            f'weight = {weight}\n[extra]\npair = "{found["id"]}"\n+++\n'
         )
     (content / "playlists").mkdir()
     (content / "playlists" / "_index.md").write_text("+++\nrender = false\n+++\n")
