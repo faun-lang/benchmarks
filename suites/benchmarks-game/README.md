@@ -32,7 +32,7 @@ What differs from the game:
 
 - One thread, as everywhere here. Rust's binary-trees, fannkuch-redux, k-nucleotide, mandelbrot and spectral-norm do in turn the work the game's hand to threads, and spectral-norm drops the `unsafe` that shared it out and an `#[inline(never)]`. k-nucleotide's C keeps the game's OpenMP pragmas, which do nothing, since it is built without OpenMP.
 - Rust is built for the 2024 edition, so fasta's `try!` is `?` and its `gen` is `r#gen`.
-- Rust and Go are laid out by `rustfmt` and `gofmt`, as `just check` asks. C is as the game has it.
+- Rust and Go are laid out by `rustfmt` and `gofmt`, as CI checks. C is as the game has it.
 - k-nucleotide reads the output of [fasta](fasta)'s C. Its C uses klib's `khash.h` with a cheap hash function of its own, as the game's does. Rust keys its map by byte vectors and Go by strings, as those two of the game's do, where Faun packs the bases into a 64-bit word.
 - Libraries come from the flake: GMP from nixpkgs, linked by pidigits' `link` in [`suite.toml`](suite.toml), and Rust's crates from each program's `Cargo.lock`, which Cargo builds without the network. binary-trees' Rust uses `typed_arena`, and pidigits' Rust `rug` for GMP, its integers alone. A Rust program's compile time includes building its crates, as a fresh `cargo build` does.
 - pidigits' C fills out a last line shorter than ten digits, which the game's leaves out, as the game's rules ask and every other language does.

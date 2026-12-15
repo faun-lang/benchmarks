@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: cachix/install-nix-action@v31
       # This shell leaves out the compilers, which the site does not need.
-      - run: nix develop .#site --command just site
+      - run: nix develop .#site --command bash -ec 'python3 site_data.py && zola --root site build --force --output-dir build/site'
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
