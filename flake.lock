@@ -1,34 +1,34 @@
 {
   "nodes": {
-    "examples": {
+    "benchmarks": {
       "flake": false,
       "locked": {
-        "lastModified": 1797274974,
-        "narHash": "sha256-N+4lIoYdnQ+74EprBGDy8aFjyyl+jrj3biks/Vp1qVk=",
+        "lastModified": 1797285635,
+        "narHash": "sha256-icozd8VkHx75fQjEzYhoaG4x9Y02JNhWC4bRDhts1Tk=",
         "owner": "faun-lang",
-        "repo": "examples",
-        "rev": "ee7cf6f31e63ae57801ae59fde26756e17ff5f8e",
+        "repo": "benchmarks",
+        "rev": "c6b6257e823547a314052de0eac58aa59d7ca180",
         "type": "github"
       },
       "original": {
         "owner": "faun-lang",
-        "repo": "examples",
+        "repo": "benchmarks",
         "type": "github"
       }
     },
     "faun": {
       "inputs": {
-        "examples": "examples",
+        "benchmarks": "benchmarks",
         "nixpkgs": [
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1797279151,
-        "narHash": "sha256-FZ+eSiKUVKzIa3Xebtmidg+pE10hYDdZoy1kzH8dnN4=",
+        "lastModified": 1797306778,
+        "narHash": "sha256-TpI00qtDS2/1INahd/8RzmTf0+ohxH9eOZsnLwGQVcg=",
         "owner": "faun-lang",
         "repo": "faun",
-        "rev": "9fb559c9db3250fd7394d861bceacd2523bc8f25",
+        "rev": "db6dc83d8d53e0f1b0f47c0117fd59acf5607c2d",
         "type": "github"
       },
       "original": {
