@@ -1,0 +1,81 @@
+# Max filter: the brightest value within a circle of radius 26 around each
+# pixel of a colour image, after Halide's apps/max_filter (MIT), over a
+# window of a taller image that moves down a row each round.
+
+package {uses: {rng: "../../../lib/rng/rng"}}
+
+import rng {seeds}
+
+rounds : Nat
+rounds = 2
+
+radius : Nat
+radius = 26
+
+# The halvings of the tallest column a pixel looks along: ceil(log2(radius)) + 1.
+slices : Nat
+slices = 6
+
+# Rows each slice keeps above the image.
+top : Nat
+top = radius + 1
+
+# A column across the circle, `across` from `radius` to its left: the rows
+# `up` above the pixel and `back` above it to read, and the slice to read
+# them from, which together span the circle's height there.
+Column = {across: Nat, up: Nat, back: Nat, slice: Nat}
+
+columns : List(Column)
+columns = List.range(2 * radius + 1).map(|across| (
+  dx = if across < radius then radius - across else across - radius
+  limit = (F32.of_nat(radius) + 0.25) * (F32.of_nat(radius) + 0.25)
+  height = List.range(radius + 1).count(|dy| F32.of_nat(dx * dx + dy * dy) < limit)
+  t = height.min(radius + 1)
+  # floor(log2(2t + 1))
+  slice = (63 - U64.wrap(2 * t + 1).leading_zeros()).min(slices)
+  {across, up: t, back: 2.pow(slice).min(2 * radius) - t - 1, slice}
+))
+
+# The value at `at` of `values`.
+at : (List(F32), Nat) -> F32
+at(values, at) -> values.get(at).ok_or(0.0)
+
+# The plane, `w` by `h`, filtered.
+max_filter : (List(F32), Nat, Nat) -> List(F32)
+max_filter(plane, w, h) -> (
+  rows = top + h
+  # Slice t holds the brightest of each 2^t rows going down, from `top` rows
+  # above the image to its last; rows past the last are the last.
+  first = List.range(rows * w).map(|i| at(plane, (i / w - top).min(h - 1) * w + i % w))
+  rest = List.range(slices - 1).trail(first, |last, t| List.range(rows * w).map(|i| (
+    below = (i / w + 2.pow(t)).min(rows - 1)
+    at(last, i).max(at(last, below * w + i % w))
+  )))
+  levels = [first, *rest]
+  List.range(w * h).map(|i| (
+    (x, y) = (i % w, i / w)
+    columns.fold(0.0, |best, {across, up, back, slice}| (
+      level = levels.get(slice).ok_or([])
+      column = (x + across - radius).min(w - 1)
+      a = at(level, (y + top - up) * w + column)
+      b = at(level, (y + top - back) * w + column)
+      best.max(a.max(b))
+    ))
+  ))
+)
+
+main!(host) -> (
+  host.args.get(1).and_then(Nat.from_utf8) is Ok(w) else return host.exit!(2)
+  h = w
+  # Each colour plane is `rounds` rows taller than a round's window.
+  stride = w * (h + rounds)
+  input = seeds(12345, 3 * stride).map(|seed| F32.of_nat((seed % 65535).to_nat() + 1) / 65535.0)
+  # The sum of every output value, in 65535ths, cut to a whole number.
+  checksum = List.range(rounds).fold(0, |checksum, round| List.range(3).fold(checksum, |checksum, c| (
+    filtered = max_filter(input.drop(c * stride + round * w), w, h)
+    checksum + filtered.map(|v| (v * 65535.0).integer_part().ok_or(0)).sum()
+  )))
+  host.println!("${w}")
+  host.println!("${checksum}")
+  host.exit!(0)
+)
