@@ -135,6 +135,10 @@ body:has(#metric-instructions:checked) [data-metric="instructions"] { display: b
 .summary thead th { white-space: normal; vertical-align: bottom; }
 .summary :is(th, td):not(:first-child) { width: auto; padding-left: 2ch; }
 .summary tbody::before { display: none; }
+/* A row a suite, with no programs under it to set it apart. */
+.suites tbody::before { display: none; }
+/* The dagger of a language in one suite alone, kept off the line's height. */
+:is(.times, .chart) sup { margin-left: 0.1em; font-size: 0.75em; line-height: 0; }
 /* The suite's column stays put while the languages scroll past it. */
 .wide .times tbody th { position: sticky; left: 0; background: var(--paper); }
 .wide .times :is(th, td):not(:first-child) { padding-left: 1.5ch; }
@@ -160,7 +164,10 @@ footer { margin-top: calc(var(--row) * 2); }
   body { padding-inline: 2ch; }
   .times { font-size: 14px; }
   .times :is(th, td):not(:first-child) { width: 6ch; }
-  .summary :is(th, td):not(:first-child) { width: auto; padding-left: 1ch; }
+  /* All five measures fit a phone without scrolling. */
+  .summary { font-size: 13px; }
+  .summary thead th { font-size: 12px; }
+  .summary :is(th, td):not(:first-child) { width: auto; padding-left: 0.75ch; }
   .summary tbody th { padding-right: 0; }
 }
 

@@ -6,7 +6,7 @@
   <tbody>
     {% for row in rows -%}
     <tr class="{{ row.language }}">
-      <th scope="row">{{ row.name }}</th>
+      <th scope="row">{{ row.name }}{% if row.alone %}<sup>†</sup>{% endif %}</th>
       <td>
         <div class="plot"{% if samples %} title="{{ row.range }}"{% endif %}>
           {% if samples -%}
@@ -55,7 +55,7 @@
   {% if metric.summary -%}
   <div class="text">
     <h2>{{ metric.label }} overall</h2>
-    <p class="muted">{{ metric.meaning }} As a multiple of {{ metric.baseline }}'s, the geometric mean of the rows in bold below, each counting the same.{% if metric.marked %} * In one suite alone, so that suite's mean.{% endif %}{% if metric.summary_log %} The bars are on a log scale.{% endif %}</p>
+    <p class="muted">{{ metric.meaning }} As a multiple of {{ metric.baseline }}'s, the geometric mean of {% if programs %}the rows in bold below{% else %}the suites' rows below{% endif %}, each counting the same.{% if metric.marked %} † In one suite alone, so that suite's mean.{% endif %}{% if metric.summary_log %} The bars are on a log scale.{% endif %}</p>
     {{ self::chart(rows=metric.summary) }}
   </div>
   {%- else -%}
@@ -64,7 +64,7 @@
 
   {% if metric.groups -%}
   <div class="wide">
-  <table class="times">
+  <table class="times{% if not programs %} suites{% endif %}">
     <thead>
       <tr>
         <td></td>
@@ -73,7 +73,7 @@
     </thead>
     {% for group in metric.groups %}
     <tbody>
-      <tr class="mean">
+      <tr{% if programs %} class="mean"{% endif %}>
         <th scope="rowgroup">{% if group.page %}<a href="{{ get_url(path='@/' ~ group.page) }}">{{ group.name }}</a>{% else %}{{ group.name }}{% endif %}</th>
         {% for cell in group.cells %}<td class="{{ cell.language }}">{{ cell.times }}</td>{% endfor %}
       </tr>
@@ -89,7 +89,7 @@
     {% endfor %}
   </table>
   </div>
-  <p class="muted">A bold row is the mean of {% if programs %}the programs below it{% else %}its suite's programs{% endif %}.</p>
+  <p class="muted">{% if programs %}A bold row is the mean of the programs below it.{% else %}Each row is the mean of its suite's programs.{% endif %}</p>
   {%- endif %}
 </section>
 {% endfor %}
