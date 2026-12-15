@@ -1,6 +1,6 @@
 # JSON: parse a document from standard input, and count what it holds.
 
-package {uses: {json: "https://github.com/faun-lang/json/releases/download/v0.1.0/GECTUpMRkmX7P1X8jYC6sZ8ani1RnUGYkx8KT1QjouAo.tar.zst"}}
+package {uses: {json: "https://github.com/faun-lang/json/releases/download/v0.2.1/FTvaA5NMzYwshveM7GdV8MenpkEJft5gZmhNdPAXSZne.tar.zst"}}
 
 import json {Json, Int, String, Array, Object}
 
