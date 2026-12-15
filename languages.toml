@@ -11,8 +11,9 @@
 #   or `#`, by which the source's lines and gzipped size are counted.
 # - `build`: the command that builds a program, run in a fresh copy of its
 #   folder, `{output}` being the program to write and `{size}` the size it
-#   will run at. Every language builds for baseline x86-64, optimised as its
-#   users would for a release, and stripped.
+#   will run at. Every language builds for x86-64-v3, optimised as its
+#   users would for a release, and stripped. C is built with
+#   -ffp-contract=off, as no other language fuses `a*b+c` on its own.
 # - `version`: the command whose first line names the compiler.
 # - `grammar`, optional: the tree-sitter grammar in the flake's `grammars`
 #   that colours the source on the site. Without one it is shown plain.
@@ -32,7 +33,18 @@ name = "C"
 source = "main.c"
 baseline = true
 comment = "//"
-build = ["cc", "-O3", "-s", "-I.", "main.c", "-o", "{output}", "-lm"]
+build = [
+  "cc",
+  "-O3",
+  "-march=x86-64-v3",
+  "-ffp-contract=off",
+  "-s",
+  "-I.",
+  "main.c",
+  "-o",
+  "{output}",
+  "-lm",
+]
 version = ["cc", "--version"]
 grammar = "c"
 
@@ -44,7 +56,18 @@ grammar = "c"
 name = "C (expert)"
 source = "expert.c"
 comment = "//"
-build = ["cc", "-O3", "-s", "-I.", "expert.c", "-o", "{output}", "-lm"]
+build = [
+  "cc",
+  "-O3",
+  "-march=x86-64-v3",
+  "-ffp-contract=off",
+  "-s",
+  "-I.",
+  "expert.c",
+  "-o",
+  "{output}",
+  "-lm",
+]
 version = ["cc", "--version"]
 grammar = "c"
 
@@ -56,6 +79,7 @@ build = [
   "rustc",
   "--edition=2024",
   "-Copt-level=3",
+  "-Ctarget-cpu=x86-64-v3",
   "-Cstrip=symbols",
   "main.rs",
   "-o",
@@ -65,7 +89,8 @@ version = ["rustc", "--version"]
 grammar = "rust"
 # A program whose folder has a Cargo.toml uses crates, and Cargo builds it
 # from the crates the flake keeps in $CARGO_VENDOR, never from the network.
-# Its manifest sets the same edition, optimisation and stripping.
+# Its manifest sets the same edition, optimisation and stripping, and the
+# build gives the same target CPU.
 manifest = "Cargo.toml"
 manifest_build = [
   "sh",
@@ -73,7 +98,8 @@ manifest_build = [
   '''
 cargo build --release --offline --locked --quiet \
   --config "source.crates-io.replace-with='vendored'" \
-  --config "source.vendored.directory='$CARGO_VENDOR'"
+  --config "source.vendored.directory='$CARGO_VENDOR'" \
+  --config "build.rustflags=['-Ctarget-cpu=x86-64-v3']"
 cp target/release/main "$0"
 ''',
   "{output}",
@@ -87,6 +113,7 @@ build = [
   "rustc",
   "--edition=2024",
   "-Copt-level=3",
+  "-Ctarget-cpu=x86-64-v3",
   "-Cstrip=symbols",
   "expert.rs",
   "-o",
@@ -109,6 +136,7 @@ grammar = "go"
 GOCACHE = "{build}/go-cache"
 GOTOOLCHAIN = "local"
 GOTELEMETRY = "off"
+GOAMD64 = "v3"
 CGO_ENABLED = "0"
 
 # ReleaseFast, Zig's release setting without safety checks, as C's -O3 has
@@ -130,7 +158,7 @@ build = [
   "build-exe",
   "-O",
   "ReleaseFast",
-  "-mcpu=baseline",
+  "-mcpu=x86_64_v3",
   "-fstrip",
   "-femit-bin={output}",
   "--dep",
@@ -159,7 +187,7 @@ build = [
   '''
 sed -E -i 's|^(let [A-Z]+ = )[0-9]+(;.*// BENCH_N)|\1{size}\2|' main.goose
 goose -O2 --standalone -o goose.c main.goose
-cc -O3 -s goose.c -o "$0" -pthread -lm -ldl
+cc -O3 -march=x86-64-v3 -ffp-contract=off -s goose.c -o "$0" -pthread -lm -ldl
 ''',
   "{output}",
 ]
