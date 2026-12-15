@@ -67,7 +67,7 @@ Node : {id: Nat, local: Transform, world: Transform, children: List(Node)}.(
   new(depth, seed, id) -> (
     seed = next(seed)
     count = if depth == 0 then 0 else 1 + below(seed >> 40, 4)
-    (after, children) = List.range(count).map_accum(id + 1, |id, child| new(depth - 1, next(seed + U64.of_nat(child)), id))
+    (after, children) = List.range(count).map_accum(id + 1, |id, child| new(depth - 1, next(seed + U64.wrap(child)), id))
     (after, Node({id, local: Transform.new(seed), world: Transform.identity, children}))
   )
 
