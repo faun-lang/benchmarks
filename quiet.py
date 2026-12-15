@@ -27,6 +27,16 @@ SLACK_SECONDS = 0.01
 # A machine is quiet after this many quiet windows in a row.
 WINDOW_SECONDS = 1
 QUIET_WINDOWS = 3
+# What a sample's fingerprint keeps of this file: the limits that say what
+# quiet is, so that a sample is taken again when they change, and not when the
+# code that applies them is only rewritten.
+LIMITS = {
+    "machine": MACHINE_LIMIT,
+    "core": CORE_LIMIT,
+    "slack": SLACK_SECONDS,
+    "window": WINDOW_SECONDS,
+    "windows": QUIET_WINDOWS,
+}
 MACHINE = Path("/sys/fs/cgroup/cpu.stat")
 SCHEDSTAT = Path("/proc/schedstat")
 

@@ -1,5 +1,9 @@
 import itertools
+import json
+import os
 import re
+import shutil
+import subprocess
 import tempfile
 import unittest
 from html import unescape
@@ -18,7 +22,9 @@ from bench import (
     Progress,
     across,
     across_suites,
+    LIMITS,
     fingerprint,
+    fingerprint_parts,
     folder_of,
     latest,
     lines_of_code,
@@ -106,6 +112,49 @@ class Resuming(unittest.TestCase):
 
     def test_a_program_whose_output_is_not_text_has_a_fingerprint(self):
         self.assertTrue(fingerprint("benchmarks-game/mandelbrot", "c", "full", cpu=2))
+
+    def test_a_fingerprint_keeps_the_quiet_limits_not_their_code(self):
+        parts = fingerprint_parts("plb2/bedcov", "c", "full", cpu=2)
+        self.assertEqual(parts["quiet"], LIMITS)
+        names = [name for name, _ in parts["files"]]
+        self.assertNotIn("quiet.py", names)
+        self.assertIn("measure.c", names)
+
+    def test_a_compiler_a_script_runs_is_named_by_its_version(self):
+        # Goose's build is a shell script, so the compiler's path is the shell's.
+        parts = fingerprint_parts("plain-vs-expert/tree", "goose", "full", cpu=2)
+        self.assertTrue(parts["version"].startswith("goose "))
+
+    @unittest.skipUnless(shutil.which("nix"), "needs nix")
+    def test_two_fresh_shells_give_one_fingerprint(self):
+        """Two `nix develop` shells on one checkout, started from different
+        folders with different variables, agree on every language's
+        fingerprint, and with this shell: a published sample is used again."""
+        programs = {
+            language: next(p for p in PROGRAMS if written_in(p, [language]))
+            for language in LANGUAGES
+        }
+        code = (
+            "import json, bench; print(json.dumps({l: bench.fingerprint(p, l, "
+            f"'full', 2) for l, p in {programs!r}.items()}}))"
+        )
+        found = []
+        for folder, noise in ((ROOT, "one"), (Path(tempfile.gettempdir()), "two")):
+            done = subprocess.run(
+                ["nix", "develop", str(ROOT), "--command", "python3", "-B", "-c", code],
+                cwd=folder,
+                env={**os.environ, "PYTHONPATH": str(ROOT), "BENCH_NOISE": noise},
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            found.append(json.loads(done.stdout.splitlines()[-1]))
+        here = {
+            language: fingerprint(program, language, "full", 2)
+            for language, program in programs.items()
+        }
+        self.assertEqual(found[0], found[1])
+        self.assertEqual(found[0], here)
 
 
 def entry(wall, rss=1):
