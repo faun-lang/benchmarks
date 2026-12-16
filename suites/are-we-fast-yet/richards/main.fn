@@ -114,26 +114,26 @@ Scheduler : {
   )
 
   task : (Scheduler, Nat) -> Task
-  task(Scheduler({tasks, *}), id) -> tasks.get(id).ok_or(no_task)
+  task(sched, id) -> sched.tasks.get(id).ok_or(no_task)
 
   packet : (Scheduler, Nat) -> Packet
-  packet(Scheduler({packets, *}), id) -> packets.get(id).ok_or(no_packet)
+  packet(sched, id) -> sched.packets.get(id).ok_or(no_packet)
 
   with_task : (Scheduler, Nat, Task -> Task) -> Scheduler
-  with_task(Scheduler(s), id, f) -> Scheduler({tasks: s.tasks.update(id, f), *s})
+  with_task(sched, id, f) -> Scheduler({tasks: sched.tasks.update(id, f), *sched})
 
   with_packet : (Scheduler, Nat, Packet -> Packet) -> Scheduler
-  with_packet(Scheduler(s), id, f) -> Scheduler({packets: s.packets.update(id, f), *s})
+  with_packet(sched, id, f) -> Scheduler({packets: sched.packets.update(id, f), *sched})
 
   # The current task's private record, replaced.
   keeping : (Scheduler, Data) -> Scheduler
-  keeping(sched is Scheduler({current, *}), data) -> sched.with_task(current, |t| {data, *t})
+  keeping(sched, data) -> sched.with_task(sched.current, |t| {data, *t})
 
   # Takes the first packet off the current task's input, and runs the task
   # on it, or on none where it was only waiting.
   run : (Scheduler, Task) -> (Scheduler, Ref)
-  run(sched is Scheduler({current, *}), t) -> (
-    (sched, message) = if t.pending & t.waiting & !t.holding then sched.taken(current, t.input) else (sched, Null)
+  run(sched, t) -> (
+    (sched, message) = if t.pending & t.waiting & !t.holding then sched.taken(sched.current, t.input) else (sched, Null)
     t.data is (
       Device(pending) then sched.device(message, pending)
       Handler(work_in, device_in) then sched.handler(message, work_in, device_in)
@@ -204,13 +204,13 @@ Scheduler : {
   )
 
   hold_self : Scheduler -> (Scheduler, Ref)
-  hold_self(Scheduler(s)) -> (
-    sched = Scheduler({held: s.held + 1, *s}).with_task(s.current, |t| {holding: True, *t})
-    (sched, sched.task(s.current).link)
+  hold_self(sched) -> (
+    sched = Scheduler({held: sched.held + 1, *sched}).with_task(sched.current, |t| {holding: True, *t})
+    (sched, sched.task(sched.current).link)
   )
 
   mark_waiting : Scheduler -> (Scheduler, Ref)
-  mark_waiting(sched is Scheduler({current, *})) -> (sched.with_task(current, |t| {waiting: True, *t}), At(current))
+  mark_waiting(sched) -> (sched.with_task(sched.current, |t| {waiting: True, *t}), At(sched.current))
 
   release : (Scheduler, Nat) -> (Scheduler, Ref)
   release(sched is Scheduler({current, *}), id) -> (

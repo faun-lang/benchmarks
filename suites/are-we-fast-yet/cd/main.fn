@@ -77,23 +77,17 @@ Collision = {aircraft_a: CallSign, aircraft_b: CallSign, position: Vector3D}
 
 # An aircraft's move during a frame, from `one` to `two`.
 Motion : {callsign: CallSign, one: Vector3D, two: Vector3D}.(
-  callsign : Motion -> CallSign
-  callsign(Motion(m)) -> m.callsign
-
-  start : Motion -> Vector3D
-  start(Motion(m)) -> m.one
-
   delta : Motion -> Vector3D
   delta(Motion(m)) -> m.two - m.one
 
   # Where the two aircraft come within the proximity radius of each other
   # during the frame, if they do.
   intersection : (Motion, Motion) -> Result(Vector3D, [Missed])
-  intersection(Motion(m), other is Motion(n)) -> (
-    init1 = m.one
-    init2 = n.one
-    vec1 = delta(Motion(m))
-    vec2 = delta(other)
+  intersection(motion, other) -> (
+    init1 = motion.one
+    init2 = other.one
+    vec1 = motion.delta()
+    vec2 = other.delta()
     radius = proximity_radius
     # The two points move along their segments at constant speed; look for
     # the times v at which their distance is the radius, solving
@@ -188,7 +182,7 @@ corner(a) -> (
 reduced_collision_set : List(Motion) -> List(List(Motion))
 reduced_collision_set(motions) -> (
   (voxels, _) = motions.fold((SortedMap.empty, SortedSet.empty), |(voxels, _), motion|
-    drawn((voxels, SortedSet.empty), voxel_hash(motion.start()), motion))
+    drawn((voxels, SortedSet.empty), voxel_hash(motion.one), motion))
   voxels.values().filter(|motions| motions.len() > 1)
 )
 
@@ -197,7 +191,7 @@ reduced_collision_set(motions) -> (
 collisions_in : (List(Collision), List(Motion)) -> List(Collision)
 collisions_in(found, []) -> found
 collisions_in(found, [motion, *rest]) -> collisions_in(rest.fold(found, |found, other| motion.intersection(other) is (
-  Ok(position) then found.append({aircraft_a: motion.callsign(), aircraft_b: other.callsign(), position})
+  Ok(position) then found.append({aircraft_a: motion.callsign, aircraft_b: other.callsign, position})
   Err(_) then found
 )), rest)
 
