@@ -9,22 +9,22 @@
 <h1>{{ language.name }}</h1>
 {{ macros::preview(shown=data.preview) }}
 {% if language.ranked %}
-<p class="lede">Against {{ base }}, across suites. Lower is better.</p>
+<p class="lede"><strong>1× is {{ base }}, lower is better.</strong></p>
 {{ macros::figures(items=language.figures) }}
 
 <h2>Where it wins and loses</h2>
-<p class="muted note">Faster than {{ base }} on {{ language.ranked.faster }} of {{ language.ranked.count }} programs. Run time as a multiple of {{ base }}'s, on a log scale.</p>
+<p class="muted note">Run time. Faster than {{ base }} on {{ language.ranked.faster }} of {{ language.ranked.count }} programs.</p>
 <div class="pair-of">
   <div><h3>Its best</h3>{{ macros::bars(rows=language.ranked.best, less="faster", more="slower") }}</div>
   <div><h3>Its worst</h3>{{ macros::bars(rows=language.ranked.worst, less="faster", more="slower") }}</div>
 </div>
 {% else %}
-<p class="lede">{{ base }} is the baseline: every figure across programs elsewhere is a multiple of {{ base }}'s.</p>
+<p class="lede">The baseline: 1× everywhere else.</p>
 {% endif %}
 
 {% for view in language.tuned %}
 <h2>Tuned</h2>
-<p>{{ view.version }} runs {{ view.mean }} as fast as plain {{ view.name }}, as a geometric mean over the {{ view.count }} programs that have one. <a href="{{ get_url(path='@/tuned.md') }}#{{ view.language }}">Program by program</a>.</p>
+<p>{{ view.mean }} as fast as plain, over {{ view.count }} programs. <a href="{{ get_url(path='@/tuned.md') }}#{{ view.language }}">By program</a></p>
 {% endfor %}
 
 {% if language.versus %}
@@ -34,7 +34,6 @@
 
 <details class="more">
   <summary>Every program and measure</summary>
-  <p class="muted note">Each figure is the median of the samples.{% if language.tuned %} A tuned version's row is marked.{% endif %} Tap a heading for what it means, or to sort within each suite.</p>
   {{ macros::table(t=language.table, kind="measures") }}
 </details>
 <details class="aside">

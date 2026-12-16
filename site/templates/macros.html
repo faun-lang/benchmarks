@@ -76,7 +76,7 @@
     {% endfor %}
   </tbody>
 </table>
-{% if spread.clipped %}<figcaption class="muted note">A ringed dot is off the scale, beyond 1/{{ spread.span }}× or {{ spread.span }}×; tap it for its figure.</figcaption>{% endif %}
+<figcaption class="muted note">A dot is a program, the tick the mean.{% if spread.clipped %} A ringed dot is beyond {{ spread.span }}× either way.{% endif %}</figcaption>
 </figure>
 {% endmacro %}
 
@@ -148,7 +148,7 @@
 
 {% macro preview(shown) %}
 {% if shown -%}
-<p class="preview"><strong>Preview.</strong> Small sizes or a busy machine. Don't quote the numbers.</p>
+<p class="preview"><strong>Preview:</strong> small sizes or a busy machine.</p>
 {%- endif %}
 {% endmacro %}
 
@@ -182,7 +182,7 @@
   {% if not metric.summary -%}
   <p class="muted">Not measured yet.</p>
   {%- else -%}
-  <p class="muted note">{{ metric.meaning }}{% if metric.summary_log and programs %} The chart is on a log scale.{% endif %}</p>
+  <p class="muted note">{{ metric.label }}{{ self::tip(text=metric.meaning, about=metric.label) }}{% if metric.summary_log and programs %} · log scale{% endif %}</p>
   {% if programs -%}
   {{ self::chart(rows=metric.summary) }}
   {{ self::table(t=metric.table, kind="multiples") }}

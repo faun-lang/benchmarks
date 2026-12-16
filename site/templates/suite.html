@@ -9,7 +9,7 @@
 <p>{{ suite.description }}</p>
 <p class="muted note">{{ suite.count }} programs. {{ macros::links(suite=suite) }}.{% if suite.runs %} Measured {{ suite.runs | join(sep=" and ") }}.{% endif %}</p>
 {{ macros::preview(shown=data.preview) }}
-<p class="lede">Each figure is a multiple of {{ data.summary.baseline }}'s on the same program: <strong>1× is {{ data.summary.baseline }}, lower is better.</strong></p>
+<p class="lede"><strong>1× is {{ data.summary.baseline }}, lower is better.</strong></p>
 {{ macros::views(metrics=suite.metrics) }}
 <details class="more">
   <summary>About the suite</summary>

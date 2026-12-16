@@ -223,11 +223,9 @@ main > table:not(.chart, .bars) { display: block; max-width: 100%; overflow-x: a
 /* Words for a screen reader only. */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* The questions the front page answers, each a way in. */
-.questions ul { list-style: none; padding: 0; margin: 0 0 var(--row); }
-.questions li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.75rem; padding: 2px 0; border-top: 1px solid var(--grid); }
-.questions li:last-child { border-bottom: 1px solid var(--grid); }
-.questions li > a, .questions li > span:first-child { min-height: 2.75rem; display: inline-flex; align-items: center; }
+/* Ways on from the front page's chart: the compare picker and rows of links. */
+.questions { margin: var(--row) 0 calc(2 * var(--row)); }
+.questions .inline-links { margin: 0; }
 .picker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .picker label { display: flex; margin: 0; font-weight: var(--weight-regular); }
 /* Both choices and the button one height, border, padding and face, drawn

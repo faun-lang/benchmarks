@@ -4,63 +4,33 @@
 {% set base = data.summary.baseline %}
 <main>
 <h1>Compiled-language benchmarks</h1>
-<p>The same programs in several compiled languages, each checked to print the same output and measured on one quiet machine.</p>
+<p class="lede">The same programs in each language, on one quiet machine. <strong>1× is {{ base }}, lower is better.</strong></p>
 {{ macros::preview(shown=data.preview) }}
 
 <h2 id="overall" class="visually-hidden">Every language against {{ base }}</h2>
-<p class="lede">Each language as a multiple of {{ base }}: <strong>1× is {{ base }}, lower is better.</strong> Fastest to run first; tap a heading for what it measures.</p>
 {{ macros::table(t=data.summary.table, kind="summary") }}
-<details class="aside">
-  <summary>How these figures are made, and the compilers</summary>
-  <p>Each figure is a language's geometric mean across suites of its figure as a multiple of {{ base }}'s on each program, so that a suite counts the same however many programs it has. Only plain versions count; <a href="{{ get_url(path='@/tuned.md') }}">tuned ones</a> are shown apart. The best in each column is bold. Tap a heading for what it means, or to sort by it.</p>
-  <dl>{% for language in data.languages %}<dt>{{ language.name }}</dt><dd>{{ language.version }}</dd>{% endfor %}</dl>
-</details>
 
-<h2 id="fastest">Run time, program by program</h2>
-<p class="lede">A dot is a program, as a multiple of {{ base }}'s run time; tap or hover one to name it. The tick is the language's mean, as in the table.</p>
+<h2 id="fastest">Run time by program</h2>
 {{ macros::strip(spread=data.spread) }}
 
-<h2>Questions</h2>
-<nav class="questions" aria-label="Questions">
-  <ul>
-    <li><a href="#overall">Which language is fastest?</a></li>
-    <li>
-      <span>Compare two languages</span>
-      <form class="picker" data-pairs="{{ data.pair_ids | join(sep=' ') }}" data-base="{{ get_url(path='languages/') }}" hidden>
-        <label><span class="visually-hidden">First language</span><select name="one">{% for language in data.languages %}<option value="{{ language.id }}"{% if loop.first %} selected{% endif %}>{{ language.name }}</option>{% endfor %}</select></label>
-        <span class="muted">versus</span>
-        <label><span class="visually-hidden">Second language</span><select name="other">{% for language in data.languages %}<option value="{{ language.id }}"{% if language.name == base %} selected{% endif %}>{{ language.name }}</option>{% endfor %}</select></label>
-        <button type="submit">Compare</button>
-      </form>
-      <noscript><span class="muted">from any language's page below</span></noscript>
-    </li>
-    <li>
-      <span>Where does each language win or lose?</span>
-      <span class="inline-links">{% for language in data.languages %}<a href="{{ get_url(path='@/' ~ language.page) }}">{{ language.name }}</a>{% endfor %}</span>
-    </li>
-    {% if data.tuned %}<li><a href="{{ get_url(path='@/tuned.md') }}">What does tuning buy?</a></li>{% endif %}
-    <li><a href="{{ get_url(path='@/methodology.md') }}">How was this measured?</a></li>
-  </ul>
+<nav class="questions" aria-label="More">
+  <form class="picker" data-pairs="{{ data.pair_ids | join(sep=' ') }}" data-base="{{ get_url(path='languages/') }}" hidden>
+    <label><span class="visually-hidden">First language</span><select name="one">{% for language in data.languages %}<option value="{{ language.id }}"{% if loop.first %} selected{% endif %}>{{ language.name }}</option>{% endfor %}</select></label>
+    <span class="muted">versus</span>
+    <label><span class="visually-hidden">Second language</span><select name="other">{% for language in data.languages %}<option value="{{ language.id }}"{% if language.name == base %} selected{% endif %}>{{ language.name }}</option>{% endfor %}</select></label>
+    <button type="submit">Compare</button>
+  </form>
+  <p class="inline-links"><span class="muted">Languages</span>{% for language in data.languages %}<a href="{{ get_url(path='@/' ~ language.page) }}">{{ language.name }}</a>{% endfor %}</p>
+  <p class="inline-links"><a href="{{ get_url(path='@/faq.md') }}">FAQ</a><a href="{{ get_url(path='@/methodology.md') }}">Methodology</a>{% if data.tuned %}<a href="{{ get_url(path='@/tuned.md') }}">Plain and tuned</a>{% endif %}<a href="{{ get_url(path='@/methodology.md') }}#machine">Compilers</a></p>
 </nav>
 
-
-
 <h2 id="by">By suite or focus</h2>
-<p class="muted note">Each figure is a multiple of {{ base }}'s on the same programs, so 1.00× is {{ base }} and lower is better; the best in each row is bold. A suite is where programs come from, and a focus what they mostly spend their time on.</p>
 {{ macros::views(metrics=data.metrics, grouped=true, programs=false) }}
 
 <h2>Suites</h2>
-<ul class="list">
-  {% for suite in data.suites -%}
-  <li><a href="{{ get_url(path='@/' ~ suite.id ~ '/_index.md') }}">{{ suite.name }}</a> <span class="muted">{{ suite.count }} programs.</span> {{ suite.description }}</li>
-  {% endfor %}
-</ul>
+<p class="inline-links">{% for suite in data.suites %}<a href="{{ get_url(path='@/' ~ suite.id ~ '/_index.md') }}" title="{{ suite.description }}">{{ suite.name }}</a>{% endfor %}</p>
 
 <h2>Playlists</h2>
-<ul class="list">
-  {% for playlist in data.playlists -%}
-  <li><a href="{{ get_url(path='@/playlists/' ~ playlist.id ~ '.md') }}">{{ playlist.name }}</a>: {{ playlist.description }}</li>
-  {% endfor %}
-</ul>
+<p class="inline-links">{% for playlist in data.playlists %}<a href="{{ get_url(path='@/playlists/' ~ playlist.id ~ '.md') }}" title="{{ playlist.description }}">{{ playlist.name }}</a>{% endfor %}</p>
 </main>
 {% endblock %}

@@ -10,7 +10,7 @@
 {{ macros::preview(shown=data.preview) }}
 
 {% if not program.charts %}<p class="muted">Not measured yet.</p>{% else %}
-<p class="muted note">{% if program.size %}Measured at size {{ program.size | num_format }}. {% endif %}A bar is the median of the samples, and the thin line across its end their range where it is wide enough to see.{% if program.tuned %} A tuned version is marked; it may do anything to be fast but must print the same by the same algorithm.{% endif %}</p>
+{% if program.size %}<p class="muted note">Size {{ program.size | num_format }}. Bars are medians, whiskers the range.</p>{% endif %}
 <div class="charts">
   {% for chart in program.charts | slice(end=2) %}
   <div>
@@ -22,7 +22,6 @@
 
 <details class="more">
   <summary>Every measure</summary>
-  <p class="muted note">Each figure is the median of the samples, the best in each column bold. Tap a heading for what it means, or to sort.</p>
   {{ macros::table(t=program.table, kind="measures") }}
   <div class="charts">
     {% for chart in program.charts | slice(start=2) %}
@@ -36,7 +35,6 @@
 {% if program.details %}
 <details class="more">
   <summary>How it ran</summary>
-  <p class="muted note">Counts the kernel keeps the same way for every language, which help explain the times.</p>
   <div class="charts">
     {% for chart in program.details %}
     <div>

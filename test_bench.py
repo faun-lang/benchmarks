@@ -481,6 +481,15 @@ class Highlighting(unittest.TestCase):
 
 
 class Site(unittest.TestCase):
+    def test_the_questions_link_the_methodology_on_the_site(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "faq.md"
+            site_data.page(ROOT / "FAQ.md", output, "faq.html")
+            shown = output.read_text()
+        self.assertIn("](@/methodology.md#quiet)", shown)
+        self.assertNotIn("](METHODOLOGY.md", shown)
+        self.assertIn("/blob/main/README.md#tuned-versions)", shown)
+
     def test_a_program_is_shown_before_it_is_measured(self):
         results = {
             "date": "2026-01-01",
