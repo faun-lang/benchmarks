@@ -10,7 +10,6 @@ is_alive(grid, x, y) -> (
 )
 
 # The neighbours of a cell, by how far they are from the one above its left.
-around : List((Nat, Nat))
 around = [(0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2)]
 
 next : Grid -> Grid
@@ -31,7 +30,7 @@ show : Grid -> Str
 show(grid) -> grid.map(|row| row.map(|cell| if cell then "#" else ".").join("")).join("\n")
 
 main!(host) -> (
-  host.args.get(1).and_then(Nat.from_utf8) is Ok(generations) else return host.exit!(2)
+  generations = host.args.get(1).and_then(Nat.from_utf8).ok_or(0)
   host.stdin.read_to_str!() is Ok(pattern) else return host.exit!(1)
   host.println!(show(generations.times(parse(pattern), next)))
   host.exit!(0)

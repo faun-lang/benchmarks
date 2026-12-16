@@ -1,3 +1,4 @@
+import gzip
 import itertools
 import json
 import os
@@ -47,6 +48,7 @@ from bench import (
     plain,
     plain_and_tuned,
     selected,
+    source_bytes,
     stripped,
     suite_mean,
     suite_of,
@@ -69,6 +71,25 @@ class Stripped(unittest.TestCase):
         source = 'a = "# kept ${f({x: "}#"})} #" # gone\nb = \'#\' # gone'
         self.assertEqual(
             stripped(source, "#"), 'a = "# kept ${f({x: "}#"})} #" b = \'#\''
+        )
+
+    def test_fauns_package_block_is_not_counted_as_source(self):
+        source = (
+            '# A program.\npackage {uses: {\n  md5: "https://x/{}.tar",\n'
+            '  rng: "../rng"}}\n\nimport md5 {Md5}\nmain = 1\n'
+        )
+        self.assertEqual(lines_of_code(source, "#", "package"), 2)
+        self.assertEqual(lines_of_code(source, "#"), 5)
+        self.assertEqual(stripped(source, "#", "package"), "import md5 {Md5} main = 1")
+        # Only a block at the top: a later one is code.
+        later = "main = 1\npackage {uses: {}}\n"
+        self.assertEqual(lines_of_code(later, "#", "package"), 2)
+        self.assertEqual(LANGUAGES["faun"]["preamble"], "package")
+        md5 = source_bytes("formats/md5", "faun")
+        text = (ROOT / "suites/formats/md5/main.fn").read_text()
+        self.assertNotIn("https", stripped(text, "#", "package"))
+        self.assertLess(
+            md5, len(gzip.compress(stripped(text, "#").encode(), 1, mtime=0))
         )
 
     def test_lines_leave_out_blanks_and_comments(self):

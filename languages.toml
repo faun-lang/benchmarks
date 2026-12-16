@@ -22,6 +22,9 @@
 #   being the folder bench.py builds in.
 # - `manifest` and `manifest_build`, optional: a program whose folder has the
 #   manifest is built by `manifest_build` instead.
+# - `preamble`, optional: the keyword of a block at the top of a source that
+#   names the packages it uses, as Faun's `package {...}`, which the lines
+#   and gzipped size leave out, as Go's go.mod and Rust's Cargo.toml are.
 # - `baseline`, on one language: the one every other is compared with in the
 #   figures across programs, as a multiple of its figure on each program both
 #   have. It must be in every program.
@@ -158,6 +161,7 @@ version = ["goose", "version"]
 name = "Faun"
 source = "main.fn"
 comment = "#"
+preamble = "package"
 build = ["faun", "build", "main.fn", "-o", "{output}"]
 # Its compiler names no revision, so the flake gives it.
 version = ["sh", "-c", 'echo "$(faun --version) ($FAUN_REVISION)"']
