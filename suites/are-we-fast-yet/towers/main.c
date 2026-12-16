@@ -1,12 +1,12 @@
 // Towers: solve the towers of Hanoi for 13 disks, each disk a linked node, as many times as asked.
-// A C translation of Are We Fast Yet's benchmarks/C++/src/towers.h (MIT), changed to take its number of iterations as an argument and to build and move the tower on other piles in each run.
+// A C translation of Are We Fast Yet's benchmarks/C++/src/towers.h (MIT), changed to take its number of iterations as an argument and to increase the disk sizes with each run.
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 typedef struct TowersDisk {
-    int32_t size;
+    int64_t size;
     struct TowersDisk *next;
 } TowersDisk;
 
@@ -15,7 +15,7 @@ typedef struct {
     int32_t moves_done;
 } Towers;
 
-static TowersDisk *new_disk(int32_t size) {
+static TowersDisk *new_disk(int64_t size) {
     TowersDisk *disk = malloc(sizeof *disk);
     *disk = (TowersDisk){.size = size};
     return disk;
@@ -55,8 +55,8 @@ static void move_top_disk(Towers *t, int32_t from_pile, int32_t to_pile) {
     t->moves_done += 1;
 }
 
-static void build_tower_at(Towers *t, int32_t pile, int32_t disks) {
-    for (int32_t i = disks; i >= 0; i -= 1) push_disk(t, new_disk(i), pile);
+static void build_tower_at(Towers *t, int32_t pile, int32_t disks, int64_t run) {
+    for (int32_t i = disks; i >= 0; i -= 1) push_disk(t, new_disk(run + i), pile);
 }
 
 static void move_disks(Towers *t, int32_t disks, int32_t from_pile, int32_t to_pile) {
@@ -70,15 +70,11 @@ static void move_disks(Towers *t, int32_t disks, int32_t from_pile, int32_t to_p
     }
 }
 
-// Which piles the tower is built on and moved to turns with each run, so
-// that no two runs are alike.
 static int32_t benchmark(Towers *t, int64_t run) {
-    int32_t from_pile = run % 3;
-    int32_t to_pile = (run + 1) % 3;
     *t = (Towers){0};
-    build_tower_at(t, from_pile, 13);
+    build_tower_at(t, 0, 13, run);
     t->moves_done = 0;
-    move_disks(t, 13, from_pile, to_pile);
+    move_disks(t, 13, 0, 1);
     for (int32_t pile = 0; pile < 3; pile += 1) delete_disks(t->piles[pile]);
     return t->moves_done;
 }
