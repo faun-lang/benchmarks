@@ -2,10 +2,8 @@
 # back, for a number of time steps, after PolyBench/C 4.2.1's
 # stencils/jacobi-2d (OSU), its input made from the round's number each round.
 
-rounds : Nat
 rounds = 4
 
-tsteps : Nat
 tsteps = 100
 
 # The value at `index` of `grid`.
@@ -22,7 +20,7 @@ step(src, dst, n) -> List.range(n * n).map(|k| (
 ))
 
 main!(host) -> (
-  host.args.get(1).and_then(Nat.from_utf8) is Ok(n) else return host.exit!(2)
+  n = host.args.get(1).and_then(Nat.from_utf8).ok_or(0)
   size = F64.of_nat(n)
   # Each value, in millionths, cut to a whole number and summed.
   checksum = List.range(rounds).fold(0, |checksum, r| (

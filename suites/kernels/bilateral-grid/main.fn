@@ -7,15 +7,12 @@ package {uses: {rng: "../../../lib/rng/rng"}}
 
 import rng {seeds}
 
-rounds : Nat
 rounds = 12
 
 # Pixels across a cell of the grid.
-s_sigma : Nat
 s_sigma = 8
 
 # Cells along the grid's brightness: those a pixel is read from.
-depth : Nat
 depth = 12
 
 # A cell of the grid: a sum of brightnesses and how many were added.
@@ -105,7 +102,7 @@ bilateral(image, w, h, r_sigma) -> (
 )
 
 main!(host) -> (
-  host.args.get(1).and_then(Nat.from_utf8) is Ok(w) else return host.exit!(2)
+  w = host.args.get(1).and_then(Nat.from_utf8).ok_or(0)
   h = w
   # The image is `rounds` rows taller than a round's window.
   input = seeds(12345, w * (h + rounds)).map(|seed| F32.of_nat((seed % 65535).to_nat() + 1) / 65535.0)
