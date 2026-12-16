@@ -359,11 +359,63 @@ def in_one_suite(language):
     return only_suite(language) is not None
 
 
-def table(columns, groups, corner=""):
+def table(columns, groups, corner="", heading=1.0):
     """A table as every page draws it: a heading for each column, and groups
     of rows, each group with a heading row of its own where it has a name.
     Its columns sort, within each group."""
-    return {"corner": corner, "columns": columns, "groups": groups}
+    return {"corner": corner, "columns": columns, "groups": groups} | widths(
+        columns, groups, corner, heading
+    )
+
+
+# How many characters of figures and headings fit across the page beside
+# one another, a little under what a wide screen gives, since faces differ.
+ACROSS_CH = 64
+
+
+def chars(text):
+    """How wide `text` is in widths of a digit, the unit of CSS's `ch`:
+    punctuation narrower, the multiplication sign wider."""
+    return sum(0.5 if c in ".,/:' " else 1.3 if c == "×" else 1 for c in text)
+
+
+def widths(columns, groups, corner, heading=1.0):
+    """How wide, in digits, a table's name column and each of its figure
+    columns must be: the names as long as the longest, a group's name in bold
+    among them unless it spans the row, and the figures all one width, as wide
+    as the widest figure or heading. A heading is its full word where every
+    column fits across the page at that width, and its short one otherwise,
+    always on a narrow screen. `heading` is the headings' size against the
+    figures'."""
+    names = [chars(corner)]
+    figures = []
+    for group in groups:
+        rows = list(group["rows"])
+        if group.get("name") and group.get("cells"):
+            rows.append(group | {"bold": True})
+        for row in rows:
+            note = row.get("note", "")
+            name = chars(row["name"]) + (chars(note) + 1 if note else 0)
+            name += 2 if row.get("star") else 0
+            name += 2 if row.get("tuned") else 0
+            names.append(name * (1.1 if row.get("bold") else 1))
+            figures += [chars(cell["text"]) * 1.05 for cell in row["cells"]]
+    # A heading's note, its unit or version, is set at 0.8 of its size.
+    notes = [chars(column["note"]) * heading * 0.8 for column in columns]
+    wide = [chars(column["label"]) * heading for column in columns]
+    narrow = [
+        chars(column.get("short", column["label"])) * heading for column in columns
+    ]
+    name = max(names)
+    cell = max(figures + notes + wide, default=4)
+    short = max(figures + notes + narrow, default=4)
+    fits = name + len(columns) * (cell + 1) <= ACROSS_CH
+    return {
+        "name_ch": round(name, 1),
+        "cell_ch": round(cell if fits else short, 1),
+        "narrow_ch": round(short, 1),
+        "short": not fits,
+    }
 
 
 # A column heading's word on a narrow screen, where the full one would not fit
@@ -928,6 +980,8 @@ def summary(overall, languages):
             ],
             [{"rows": rows_shown}],
             "Language",
+            # The summary's headings are set smaller, as site.css says.
+            heading=0.85,
         ),
     }
 
