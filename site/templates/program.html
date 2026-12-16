@@ -6,11 +6,7 @@
 <main>
 <p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / <a href="{{ get_url(path='@/' ~ program.suite_page) }}">{{ program.suite }}</a></p>
 <h1>{{ page.title }}</h1>
-{% set parts = page.content | split(pat="</p>") %}{{ parts | first | safe }}</p>
-{% if parts | length > 2 %}<details class="more">
-  <summary>About the program</summary>
-  {{ parts | slice(start=1) | join(sep="</p>") | safe }}
-</details>{% endif %}
+{{ page.content | safe }}
 {{ macros::preview(shown=data.preview) }}
 
 {% if not program.charts %}<p class="muted">Not measured yet.</p>{% else %}
@@ -51,13 +47,7 @@
 {% endif %}
 {% endif %}
 
-<h2>Code</h2>
-{% for source in program.sources %}
-<details class="source">
-  <summary><strong>{{ source.name }}</strong> <span class="muted">{{ source.lines }} lines</span></summary>
-  <p class="muted"><a href="{{ source.url }}">On GitHub</a></p>
-  {{ macros::source(source=source) }}
-</details>
-{% endfor %}
+<h2 id="code">Code</h2>
+{{ macros::code(sources=program.sources) }}
 </main>
 {% endblock %}

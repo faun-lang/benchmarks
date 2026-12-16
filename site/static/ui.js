@@ -258,4 +258,36 @@ document.addEventListener("DOMContentLoaded", () => {
       if (views.some((view) => view.id === location.hash.slice(1))) select(location.hash.slice(1));
     });
   }
+
+  // A program's code: a pill shows a language's source, and a second sets
+  // one beside another; a third takes the place of the one picked first.
+  for (const code of document.querySelectorAll(".code")) {
+    const pills = [...code.querySelectorAll(".pills button")];
+    const panes = [...code.querySelectorAll(".panes .source")];
+    if (!pills.length) continue;
+    let picked = [(pills.find((pill) => pill.dataset.language === "c") || pills[0]).dataset.language];
+    const show = () => {
+      for (const pill of pills) pill.setAttribute("aria-pressed", picked.includes(pill.dataset.language));
+      for (const pane of panes) {
+        pane.open = true;
+        pane.hidden = !picked.includes(pane.dataset.language);
+        pane.style.order = picked.indexOf(pane.dataset.language);
+      }
+      code.classList.toggle("two", picked.length === 2);
+    };
+    for (const pill of pills) {
+      pill.addEventListener("click", () => {
+        const language = pill.dataset.language;
+        if (picked.includes(language)) {
+          if (picked.length > 1) picked = picked.filter((one) => one !== language);
+        } else {
+          picked = [...picked, language].slice(-2);
+        }
+        show();
+      });
+    }
+    code.classList.add("picking");
+    code.querySelector(".pills").hidden = false;
+    show();
+  }
 });

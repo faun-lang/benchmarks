@@ -207,6 +207,33 @@ dd { margin: 0; }
 /* A source is folded until asked for, and scrolls inside its own box. */
 main pre { max-width: 100%; overflow-x: auto; overflow-wrap: normal; }
 .source { margin-bottom: calc(var(--row) / 2); }
+/* A program's code: a row of pills, one a language, and the sources picked,
+   two side by side where there is room. */
+.pills { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: var(--row); }
+.pills button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--boundary);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.pills button:hover { border-color: var(--ink); color: var(--ink); }
+.pills button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.pills button:focus-visible { outline: 2px solid var(--caret); outline-offset: 2px; }
+.code.picking .panes { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+.code.picking .source { margin: 0; }
+.code.picking .source > summary { list-style: none; pointer-events: none; }
+.code.picking .source > summary::-webkit-details-marker { display: none; }
+.code.picking .source > summary::before { content: none; }
+.code.picking .source > summary a { pointer-events: auto; }
+.code.picking .source pre { max-height: 36rem; overflow: auto; }
+@media (width >= 60rem) {
+  .code.picking.two { width: min(100vw - 4rem, 72rem); margin-left: 50%; transform: translateX(-50%); }
+  .code.picking.two .panes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
 .source summary { cursor: pointer; }
 .source[open] summary { margin-bottom: calc(var(--row) / 2); }
 
@@ -392,3 +419,4 @@ ul.list li { margin-bottom: calc(var(--row) / 3); }
   .masthead nav > * { min-height: 2.75rem; display: inline-flex; align-items: center; }
   details.source > summary { min-height: 2.75rem; }
 }
+.readme { margin-top: calc(2 * var(--row)); }
