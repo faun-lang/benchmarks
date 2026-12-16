@@ -1,5 +1,5 @@
 // Towers: solve the towers of Hanoi for 13 disks, each disk a linked node, as many times as asked.
-// A Goose translation of Are We Fast Yet's benchmarks/C++/src/towers.h (MIT), changed to take its number of iterations as an argument and to build and move the tower on other piles in each run.
+// A Goose translation of Are We Fast Yet's benchmarks/C++/src/towers.h (MIT), changed to take its number of iterations as an argument and to increase the disk sizes with each run.
 import std;
 import os;
 
@@ -31,10 +31,10 @@ fn move_top_disk(t: Towers&, from_pile: i64, to_pile: i64) {
     t.moves_done++;
 }
 
-fn build_tower_at(t: Towers&, pile: i64, disks: i64) {
+fn build_tower_at(t: Towers&, pile: i64, disks: i64, run: i64) {
     var i = disks;
     while i >= 0 {
-        push_disk(t, t.disks.push(TowersDisk { size: i, next: null }), pile);
+        push_disk(t, t.disks.push(TowersDisk { size: run + i, next: null }), pile);
         i--;
     }
 }
@@ -50,15 +50,11 @@ recursive fn move_disks(t: Towers&, disks: i64, from_pile: i64, to_pile: i64) {
     }
 }
 
-// Which piles the tower is built on and moved to turns with each run, so
-// that no two runs are alike.
 fn benchmark(run: i64) -> i64 {
-    let from_pile = run % 3;
-    let to_pile = (run + 1) % 3;
     var disks: TowersDisk[>..] = [];
     var t = Towers { disks: disks, piles: [null, null, null], moves_done: 0 };
-    build_tower_at(t, from_pile, 13);
-    move_disks(t, 13, from_pile, to_pile);
+    build_tower_at(t, 0, 13, run);
+    move_disks(t, 13, 0, 1);
     return t.moves_done;
 }
 

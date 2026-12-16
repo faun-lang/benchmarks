@@ -1,12 +1,11 @@
 // Towers: solve the towers of Hanoi for 13 disks, each disk a linked node, as many times as asked.
 // This repo's Zig, after Are We Fast Yet's benchmarks/C++/src/towers.h (MIT),
-// changed to take its number of iterations as an argument and to build and
-// move the tower on other piles in each run.
+// changed to take its number of iterations as an argument and to increase the disk sizes with each run.
 
 const std = @import("std");
 
 const Disk = struct {
-    size: i32,
+    size: usize,
     next: ?*Disk = null,
 };
 
@@ -44,11 +43,12 @@ const Towers = struct {
         t.moves_done += 1;
     }
 
-    fn buildTowerAt(t: *Towers, pile: usize, disks: i32) !void {
-        var i = disks;
-        while (i >= 0) : (i -= 1) {
+    fn buildTowerAt(t: *Towers, pile: usize, disks: usize, run: usize) !void {
+        var i = disks + 1;
+        while (i > 0) {
+            i -= 1;
             const disk = try t.gpa.create(Disk);
-            disk.* = .{ .size = i };
+            disk.* = .{ .size = run + i };
             t.pushDisk(disk, pile);
         }
     }
@@ -70,16 +70,12 @@ fn fail(message: []const u8) noreturn {
     std.process.exit(1);
 }
 
-// Which piles the tower is built on and moved to turns with each run, so
-// that no two runs are alike.
 fn benchmark(gpa: std.mem.Allocator, run: usize) !i32 {
-    const from_pile = run % 3;
-    const to_pile = (run + 1) % 3;
     var t: Towers = .{ .gpa = gpa };
     defer t.deinit();
-    try t.buildTowerAt(from_pile, 13);
+    try t.buildTowerAt(0, 13, run);
     t.moves_done = 0;
-    t.moveDisks(13, from_pile, to_pile);
+    t.moveDisks(13, 0, 1);
     return t.moves_done;
 }
 

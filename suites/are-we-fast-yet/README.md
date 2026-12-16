@@ -22,7 +22,7 @@ What differs from Are We Fast Yet's own suite:
 - `havlak`'s size is how many times the large graph's loops are found again, which AWFY fixes at 50; AWFY's own size, the small graph's 1500 runs, stays fixed. At larger values it would measure a linear-search set.
 - `cd`'s size is the number of aircraft. Past about 667 the extra aircraft fly off the map, so the count of collisions stays at 14,484 and the larger sizes mostly measure the trees.
 - DeltaBlue's strengths are numbers, not looked up by symbol in a dictionary.
-- So that no run is an expression worked out once for all, each run's input differs, in every language: Json's document has the parse's number for its request counter, `towers` builds and moves the tower between other piles in each run, a Richards scheduler starts its counts from where the last run's ended, and Havlak numbers each search's loops from where the last search's ended. A compiler could otherwise work out a constant run when it compiles the program.
+- So that no run is an expression worked out once for all, each run's input differs, in every language: Json's document has the parse's number for its request counter, `towers` adds the run number to each disk's size, a Richards scheduler starts its counts from where the last run's ended, and Havlak numbers each search's loops from where the last search's ended. A compiler could otherwise work out a constant run when it compiles the program.
 - Mandelbrot, NBody, Queens, Bounce, List and Storage are left out: the first two are the benchmarks game's [n-body](../benchmarks-game/n-body) and mandelbrot, and Koka's [`nqueens`](../koka/nqueens) stands for Queens.
 
 ## License
