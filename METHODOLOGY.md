@@ -65,7 +65,7 @@ A program's `full` size is large enough that its data outgrows the machine's cac
 **Compiling**, on every CPU, as compilers are used:
 
 - **Time**, **CPU time** and **instructions:** of the compiler and every process it starts, the assembler and linker among them.
-- **Memory:** the peak of all those processes together, from a cgroup of their own. It leaves out files already in the page cache, so a compiler's own code is mostly not counted.
+- **Memory:** the peak of all those processes together, from a cgroup of their own. It leaves out files already in the page cache, so a compiler's own code is mostly not counted. It is kept in the results files but not shown on the site.
 
 Every build starts from a fresh copy of the source that no cache has seen. Standard libraries are compiled already where a language's compiler keeps them compiled: C's and Rust's come that way, and Go's is built once before anything is measured. A compiler that keeps none compiles what a program uses of its standard library each time, as Zig's does, though its runtime, compiler_rt, is built once into its cache before anything is measured, as Go's library is. A library a program depends on by URL is downloaded into the compiler's cache when the program is first checked, before anything is measured, so a build reads it from disk. Other libraries are built already, as GMP comes from nixpkgs, but for Rust's crates, which Cargo builds with the program, as it would for anyone building it fresh.
 
