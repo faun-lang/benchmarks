@@ -1,5 +1,5 @@
 # Towers: solve the towers of Hanoi for 13 disks, each disk a linked node, as many times as asked.
-# A Faun translation of Are We Fast Yet's benchmarks/C++/src/towers.h (MIT), changed to take its number of iterations as an argument and to build and move the tower on other piles in each run.
+# A Faun translation of Are We Fast Yet's benchmarks/C++/src/towers.h (MIT), changed to take its number of iterations as an argument and to increase the disk sizes with each run.
 
 import std.host {Host}
 
@@ -40,9 +40,11 @@ Towers : {piles: List(Pile), moves_done: Nat}.(
     Ok(Towers({piles, moves_done: moves_done + 1}))
   )
 
-  # The tower on `pile` with disks from `disks` at the bottom to 0 on top.
-  build_tower_at : (Towers, Nat, Nat) -> Result(Towers, [BigOnSmall])
-  build_tower_at(towers, pile, disks) -> List.range(disks + 1).reverse().try_fold(towers, |towers, size| towers.push_disk(size, pile))
+  # The tower on `pile` with disks from `run + disks` at the bottom to `run` on top.
+  build_tower_at : (Towers, Nat, Nat, Nat) -> Result(Towers, [BigOnSmall])
+  build_tower_at(towers, pile, disks, run) -> (
+    List.range(disks + 1).reverse().try_fold(towers, |towers, size| towers.push_disk(run + size, pile))
+  )
 
   # The top `disks` disks moved from one pile to another, by way of the third.
   move_disks : (Towers, Nat, Nat, Nat) -> Result(Towers, [BigOnSmall, EmptyPile])
@@ -55,15 +57,11 @@ Towers : {piles: List(Pile), moves_done: Nat}.(
   )
 )
 
-# How many moves it takes to build a tower of 13 disks on one pile and move
-# it to the next. Which pile turns with each run, so that no two runs are
-# alike.
+# The number of moves to transfer the top 13 disks.
 benchmark : Nat -> Result(Nat, [BigOnSmall, EmptyPile])
 benchmark(run) -> (
-  from_pile = run % 3
-  to_pile = (run + 1) % 3
-  towers = Towers.empty.build_tower_at(from_pile, 13)?
-  Ok(towers.move_disks(13, from_pile, to_pile)?.moves_done())
+  towers = Towers.empty.build_tower_at(0, 13, run)?
+  Ok(towers.move_disks(13, 0, 1)?.moves_done())
 )
 
 verify_result : Nat -> Bool

@@ -1,5 +1,5 @@
 // Towers: solve the towers of Hanoi for 13 disks, each disk a linked node, as many times as asked.
-// A Go translation of Are We Fast Yet's benchmarks/C++/src/towers.h (MIT), changed to take its number of iterations as an argument and to build and move the tower on other piles in each run.
+// A Go translation of Are We Fast Yet's benchmarks/C++/src/towers.h (MIT), changed to take its number of iterations as an argument and to increase the disk sizes with each run.
 package main
 
 import (
@@ -43,9 +43,9 @@ func (t *towers) moveTopDisk(fromPile, toPile int) {
 	t.movesDone++
 }
 
-func (t *towers) buildTowerAt(pile, disks int) {
+func (t *towers) buildTowerAt(pile, disks, run int) {
 	for i := disks; i >= 0; i-- {
-		t.pushDisk(&towersDisk{size: i}, pile)
+		t.pushDisk(&towersDisk{size: run + i}, pile)
 	}
 }
 
@@ -60,15 +60,11 @@ func (t *towers) moveDisks(disks, fromPile, toPile int) {
 	}
 }
 
-// Which piles the tower is built on and moved to turns with each run, so
-// that no two runs are alike.
 func (t *towers) benchmark(run int) int {
-	fromPile := run % 3
-	toPile := (run + 1) % 3
 	t.piles = [3]*towersDisk{}
-	t.buildTowerAt(fromPile, 13)
+	t.buildTowerAt(0, 13, run)
 	t.movesDone = 0
-	t.moveDisks(13, fromPile, toPile)
+	t.moveDisks(13, 0, 1)
 	return t.movesDone
 }
 
