@@ -80,52 +80,9 @@ main h3 { margin: var(--row) 0 calc(var(--row) / 2); font-size: 1rem; }
 .crumbs { margin-bottom: calc(var(--row) / 4) !important; color: var(--ink-muted); font-size: 0.875rem; }
 .crumbs a { color: inherit; }
 .preview strong { color: var(--warning); }
-main dl:not(.legend) { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 1.5rem; }
+main dl:not(.headline) { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 1.5rem; }
 dt { color: var(--ink-muted); }
 dd { margin: 0; }
-
-/* A row of words, the chosen one set in ink and underlined. */
-.choices {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 1.25rem;
-  margin-bottom: calc(var(--row) / 2);
-}
-.choices legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.choices label {
-  position: relative;
-  margin: 0;
-  color: var(--ink-muted);
-  font-weight: var(--weight-regular);
-  cursor: pointer;
-}
-.choices .name { width: 6.5rem; color: var(--ink-muted); font-size: 0.875rem; align-self: center; }
-.choices label:hover { color: var(--ink); }
-.choices label:has(:checked) {
-  color: var(--ink);
-  text-decoration: underline 2px var(--bar);
-  text-underline-offset: 6px;
-}
-.choices label:has(:focus-visible) { outline: 2px solid var(--caret); outline-offset: 2px; }
-.choices input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-
-.metric { display: none; }
-body:has(#metric-time:checked) [data-metric="time"],
-body:has(#metric-memory:checked) [data-metric="memory"],
-body:has(#metric-compile-time:checked) [data-metric="compile-time"],
-body:has(#metric-compile-memory:checked) [data-metric="compile-memory"],
-body:has(#metric-binary:checked) [data-metric="binary"],
-body:has(#metric-lines:checked) [data-metric="lines"],
-body:has(#metric-source:checked) [data-metric="source"],
-body:has(#metric-instructions:checked) [data-metric="instructions"] { display: block; }
-
-/* The front page's suites or focuses, whichever is chosen. */
-.grouped { display: none; }
-body:not(:has(#group-focus:checked)) [data-group="source"],
-body:has(#group-focus:checked) [data-group="focus"] { display: block; }
-span.grouped { display: none !important; }
-body:not(:has(#group-focus:checked)) span[data-group="source"],
-body:has(#group-focus:checked) span[data-group="focus"] { display: inline !important; }
 
 /* A chart takes a row for each language. */
 .charts {
@@ -145,7 +102,7 @@ body:has(#group-focus:checked) span[data-group="focus"] { display: inline !impor
 /* Two charts side by side leave their bars room by keeping the names and
    values to what they need. */
 .charts .chart th { width: 7rem; }
-.charts .plot { margin-right: 6.5rem; }
+.charts .plot { margin-right: 8rem; }
 .bar { top: 5px; bottom: 5px; min-width: 2px; border-radius: 0 3px 3px 0; background: var(--bar); }
 /* The samples' range: a thin muted line with end caps, across the bar's end. */
 .whisker {
@@ -160,6 +117,7 @@ body:has(#group-focus:checked) span[data-group="focus"] { display: inline !impor
 .listed dt { color: var(--ink); }
 
 /* The front page's strip: a dot a program on a log scale. */
+.strip { margin: 0 0 var(--row); }
 .strip :is(tbody th, thead td:first-child) { width: 8.5rem; }
 .strip .value { width: 4rem; padding-left: 0.75rem; text-align: right; white-space: nowrap; }
 .strip thead .value { color: var(--ink-muted); font-weight: var(--weight-regular); font-size: 0.8rem; }
@@ -220,30 +178,7 @@ body:has(#group-focus:checked) span[data-group="focus"] { display: inline !impor
 .figures .best { font-weight: var(--weight-strong); }
 .figures td[data-value] + td:not([data-value]), .figures td:not([data-value]) { color: var(--ink-muted); }
 .figures .group td { color: var(--ink-muted); }
-.star { margin-left: 1px; font-size: 0.75em; line-height: 0; }
-.star a { text-decoration: none; padding: 0 2px; }
 :target { background: color-mix(in srgb, var(--caret) 15%, transparent); }
-
-/* What each column means: a term and its meaning on a line. */
-.legend { margin-bottom: calc(var(--row) / 2) !important; font-size: 0.875rem; }
-.legend div { display: inline; }
-.legend div:not(:last-child)::after { content: " · "; color: var(--ink-muted); }
-.legend dt { display: inline; color: var(--ink); font-weight: var(--weight-strong); }
-.legend dd { display: inline; margin-left: 0.35em; color: var(--ink-muted); }
-.legend.means { font-size: 1rem; }
-
-/* The suites and focuses, a name and its programs over what it is. */
-main dl.suites { display: block; }
-.suites div { margin-bottom: calc(var(--row) / 2); }
-.suites dt { color: var(--ink); font-weight: var(--weight-strong); }
-.suites dt .muted { font-weight: var(--weight-regular); font-size: 0.875rem; margin-left: 0.35em; }
-.links { font-size: 0.875rem; }
-
-/* A plain table of words, as the languages and their compilers. */
-.plain { border-collapse: collapse; margin-bottom: var(--row); }
-.plain :is(th, td) { padding: 3px 1.5rem 3px 0; font-weight: var(--weight-regular); text-align: left; vertical-align: top; }
-.plain thead th { color: var(--ink-muted); border-bottom: 1px solid color-mix(in srgb, var(--ink) 40%, transparent); }
-.plain tbody :is(th, td) { border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); }
 
 /* A source is folded until asked for, and scrolls inside its own box. */
 main pre { max-width: 100%; overflow-x: auto; overflow-wrap: normal; }
@@ -261,7 +196,7 @@ pre .type { color: var(--code-type); }
 footer { margin-top: calc(var(--row) * 2); padding-top: calc(var(--row) / 2); border-top: 1px solid color-mix(in srgb, var(--ink) 15%, transparent); font-size: 0.875rem; }
 
 /* A README's table scrolls inside itself, never the page. */
-main > table:not(.chart) { display: block; max-width: 100%; overflow-x: auto; }
+main > table:not(.chart, .bars) { display: block; max-width: 100%; overflow-x: auto; }
 
 @media (width < 40rem) {
   :root { --text: 15px; }
@@ -274,6 +209,163 @@ main > table:not(.chart) { display: block; max-width: 100%; overflow-x: auto; }
   .figures.summary thead { font-size: 12px; }
   .chart th { width: 7rem; }
   .plot, .charts .plot { margin-right: 8rem; }
-  .strip :is(tbody th, thead td:first-child) { width: 6.5rem; }
+  .strip :is(tbody th, thead td:first-child) { width: 5.5rem; }
   .strip .value { width: 3.25rem; padding-left: 0.5rem; }
+  .bars th { width: 8rem; }
+  .bars .value { width: 3.25rem; }
+  .headline { column-gap: 1.25rem; }
+  .headline dd { font-size: 1.25rem; }
+}
+
+/* Words for a screen reader only. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* The questions the front page answers, each a way in. */
+.questions ul { list-style: none; padding: 0; margin: 0 0 var(--row); }
+.questions li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.75rem; padding: 2px 0; border-top: 1px solid var(--grid); }
+.questions li:last-child { border-bottom: 1px solid var(--grid); }
+.questions li > a, .questions li > span:first-child { min-height: 2.75rem; display: inline-flex; align-items: center; }
+.picker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.picker select, .picker button {
+  min-height: 2.75rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--boundary);
+  border-radius: var(--corner-control);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.picker button { cursor: pointer; }
+.picker :is(select, button):focus-visible { outline: 2px solid var(--caret); outline-offset: 1px; }
+/* A row of links, each a target a finger can hit. */
+.inline-links { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1rem; }
+.inline-links > * { min-height: 2.75rem; display: inline-flex; align-items: center; }
+.lede { margin-bottom: calc(var(--row) / 2) !important; }
+
+/* A few figures that answer the page's question, large. */
+main dl.headline { display: flex; flex-wrap: wrap; column-gap: 2rem; row-gap: calc(var(--row) / 2); margin-bottom: var(--row); }
+.headline dt { display: flex; align-items: center; font-size: 0.875rem; }
+.headline dd { font-size: 1.5rem; font-weight: var(--weight-strong); font-variant-numeric: proportional-nums; line-height: 1.2; }
+
+/* Bars from 1×: a program a row, less to the left and more to the right. */
+.pair-of { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); column-gap: 2rem; }
+.pair-of h3 { margin-top: 0; }
+.bars { width: 100%; margin-bottom: var(--row); border-collapse: collapse; table-layout: fixed; }
+.bars :is(th, td) { padding: 0; border: 0; font-weight: var(--weight-regular); text-align: left; }
+.bars th { width: 9.5rem; padding: 2px 0.5rem 2px 0; line-height: 1.25; }
+.bars th small { display: block; color: var(--ink-muted); font-size: 0.75rem; }
+.bars .value { width: 4rem; padding-left: 0.5rem; text-align: right; white-space: nowrap; }
+.bars .track { height: 1.5rem; }
+.bars .bar { top: 0.375rem; bottom: 0.375rem; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--bar); }
+.bars .bar.less { border-radius: 4px 0 0 4px; }
+.ends { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--ink-muted); }
+.ends .middle { color: var(--ink); }
+
+/* The choice of measure: a row of tabs, the chosen one underlined. */
+.switcher { margin-bottom: var(--row); }
+.tabs { display: flex; flex-wrap: wrap; column-gap: 0; margin-bottom: 0.25rem; }
+.tabs + .tabs { margin-bottom: calc(var(--row) / 2); }
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.6rem;
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+.tabs a:hover { color: var(--ink); }
+.tabs a { box-shadow: inset 0 -1px var(--grid); }
+.tabs a[aria-current] { color: var(--ink); box-shadow: inset 0 -2px var(--bar); }
+.tabs + .tabs a { box-shadow: none; }
+.tabs + .tabs a[aria-current] { box-shadow: none; background: var(--paper-inset); border-radius: var(--corner-control); }
+.tabs a:focus-visible { outline: 2px solid var(--caret); outline-offset: -2px; }
+/* Without the script, a view shows by its fragment, the first by default;
+   with it, the one chosen. */
+.view { display: none; }
+.view:target, .views:not(:has(.view:target)) > .view.default { display: block; }
+.js .view { display: none !important; }
+.js .view.shown { display: block !important; }
+
+/* A definition on demand: a small mark whose target is larger than it. */
+.tip {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  margin-left: 0.3rem;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 0.65rem;
+  font-weight: var(--weight-strong);
+  line-height: 1;
+  vertical-align: 0.1em;
+  cursor: pointer;
+}
+.tip::before { content: ""; position: absolute; inset: -0.85rem; }
+.tip.star { border: 0; width: auto; margin-left: 0.1rem; font-size: 0.8rem; vertical-align: super; }
+.tip:hover, .tip.on { color: var(--ink); border-color: var(--ink); }
+.tip:focus-visible, .head:focus-visible { outline: 2px solid var(--caret); outline-offset: 2px; }
+.figures thead .head { text-decoration: underline dotted color-mix(in srgb, var(--ink) 35%, transparent); text-underline-offset: 3px; }
+.figures thead .head.on { color: var(--ink); }
+.pop {
+  position: fixed;
+  z-index: 10;
+  max-width: min(20rem, calc(100vw - 16px));
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--corner-overlay);
+  background: var(--paper);
+  box-shadow: var(--lift);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.pop[hidden] { display: none; }
+.pop p { margin: 0; }
+.pop p + p, .pop .value + p { margin-top: 0.15rem; }
+.pop .value { display: block; font-size: 1.1rem; font-variant-numeric: proportional-nums; }
+.pop .sort {
+  min-height: 2.75rem;
+  margin-top: 0.25rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--boundary);
+  border-radius: var(--corner-control);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.dot.off { background: none; border: 2px solid var(--bar); opacity: 0.9; }
+/* A dot the box is about, lifted from the rest. */
+.dot.on { opacity: 1; box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--ink); z-index: 1; }
+.track:focus-visible { outline: 2px solid var(--caret); outline-offset: 2px; }
+.strip .track { cursor: pointer; }
+
+/* Detail kept folded until asked for. */
+details.more, details.aside { margin: var(--row) 0; }
+details.more > summary, details.aside > summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; }
+details.more > summary { font-weight: var(--weight-strong); border-top: 1px solid var(--grid); }
+details.aside > summary { color: var(--ink-muted); font-size: 0.875rem; }
+details.aside dl { font-size: 0.875rem; }
+.chart-title { margin-top: 0; font-size: 1rem; }
+
+/* A tuned version, marked as such wherever it is listed. */
+.version { color: var(--ink-muted); font-size: 0.8em; }
+.figures tr.tuned th { padding-left: 0.75rem; }
+
+ul.list { padding: 0; list-style: none; }
+ul.list li { margin-bottom: calc(var(--row) / 3); }
+
+/* A finger needs more room than a pointer. */
+@media (pointer: coarse) {
+  .figures tbody :is(th, td) { height: 2.75rem; vertical-align: middle; }
+  .strip .track { height: 2.75rem; }
+  .bars .track { height: 2.75rem; }
+  .bars .bar { top: 1rem; bottom: 1rem; }
+  .masthead nav > * { min-height: 2.75rem; display: inline-flex; align-items: center; }
+  details.source > summary { min-height: 2.75rem; }
 }

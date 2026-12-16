@@ -7,43 +7,52 @@
 <p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / <a href="{{ get_url(path='@/' ~ program.suite_page) }}">{{ program.suite }}</a></p>
 <h1>{{ page.title }}</h1>
 {{ page.content | safe }}
+{{ macros::preview(shown=data.preview) }}
 
-<h2>Measurements</h2>
 {% if not program.charts %}<p class="muted">Not measured yet.</p>{% else %}
-{{ macros::table(t=program.table, kind="measures") }}
-{{ macros::legend(items=data.legend) }}
-<p class="muted note">Each figure is the median of the samples, the best in each column bold. Click a heading to sort.</p>
-<h2>Samples</h2>
-<p class="muted">
-  {% if program.size %}Size {{ program.size | num_format }}. {% endif -%}
-  A bar is the median of the samples, and the thin line across its end their range, from the lowest to the highest, where it is wide enough to see. Each chart's samples are listed under it.
-</p>
+<p class="muted note">{% if program.size %}Measured at size {{ program.size | num_format }}. {% endif %}A bar is the median of the samples, and the thin line across its end their range where it is wide enough to see.{% if program.tuned %} A tuned version is marked; it may do anything to be fast but must print the same by the same algorithm.{% endif %}</p>
 <div class="charts">
-  {% for chart in program.charts %}
+  {% for chart in program.charts | slice(end=2) %}
   <div>
-    <h3 title="{{ chart.meaning }}">{{ chart.label }}{% if chart.log %} <small class="muted">log scale</small>{% endif %}</h3>
+    <h2 class="chart-title">{{ chart.label }}{{ macros::tip(text=chart.meaning, about=chart.label) }}{% if chart.log %} <small class="muted">log scale</small>{% endif %}</h2>
     {{ macros::chart(rows=chart.rows, samples=true) }}
   </div>
   {% endfor %}
 </div>
+
+<details class="more">
+  <summary>Every measure</summary>
+  <p class="muted note">Each figure is the median of the samples, the best in each column bold. Tap a heading for what it means, or to sort.</p>
+  {{ macros::table(t=program.table, kind="measures") }}
+  <div class="charts">
+    {% for chart in program.charts | slice(start=2) %}
+    <div>
+      <h3>{{ chart.label }}{{ macros::tip(text=chart.meaning, about=chart.label) }}{% if chart.log %} <small class="muted">log scale</small>{% endif %}</h3>
+      {{ macros::chart(rows=chart.rows, samples=true) }}
+    </div>
+    {% endfor %}
+  </div>
+</details>
 {% if program.details %}
-<h2>How it ran</h2>
-<p class="muted">Counts the kernel keeps the same way for every language, which help explain the times above.</p>
-<div class="charts">
-  {% for chart in program.details %}
-  <div>
-    <h3 title="{{ chart.meaning }}">{{ chart.label }}{% if chart.log %} <small class="muted">log scale</small>{% endif %}</h3>
-    {{ macros::chart(rows=chart.rows, samples=true) }}
+<details class="more">
+  <summary>How it ran</summary>
+  <p class="muted note">Counts the kernel keeps the same way for every language, which help explain the times.</p>
+  <div class="charts">
+    {% for chart in program.details %}
+    <div>
+      <h3>{{ chart.label }}{{ macros::tip(text=chart.meaning, about=chart.label) }}{% if chart.log %} <small class="muted">log scale</small>{% endif %}</h3>
+      {{ macros::chart(rows=chart.rows, samples=true) }}
+    </div>
+    {% endfor %}
   </div>
-  {% endfor %}
-</div>
+</details>
 {% endif %}
 {% endif %}
 
 <h2>Code</h2>
 {% for source in program.sources %}
 <details class="source">
-  <summary><strong>{{ source.name }}</strong> <span class="muted">{{ source.lines }} lines of code</span></summary>
+  <summary><strong>{{ source.name }}</strong> <span class="muted">{{ source.lines }} lines</span></summary>
   <p class="muted"><a href="{{ source.url }}">On GitHub</a></p>
   {{ macros::source(source=source) }}
 </details>

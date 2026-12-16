@@ -35,6 +35,9 @@ from bench import (
     measured_on,
     members,
     named,
+    only_suite,
+    plain,
+    plain_and_tuned,
     selected,
     stripped,
     suite_mean,
@@ -165,7 +168,7 @@ class Resuming(unittest.TestCase):
 
     def test_a_compiler_a_script_runs_is_named_by_its_version(self):
         # Goose's build is a shell script, so the compiler's path is the shell's.
-        parts = fingerprint_parts("plain-vs-expert/tree", "goose", "full", cpu=2)
+        parts = fingerprint_parts("goose-bench/tree", "goose", "full", cpu=2)
         self.assertTrue(parts["version"].startswith("goose "))
 
     @unittest.skipUnless(shutil.which("nix"), "needs nix")
@@ -241,22 +244,39 @@ class Suites(unittest.TestCase):
     def test_a_program_is_in_every_language_of_its_suite(self):
         for program in PROGRAMS:
             suite = SUITES[suite_of(program)]
-            # Goose's suite has expert rows only where Goose has an expert
-            # program, as its README says.
             # A program's `without` names the languages it leaves out, each
-            # for a reason its README gives.
-            if suite_of(program) != "plain-vs-expert":
-                without = PROGRAMS[program].get("without", [])
-                with self.subTest(program=program):
-                    self.assertEqual(
-                        written_in(program, LANGUAGES),
-                        [name for name in suite["languages"] if name not in without],
+            # for a reason its README gives. Tuned versions are optional.
+            without = PROGRAMS[program].get("without", [])
+            plain_ones = [name for name in LANGUAGES if plain(name)]
+            with self.subTest(program=program):
+                self.assertEqual(
+                    written_in(program, plain_ones),
+                    [
+                        name
+                        for name in suite["languages"]
+                        if plain(name) and name not in without
+                    ],
+                )
+                for name in without:
+                    self.assertIn(
+                        LANGUAGES[name]["name"],
+                        (folder_of(program) / "README.md").read_text(),
                     )
-                    for name in without:
-                        self.assertIn(
-                            LANGUAGES[name]["name"],
-                            (folder_of(program) / "README.md").read_text(),
-                        )
+
+    def test_a_tuned_version_is_built_as_its_plain_one_is(self):
+        spec = LANGUAGES["c-tuned"]
+        self.assertEqual(spec["tuned"], "c")
+        self.assertEqual(spec["name"], "C tuned")
+        self.assertEqual(
+            spec["build"],
+            [part.replace("main.c", "tuned.c") for part in LANGUAGES["c"]["build"]],
+        )
+        self.assertNotIn("baseline", spec)
+        self.assertFalse(plain("c-tuned"))
+        self.assertIsNone(only_suite("c-tuned"))
+        # A tuned source is no part of the plain version's fingerprint.
+        parts = fingerprint_parts("goose-bench/tree", "c", "full", cpu=2)
+        self.assertNotIn("tuned.c", [name for name, _ in parts["files"]])
 
     def test_a_language_is_defined_in_full(self):
         for language, spec in LANGUAGES.items():
@@ -268,13 +288,13 @@ class Suites(unittest.TestCase):
 
     def test_a_name_is_a_program_a_suite_a_playlist_or_a_language(self):
         self.assertEqual(
-            selected(["plain-vs-expert/sum"]),
-            (["plain-vs-expert/sum"], list(LANGUAGES)),
+            selected(["goose-bench/sum"]),
+            (["goose-bench/sum"], list(LANGUAGES)),
         )
         self.assertEqual(selected(["bedcov"])[0], ["plb2/bedcov"])
         self.assertEqual(
-            selected(["plb2", "plain-vs-expert/sum"])[0],
-            ["plain-vs-expert/sum", "plb2/sudoku", "plb2/bedcov", "plb2/matmul"],
+            selected(["plb2", "goose-bench/sum"])[0],
+            ["goose-bench/sum", "plb2/sudoku", "plb2/bedcov", "plb2/matmul"],
         )
         self.assertEqual(selected(["allocation"])[0], members(PLAYLISTS["allocation"]))
         self.assertEqual(selected([]), (list(PROGRAMS), list(LANGUAGES)))
@@ -288,7 +308,7 @@ class Suites(unittest.TestCase):
         self.assertEqual(named("goose"), ("language", ["goose"]))
         programs, languages = selected(["goose"])
         self.assertEqual(languages, ["goose"])
-        self.assertIn("plain-vs-expert/sum", programs)
+        self.assertIn("goose-bench/sum", programs)
         self.assertIn("everyday/shapes", programs)
 
     def test_names_of_a_kind_add_up_and_kinds_narrow(self):
@@ -304,9 +324,9 @@ class Suites(unittest.TestCase):
 
     def test_a_name_that_picks_nothing_is_refused(self):
         with self.assertRaises(SystemExit):
-            selected(["plain-vs-expert/blur", "go"])
+            selected(["goose-bench/blur", "go"])
         with self.assertRaises(SystemExit):
-            selected(["everyday", "c-expert"])
+            selected(["everyday", "c-tuned"])
 
     def test_an_ambiguous_or_unknown_name_is_refused_with_nearby_names(self):
         with self.assertRaisesRegex(SystemExit, "everyday/sudoku, plb2/sudoku"):
@@ -358,31 +378,32 @@ class Means(unittest.TestCase):
             )
 
     def test_across_gives_each_language_as_a_multiple_of_the_baseline(self):
-        entries = {"plain-vs-expert/tree": {"c": entry(100, 10), "go": entry(200, 5)}}
+        entries = {"goose-bench/tree": {"c": entry(100, 10), "go": entry(200, 5)}}
         *_, time, _, _, _, memory = across(entries)
         self.assertIn("| tree | 1.00 | 2.00 |", time)
         self.assertIn("| mean | 1.00 | 0.50 |", memory)
 
     def test_across_suites_is_the_mean_of_the_suites(self):
         entries = {
-            "plain-vs-expert/tree": {"c": entry(100), "go": entry(400)},
-            "plain-vs-expert/sum": {"c": entry(100), "go": entry(400)},
+            "goose-bench/tree": {"c": entry(100), "go": entry(400)},
+            "goose-bench/sum": {"c": entry(100), "go": entry(400)},
             "plb2/bedcov": {"c": entry(100), "go": entry(25)},
         }
         time = across_suites(entries)[3]
-        self.assertIn("| Plain vs expert | 1.00 | 4.00 |", time)
-        self.assertIn("| mean            | 1.00 | 1.00 |", time)
+        self.assertIn("| Goose bench | 1.00 | 4.00 |", time)
+        self.assertIn("| mean        | 1.00 | 1.00 |", time)
 
-    def test_a_language_in_one_suite_has_that_suites_mean(self):
+    def test_a_tuned_version_is_left_out_of_the_means_and_given_as_a_speedup(self):
         entries = {
-            "plain-vs-expert/tree": {"c": entry(100), "c-expert": entry(200)},
+            "goose-bench/tree": {"c": entry(100), "c-tuned": entry(50)},
             "plb2/bedcov": {"c": entry(100), "go": entry(400)},
         }
         found = across_suites(entries)
-        # Its mean is under the table, not in a column empty but for one row.
-        self.assertIn("| Plain vs expert | 1.00 | -    |", found[3])
-        self.assertIn("| mean            | 1.00 | 4.00 |", found[3])
-        self.assertEqual(found[4], "In Plain vs expert alone: C (expert) 2.00.")
+        self.assertNotIn("tuned", found[3])
+        self.assertIn(
+            "| goose-bench/tree | 2.00    |", "\n".join(plain_and_tuned(entries))
+        )
+        self.assertEqual(plain_and_tuned({"plb2/bedcov": entries["plb2/bedcov"]}), [])
 
 
 def everything(entry):
@@ -428,11 +449,9 @@ class Published(unittest.TestCase):
     def test_a_run_whose_measures_are_all_gone_says_nothing(self):
         # The newest run waited for quiet; an older one that did not has only
         # a measure of a source since taken out.
-        newest = self.run_of("2", "plain-vs-expert/push")
+        newest = self.run_of("2", "goose-bench/push")
         older = self.run_of("1") | {"guarded": False}
-        older["programs"] = [
-            {"program": "plain-vs-expert/push", "language": "rust-expert"}
-        ]
+        older["programs"] = [{"program": "goose-bench/push", "language": "rust-gone"}]
         merged = latest([older, newest])
         self.assertTrue(merged["guarded"])
         self.assertEqual(len(merged["programs"]), 1)
@@ -473,7 +492,7 @@ class Site(unittest.TestCase):
         }
         shown = site_data.data(results)["programs"]
         self.assertEqual(len(shown["everyday/shapes"]["sources"]), 6)
-        self.assertEqual(len(shown["plain-vs-expert/tree"]["sources"]), 7)
+        self.assertEqual(len(shown["goose-bench/tree"]["sources"]), 7)
 
     def test_instructions_per_cycle_come_from_the_samples(self):
         sample = {"wall_ns": 1, "instructions": 30, "cycles": 10}
@@ -529,7 +548,11 @@ class Site(unittest.TestCase):
         entries[programs[1]] = {"c": entry(4e9), "go": entry(2e9)}
         found = site_data.pair("go", "c", entries)
         self.assertEqual(found["programs"], 2)
-        self.assertEqual(found["means"][0], {"label": "run time", "times": "1.00×"})
+        self.assertEqual(
+            (found["means"][0]["label"], found["means"][0]["times"]),
+            ("Run time", "1.00×"),
+        )
+        self.assertEqual(found["ranked"]["count"], 2)
         self.assertIsNone(site_data.pair("go", "faun", entries))
 
     def test_a_table_writes_multiples_as_the_summary_does(self):
@@ -540,17 +563,31 @@ class Site(unittest.TestCase):
             [cell["text"] for cell in found], ["1.00×", "1.5×", "24×", "-"]
         )
 
-    def test_a_language_in_one_suite_is_ranked_and_marked(self):
-        overall = [
-            {"id": "time", "overall": {"c": 1.0, "c-expert": 0.5}},
-            {"id": "memory", "overall": {"c": 1.0, "c-expert": 2.0}},
-        ]
-        found = site_data.summary(overall, ["c", "c-expert"])
-        self.assertEqual([row["name"] for row in found["rows"]], ["C (expert)", "C"])
-        self.assertEqual([row["alone"] for row in found["rows"]], [True, False])
+
+class Shown(unittest.TestCase):
+    def test_a_tiny_multiple_is_a_fraction(self):
         self.assertEqual(
-            found["alone"], [{"suite": "Plain vs expert", "languages": ["C (expert)"]}]
+            [site_data.times(r) for r in (0.000017, 0.0051, 0.02)],
+            ["1/59,000×", "1/200×", "0.02×"],
         )
+
+    def test_only_plain_versions_are_in_the_figures_across_programs(self):
+        results = {
+            "date": "2026-01-01",
+            "machine": {"cpu": "A CPU", "threads": 1, "kernel": "6"},
+            "versions": {language: "1" for language in LANGUAGES},
+            "sizes": "full",
+            "guarded": True,
+            "programs": [],
+        }
+        shown = site_data.data(results)
+        self.assertNotIn("c-tuned", [language["id"] for language in shown["languages"]])
+        self.assertNotIn("c-tuned", shown["language_pages"])
+        names = [
+            source["name"]
+            for source in shown["programs"]["goose-bench/tree"]["sources"]
+        ]
+        self.assertIn("C tuned", names)
 
 
 class Units(unittest.TestCase):

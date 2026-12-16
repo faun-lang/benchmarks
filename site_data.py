@@ -37,8 +37,10 @@ from bench import (
     measured_on,
     members,
     only_suite,
+    plain,
     published,
     suite_mean,
+    speedups,
     suite_of,
     written_in,
 )
@@ -197,6 +199,10 @@ def samples_of(entry, where):
 
 def times(ratio):
     """A multiple to read: two figures, or a third to tell it from one."""
+    if ratio < 0.0095:
+        # A fraction to two figures, where hundredths would show nothing.
+        inverse = 1 / ratio
+        return f"1/{round(inverse, 2 - len(str(int(inverse)))):,.0f}×"
     if ratio < 1.095:
         return f"{ratio:.2f}×"
     return f"{ratio:.1f}×" if ratio < 10 else f"{ratio:,.0f}×"
@@ -329,8 +335,24 @@ def table(columns, groups, corner=""):
     return {"corner": corner, "columns": columns, "groups": groups}
 
 
-def column(label, note=""):
-    return {"label": label, "note": note}
+def column(label, note="", tip=""):
+    return {"label": label, "note": note, "tip": tip}
+
+
+# Each language's compiler, as the newest run names it, for the tip on its
+# column. data() fills it in.
+VERSIONS = {}
+
+
+def alone_note(language):
+    """What the star on a language in one suite alone says, or nothing."""
+    suite = only_suite(language)
+    if not suite:
+        return ""
+    return (
+        f"{LANGUAGES[language]['name']} is in {SUITES[suite]['name']} only, so its "
+        "figure across suites is that suite's."
+    )
 
 
 def language_columns(languages, across):
@@ -341,8 +363,8 @@ def language_columns(languages, across):
     for language in languages:
         name, _, rest = LANGUAGES[language]["name"].partition(" (")
         found.append(
-            column(name, rest.removesuffix(")"))
-            | {"alone": across and in_one_suite(language)}
+            column(name, rest.removesuffix(")"), VERSIONS.get(language, ""))
+            | {"star": alone_note(language) if across else ""}
         )
     return found
 
@@ -356,6 +378,7 @@ def multiples_table(shown, languages, programs, across, corner="Suite"):
             {
                 "name": group["name"],
                 "page": group.get("page"),
+                "tip": group.get("tip", ""),
                 "cells": group["cells"],
                 "rows": [
                     {"name": row["title"], "page": row["page"], "cells": row["cells"]}
@@ -372,6 +395,7 @@ def multiples_table(shown, languages, programs, across, corner="Suite"):
                     {
                         "name": group["name"],
                         "page": group.get("page"),
+                        "tip": group.get("tip", ""),
                         "cells": group["cells"],
                     }
                     for group in shown
@@ -411,6 +435,17 @@ MEASURES = [
     ("binary", "Binary", "kB", "size of the stripped program, in kilobytes", kilobytes),
 ]
 BY_ID = {metric[0]: metric for metric in METRICS}
+# Each metric's name in the choice of measure.
+SHORT = {
+    "time": "Run time",
+    "memory": "Memory",
+    "compile-time": "Build time",
+    "compile-memory": "Build memory",
+    "binary": "Binary",
+    "lines": "Lines",
+    "source": "Source",
+    "instructions": "Instructions",
+}
 
 
 def medians(entry):
@@ -447,8 +482,9 @@ def measure_cells(found, base, best):
 
 def measure_columns():
     base = LANGUAGES[BASELINE]["name"]
-    return [column("×", f"{base}'s time")] + [
-        column(label, unit) for _, label, unit, _, _ in MEASURES
+    return [column("×", f"{base}'s time", f"Run time as a multiple of {base}'s.")] + [
+        column(label, unit, meaning[0].upper() + meaning[1:] + ".")
+        for _, label, unit, meaning, _ in MEASURES
     ]
 
 
@@ -474,14 +510,29 @@ def program_table(entries):
         if any(name in got for got in found.values())
     }
     rows_shown = [
-        {
-            "name": LANGUAGES[language]["name"],
-            "page": f"languages/{language}.md",
-            "cells": measure_cells(got, base, best),
-        }
+        version_row(language) | {"cells": measure_cells(got, base, best)}
         for language, got in sorted(found.items(), key=lambda item: item[1]["time"])
     ]
     return table(measure_columns(), [{"rows": rows_shown}], "Language")
+
+
+def version_row(language):
+    """A row's name for a language's version: a plain one by its language's
+    name, linked to its page, and a tuned one marked so, linked to its plain
+    one's."""
+    spec = LANGUAGES[language]
+    base = spec.get("tuned", language)
+    return {
+        "name": LANGUAGES[base]["name"],
+        "note": spec["name"].removeprefix(LANGUAGES[base]["name"]).strip(),
+        "page": f"languages/{base}.md",
+        "tuned": not plain(language),
+    }
+
+
+def tuned_of(language):
+    """A language's tuned versions, in order."""
+    return [other for other, spec in LANGUAGES.items() if spec.get("tuned") == language]
 
 
 def language_table(language, entries):
@@ -505,6 +556,18 @@ def language_table(language, entries):
                     "cells": measure_cells(got, base, {}),
                 }
             )
+            for tuned in tuned_of(language):
+                found = medians(entries[program].get(tuned, {}))
+                if "time" in found:
+                    rows_shown.append(
+                        {
+                            "name": title_of(program),
+                            "note": version_row(tuned)["note"],
+                            "tuned": True,
+                            "page": page_of(program),
+                            "cells": measure_cells(found, base, {}),
+                        }
+                    )
         if rows_shown:
             groups.append(
                 {
@@ -527,8 +590,14 @@ def pair(one, other, entries):
     labels = {name: f"{label} ({unit})" for name, label, unit, _, _ in MEASURES}
     writes = {name: write for name, _, _, _, write in MEASURES}
     names = LANGUAGES[one]["name"], LANGUAGES[other]["name"]
-    columns = [column(labels[name], names[side]) for name in PAIRED for side in (0, 1)]
+    meanings = {name: meaning for name, _, _, meaning, _ in MEASURES}
+    columns = [
+        column(labels[name], names[side], f"{names[side]}'s {meanings[name]}.")
+        for name in PAIRED
+        for side in (0, 1)
+    ]
     groups, ratios = [], {name: [] for name in PAIRED}
+    by_program = []
     for suite, config in SUITES.items():
         rows_shown = []
         for program in PROGRAMS:
@@ -539,6 +608,7 @@ def pair(one, other, entries):
             if "time" not in a or "time" not in b:
                 continue
             cells = []
+            by_program.append((a["time"] / b["time"], program))
             for name in PAIRED:
                 if a.get(name) and b.get(name):
                     ratios[name].append(a[name] / b[name])
@@ -573,12 +643,16 @@ def pair(one, other, entries):
         "programs": sum(len(group["rows"]) for group in groups),
         "means": [
             {
-                "label": BY_ID[name][1].lower(),
+                "label": SHORT[name],
                 "times": times(math.exp(statistics.fmean(map(math.log, found)))),
+                "tip": f"{names[0]}'s {BY_ID[name][1].lower()} as a multiple of "
+                f"{names[1]}'s: the geometric mean over the programs both ran. "
+                + BY_ID[name][2],
             }
             for name, found in ratios.items()
             if found
         ],
+        "ranked": ranked(by_program),
         "table": table(columns, groups, "Program"),
     }
 
@@ -588,19 +662,31 @@ def spread(time, entries, languages):
     language, in the summary's order, a dot for each program's multiple of
     the baseline's, and a tick at the language's mean across suites."""
     found = {language: [] for language in time["overall"]}
+    programs = []
     for program in PROGRAMS:
         if not does_work(program):
             continue
-        for language, ratio in ratios_of(BY_ID["time"], entries[program]).items():
+        ratios = ratios_of(BY_ID["time"], entries[program])
+        if not ratios:
+            continue
+        index = len(programs)
+        programs.append(
+            [title_of(program), SUITES[suite_of(program)]["name"], program + "/"]
+        )
+        for language, ratio in ratios.items():
             if language in found:
-                found[language].append((ratio, title_of(program)))
+                found[language].append((ratio, index))
     every = [ratio for got in found.values() for ratio, _ in got]
     if not every:
-        return {"rows": [], "ticks": []}
-    least, most = min(every), max(every)
+        return {"rows": [], "ticks": [], "programs": []}
+    # A program far from the rest, as one whose work a compiler did once,
+    # would squeeze every other dot together, so the scale stops at SPAN
+    # either way and such a dot sits at its edge, marked.
+    least, most = max(min(every), 1 / SPAN), min(max(every), SPAN)
     start, end = math.log(least) - 0.15, math.log(most) + 0.15
 
     def at(ratio):
+        ratio = min(max(ratio, least), most)
         return round(100 * (math.log(ratio) - start) / (end - start), 2)
 
     # Gridlines at 1, 2 and 5 of each power of ten, labelled at the powers,
@@ -625,18 +711,111 @@ def spread(time, entries, languages):
             {
                 "language": row["language"],
                 "name": row["name"],
-                "alone": row.get("alone"),
+                "page": f"languages/{row['language']}.md",
+                "star": alone_note(row["language"]),
                 "value": times(mean),
                 "mean": at(mean),
                 "dots": [
-                    {"at": at(ratio), "title": f"{title}: {times(ratio)}"}
-                    for ratio, title in got
+                    {
+                        "at": at(ratio),
+                        "i": index,
+                        "v": times(ratio),
+                        "off": not least <= ratio <= most,
+                    }
+                    for ratio, index in got
                 ],
                 "range": f"{times(got[0][0])} to {times(got[-1][0])} over "
                 f"{len(got)} programs",
             }
         )
-    return {"rows": shown, "ticks": ticks}
+    return {
+        "rows": shown,
+        "ticks": ticks,
+        "programs": programs,
+        "span": f"{SPAN}",
+        "clipped": any(dot["off"] for row in shown for dot in row["dots"]),
+    }
+
+
+# How far from 1× the strip's scale reaches either way.
+SPAN = 20
+
+# How many of a language's best and worst programs its page lists.
+RANKED = 5
+
+
+def bar_rows(found, reach):
+    """Rows of `(ratio, program)`, each with a bar from 1× towards its ratio
+    on a log scale whose ends are `reach` from 1×: left of the middle for
+    less than 1×, right for more."""
+    shown = []
+    for ratio, program in found:
+        at = 50 + 50 * max(min(math.log(ratio) / reach, 1), -1)
+        shown.append(
+            {
+                "name": title_of(program),
+                "page": page_of(program),
+                "suite": SUITES[suite_of(program)]["name"],
+                "text": times(ratio),
+                "left": round(min(at, 50), 2),
+                "width": round(max(abs(at - 50), 0.5), 2),
+                "less": ratio < 1,
+            }
+        )
+    return shown
+
+
+def reach_of(ratios):
+    """How far from 1× a set of bars must reach, at least to 2× either way
+    and at most to SPAN, a bar beyond which ends at the edge."""
+    reach = max([abs(math.log(ratio)) for ratio in ratios] + [math.log(2)])
+    return min(reach, math.log(SPAN))
+
+
+def ranked(found):
+    """A language's programs from `(ratio, program)`, a ratio being its time as
+    a multiple of another's: the few it does best on and the few it does
+    worst on, each half of them where it has few, and on how many it is the
+    faster."""
+    found = sorted(found)
+    if not found:
+        return None
+    half = min(RANKED, (len(found) + 1) // 2)
+    best, worst = found[:half], sorted(found[half:], reverse=True)[:RANKED]
+    reach = reach_of(ratio for ratio, _ in best + worst)
+    return {
+        "best": bar_rows(best, reach),
+        "worst": bar_rows(worst, reach),
+        "count": len(found),
+        "faster": sum(1 for ratio, _ in found if ratio < 1),
+    }
+
+
+def tuned_view(entries):
+    """For each language with tuned versions, how many times faster each runs
+    than the plain version, program by program, the most first, with the
+    geometric mean."""
+    found = speedups(entries)
+    shown = []
+    for language in LANGUAGES:
+        for tuned, by_program in found.get(language, {}).items():
+            listed = sorted(
+                ((speedup, program) for program, speedup in by_program.items()),
+                reverse=True,
+            )
+            mean = math.exp(statistics.fmean(math.log(r) for r, _ in listed))
+            shown.append(
+                {
+                    "language": language,
+                    "name": LANGUAGES[language]["name"],
+                    "version": LANGUAGES[tuned]["name"],
+                    "mean": times(mean),
+                    "count": len(listed),
+                    "faster": sum(1 for speedup, _ in listed if speedup > 1),
+                    "rows": bar_rows(listed, reach_of(r for r, _ in listed)),
+                }
+            )
+    return shown
 
 
 def focus_mean(ratios):
@@ -696,6 +875,10 @@ def overview(
     return {
         "id": name,
         "label": label,
+        "short": SHORT[name],
+        # Lines of source say less than the gzipped source, so the choice of
+        # measure leaves them to each program's page.
+        "tab": name != "lines",
         "meaning": meaning,
         "overall": overall,
         "baseline": LANGUAGES[BASELINE]["name"],
@@ -717,6 +900,16 @@ SUMMARY = {
     "binary": ("Binary", "size of the stripped program"),
     "source": ("Source", "gzipped source without comments, for its length"),
 }
+
+
+def summary_tip(name):
+    """What a column of the overall table means."""
+    meaning = SUMMARY[name][1]
+    return (
+        f"{meaning[0].upper()}{meaning[1:]}, as a multiple of "
+        f"{LANGUAGES[BASELINE]['name']}'s: the geometric mean across suites, each "
+        "suite counting the same however many programs it has."
+    )
 
 
 def summary(overall, languages):
@@ -745,6 +938,7 @@ def summary(overall, languages):
             "name": LANGUAGES[language]["name"],
             "page": f"languages/{language}.md",
             "alone": in_one_suite(language),
+            "star": alone_note(language),
             "cells": [
                 {
                     "text": "-"
@@ -771,7 +965,10 @@ def summary(overall, languages):
         ],
         "rows": rows_shown,
         "table": table(
-            [column(SUMMARY[metric["id"]][0]) for metric in columns],
+            [
+                column(SUMMARY[metric["id"]][0], tip=summary_tip(metric["id"]))
+                for metric in columns
+            ],
             [{"rows": rows_shown}],
             "Language",
         ),
@@ -808,6 +1005,7 @@ def source(program, language):
     return {
         "language": language,
         "name": spec["name"],
+        "tuned": not plain(language),
         "lines": lines_of_code(path.read_text(), spec["comment"]),
         "url": f"{REPOSITORY}/blob/main/{path.relative_to(ROOT).as_posix()}",
         "html": highlighted(text, grammar) if grammar else escape(text, quote=False),
@@ -864,7 +1062,14 @@ def data(results):
     for entry in results["programs"]:
         if entry["program"] in entries:
             entries[entry["program"]][entry["language"]] = entry
-    languages = [language for language in LANGUAGES if language in results["versions"]]
+    VERSIONS.clear()
+    VERSIONS.update(results["versions"])
+    # Only plain versions are in the figures across programs.
+    languages = [
+        language
+        for language in LANGUAGES
+        if language in results["versions"] and plain(language)
+    ]
     # Every suite's programs as one group each, for the front page.
     front = [
         (
@@ -946,7 +1151,7 @@ def data(results):
     # The same, a row a focus, for the front page's other grouping.
     by_focus = [
         (
-            {"name": config["name"]},
+            {"name": config["name"], "tip": config["description"]},
             [p for p, spec in PROGRAMS.items() if spec["focus"] == focus],
         )
         for focus, config in FOCUSES.items()
@@ -962,11 +1167,36 @@ def data(results):
             corner="Focus",
         )["suites"]
     versions = results["versions"]
+    tuned = tuned_view(entries)
     language_pages = {
         language: {
             "id": language,
             "name": LANGUAGES[language]["name"],
             "version": versions.get(language),
+            "figures": [
+                {
+                    "label": SUMMARY[metric["id"]][0],
+                    "text": times(metric["overall"][language]),
+                    "tip": summary_tip(metric["id"]),
+                }
+                for metric in overall
+                if metric["id"] in SUMMARY and language in metric["overall"]
+            ],
+            "ranked": None
+            if language == BASELINE
+            else ranked(
+                [
+                    (ratio, program)
+                    for program in PROGRAMS
+                    if does_work(program)
+                    and (
+                        ratio := ratios_of(BY_ID["time"], entries[program]).get(
+                            language
+                        )
+                    )
+                ]
+            ),
+            "tuned": [view for view in tuned if view["language"] == language],
             "alone": SUITES[only_suite(language)]["name"]
             if only_suite(language)
             else None,
@@ -1018,12 +1248,17 @@ def data(results):
         "legend": legend(),
         "language_pages": language_pages,
         "pairs": pairs,
+        "pair_ids": list(pairs),
+        "tuned": tuned,
         "programs": {
             program: {
                 "title": title_of(program),
                 "suite": suites[suite_of(program)]["name"],
                 "suite_page": f"{suite_of(program)}/_index.md",
                 "size": PROGRAMS[program].get(results["sizes"]),
+                "tuned": any(
+                    not plain(language) for language in written_in(program, LANGUAGES)
+                ),
                 "table": program_table(entries[program]),
                 "charts": [
                     found
@@ -1081,6 +1316,9 @@ def main():
     content.mkdir()
     (content / "_index.md").write_text('+++\nsort_by = "weight"\n+++\n')
     page(ROOT / "METHODOLOGY.md", content / "methodology.md", "methodology.html", 1001)
+    (content / "tuned.md").write_text(
+        '+++\ntitle = "Plain and tuned"\ntemplate = "tuned.html"\nweight = 1002\n+++\n'
+    )
     for weight, suite in enumerate(SUITES):
         # A suite's README is its page, and each program's README is one below it.
         readme = ROOT / "suites" / suite / "README.md"

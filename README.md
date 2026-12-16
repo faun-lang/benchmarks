@@ -27,6 +27,10 @@ A program is named `suite/program` everywhere: in the results, in `just test` an
 
 A new suite is a folder with a `suite.toml` (its name, description, `upstream` where its code comes from and `website` where the project has one, license file, its place among the suites, and its programs), a README and its license. A suite's languages are those its programs are written in, in the order of [`languages.toml`](languages.toml), which has every language and how each is built.
 
+## Tuned versions
+
+A program's source for a language, such as `main.c`, is its plain version: what a competent user would write, with no intrinsics, hand-tuning or custom allocators, and the only version in the figures across programs. Beside it a program may have any number of tuned versions, `tuned.c`, `tuned2.c` or `tunedsimd.c`, that print the same output by the same algorithm and may do anything else to be fast. Each is checked and measured as a language of its own, `c-tuned` or `c-tuned2`, so `just bench c-tuned` measures every tuned C. [METHODOLOGY.md](METHODOLOGY.md#plain-and-tuned-versions) has the rules. Faster programs are welcome as tuned versions.
+
 ## Adding a language
 
 1. Add an entry to [`languages.toml`](languages.toml): its name, the file a program is written in, how a comment starts, how to build a program and how to ask its compiler's version. The file's header says what each field means, and which are optional, such as a tree-sitter grammar to colour its code on the site.
@@ -43,7 +47,7 @@ $ just test [NAME...]    # build every program and check what it prints
 $ just bench [NAME...]   # measure at full size, add the run to results/, and write RESULTS.md
 ```
 
-A name is a program (`plain-vs-expert/tree`, or `tree` where only one suite has it), a suite (`koka`), a playlist (`allocation`) or a language (`faun`). Programs, suites and playlists add up, as languages do, and each narrows the other: `just test n-body faun` checks Faun's n-body, and `just bench faun` measures Faun's programs. An unknown name is refused with the names near it.
+A name is a program (`goose-bench/tree`, or `tree` where only one suite has it), a suite (`koka`), a playlist (`allocation`) or a language (`faun`). Programs, suites and playlists add up, as languages do, and each narrows the other: `just test n-body faun` checks Faun's n-body, and `just bench faun` measures Faun's programs. An unknown name is refused with the names near it.
 
 `just bench` waits for a quiet machine, so it can be left running on one in use: see [Methodology](METHODOLOGY.md#quiet). It uses again every sample whose program, compiler, size and machine are unchanged, so it measures only what is new, and goes on from where it stopped if it is interrupted. Each run is a file in `results`, and the report and the site show each program's newest measures in each language, so a run of one suite or language leaves the others as they were. `just format` formats the code and docs, as CI and the pre-commit hook check.
 
@@ -61,4 +65,4 @@ To measure a new compiler, move its flake input, or nixpkgs for the compilers th
 
 ## Licenses
 
-Each suite's programs are under the license in its folder, and `khash.h` under the MIT license it carries. `lib/rng` follows Goose's `rng.goose`, so it is under [Goose's license](suites/plain-vs-expert/LICENSE). The rest is under [this one](LICENSE).
+Each suite's programs are under the license in its folder, and `khash.h` under the MIT license it carries. `lib/rng` follows Goose's `rng.goose`, so it is under [Goose's license](suites/goose-bench/LICENSE). The rest is under [this one](LICENSE).

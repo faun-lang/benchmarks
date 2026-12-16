@@ -1,78 +1,62 @@
 {% extends "base.html" %}
 {% import "macros.html" as macros %}
 {% block content %}
+{% set base = data.summary.baseline %}
 <main>
 <h1>Compiled-language benchmarks</h1>
-<p>The same programs in several compiled languages, measured on one quiet machine. Each figure is a multiple of {{ data.summary.baseline }}'s on the same program, so {{ data.summary.baseline }} is 1.00× and lower is better.</p>
+<p>The same programs in several compiled languages, each checked to print the same output and measured on one quiet machine.</p>
 {{ macros::preview(shown=data.preview) }}
 
-<h2>Overall</h2>
-{{ macros::table(t=data.summary.table, note="alone", kind="summary") }}
-{{ macros::legend(items=data.summary.legend) }}
-<p class="muted note">Each language's geometric mean across suites, each suite counting the same however many programs it has. The best in each column is bold. Click a heading to sort.</p>
-{% if data.summary.alone %}<p class="muted note" id="alone">{% for group in data.summary.alone %}* {{ group.languages | join(sep=", ") }}: in {{ group.suite }} only, so measured against {{ data.summary.baseline }} on its programs alone.{% endfor %}</p>{% endif %}
+<nav class="questions" aria-label="Questions">
+  <ul>
+    <li><a href="#fastest">Which language is fastest?</a></li>
+    <li>
+      <span>Compare two languages</span>
+      <form class="picker" data-pairs="{{ data.pair_ids | join(sep=' ') }}" data-base="{{ get_url(path='languages/') }}" hidden>
+        <label><span class="visually-hidden">First language</span><select name="one">{% for language in data.languages %}<option value="{{ language.id }}"{% if loop.first %} selected{% endif %}>{{ language.name }}</option>{% endfor %}</select></label>
+        <span class="muted">versus</span>
+        <label><span class="visually-hidden">Second language</span><select name="other">{% for language in data.languages %}<option value="{{ language.id }}"{% if language.name == base %} selected{% endif %}>{{ language.name }}</option>{% endfor %}</select></label>
+        <button type="submit">Compare</button>
+      </form>
+      <noscript><span class="muted">from any language's page below</span></noscript>
+    </li>
+    <li>
+      <span>Where does each language win or lose?</span>
+      <span class="inline-links">{% for language in data.languages %}<a href="{{ get_url(path='@/' ~ language.page) }}">{{ language.name }}</a>{% endfor %}</span>
+    </li>
+    {% if data.tuned %}<li><a href="{{ get_url(path='@/tuned.md') }}">What does tuning buy?</a></li>{% endif %}
+    <li><a href="{{ get_url(path='@/methodology.md') }}">How was this measured?</a></li>
+  </ul>
+</nav>
 
-<h2>Run time, program by program</h2>
-{{ macros::strip(spread=data.spread, note="alone") }}
-<p class="muted note">A dot for each program: its run time as a multiple of {{ data.summary.baseline }}'s, on a log scale, where dots that fall together show darker. The upright tick, and the figure beside it, is the language's mean across suites, as in the table above. The stronger line is {{ data.summary.baseline }}'s 1×.</p>
+<h2 id="fastest">How fast is each language, against {{ base }}?</h2>
+<p class="lede">Run time as a multiple of {{ base }}'s: <strong>1× is {{ base }}, lower is faster.</strong> A dot is a program; tap or hover one to name it. The tick is the language's mean across suites.</p>
+{{ macros::strip(spread=data.spread) }}
 
-<h2>By group</h2>
-<p>A program's source is the suite it comes from, and its focus what it mostly spends its time on. Both are listed below.</p>
-{{ macros::metrics(metrics=data.metrics, programs=false) }}
+<h2 id="overall">Overall</h2>
+{{ macros::table(t=data.summary.table, kind="summary") }}
+<details class="aside">
+  <summary>How these figures are made, and the compilers</summary>
+  <p>Each figure is a language's geometric mean across suites of its figure as a multiple of {{ base }}'s on each program, so that a suite counts the same however many programs it has. Only plain versions count; <a href="{{ get_url(path='@/tuned.md') }}">tuned ones</a> are shown apart. The best in each column is bold. Tap a heading for what it means, or to sort by it.</p>
+  <dl>{% for language in data.languages %}<dt>{{ language.name }}</dt><dd>{{ language.version }}</dd>{% endfor %}</dl>
+</details>
 
-<h2>Languages</h2>
-<p>Each language's page has its every program and measure, and its comparison with each other language, program by program.</p>
-<div class="scroll">
-<table class="plain">
-  <thead><tr><th scope="col">Language</th><th scope="col">Compiler</th></tr></thead>
-  <tbody>
-    {% for language in data.languages -%}
-    <tr><th scope="row">{{ macros::named(item=language) }}</th><td>{{ language.version }}</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
-</div>
+<h2 id="by">By suite or focus</h2>
+<p class="muted note">Each figure is a multiple of {{ base }}'s on the same programs, so 1.00× is {{ base }} and lower is better; the best in each row is bold. A suite is where programs come from, and a focus what they mostly spend their time on.</p>
+{{ macros::views(metrics=data.metrics, grouped=true, programs=false) }}
 
-<h2>Sources</h2>
-<p>Each suite is a set of programs from one source, with a page of its own.</p>
-<dl class="suites">
+<h2>Suites</h2>
+<ul class="list">
   {% for suite in data.suites -%}
-  <div>
-    <dt><a href="{{ get_url(path='@/' ~ suite.id ~ '/_index.md') }}">{{ suite.name }}</a> <span class="muted">{{ suite.count }} programs</span></dt>
-    <dd>{{ suite.description }}<br>{{ macros::links(suite=suite) }}</dd>
-  </div>
+  <li><a href="{{ get_url(path='@/' ~ suite.id ~ '/_index.md') }}">{{ suite.name }}</a> <span class="muted">{{ suite.count }} programs.</span> {{ suite.description }}</li>
   {% endfor %}
-</dl>
-
-<h2>Focuses</h2>
-<p>Every program has one focus, from its suite's <code>suite.toml</code>.</p>
-<dl class="suites">
-  {% for focus in data.focuses -%}
-  <div>
-    <dt>{{ focus.name }} <span class="muted">{{ focus.count }} programs</span></dt>
-    <dd>{{ focus.description }}</dd>
-  </div>
-  {% endfor %}
-</dl>
+</ul>
 
 <h2>Playlists</h2>
-<p>Programs from several suites, seen together:</p>
-<ul>
+<ul class="list">
   {% for playlist in data.playlists -%}
   <li><a href="{{ get_url(path='@/playlists/' ~ playlist.id ~ '.md') }}">{{ playlist.name }}</a>: {{ playlist.description }}</li>
   {% endfor %}
 </ul>
-
-<h2>How</h2>
-<p>
-  Every language is compiled ahead of time to a native program, so a time is of the
-  language and its compiler, starting up included. Each program prints the same
-  output in every language, and a suite counts the same however many programs it has.
-</p>
-<p>
-  <a href="{{ get_url(path='@/methodology.md') }}">The methodology</a> says how the
-  comparison is kept fair: programs from elsewhere are kept as their authors wrote
-  them, and every language does the same work by the same algorithm on one thread.
-</p>
 </main>
 {% endblock %}

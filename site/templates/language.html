@@ -3,17 +3,43 @@
 {% block title %}{{ page.title }} · {{ config.title }}{% endblock %}
 {% block content %}
 {% set language = data.language_pages[page.extra.language] %}
+{% set base = data.summary.baseline %}
 <main>
 <p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / Language</p>
 <h1>{{ language.name }}</h1>
-<p class="muted">{{ language.version }}{% if language.alone %}. In {{ language.alone }} only.{% endif %}</p>
 {{ macros::preview(shown=data.preview) }}
-{% if language.versus %}
-<p><strong>Versus</strong>{% for other in language.versus %} <a href="{{ get_url(path='@/' ~ other.page) }}">{{ other.name }}</a>{% if not loop.last %} ·{% endif %}{% endfor %}</p>
+{% if language.ranked %}
+<p class="lede">Against {{ base }}, across suites. Lower is better.</p>
+{{ macros::figures(items=language.figures) }}
+
+<h2>Where it wins and loses</h2>
+<p class="muted note">Faster than {{ base }} on {{ language.ranked.faster }} of {{ language.ranked.count }} programs. Run time as a multiple of {{ base }}'s, on a log scale.</p>
+<div class="pair-of">
+  <div><h3>Its best</h3>{{ macros::bars(rows=language.ranked.best, less="faster", more="slower") }}</div>
+  <div><h3>Its worst</h3>{{ macros::bars(rows=language.ranked.worst, less="faster", more="slower") }}</div>
+</div>
+{% else %}
+<p class="lede">{{ base }} is the baseline: every figure across programs elsewhere is a multiple of {{ base }}'s.</p>
 {% endif %}
-<h2>Every program</h2>
-{{ macros::table(t=language.table, kind="measures") }}
-{{ macros::legend(items=data.legend) }}
-<p class="muted note">Each figure is the median of the samples. Click a heading to sort within each suite.</p>
+
+{% for view in language.tuned %}
+<h2>Tuned</h2>
+<p>{{ view.version }} runs {{ view.mean }} as fast as plain {{ view.name }}, as a geometric mean over the {{ view.count }} programs that have one. <a href="{{ get_url(path='@/tuned.md') }}#{{ view.language }}">Program by program</a>.</p>
+{% endfor %}
+
+{% if language.versus %}
+<h2>Compare with</h2>
+<p class="inline-links">{% for other in language.versus %}<a href="{{ get_url(path='@/' ~ other.page) }}">{{ other.name }}</a>{% endfor %}</p>
+{% endif %}
+
+<details class="more">
+  <summary>Every program and measure</summary>
+  <p class="muted note">Each figure is the median of the samples.{% if language.tuned %} A tuned version's row is marked.{% endif %} Tap a heading for what it means, or to sort within each suite.</p>
+  {{ macros::table(t=language.table, kind="measures") }}
+</details>
+<details class="aside">
+  <summary>Compiler</summary>
+  <p>{{ language.version }}</p>
+</details>
 </main>
 {% endblock %}
