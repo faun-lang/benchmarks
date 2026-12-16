@@ -6,11 +6,15 @@
 <main>
 <p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / <a href="{{ get_url(path='@/' ~ program.suite_page) }}">{{ program.suite }}</a></p>
 <h1>{{ page.title }}</h1>
-{{ page.content | safe }}
+{% set parts = page.content | split(pat="</p>") %}{{ parts | first | safe }}</p>
+{% if parts | length > 2 %}<details class="more">
+  <summary>About the program</summary>
+  {{ parts | slice(start=1) | join(sep="</p>") | safe }}
+</details>{% endif %}
 {{ macros::preview(shown=data.preview) }}
 
 {% if not program.charts %}<p class="muted">Not measured yet.</p>{% else %}
-{% if program.size %}<p class="muted note">Size {{ program.size | num_format }}. Bars are medians, whiskers the range.</p>{% endif %}
+{% if program.size %}<p class="muted note">Size {{ program.size | num_format }}</p>{% endif %}
 <div class="charts">
   {% for chart in program.charts | slice(end=2) %}
   <div>

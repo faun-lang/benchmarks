@@ -50,7 +50,7 @@
    baseline's 1× the strongest. A dot names its program by its place in the
    list the script reads, which shows it on a tap or hover. #}
 {% macro strip(spread) %}
-<figure class="strip" data-base="{{ get_url(path='') }}">
+<figure class="strip" data-base="{{ get_url(path='') }}" data-span="{{ spread.span }}">
 <script type="application/json">{{ spread.programs | json_encode() | safe }}</script>
 <table class="chart">
   <thead>
@@ -76,7 +76,6 @@
     {% endfor %}
   </tbody>
 </table>
-<figcaption class="muted note">A dot is a program, the tick the mean.{% if spread.clipped %} A ringed dot is beyond {{ spread.span }}× either way.{% endif %}</figcaption>
 </figure>
 {% endmacro %}
 
