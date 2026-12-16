@@ -162,7 +162,7 @@
 <div class="panes">
 {% for source in sources %}
 <details class="source" data-language="{{ source.language }}">
-  <summary><strong>{{ source.name }}</strong> <span class="muted">{{ source.lines }} lines</span> <a href="{{ source.url }}">On GitHub</a></summary>
+  <summary><strong>{{ source.name }}</strong> <span class="muted">{{ source.lines }} lines</span> <a href="{{ source.url }}">On GitHub</a>{% if source.license %} <a class="muted" href="{{ source.license.url }}">{{ source.license.name }}</a>{% endif %}</summary>
   {{ self::source(source=source) }}
 </details>
 {% endfor %}

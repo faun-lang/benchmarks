@@ -503,6 +503,23 @@ class Highlighting(unittest.TestCase):
 
 
 class Site(unittest.TestCase):
+    def test_a_license_notice_at_the_top_is_left_out_of_the_code_shown(self):
+        def shown(path):
+            return site_data.shown_source((ROOT / path).read_text(), "//")
+
+        text, found = shown("suites/plb2/sudoku/main.c")
+        self.assertTrue(text.startswith("// This file implements"))
+        self.assertNotIn("Permission is hereby granted", text)
+        self.assertEqual(found, {"lines": (3, 26), "name": "MIT license"})
+        text, found = shown("suites/plb2/sudoku/main.zig")
+        self.assertTrue(text.startswith("const std"))
+        self.assertEqual(found["name"], "MIT license")
+        # A credit and a description that names a license are no notices.
+        text, found = shown("suites/benchmarks-game/n-body/main.c")
+        self.assertTrue(text.startswith("/* The Computer Language Benchmarks Game"))
+        self.assertIsNone(found)
+        self.assertIsNone(shown("suites/are-we-fast-yet/richards/main.c")[1])
+
     def test_the_questions_link_the_methodology_on_the_site(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "faq.md"

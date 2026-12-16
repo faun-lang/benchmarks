@@ -12,9 +12,6 @@
 <h2 id="fastest">Run time by program</h2>
 {{ macros::strip(spread=data.spread) }}
 
-<nav class="questions" aria-label="More">
-  <p class="inline-links"><a href="{{ get_url(path='@/faq.md') }}">FAQ</a><a href="{{ get_url(path='@/methodology.md') }}">Methodology</a>{% if data.tuned %}<a href="{{ get_url(path='@/tuned.md') }}">Plain and tuned</a>{% endif %}<a href="{{ get_url(path='@/methodology.md') }}#machine">Compilers</a></p>
-</nav>
 
 <h2 id="by">By suite or focus</h2>
 {{ macros::views(metrics=data.metrics, grouped=true, programs=false) }}
