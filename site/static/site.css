@@ -259,6 +259,8 @@ main > table:not(.chart, .bars) { display: block; max-width: 100%; overflow-x: a
 @media (width < 40rem) { .figures.summary.short thead .label[data-short]::before { font-size: 12px; } }
 
 @media (width < 40rem) {
+  /* The header's links and theme button on one line on a phone. */
+  .masthead nav { column-gap: 0.75rem; font-size: 0.875rem; }
   :root { --text: 15px; }
   body { padding-inline: 1rem; }
   main h1 { font-size: 1.5rem; }
@@ -284,9 +286,6 @@ main > table:not(.chart, .bars) { display: block; max-width: 100%; overflow-x: a
 /* Words for a screen reader only. */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* Ways on from the front page's chart: rows of links. */
-.questions { margin: var(--row) 0 calc(2 * var(--row)); }
-.questions .inline-links { margin: 0; }
 /* A row of links, each a target a finger can hit. */
 .inline-links { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1rem; }
 .inline-links > * { min-height: 2.75rem; display: inline-flex; align-items: center; }
