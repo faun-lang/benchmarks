@@ -555,14 +555,17 @@ class Site(unittest.TestCase):
         self.assertIsNone(found)
         self.assertIsNone(shown("suites/are-we-fast-yet/richards/main.c")[1])
 
-    def test_the_questions_link_the_methodology_on_the_site(self):
+    def test_there_are_no_questions_and_the_methodology_links_the_suites(self):
+        self.assertFalse((ROOT / "FAQ.md").exists())
+        self.assertFalse((ROOT / "site/templates/faq.html").exists())
+        for template in (ROOT / "site/templates").glob("*.html"):
+            self.assertNotIn("faq", template.read_text().lower(), template.name)
         with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory) / "faq.md"
-            site_data.page(ROOT / "FAQ.md", output, "faq.html")
+            output = Path(directory) / "methodology.md"
+            site_data.page(ROOT / "METHODOLOGY.md", output, "methodology.html")
             shown = output.read_text()
-        self.assertIn("](@/methodology.md#quiet)", shown)
-        self.assertNotIn("](METHODOLOGY.md", shown)
-        self.assertIn("/blob/main/README.md#tuned-versions)", shown)
+        self.assertIn("](@/suites.md)", shown)
+        self.assertIn("/blob/main/languages.toml)", shown)
 
     def test_a_program_is_shown_before_it_is_measured(self):
         results = {
