@@ -4,8 +4,7 @@
     site_data.py RESULTS    the results given
 
 Writes site/data.json, and a page in site/content for the overall results,
-each suite, playlist and program, the methodology and the questions. None of it is
-committed."""
+each suite, playlist and program, and the methodology. None of it is committed."""
 
 import json
 import math
@@ -1492,7 +1491,6 @@ def main():
     content.mkdir()
     (content / "_index.md").write_text('+++\nsort_by = "weight"\n+++\n')
     page(ROOT / "METHODOLOGY.md", content / "methodology.md", "methodology.html", 1001)
-    page(ROOT / "FAQ.md", content / "faq.md", "faq.html", 1000)
     (content / "tuned.md").write_text(
         '+++\ntitle = "Plain and tuned"\ntemplate = "tuned.html"\nweight = 1002\n+++\n'
     )
