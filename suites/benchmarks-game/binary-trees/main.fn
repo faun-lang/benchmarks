@@ -19,7 +19,6 @@ Tree : [Empty, Node(Tree, Tree)].(
   len(Node(left, right)) -> 1 + left.len() + right.len()
 )
 
-least : Nat
 least = 4
 
 # For each depth from `least` to `most` by twos, as many trees of the
@@ -40,7 +39,7 @@ lines(n) -> (
 )
 
 main!(host) -> (
-  host.args.get(1).and_then(Nat.from_utf8) is Ok(depth) else return host.exit!(2)
+  depth = host.args.get(1).and_then(Nat.from_utf8).ok_or(0)
   host.print_lines!(lines(depth))
   host.exit!(0)
 )
