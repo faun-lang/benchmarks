@@ -4,7 +4,7 @@
     site_data.py RESULTS    the results given
 
 Writes site/data.json, and a page in site/content for the overall results,
-each suite, playlist and program, and the methodology. None of it is
+each suite, playlist and program, the methodology and the questions. None of it is
 committed."""
 
 import json
@@ -21,13 +21,16 @@ from bench import (
     COUNT,
     FOCUSES,
     LANGUAGES,
+    LONG_SAMPLES,
     PLAYLISTS,
     PROGRAMS,
     RATIO,
     ROOT,
+    SAMPLES,
     SIZE,
     SUITES,
     TIME,
+    WARM_UPS,
     Column,
     does_work,
     folder_of,
@@ -37,8 +40,10 @@ from bench import (
     measured_on,
     members,
     only_suite,
+    plain,
     published,
     suite_mean,
+    speedups,
     suite_of,
     written_in,
 )
@@ -47,53 +52,71 @@ from highlight import highlighted
 SITE = ROOT / "site"
 REPOSITORY = "https://github.com/faun-lang/benchmarks"
 
-# What the site can show: its name, what it means, the units it can be in, and
-# where an entry keeps it.
+# How a program's runs and builds are sampled, as bench.py takes them.
+RUNS = (
+    f"Median of {SAMPLES} runs ({LONG_SAMPLES} if over 1 s), after {WARM_UPS} "
+    "unrecorded warm-up."
+)
+BUILDS = (
+    f"Median of {SAMPLES} builds ({LONG_SAMPLES} if over 1 s), after {WARM_UPS} "
+    "unrecorded warm-up."
+)
+
+# What the site can show: its name, exactly what is measured and how its
+# samples are reduced, the units it can be in, and where an entry keeps it.
+# Checked against bench.py and tools/measure.c.
 METRICS = [
-    ("time", "Run time", "Elapsed time.", TIME, ("run", "wall_ns")),
-    ("memory", "Run memory", "Peak resident memory.", SIZE, ("run", "rss_bytes")),
+    (
+        "time",
+        "Run time",
+        "Wall-clock time from exec to exit, pinned to one CPU. " + RUNS,
+        TIME,
+        ("run", "wall_ns"),
+    ),
+    (
+        "memory",
+        "Run memory",
+        "Peak resident memory (VmHWM) of the program's own process at exit, "
+        "children not counted. " + RUNS,
+        SIZE,
+        ("run", "rss_bytes"),
+    ),
     (
         "compile-time",
-        "Compile time",
-        "Elapsed time to build the program from source, linking included.",
+        "Build time",
+        "Wall-clock time of the build command, compile and link, from scratch on "
+        "all cores, the source given a unique comment so no cache answers. " + BUILDS,
         TIME,
         ("compile", "wall_ns"),
     ),
     (
-        "compile-memory",
-        "Compile memory",
-        "Peak memory of the compiler and every process it starts.",
-        SIZE,
-        ("compile", "cgroup_bytes"),
-    ),
-    (
         "binary",
         "Binary size",
-        "The stripped program. C and Rust also load the system's C library, which is "
-        "not counted.",
+        "Bytes of the stripped executable; shared libraries it loads, such as "
+        "libc for C and Rust, are not counted.",
         SIZE,
         ("binary_bytes",),
     ),
     (
         "lines",
         "Source lines",
-        "Lines of source that are neither blank nor only a comment.",
+        "Lines of the source file that hold something besides whitespace and comments.",
         COUNT[:1],
         ("source_lines",),
     ),
     (
         "source",
         "Gzipped source",
-        "The source without comments, compressed by gzip, as the benchmarks game does "
-        "it. It stands for how long and intricate a program is.",
+        "Bytes of the source, comments removed and whitespace collapsed, after "
+        "gzip level 1, as the benchmarks game counts it.",
         SIZE[:1],
         ("source_bytes",),
     ),
     (
         "instructions",
         "Instructions",
-        "Instructions run. They follow one language well over time, but they are not "
-        "seconds.",
+        "Instructions retired in user space (perf counter), threads and children "
+        "included. " + RUNS,
         COUNT,
         ("run", "instructions"),
     ),
@@ -114,72 +137,72 @@ DETAILS = [
     (
         "user-time",
         "User time",
-        "Processor time spent in the program's own code and its libraries.",
+        "CPU time in user mode (rusage) of the program and the child processes it "
+        "waited for. " + RUNS,
         TIME,
         ("run", "user_ns"),
     ),
     (
         "system-time",
         "System time",
-        "Processor time the kernel spent on the program's behalf, such as mapping "
-        "the memory it asks for.",
+        "CPU time the kernel spent on the program's behalf (rusage), such as mapping "
+        "the memory it asks for, children included. " + RUNS,
         TIME,
         ("run", "system_ns"),
     ),
     (
         "minor-faults",
         "Minor page faults",
-        "Pages of memory the kernel mapped in as the program first touched them.",
+        "Page faults served without the disk (rusage): a page already in memory, or "
+        "a new zeroed one. " + RUNS,
         COUNT,
         ("run", "minor_faults"),
     ),
     (
         "major-faults",
         "Major page faults",
-        "Pages the program had to wait for the disk to read.",
+        "Page faults that waited for the disk (rusage). " + RUNS,
         COUNT,
         ("run", "major_faults"),
     ),
     (
         "cycles",
         "Cycles",
-        "Processor cycles in user space.",
+        "CPU cycles in user space (perf counter), threads and child processes "
+        "included. " + RUNS,
         COUNT,
         ("run", "cycles"),
     ),
     (
         "ipc",
         "Instructions per cycle",
-        "Instructions over cycles: how much work the processor did in each cycle. "
-        "Higher is better here, but a program that runs fewer instructions does "
-        "better still.",
+        "Instructions over cycles, from each run's two counts. Higher means the "
+        "core was kept busier, not that the program is faster.",
         RATIO,
         ("run", instructions_per_cycle),
     ),
     (
         "branch-misses",
         "Branch misses",
-        "Branches the processor guessed wrong, each costing it a refill.",
+        "Mispredicted branches in user space (perf counter). " + RUNS,
         COUNT,
         ("run", "branch_misses"),
     ),
     (
         "l1d-misses",
         "L1 data misses",
-        "Reads that missed the level-1 data cache.",
+        "Level-1 data cache read misses (perf counter). " + RUNS,
         COUNT,
         ("run", "l1d_misses"),
     ),
     (
         "llc-misses",
         "Last-level cache misses",
-        "Reads that missed every cache and went to memory.",
+        "Last-level cache misses (perf counter). " + RUNS,
         COUNT,
         ("run", "llc_misses"),
     ),
 ]
-# Where more is better.
-HIGHER = {"ipc"}
 
 
 def samples_of(entry, where):
@@ -197,6 +220,10 @@ def samples_of(entry, where):
 
 def times(ratio):
     """A multiple to read: two figures, or a third to tell it from one."""
+    if ratio < 0.0095:
+        # A fraction to two figures, where hundredths would show nothing.
+        inverse = 1 / ratio
+        return f"1/{round(inverse, 2 - len(str(int(inverse)))):,.0f}×"
     if ratio < 1.095:
         return f"{ratio:.2f}×"
     return f"{ratio:.1f}×" if ratio < 10 else f"{ratio:,.0f}×"
@@ -244,48 +271,6 @@ def rows(found, higher=False, among=None):
     ]
 
 
-# The least range drawn, as a share of the bar's full length: about two
-# pixels on a phone.
-WHISKER = 1.0
-
-
-def chart(metric, entries):
-    """One metric of one example: each language's median, and its samples."""
-    name, label, meaning, units, where = metric
-    samples = {
-        language: found
-        for language, entry in entries.items()
-        if (found := samples_of(entry, where))
-    }
-    medians = {name: statistics.median(found) for name, found in samples.items()}
-    # Nothing to compare, as where no language's program waited for the disk.
-    if not any(medians.values()):
-        return None
-    # A bar ends at its median, so every sample bears on the scale.
-    at, log = scale(sample for found in samples.values() for sample in found)
-    column = Column(units, medians.values())
-    shown = rows(medians, name in HIGHER)
-    for row in shown:
-        found, median = sorted(samples[row["language"]]), medians[row["language"]]
-        places = [at(sample) for sample in found]
-        row["value"] = column.write(median)
-        row["median"] = at(median)
-        # The samples' range is drawn as a whisker, but not one too narrow to
-        # see, and not for sizes, which have one value.
-        row["low"], row["high"] = places[0], places[-1]
-        row["whisker"] = len(places) > 1 and places[-1] - places[0] >= WHISKER
-        row["highest"] = max(places[-1], row["median"])
-        row["range"] = f"{column.write(found[0])} to {column.write(found[-1])}"
-        row["listed"] = ", ".join(column.write(sample) for sample in found)
-    return {
-        "label": column.headed(label),
-        "meaning": meaning,
-        "log": log,
-        "rows": shown,
-        "medians": medians,
-    }
-
-
 def cells(ratios, languages):
     """A row of the benchmarks' table: a cell a language, in a fixed order,
     each written as the summary writes it."""
@@ -322,15 +307,107 @@ def in_one_suite(language):
     return only_suite(language) is not None
 
 
-def table(columns, groups, corner=""):
+def table(columns, groups, corner="", heading=1.0, tip=""):
     """A table as every page draws it: a heading for each column, and groups
     of rows, each group with a heading row of its own where it has a name.
-    Its columns sort, within each group."""
-    return {"corner": corner, "columns": columns, "groups": groups}
+    Its columns sort, within each group. `tip` is what its corner says."""
+    found = {"corner": corner, "corner_tip": tip, "columns": columns, "groups": groups}
+    return found | widths(columns, groups, corner, heading)
 
 
-def column(label, note=""):
-    return {"label": label, "note": note}
+# How many characters of figures and headings fit across the page beside
+# one another, a little under what a wide screen gives, since faces differ.
+ACROSS_CH = 64
+
+
+def chars(text):
+    """How wide `text` is in widths of a digit, the unit of CSS's `ch`:
+    punctuation narrower, the multiplication sign wider."""
+    return sum(0.5 if c in ".,/:' " else 1.3 if c == "×" else 1 for c in text)
+
+
+def widths(columns, groups, corner, heading=1.0):
+    """How wide, in digits, a table's name column and each of its figure
+    columns must be: the names as long as the longest, a group's name in bold
+    among them unless it spans the row, and the figures all one width, as wide
+    as the widest figure or heading. A heading is its full word where every
+    column fits across the page at that width, and its short one otherwise,
+    always on a narrow screen. `heading` is the headings' size against the
+    figures'."""
+    names = [chars(corner)]
+    figures = []
+    for group in groups:
+        rows = list(group["rows"])
+        if group.get("name") and group.get("cells"):
+            rows.append(group | {"bold": True})
+        for row in rows:
+            note = row.get("note", "")
+            name = chars(row["name"]) + (chars(note) + 1 if note else 0)
+            name += 2 if row.get("star") else 0
+            name += 2 if row.get("tuned") else 0
+            names.append(name * (1.1 if row.get("bold") else 1))
+            figures += [chars(cell["text"]) * 1.05 for cell in row["cells"]]
+    # A heading's note, its unit or version, is set at 0.8 of its size.
+    notes = [chars(column["note"]) * heading * 0.8 for column in columns]
+    wide = [chars(column["label"]) * heading for column in columns]
+    narrow = [
+        chars(column.get("short", column["label"])) * heading for column in columns
+    ]
+    name = max(names)
+    cell = max(figures + notes + wide, default=4)
+    short = max(figures + notes + narrow, default=4)
+    fits = name + len(columns) * (cell + 1) <= ACROSS_CH
+    return {
+        "name_ch": round(name, 1),
+        "cell_ch": round(cell if fits else short, 1),
+        "narrow_ch": round(short, 1),
+        "short": not fits,
+    }
+
+
+# A column heading's word on a narrow screen, where the full one would not fit
+# on one line; its tip still names it in full. Build memory is measured and
+# kept in the results, but not shown.
+NARROW = {
+    "Run time": "Time",
+    "Memory": "Mem",
+    "Build time": "Bld",
+    "Binary": "Bin",
+    "Source": "Src",
+    "Instructions": "Instr",
+    "User time": "User",
+    "System time": "Sys",
+    "Minor faults": "Minor",
+    "Major faults": "Major",
+    "Branch misses": "Branch",
+    "L1d misses": "L1d",
+    "LLC misses": "LLC",
+}
+
+
+def column(label, note="", tip=""):
+    found = {"label": label, "note": note, "tip": tip}
+    word, _, unit = label.partition(" (")
+    if word in NARROW:
+        # Its unit after it, without brackets, as "Time s".
+        found["short"] = NARROW[word] + (f" {unit.removesuffix(')')}" if unit else "")
+    return found
+
+
+# Each language's compiler, as the newest run names it, for the tip on its
+# column. data() fills it in.
+VERSIONS = {}
+
+
+def alone_note(language):
+    """What the star on a language in one suite alone says, or nothing."""
+    suite = only_suite(language)
+    if not suite:
+        return ""
+    return (
+        f"{LANGUAGES[language]['name']} is in {SUITES[suite]['name']} only, so its "
+        "figure across suites is that suite's."
+    )
 
 
 def language_columns(languages, across):
@@ -341,8 +418,8 @@ def language_columns(languages, across):
     for language in languages:
         name, _, rest = LANGUAGES[language]["name"].partition(" (")
         found.append(
-            column(name, rest.removesuffix(")"))
-            | {"alone": across and in_one_suite(language)}
+            column(name, rest.removesuffix(")"), VERSIONS.get(language, ""))
+            | {"star": alone_note(language) if across else ""}
         )
     return found
 
@@ -356,6 +433,7 @@ def multiples_table(shown, languages, programs, across, corner="Suite"):
             {
                 "name": group["name"],
                 "page": group.get("page"),
+                "tip": group.get("tip", ""),
                 "cells": group["cells"],
                 "rows": [
                     {"name": row["title"], "page": row["page"], "cells": row["cells"]}
@@ -372,6 +450,7 @@ def multiples_table(shown, languages, programs, across, corner="Suite"):
                     {
                         "name": group["name"],
                         "page": group.get("page"),
+                        "tip": group.get("tip", ""),
                         "cells": group["cells"],
                     }
                     for group in shown
@@ -411,6 +490,16 @@ MEASURES = [
     ("binary", "Binary", "kB", "size of the stripped program, in kilobytes", kilobytes),
 ]
 BY_ID = {metric[0]: metric for metric in METRICS}
+# Each metric's name in the choice of measure.
+SHORT = {
+    "time": "Run time",
+    "memory": "Memory",
+    "compile-time": "Build time",
+    "binary": "Binary",
+    "lines": "Lines",
+    "source": "Source",
+    "instructions": "Instructions",
+}
 
 
 def medians(entry):
@@ -447,41 +536,198 @@ def measure_cells(found, base, best):
 
 def measure_columns():
     base = LANGUAGES[BASELINE]["name"]
-    return [column("×", f"{base}'s time")] + [
-        column(label, unit) for _, label, unit, _, _ in MEASURES
+    tip = f"This language's median run time over {base}'s median, on this program."
+    return [column("×", f"{base}'s time", tip)] + [
+        column(label, unit, BY_ID[name][2]) for name, label, unit, _, _ in MEASURES
     ]
 
 
-def legend():
-    """What each column of a program's table means, to be shown under it."""
-    base = LANGUAGES[BASELINE]["name"]
-    return [{"label": "×", "meaning": f"run time as a multiple of {base}'s"}] + [
-        {"label": label, "meaning": meaning} for _, label, _, meaning, _ in MEASURES
-    ]
+# The front page's table: a column for each of these measures, so headed.
+SUMMARY = {
+    "time": "Run time",
+    "memory": "Memory",
+    "compile-time": "Build time",
+    "binary": "Binary",
+    "source": "Source",
+    "instructions": "Instructions",
+}
+
+
+# A program's tables: a column for each of these, its unit in its heading.
+# The first has what the front page sums up, the second more of how each
+# program ran, from counts the kernel keeps the same way for every language.
+FIGURES = list(SUMMARY)
+RAN = [metric[0] for metric in DETAILS]
+EVERY = {metric[0]: metric for metric in METRICS + DETAILS}
+LABELS = SUMMARY | {
+    "user-time": "User time",
+    "system-time": "System time",
+    "minor-faults": "Minor faults",
+    "major-faults": "Major faults",
+    "cycles": "Cycles",
+    "ipc": "IPC",
+    "branch-misses": "Branch misses",
+    "l1d-misses": "L1d misses",
+    "llc-misses": "LLC misses",
+}
+
+
+def samples_by(entries):
+    """Each language's samples of every metric, the languages with a run time
+    alone, the fastest first."""
+    found = {
+        language: {name: sorted(samples_of(entry, EVERY[name][4])) for name in EVERY}
+        for language, entry in entries.items()
+    }
+    found = {language: got for language, got in found.items() if got["time"]}
+    return dict(
+        sorted(found.items(), key=lambda item: statistics.median(item[1]["time"]))
+    )
+
+
+# The units of a program's figures, fixed so that every program's table
+# reads alike; a count's is chosen for its values.
+UNITS = {
+    "time": ("s", 1e9),
+    "memory": ("MB", 1e6),
+    "compile-time": ("s", 1e9),
+    "binary": ("kB", 1e3),
+    "source": ("B", 1),
+}
+
+
+class Fixed(Column):
+    """Values in one fixed unit, each to three figures, or whole where it has
+    more before the point."""
+
+    def __init__(self, unit, scale):
+        self.unit, self.scale = unit, scale
+
+    def write(self, value):
+        if value is None:
+            return "-"
+        found = value / self.scale
+        if found == 0:
+            return "0"
+        decimals = max(0, 2 - math.floor(math.log10(abs(found))))
+        return f"{found:,.{decimals}f}"
+
+
+def figure_column(name, values):
+    """How a column writes its values, and its heading with their unit."""
+    written = Fixed(*UNITS[name]) if name in UNITS else Column(EVERY[name][3], values)
+    return written, column(written.headed(LABELS[name]), tip=EVERY[name][2])
 
 
 def program_table(entries):
-    """A program's languages, the fastest first, with every measure."""
-    found = {
-        language: got
-        for language, entry in entries.items()
-        if "time" in (got := medians(entry))
-    }
-    base = found.get(BASELINE, {}).get("time")
-    best = {
-        name: min(got[name] for got in found.values() if name in got)
-        for name, *_ in MEASURES
-        if any(name in got for got in found.values())
-    }
-    rows_shown = [
-        {
-            "name": LANGUAGES[language]["name"],
-            "page": f"languages/{language}.md",
-            "cells": measure_cells(got, base, best),
+    """A program's languages, the fastest first, tuned versions among them,
+    with the median of each measure in its unit, the best in each column bold.
+    A figure's tip gives it as a multiple of the baseline's, and a run time
+    the range of its runs."""
+    found = samples_by(entries)
+    medians = {
+        language: {
+            name: statistics.median(got[name]) if got[name] else None
+            for name in FIGURES
         }
-        for language, got in sorted(found.items(), key=lambda item: item[1]["time"])
+        for language, got in found.items()
+    }
+    base_name = LANGUAGES[BASELINE]["name"]
+    base = medians.get(BASELINE, {})
+    columns, rows_shown = (
+        [],
+        [version_row(language) | {"cells": []} for language in found],
+    )
+    for name in FIGURES:
+        values = [got[name] for got in medians.values()]
+        if all(value is None for value in values):
+            continue
+        written, heading = figure_column(name, values)
+        columns.append(heading)
+        best = min(value for value in values if value is not None)
+        for row, language in zip(rows_shown, found):
+            value = medians[language][name]
+            tip = []
+            if value is not None and base.get(name) and language != BASELINE:
+                tip.append(f"{times(value / base[name])} {base_name}'s")
+            runs = found[language][name]
+            if name == "time" and len(runs) > 1:
+                tip.append(
+                    f"{len(runs)} runs, {written.write(runs[0])} to "
+                    f"{written.write(runs[-1])} {written.unit}"
+                )
+            row["cells"].append(
+                {
+                    "text": written.write(value),
+                    "value": value,
+                    "best": value is not None and value == best,
+                    "tip": " · ".join(tip),
+                }
+            )
+    return table(
+        columns,
+        [{"rows": rows_shown}],
+        "Language",
+        tip=f"A figure's tip gives it as a multiple of {base_name}'s, and a run "
+        "time the range of its runs.",
+    )
+
+
+def ran_table(entries):
+    """How each language's program ran, in the order of its table: how many
+    runs, how far apart they were, and the median of each count the kernel
+    keeps. A count that is none for every language is left out, as where none
+    waited for the disk."""
+    found = samples_by(entries)
+    if not found:
+        return None
+    rows_shown = [version_row(language) | {"cells": []} for language in found]
+    runs = [got["time"] for got in found.values()]
+    columns = [
+        column("Runs", tip=RUNS),
+        column(
+            "Spread",
+            tip="The slowest run's time less the fastest's, over the median: "
+            "the range of what was seen, not a confidence interval.",
+        ),
     ]
-    return table(measure_columns(), [{"rows": rows_shown}], "Language")
+    for row, got in zip(rows_shown, runs):
+        spread = (got[-1] - got[0]) / statistics.median(got)
+        row["cells"] += [
+            {"text": str(len(got)), "value": len(got)},
+            {"text": f"{100 * spread:.1f}%", "value": spread},
+        ]
+    for name in RAN:
+        values = [
+            statistics.median(got[name]) if got[name] else None
+            for got in found.values()
+        ]
+        if not any(values):
+            continue
+        written, heading = figure_column(name, values)
+        columns.append(heading)
+        for row, value in zip(rows_shown, values):
+            row["cells"].append({"text": written.write(value), "value": value})
+    return table(columns, [{"rows": rows_shown}], "Language")
+
+
+def version_row(language):
+    """A row's name for a language's version: a plain one by its language's
+    name, linked to its page, and a tuned one marked so, linked to its plain
+    one's."""
+    spec = LANGUAGES[language]
+    base = spec.get("tuned", language)
+    return {
+        "name": LANGUAGES[base]["name"],
+        "note": spec["name"].removeprefix(LANGUAGES[base]["name"]).strip(),
+        "page": f"languages/{base}.md",
+        "tuned": not plain(language),
+    }
+
+
+def tuned_of(language):
+    """A language's tuned versions, in order."""
+    return [other for other, spec in LANGUAGES.items() if spec.get("tuned") == language]
 
 
 def language_table(language, entries):
@@ -505,6 +751,18 @@ def language_table(language, entries):
                     "cells": measure_cells(got, base, {}),
                 }
             )
+            for tuned in tuned_of(language):
+                found = medians(entries[program].get(tuned, {}))
+                if "time" in found:
+                    rows_shown.append(
+                        {
+                            "name": title_of(program),
+                            "note": version_row(tuned)["note"],
+                            "tuned": True,
+                            "page": page_of(program),
+                            "cells": measure_cells(found, base, {}),
+                        }
+                    )
         if rows_shown:
             groups.append(
                 {
@@ -516,91 +774,36 @@ def language_table(language, entries):
     return table(measure_columns(), groups, "Program")
 
 
-# A pair's table: these measures, a column for each language.
-PAIRED = ["time", "memory", "source"]
-
-
-def pair(one, other, entries):
-    """Two languages program by program: each one's medians side by side, the
-    better bold, and over the programs both ran, the geometric mean of the
-    first's as a multiple of the second's."""
-    labels = {name: f"{label} ({unit})" for name, label, unit, _, _ in MEASURES}
-    writes = {name: write for name, _, _, _, write in MEASURES}
-    names = LANGUAGES[one]["name"], LANGUAGES[other]["name"]
-    columns = [column(labels[name], names[side]) for name in PAIRED for side in (0, 1)]
-    groups, ratios = [], {name: [] for name in PAIRED}
-    for suite, config in SUITES.items():
-        rows_shown = []
-        for program in PROGRAMS:
-            if suite_of(program) != suite or not does_work(program):
-                continue
-            a = medians(entries[program].get(one, {}))
-            b = medians(entries[program].get(other, {}))
-            if "time" not in a or "time" not in b:
-                continue
-            cells = []
-            for name in PAIRED:
-                if a.get(name) and b.get(name):
-                    ratios[name].append(a[name] / b[name])
-                for got, against in ((a, b), (b, a)):
-                    value = got.get(name)
-                    cells.append(
-                        {
-                            "text": "-" if value is None else writes[name](value),
-                            "value": value,
-                            "best": value is not None
-                            and against.get(name) is not None
-                            and value < against[name],
-                        }
-                    )
-            rows_shown.append(
-                {"name": title_of(program), "page": page_of(program), "cells": cells}
-            )
-        if rows_shown:
-            groups.append(
-                {
-                    "name": config["name"],
-                    "page": f"{suite}/_index.md",
-                    "rows": rows_shown,
-                }
-            )
-    if not groups:
-        return None
-    return {
-        "id": f"{one}-vs-{other}",
-        "one": {"id": one, "name": names[0]},
-        "other": {"id": other, "name": names[1]},
-        "programs": sum(len(group["rows"]) for group in groups),
-        "means": [
-            {
-                "label": BY_ID[name][1].lower(),
-                "times": times(math.exp(statistics.fmean(map(math.log, found)))),
-            }
-            for name, found in ratios.items()
-            if found
-        ],
-        "table": table(columns, groups, "Program"),
-    }
-
-
 def spread(time, entries, languages):
     """Run time program by program, as a strip on a log scale: a row a
     language, in the summary's order, a dot for each program's multiple of
     the baseline's, and a tick at the language's mean across suites."""
     found = {language: [] for language in time["overall"]}
+    programs = []
     for program in PROGRAMS:
         if not does_work(program):
             continue
-        for language, ratio in ratios_of(BY_ID["time"], entries[program]).items():
+        ratios = ratios_of(BY_ID["time"], entries[program])
+        if not ratios:
+            continue
+        index = len(programs)
+        programs.append(
+            [title_of(program), SUITES[suite_of(program)]["name"], program + "/"]
+        )
+        for language, ratio in ratios.items():
             if language in found:
-                found[language].append((ratio, title_of(program)))
+                found[language].append((ratio, index))
     every = [ratio for got in found.values() for ratio, _ in got]
     if not every:
-        return {"rows": [], "ticks": []}
-    least, most = min(every), max(every)
+        return {"rows": [], "ticks": [], "programs": []}
+    # A program far from the rest, as one whose work a compiler did once,
+    # would squeeze every other dot together, so the scale stops at SPAN
+    # either way and such a dot sits at its edge, marked.
+    least, most = max(min(every), 1 / SPAN), min(max(every), SPAN)
     start, end = math.log(least) - 0.15, math.log(most) + 0.15
 
     def at(ratio):
+        ratio = min(max(ratio, least), most)
         return round(100 * (math.log(ratio) - start) / (end - start), 2)
 
     # Gridlines at 1, 2 and 5 of each power of ten, labelled at the powers,
@@ -625,18 +828,126 @@ def spread(time, entries, languages):
             {
                 "language": row["language"],
                 "name": row["name"],
-                "alone": row.get("alone"),
+                "page": f"languages/{row['language']}.md",
+                "star": alone_note(row["language"]),
                 "value": times(mean),
                 "mean": at(mean),
                 "dots": [
-                    {"at": at(ratio), "title": f"{title}: {times(ratio)}"}
-                    for ratio, title in got
+                    {
+                        "at": at(ratio),
+                        "i": index,
+                        "v": times(ratio),
+                        "off": not least <= ratio <= most,
+                    }
+                    for ratio, index in got
                 ],
                 "range": f"{times(got[0][0])} to {times(got[-1][0])} over "
                 f"{len(got)} programs",
             }
         )
-    return {"rows": shown, "ticks": ticks}
+    return {
+        "rows": shown,
+        "ticks": ticks,
+        "programs": programs,
+        "span": f"{SPAN}",
+        "clipped": any(dot["off"] for row in shown for dot in row["dots"]),
+    }
+
+
+# How far from 1× the strip's scale reaches either way.
+SPAN = 20
+
+# How many of a language's best and worst programs its page lists.
+RANKED = 5
+
+
+def bar_rows(found, reach):
+    """Rows of `(ratio, program)`, each with a bar from 1× towards its ratio
+    on a log scale whose ends are `reach` from 1×: left of the middle for
+    less than 1×, right for more."""
+    shown = []
+    for ratio, program in found:
+        at = 50 + 50 * max(min(math.log(ratio) / reach, 1), -1)
+        shown.append(
+            {
+                "name": title_of(program),
+                "page": page_of(program),
+                "suite": SUITES[suite_of(program)]["name"],
+                "text": times(ratio),
+                "left": round(min(at, 50), 2),
+                "width": round(max(abs(at - 50), 0.5), 2),
+                "less": ratio < 1,
+            }
+        )
+    return shown
+
+
+def reach_of(ratios):
+    """How far from 1× a set of bars must reach, at least to 2× either way
+    and at most to SPAN, a bar beyond which ends at the edge."""
+    reach = max([abs(math.log(ratio)) for ratio in ratios] + [math.log(2)])
+    return min(reach, math.log(SPAN))
+
+
+def ranked(found):
+    """A language's programs from `(ratio, program)`, a ratio being its time as
+    a multiple of another's: the few it does best on and the few it does
+    worst on, each half of them where it has few, and on how many it is the
+    faster."""
+    found = sorted(found)
+    if not found:
+        return None
+    half = min(RANKED, (len(found) + 1) // 2)
+    best, worst = found[:half], sorted(found[half:], reverse=True)[:RANKED]
+    reach = reach_of(ratio for ratio, _ in best + worst)
+    return {
+        "best": bar_rows(best, reach),
+        "worst": bar_rows(worst, reach),
+        "count": len(found),
+        "faster": sum(1 for ratio, _ in found if ratio < 1),
+    }
+
+
+def tuned_view(entries):
+    """For each language with tuned versions, how many times faster each runs
+    than the plain version, program by program, the most first, with the
+    geometric mean."""
+    found = speedups(entries)
+    shown = []
+    for language in LANGUAGES:
+        for tuned, by_program in found.get(language, {}).items():
+            listed = sorted(
+                ((speedup, program) for program, speedup in by_program.items()),
+                reverse=True,
+            )
+            mean = math.exp(statistics.fmean(math.log(r) for r, _ in listed))
+            shown.append(
+                {
+                    "language": language,
+                    "name": LANGUAGES[language]["name"],
+                    "version": LANGUAGES[tuned]["name"],
+                    "mean": times(mean),
+                    "count": len(listed),
+                    "faster": sum(1 for speedup, _ in listed if speedup > 1),
+                    "rows": bar_rows(listed, reach_of(r for r, _ in listed)),
+                }
+            )
+    return shown
+
+
+# Where a multiple of the baseline's starts each step of shading, away from
+# it either way: a quarter again, twice, four times.
+SHADES = (1.25, 2, 4)
+
+
+def shade(ratio):
+    """A cell's shading for its multiple of the baseline's: "b" for better or
+    "w" for worse, and how far, from 1 to 3; none within a quarter of it."""
+    if not ratio:
+        return ""
+    away = max(ratio, 1 / ratio)
+    step = sum(away >= at for at in SHADES)
+    return f"{'b' if ratio < 1 else 'w'}{step}" if step else ""
 
 
 def focus_mean(ratios):
@@ -696,6 +1007,10 @@ def overview(
     return {
         "id": name,
         "label": label,
+        "short": SHORT[name],
+        # Lines of source say less than the gzipped source, so the choice of
+        # measure leaves them to each program's page.
+        "tab": name != "lines",
         "meaning": meaning,
         "overall": overall,
         "baseline": LANGUAGES[BASELINE]["name"],
@@ -708,15 +1023,13 @@ def overview(
     }
 
 
-# The front page's table: a column for each of these measures, so headed,
-# and what each means, shown under it.
-SUMMARY = {
-    "time": ("Run time", "time to run, from start to exit"),
-    "memory": ("Memory", "peak memory while running"),
-    "compile-time": ("Build", "time to compile and link from source"),
-    "binary": ("Binary", "size of the stripped program"),
-    "source": ("Source", "gzipped source without comments, for its length"),
-}
+def summary_tip(name):
+    """What a column of the overall table measures, and how it is summed up."""
+    base = LANGUAGES[BASELINE]["name"]
+    return (
+        f"{BY_ID[name][2]} Each program as a multiple of {base}'s, then the "
+        "geometric mean within each suite, then across suites."
+    )
 
 
 def summary(overall, languages):
@@ -745,6 +1058,7 @@ def summary(overall, languages):
             "name": LANGUAGES[language]["name"],
             "page": f"languages/{language}.md",
             "alone": in_one_suite(language),
+            "star": alone_note(language),
             "cells": [
                 {
                     "text": "-"
@@ -759,11 +1073,7 @@ def summary(overall, languages):
         for language in measured
     ]
     return {
-        "columns": [SUMMARY[metric["id"]][0] for metric in columns],
-        "legend": [
-            {"label": SUMMARY[metric["id"]][0], "meaning": SUMMARY[metric["id"]][1]}
-            for metric in columns
-        ],
+        "columns": [SUMMARY[metric["id"]] for metric in columns],
         "baseline": LANGUAGES[BASELINE]["name"],
         "alone": [
             {"suite": SUITES[suite]["name"], "languages": names}
@@ -771,9 +1081,14 @@ def summary(overall, languages):
         ],
         "rows": rows_shown,
         "table": table(
-            [column(SUMMARY[metric["id"]][0]) for metric in columns],
+            [
+                column(SUMMARY[metric["id"]], tip=summary_tip(metric["id"]))
+                for metric in columns
+            ],
             [{"rows": rows_shown}],
             "Language",
+            # The summary's headings are set smaller, as site.css says.
+            heading=0.85,
         ),
     }
 
@@ -788,28 +1103,93 @@ def page_of(program):
     return f"{program}.md"
 
 
-def without_heading(text, comment):
-    """`text` without the comment it opens with, which says what the page has
-    already said. One that credits an author stays."""
-    if "Benchmarks Game" in text:
-        return text
+# What marks a comment as a license or copyright notice.
+NOTICE = re.compile(
+    r"copyright|permission is hereby granted|spdx-license-identifier"
+    r"|redistribution and use|licensed under|^\W*the [\w ]{1,30} licen[cs]e\s*$",
+    re.I | re.M,
+)
+# A notice's license, by words it uses, as the site names it.
+LICENSES = [
+    (r"SPDX-License-Identifier:\s*(\S+)", None),
+    (r"MIT License|Permission is hereby granted, free of charge", "MIT license"),
+    (r"Apache License", "Apache license"),
+    (r"Redistribution and use", "BSD license"),
+    (r"GNU (Lesser |Library )?General Public License", "GPL"),
+]
+
+
+def opening_comment(lines, comment):
+    """How many of `lines` the comment at the very top of a file takes: a
+    block from `/*` to `*/`, or a run of lines that each start a comment."""
+    if lines and lines[0].lstrip().startswith("/*"):
+        for at, line in enumerate(lines):
+            if "*/" in line:
+                return at + 1
+        return 0
+    count = 0
+    while count < len(lines) and lines[count].startswith(comment):
+        count += 1
+    return count
+
+
+def license_of(block):
+    """The name of the license a notice gives, or "License"."""
+    for pattern, name in LICENSES:
+        if found := re.search(pattern, block, re.I):
+            return name or f"{found[1]} license"
+    return "License"
+
+
+def shown_source(text, comment):
+    """What the site shows of a source, and the lines and name of any license
+    notice left out: the file without the comment it opens with, which says
+    what the page has already said, and without a license or copyright
+    notice at its top, just after that comment. A comment that credits an
+    author, as the benchmarks game's do, stays, and so does one that is no
+    notice. The file itself is unchanged."""
     lines = text.splitlines(keepends=True)
-    start = 0
-    while start < len(lines) and lines[start].startswith(comment):
+    at = 0 if "Benchmarks Game" in text else opening_comment(lines, comment)
+    if at and lines[0].lstrip().startswith("/*"):
+        # Only a run of line comments is the heading.
+        at = 0
+    found = None
+    if at and NOTICE.search("".join(lines[:at])):
+        found = (1, at)
+    start = at
+    while start < len(lines) and not lines[start].strip():
         start += 1
-    return "".join(lines[start:]).lstrip("\n")
+    count = opening_comment(lines[start:], comment)
+    block = "".join(lines[start : start + count])
+    if count and NOTICE.search(block):
+        found = (found[0] if found else start + 1, start + count)
+        at = start + count
+    shown = "".join(lines[at:]).lstrip("\n")
+    if not found:
+        return shown, None
+    block = "".join(lines[found[0] - 1 : found[1]])
+    return shown, {"lines": found, "name": license_of(block)}
 
 
 def source(program, language):
     spec = LANGUAGES[language]
     path = folder_of(program) / spec["source"]
-    text = without_heading(path.read_text(), spec["comment"])
+    whole = path.read_text()
+    text, found = shown_source(whole, spec["comment"])
     grammar = spec.get("grammar")
+    url = f"{REPOSITORY}/blob/main/{path.relative_to(ROOT).as_posix()}"
     return {
         "language": language,
         "name": spec["name"],
-        "lines": lines_of_code(path.read_text(), spec["comment"]),
-        "url": f"{REPOSITORY}/blob/main/{path.relative_to(ROOT).as_posix()}",
+        "tuned": not plain(language),
+        # As the measure counts them, of the whole file.
+        "lines": lines_of_code(whole, spec["comment"]),
+        "url": url,
+        "license": found
+        and {
+            "name": found["name"],
+            "url": f"{url}#L{found['lines'][0]}-L{found['lines'][1]}",
+        },
         "html": highlighted(text, grammar) if grammar else escape(text, quote=False),
     }
 
@@ -818,6 +1198,29 @@ def cache(written):
     """The kernel's `1024K` as `1 MiB`."""
     kibibytes = int(written.rstrip("K"))
     return f"{kibibytes // 1024} MiB" if kibibytes >= 1024 else f"{kibibytes} KiB"
+
+
+def target():
+    """What every language builds for, as the baseline's build names it, and
+    whether a compiler may fuse a multiply with an add."""
+    build = LANGUAGES[BASELINE]["build"]
+    march = next(
+        (part.split("=", 1)[1] for part in build if part.startswith("-march=")), None
+    )
+    if not march:
+        return None
+    fused = "-ffp-contract=off" not in build
+    return f"{march}, {'fused' if fused else 'no implicit'} multiply-add"
+
+
+def measured_dates(results):
+    """The days the shown measures were taken: one, or the first and last."""
+    days = sorted(
+        {entry.get("date", results["date"])[:10] for entry in results["programs"]}
+    )
+    if not days:
+        return results["date"][:10]
+    return days[0] if len(days) == 1 else f"{days[0]} to {days[-1]}"
 
 
 def hardware(results):
@@ -838,6 +1241,9 @@ def hardware(results):
         ("System", machine.get("system")),
         ("Kernel", f"Linux {machine['kernel']}"),
         ("Clock", machine.get("governor") and f"{machine['governor']} governor{boost}"),
+        ("Architecture", results.get("arch", "x86_64")),
+        ("Target", target()),
+        ("Measured", measured_dates(results)),
     ]
     facts += [
         (LANGUAGES[language]["name"], version)
@@ -864,7 +1270,14 @@ def data(results):
     for entry in results["programs"]:
         if entry["program"] in entries:
             entries[entry["program"]][entry["language"]] = entry
-    languages = [language for language in LANGUAGES if language in results["versions"]]
+    VERSIONS.clear()
+    VERSIONS.update(results["versions"])
+    # Only plain versions are in the figures across programs.
+    languages = [
+        language
+        for language in LANGUAGES
+        if language in results["versions"] and plain(language)
+    ]
     # Every suite's programs as one group each, for the front page.
     front = [
         (
@@ -874,12 +1287,6 @@ def data(results):
         for suite in SUITES
     ]
     languages = by_run_time(languages, entries, front)
-    pairs = {
-        f"{one}-vs-{other}": found
-        for one in languages
-        for other in languages
-        if one != other and (found := pair(one, other, entries))
-    }
     suites = {}
     for suite, config in SUITES.items():
         programs = [program for program in PROGRAMS if suite_of(program) == suite]
@@ -946,40 +1353,58 @@ def data(results):
     # The same, a row a focus, for the front page's other grouping.
     by_focus = [
         (
-            {"name": config["name"]},
+            {"name": config["name"], "tip": config["description"]},
             [p for p, spec in PROGRAMS.items() if spec["focus"] == focus],
         )
         for focus, config in FOCUSES.items()
     ]
-    for metric in overall:
-        metric["focuses"] = overview(
-            BY_ID[metric["id"]],
-            entries,
-            by_focus,
-            languages,
-            across=True,
-            mean=focus_mean,
-            corner="Focus",
-        )["suites"]
+    kinds = overview(
+        BY_ID["time"],
+        entries,
+        by_focus,
+        languages,
+        across=True,
+        mean=focus_mean,
+        corner="Focus",
+    )["suites"]
+    for row in kinds["groups"][0]["rows"]:
+        for cell in row["cells"]:
+            cell["shade"] = shade(cell["value"])
     versions = results["versions"]
+    tuned = tuned_view(entries)
     language_pages = {
         language: {
             "id": language,
             "name": LANGUAGES[language]["name"],
             "version": versions.get(language),
+            "figures": [
+                {
+                    "label": SUMMARY[metric["id"]],
+                    "text": times(metric["overall"][language]),
+                    "tip": summary_tip(metric["id"]),
+                }
+                for metric in overall
+                if metric["id"] in SUMMARY and language in metric["overall"]
+            ],
+            "ranked": None
+            if language == BASELINE
+            else ranked(
+                [
+                    (ratio, program)
+                    for program in PROGRAMS
+                    if does_work(program)
+                    and (
+                        ratio := ratios_of(BY_ID["time"], entries[program]).get(
+                            language
+                        )
+                    )
+                ]
+            ),
+            "tuned": [view for view in tuned if view["language"] == language],
             "alone": SUITES[only_suite(language)]["name"]
             if only_suite(language)
             else None,
             "table": language_table(language, entries),
-            "versus": [
-                {
-                    "id": other,
-                    "name": LANGUAGES[other]["name"],
-                    "page": f"languages/{language}-vs-{other}.md",
-                }
-                for other in languages
-                if other != language and pairs.get(f"{language}-vs-{other}")
-            ],
         }
         for language in languages
     }
@@ -998,43 +1423,24 @@ def data(results):
         ],
         "hardware": hardware(results),
         "suites": list(suites.values()),
-        "focuses": [
-            {
-                "id": focus,
-                "name": config["name"],
-                "description": config["description"],
-                "count": sum(
-                    1
-                    for program, spec in PROGRAMS.items()
-                    if spec["focus"] == focus and does_work(program)
-                ),
-            }
-            for focus, config in FOCUSES.items()
-        ],
         "playlists": list(playlists.values()),
         "metrics": overall,
         "summary": summary(overall, languages),
+        "kinds": kinds,
         "spread": spread(overall[0], entries, languages),
-        "legend": legend(),
         "language_pages": language_pages,
-        "pairs": pairs,
+        "tuned": tuned,
         "programs": {
             program: {
                 "title": title_of(program),
                 "suite": suites[suite_of(program)]["name"],
                 "suite_page": f"{suite_of(program)}/_index.md",
                 "size": PROGRAMS[program].get(results["sizes"]),
+                "tuned": any(
+                    not plain(language) for language in written_in(program, LANGUAGES)
+                ),
                 "table": program_table(entries[program]),
-                "charts": [
-                    found
-                    for metric in METRICS
-                    if (found := chart(metric, entries[program]))
-                ],
-                "details": [
-                    found
-                    for metric in DETAILS
-                    if (found := chart(metric, entries[program]))
-                ],
+                "ran": ran_table(entries[program]),
                 "sources": [
                     source(program, language)
                     for language in written_in(program, LANGUAGES)
@@ -1055,7 +1461,11 @@ def page(markdown, output, template, weight=0, extra=None):
     heading, _, body = markdown.read_text().partition("\n")
     at = markdown.parent.relative_to(ROOT).as_posix()
     base = f"{REPOSITORY}/blob/main/" + ("" if at == "." else f"{at}/")
-    body = re.sub(r"\]\((?!https?:|#)([^)]+)\)", rf"]({base}\1)", body)
+    # The methodology, and the list of suites, are pages of the site; other
+    # files are on GitHub.
+    body = body.replace("](METHODOLOGY.md", "](@/methodology.md")
+    body = body.replace("](suites)", "](@/suites.md)")
+    body = re.sub(r"\]\((?!https?:|#|@/)([^)]+)\)", rf"]({base}\1)", body)
     front = f"title = {json.dumps(heading.removeprefix('# '))}\n"
     front += f"template = {json.dumps(template)}\nweight = {weight}\n"
     front += "[extra]\n" + "".join(
@@ -1081,6 +1491,13 @@ def main():
     content.mkdir()
     (content / "_index.md").write_text('+++\nsort_by = "weight"\n+++\n')
     page(ROOT / "METHODOLOGY.md", content / "methodology.md", "methodology.html", 1001)
+    page(ROOT / "FAQ.md", content / "faq.md", "faq.html", 1000)
+    (content / "tuned.md").write_text(
+        '+++\ntitle = "Plain and tuned"\ntemplate = "tuned.html"\nweight = 1002\n+++\n'
+    )
+    (content / "suites.md").write_text(
+        '+++\ntitle = "Suites"\ntemplate = "suites.html"\nweight = 1003\n+++\n'
+    )
     for weight, suite in enumerate(SUITES):
         # A suite's README is its page, and each program's README is one below it.
         readme = ROOT / "suites" / suite / "README.md"
@@ -1104,12 +1521,6 @@ def main():
         (content / "languages" / f"{language['id']}.md").write_text(
             f'+++\ntitle = {json.dumps(language["name"])}\ntemplate = "language.html"\n'
             f'weight = {weight}\n[extra]\nlanguage = "{language["id"]}"\n+++\n'
-        )
-    for weight, found in enumerate(shown["pairs"].values()):
-        name = f"{found['one']['name']} versus {found['other']['name']}"
-        (content / "languages" / f"{found['id']}.md").write_text(
-            f'+++\ntitle = {json.dumps(name)}\ntemplate = "pair.html"\n'
-            f'weight = {weight}\n[extra]\npair = "{found["id"]}"\n+++\n'
         )
     (content / "playlists").mkdir()
     (content / "playlists" / "_index.md").write_text("+++\nrender = false\n+++\n")

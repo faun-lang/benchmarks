@@ -1,5 +1,5 @@
 base_url = "https://faun-lang.github.io/benchmarks"
-title = "Compiled-language benchmarks"
+title = "Programming language benchmarks"
 description = "The same programs in several compiled languages, with what each takes to run and to build."
 default_language = "en"
 compile_sass = false

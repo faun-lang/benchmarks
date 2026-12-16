@@ -42,6 +42,51 @@ ROOT = Path(__file__).resolve().parent
 BUILD = Path(os.environ.get("BENCH_BUILD", ROOT / "build"))
 RESULTS = ROOT / "results"
 LANGUAGES = tomllib.loads((ROOT / "languages.toml").read_text())["languages"]
+# A program's plain version in a language is its `source`, as `main.c`: what a
+# competent user would write, and the only version in the figures across
+# programs. Any number of tuned versions may sit beside it, as `tuned.c`,
+# `tuned2.c` or `tunedsimd.c`, each built as the plain one is and measured as a
+# language of its own, `c-tuned`, `c-tuned2` or `c-tunedsimd`, after every
+# plain language.
+TUNED = r"tuned[a-z0-9]*"
+
+
+def tuned_versions(languages):
+    """A spec for each tuned version any program has, from its language's."""
+    found = {}
+    for language, spec in languages.items():
+        suffix = spec["source"].rpartition(".")[2]
+        names = {
+            path.name
+            for path in (ROOT / "suites").glob(f"*/*/tuned*.{suffix}")
+            if re.fullmatch(rf"{TUNED}\.{suffix}", path.name)
+        }
+        for name in sorted(names):
+            label = name.removesuffix(f".{suffix}")
+            rest = label.removeprefix("tuned")
+            tuned = {
+                key: value
+                for key, value in spec.items()
+                if key not in ("baseline", "manifest", "manifest_build")
+            }
+            found[f"{language}-{label}"] = tuned | {
+                "name": f"{spec['name']} tuned" + (f" {rest}" if rest else ""),
+                "source": name,
+                "build": [part.replace(spec["source"], name) for part in spec["build"]],
+                "tuned": language,
+            }
+    return found
+
+
+LANGUAGES |= tuned_versions(LANGUAGES)
+
+
+def plain(language):
+    """Whether a language is a plain version, which the figures across
+    programs are made of, rather than a tuned one."""
+    return "tuned" not in LANGUAGES[language]
+
+
 # A folder for each source of programs, and in it one for each program.
 SUITES = dict(
     sorted(
@@ -602,20 +647,35 @@ def computer(results):
 
 def current(entry):
     """Whether a measure is of a program and source still here."""
-    return entry["program"] in PROGRAMS and bool(
-        written_in(entry["program"], [entry["language"]])
+    return (
+        entry["program"] in PROGRAMS
+        and entry["language"] in LANGUAGES
+        and bool(written_in(entry["program"], [entry["language"]]))
     )
 
 
-def latest(runs, keep=current):
+def computers(runs):
+    """Each kind of machine `runs` were on, as `computer` names it, the one
+    measured on most recently first."""
+    found = []
+    for results in reversed(runs):
+        if computer(results) not in found:
+            found.append(computer(results))
+    return found
+
+
+def latest(runs, keep=current, on=None):
     """The newest of each program's measures in each language in `runs`, each
     from the newest run to have it, with that run's date and its language's
     compiler. A run may measure only a suite, a program or a language, so the
     newest alone may not have them all. Only runs on the newest run's kind of
     machine are taken, since times from two machines can't be set side by
     side, and only measures that `keep` keeps: by default those of programs
-    and sources still here. A run says how it was measured, as whether it
-    waited for quiet, only where it gives a measure."""
+    and sources still here. With `on`, a kind of machine as `computer` names
+    it, its runs are taken instead. A run says how it was measured, as
+    whether it waited for quiet, only where it gives a measure."""
+    if on is not None:
+        runs = [results for results in runs if computer(results) == on]
     if not runs:
         return None
     newest = runs[-1]
@@ -912,7 +972,7 @@ def only_suite(language):
     found = [
         suite for suite, config in SUITES.items() if language in config["languages"]
     ]
-    return found[0] if len(found) == 1 else None
+    return found[0] if len(found) == 1 and plain(language) else None
 
 
 def does_work(program):
@@ -938,6 +998,72 @@ ACROSS = (
     ("Instructions", "instructions"),
     ("Memory", "rss_bytes"),
 )
+
+
+def plain_only(found):
+    """`{language: ...}` without its tuned versions."""
+    return {language: got for language, got in found.items() if plain(language)}
+
+
+def speedups(by_program, metric="wall_ns"):
+    """How many times faster each tuned version is than its plain one, on each
+    program that has both: `{language: {tuned: {program: speedup}}}`."""
+    found = {}
+    for program, entries in by_program.items():
+        for language, entry in entries.items():
+            base = LANGUAGES[language].get("tuned")
+            if base is None or base not in entries:
+                continue
+            tuned, plain_time = (
+                middle(entry["run"], metric),
+                middle(entries[base]["run"], metric),
+            )
+            if tuned and plain_time:
+                found.setdefault(base, {}).setdefault(language, {})[program] = (
+                    plain_time / tuned
+                )
+    return found
+
+
+def plain_and_tuned(by_program):
+    """The tuned versions' speedups over the plain, a row a program."""
+    found = speedups(by_program)
+    if not found:
+        return []
+    versions = [tuned for byversion in found.values() for tuned in byversion]
+    programs = [
+        program
+        for program in by_program
+        if any(program in found[LANGUAGES[v]["tuned"]][v] for v in versions)
+    ]
+    header = ["", *(LANGUAGES[version]["name"] for version in versions)]
+    rows = [
+        [
+            program,
+            *(
+                "-"
+                if (got := found[LANGUAGES[v]["tuned"]][v].get(program)) is None
+                else f"{got:.2f}"
+                for v in versions
+            ),
+        ]
+        for program in programs
+    ]
+    rows.append(
+        [
+            "mean",
+            *(
+                f"{geometric(found[LANGUAGES[v]['tuned']][v].values()):.2f}"
+                for v in versions
+            ),
+        ]
+    )
+    return [
+        "## Plain and tuned",
+        "How many times faster each tuned version runs than its language's plain "
+        "one, on each program that has both, and the geometric mean.",
+        table(header, rows),
+    ]
 
 
 def to_baseline(by_program, metric):
@@ -981,7 +1107,7 @@ def across(by_program):
     baseline's, a row a program, and the suite's mean."""
     out = []
     for label, metric in ACROSS:
-        ratios = to_baseline(by_program, metric)
+        ratios = plain_only(to_baseline(by_program, metric))
         rows = [
             (
                 program.partition("/")[2],
@@ -1010,8 +1136,8 @@ def across_suites(by_program):
         f"Each language's time, instructions and peak memory as a multiple of {base}'s "
         f"on each program, so {base} is 1.00 and less is better. A suite's row is the "
         "geometric mean of its programs, and the last row the mean of the suites' "
-        "means, so that a large suite counts for no more than a small one. "
-        "C (expert) and Rust (expert) are `expert.c` and `expert.rs`."
+        "means, so that a large suite counts for no more than a small one. Only "
+        "plain versions are in these tables; tuned ones are under Plain and tuned."
         + (
             f" {', '.join(alone)} are in one suite alone, so their mean is that "
             "suite's, given under each table rather than in a column that would be "
@@ -1021,7 +1147,7 @@ def across_suites(by_program):
         ),
     ]
     for label, metric in ACROSS:
-        ratios = to_baseline(by_program, metric)
+        ratios = plain_only(to_baseline(by_program, metric))
         rows = []
         for suite, config in SUITES.items():
             means = {
@@ -1060,9 +1186,7 @@ def report(results):
     by_program = {}
     for entry in results["programs"]:
         # Results can be older than the last program or source taken out.
-        if entry["program"] in PROGRAMS and written_in(
-            entry["program"], [entry["language"]]
-        ):
+        if current(entry):
             by_program.setdefault(entry["program"], {})[entry["language"]] = entry
     # In the programs' order, and each program's languages in its suite's.
     by_program = {
@@ -1100,6 +1224,7 @@ def report(results):
         )
     )
     out += across_suites(by_program)
+    out += plain_and_tuned(by_program)
     for suite, config in SUITES.items():
         mine = {
             program: entries

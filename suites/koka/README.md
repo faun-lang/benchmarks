@@ -21,7 +21,7 @@ What differs from Koka's own suite:
 - `deriv`'s and `nqueens`' C frees nothing, as upstream's C++ does not, and their Zig takes its nodes from an arena freed only at the end; `cfold`'s C and Zig count references, since it works n trees where upstream works one.
 - Goose has no heap: its trees and lists live in growing arrays, linked by offsets or named by their places, each freed whole when the scope that owns it ends, so nothing is freed a node at a time.
 - In `nqueens`, Faun's placements are lists, each copied when it is extended, where the others share tails.
-- Koka's `deriv`, `cfold` and `rbtree-ck` are adapted from Lean's `deriv`, `const_fold` and `rbmap_checkpoint`. Koka's `nqueens` stands for plb2's `nqueen`, and the binary trees are left out, as [bintrees](../plain-vs-expert/bintrees) and the benchmarks game's [binary-trees](../benchmarks-game/binary-trees) have them.
+- Koka's `deriv`, `cfold` and `rbtree-ck` are adapted from Lean's `deriv`, `const_fold` and `rbmap_checkpoint`. Koka's `nqueens` stands for plb2's `nqueen`, and the binary trees are left out, as [bintrees](../goose-bench/bintrees) and the benchmarks game's [binary-trees](../benchmarks-game/binary-trees) have them.
 
 ## In-place benchmarks
 
@@ -40,7 +40,7 @@ What differs from Koka's suite:
 - Each round differs by its number, as `cfold`'s do, so no round can be worked out once and its answer reused: round i of `msort` and `qsort` sorts a list made from seed i, where Koka sorts one list every time, and round i of `tmap` adds i to each number, where Koka adds 1.
 - The numbers are unsigned 32-bit words, where Koka's are signed, so that every language here has the same type. The lists hold n numbers, not n+1.
 - Koka's fip suite has C only for tmap and the in-place rbtree, so msort's and qsort's C, and every Rust, Go, Zig and Goose, are this repo's own. C, Rust, Go, Zig and Goose sort by relinking nodes: `qsort` the list's own, `msort` a copy's.
-- tmap's `main.c` is Koka's `tmap-std.c`, changed to copy the tree a thousand times, adding the round's number, to sum in a word that wraps where its `int` overflowed, and to exit 2 without a size. Its pointer-reversing `tmap-fip.c` was slower, so there is no `expert.c`.
+- tmap's `main.c` is Koka's `tmap-std.c`, changed to copy the tree a thousand times, adding the round's number, to sum in a word that wraps where its `int` overflowed, and to exit 2 without a size. Its pointer-reversing `tmap-fip.c` was slower, so there is no `tuned.c`.
 - `qsort` is kept over Lean's array quicksort, `tests/bench/qsort`, which prints only the array's size. `rbtree`, the same as above, and `ftree` are left out.
 
 ## License

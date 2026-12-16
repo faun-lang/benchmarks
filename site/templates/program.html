@@ -7,46 +7,17 @@
 <p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / <a href="{{ get_url(path='@/' ~ program.suite_page) }}">{{ program.suite }}</a></p>
 <h1>{{ page.title }}</h1>
 {{ page.content | safe }}
+{{ macros::preview(shown=data.preview) }}
 
-<h2>Measurements</h2>
-{% if not program.charts %}<p class="muted">Not measured yet.</p>{% else %}
+{% if not program.ran %}<p class="muted">Not measured yet.</p>{% else %}
+{% if program.size %}<p class="muted note">Size {{ program.size | num_format }}</p>{% endif %}
 {{ macros::table(t=program.table, kind="measures") }}
-{{ macros::legend(items=data.legend) }}
-<p class="muted note">Each figure is the median of the samples, the best in each column bold. Click a heading to sort.</p>
-<h2>Samples</h2>
-<p class="muted">
-  {% if program.size %}Size {{ program.size | num_format }}. {% endif -%}
-  A bar is the median of the samples, and the thin line across its end their range, from the lowest to the highest, where it is wide enough to see. Each chart's samples are listed under it.
-</p>
-<div class="charts">
-  {% for chart in program.charts %}
-  <div>
-    <h3 title="{{ chart.meaning }}">{{ chart.label }}{% if chart.log %} <small class="muted">log scale</small>{% endif %}</h3>
-    {{ macros::chart(rows=chart.rows, samples=true) }}
-  </div>
-  {% endfor %}
-</div>
-{% if program.details %}
-<h2>How it ran</h2>
-<p class="muted">Counts the kernel keeps the same way for every language, which help explain the times above.</p>
-<div class="charts">
-  {% for chart in program.details %}
-  <div>
-    <h3 title="{{ chart.meaning }}">{{ chart.label }}{% if chart.log %} <small class="muted">log scale</small>{% endif %}</h3>
-    {{ macros::chart(rows=chart.rows, samples=true) }}
-  </div>
-  {% endfor %}
-</div>
-{% endif %}
+
+<h2 id="ran">How it ran</h2>
+{{ macros::table(t=program.ran, kind="measures") }}
 {% endif %}
 
-<h2>Code</h2>
-{% for source in program.sources %}
-<details class="source">
-  <summary><strong>{{ source.name }}</strong> <span class="muted">{{ source.lines }} lines of code</span></summary>
-  <p class="muted"><a href="{{ source.url }}">On GitHub</a></p>
-  {{ macros::source(source=source) }}
-</details>
-{% endfor %}
+<h2 id="code">Code</h2>
+{{ macros::code(sources=program.sources) }}
 </main>
 {% endblock %}

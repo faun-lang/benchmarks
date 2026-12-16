@@ -11,7 +11,7 @@
 | [iir-blur](iir-blur)             | a recurrence down columns, transposes    |
 | [bilateral-grid](bilateral-grid) | scattering into a grid, reading it back  |
 
-Halide's own [blur](https://github.com/halide/Halide/tree/main/apps/blur), a 3x3 box blur of 16-bit pixels, is left out, as [blur](../plain-vs-expert/blur) is one already. That is a single integer stencil on bytes; these are pipelines of several stages on floats.
+Halide's own [blur](https://github.com/halide/Halide/tree/main/apps/blur), a 3x3 box blur of 16-bit pixels, is left out, as [blur](../goose-bench/blur) is one already. That is a single integer stencil on bytes; these are pipelines of several stages on floats.
 
 Each program follows its generator's algorithm, stage by stage, and leaves out its schedule. What differs from Halide's apps:
 
