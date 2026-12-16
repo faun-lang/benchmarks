@@ -9,36 +9,26 @@ Permute : {v: List(Nat), count: Nat, checksum: Nat}.(
   of : List(Nat) -> Permute
   of(v) -> Permute({v, count: 0, checksum: 0})
 
-  count : Permute -> Nat
-  count(Permute(state)) -> state.count
-
-  checksum : Permute -> Nat
-  checksum(Permute(state)) -> state.checksum
-
   # Every permutation of the first `n` numbers, the rest left where they are.
   permute : (Permute, Nat) -> Permute
-  permute(Permute({v, count, checksum}), 1) -> (
-    first = v.get(0).ok_or(0)
-    Permute({v, count: count + 1, checksum: (checksum * 31 + first).and(65535)})
+  permute(p, 1) -> (
+    first = p.v.get(0).ok_or(0)
+    Permute({count: p.count + 1, checksum: (p.checksum * 31 + first).and(65535), *p})
   )
-  permute(Permute({v, count, checksum}), n) -> (
-    state = Permute({v, count: count + 1, checksum}).permute(n - 1)
+  permute(p, n) -> (
+    state = Permute({count: p.count + 1, *p}).permute(n - 1)
     List.range(n - 1).reverse().fold(state, |state, i| state.swap(n - 1, i).permute(n - 1).swap(n - 1, i))
   )
 
   swap : (Permute, Nat, Nat) -> Permute
-  swap(Permute({v, count, checksum}), i, j) -> (
-    a = v.get(i).ok_or(0)
-    b = v.get(j).ok_or(0)
-    Permute({v: v.put(i, b).put(j, a), count, checksum})
-  )
+  swap(p, i, j) -> Permute({v: p.v.exchange(i, j).ok_or(p.v), *p})
 )
 
 benchmark : Nat -> Permute
 benchmark(n) -> Permute.of(List.range(n)).permute(n)
 
 verify_result : Permute -> Bool
-verify_result(result) -> result.checksum() == 720 & result.count() == 8660
+verify_result(result) -> result.checksum == 720 & result.count == 8660
 
 # The results of `iterations` runs added to `total`, or why not.
 inner_loop : (Nat, Nat) -> Result(Nat, [Incorrect])
@@ -46,7 +36,7 @@ inner_loop(0, total) -> Ok(total)
 inner_loop(iterations, total) -> (
   result = benchmark(7)
   if !verify_result(result) return Err(Incorrect)
-  inner_loop(iterations - 1, total + result.checksum())
+  inner_loop(iterations - 1, total + result.checksum)
 )
 
 main! : Host => []

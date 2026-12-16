@@ -10,26 +10,15 @@
 
 import std.host {Host, WriteError}
 
-# Inside the main cardioid or period-two bulb the orbit stays bounded.
-# Leave a margin at each boundary so points within rounding distance
-# take the same fifty steps as the rest of the image.
+# Whether the point `x + yi` stays within two of zero for fifty steps.
 pixel : (F64, F64) -> Bool
-pixel(x, y) -> (
-  u = x - 0.25
-  yy = y * y
-  q = u * u + yy
-  if q * (q + u) + 1.0e-12 < 0.25 * yy return True
-  if (x + 1.0) * (x + 1.0) + yy + 1.0e-12 < 0.0625 return True
-  orbit(x, y, 0.0, 0.0, 50)
-)
+pixel(x, y) -> orbit(x, y, 0.0, 0.0, 50)
 
-# At radius two the point is still in range. On this finite grid the sign
-# of the distance to the squared limit detects strict escape.
 orbit : (F64, F64, F64, F64, Nat) -> Bool
 orbit(x, y, re, im, left) -> (
   rr = re * re
   ii = im * im
-  if (4.0 - (rr + ii)).sign_bit() return False
+  if rr + ii > 4.0 return False
   if left == 0 return True
   orbit(x, y, rr - ii + x, 2.0 * re * im + y, left - 1)
 )

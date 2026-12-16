@@ -12,13 +12,15 @@ Tally : {values: Nat, ints: Int, strings: Nat}.(
 
   # `value` and all it holds, counted.
   add : (Tally, Json) -> Tally
-  add(Tally({values, ints, strings}), value) -> value is (
-    Int(n) then Tally({values: values + 1, ints: ints + n, strings})
-    String(text) then Tally({values: values + 1, ints, strings: strings + text.len()})
-    Array(elements) then elements.fold(Tally({values: values + 1, ints, strings}), add)
-    Object(members) then members.fold(Tally({values: values + 1, ints, strings}), |tally, (name, member)|
-      tally.named(name).add(member))
-    _ then Tally({values: values + 1, ints, strings})
+  add(tally, value) -> (
+    tally = Tally({values: tally.values + 1, *tally})
+    value is (
+      Int(n) then Tally({ints: tally.ints + n, *tally})
+      String(text) then Tally({strings: tally.strings + text.len(), *tally})
+      Array(elements) then elements.fold(tally, add)
+      Object(members) then members.fold(tally, |tally, (name, member)| tally.named(name).add(member))
+      _ then tally
+    )
   )
 
   # A member's name counted among the strings.

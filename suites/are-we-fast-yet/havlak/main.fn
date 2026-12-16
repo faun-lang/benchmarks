@@ -51,9 +51,9 @@ Cfg : {blocks: List(Block), start: Ref}.(
 
   edge : (Cfg, Nat, Nat) -> Cfg
   edge(cfg, from, to) -> (
-    Cfg({blocks, start}) = cfg.created(from).created(to)
-    blocks = blocks.update(from, |b| {out_edges: b.out_edges.append(to), *b})
-    Cfg({blocks: blocks.update(to, |b| {in_edges: b.in_edges.append(from), *b}), start})
+    cfg = cfg.created(from).created(to)
+    blocks = cfg.blocks.update(from, |b| {out_edges: b.out_edges.append(to), *b})
+    Cfg({blocks: blocks.update(to, |b| {in_edges: b.in_edges.append(from), *b}), *cfg})
   )
 
   diamond : (Cfg, Nat) -> (Cfg, Nat)
@@ -141,7 +141,7 @@ Lsg : {loops: List(SimpleLoop), counter: Nat}.(
   loop(Lsg({loops, *}), l) -> loops.get(l).ok_or(simple_loop(Null, True, 0))
 
   with_loop : (Lsg, Nat, SimpleLoop -> SimpleLoop) -> Lsg
-  with_loop(Lsg({loops, counter}), l, f) -> Lsg({loops: loops.update(l, f), counter})
+  with_loop(lsg, l, f) -> Lsg({loops: lsg.loops.update(l, f), *lsg})
 
   created : (Lsg, Nat, Bool) -> (Lsg, Nat)
   created(Lsg({loops, counter}), header, reducible) -> (Lsg({loops: loops.append(simple_loop(At(header), reducible, counter)), counter: counter + 1}), loops.len())

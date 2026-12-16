@@ -44,16 +44,15 @@ Grid : {gw: Nat, gh: Nat, cells: List(Cell)}.(
   # The grid blurred by 1 4 6 4 1 between cells `step` apart, at the cells
   # `inside` says, and empty elsewhere.
   blurred : (Grid, Nat, (Nat, Nat, Nat) -> Bool) -> Grid
-  blurred(Grid({gw, gh, cells}), step, inside) -> (
+  blurred(grid is Grid({gw, gh, cells}), step, inside) -> (
     cell = |i| cells.get(i).ok_or(Cell.empty)
     Grid({
-      gw,
-      gh,
       cells: List.range(cells.len()).map(|i| (
         (x, y, z) = (i % (gw + 4), i / (gw + 4) % (gh + 4), i / (gw + 4) / (gh + 4))
         if !inside(x, y, z) return Cell.empty
         cell(i - 2 * step) + cell(i - step).scaled(4.0) + cell(i).scaled(6.0) + cell(i + step).scaled(4.0) + cell(i + 2 * step)
       )),
+      *grid,
     })
   )
 )
