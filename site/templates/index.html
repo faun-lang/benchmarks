@@ -3,7 +3,7 @@
 {% block content %}
 {% set base = data.summary.baseline %}
 <main>
-<h1>Compiled-language benchmarks</h1>
+<h1>Programming language benchmarks</h1>
 {{ macros::preview(shown=data.preview) }}
 
 <h2 id="overall" class="visually-hidden">Every language against {{ base }}</h2>
@@ -13,12 +13,6 @@
 {{ macros::strip(spread=data.spread) }}
 
 <nav class="questions" aria-label="More">
-  <form class="picker" data-pairs="{{ data.pair_ids | join(sep=' ') }}" data-base="{{ get_url(path='languages/') }}" hidden>
-    <label><span class="visually-hidden">First language</span><select name="one">{% for language in data.languages %}<option value="{{ language.id }}"{% if loop.first %} selected{% endif %}>{{ language.name }}</option>{% endfor %}</select></label>
-    <span class="muted">versus</span>
-    <label><span class="visually-hidden">Second language</span><select name="other">{% for language in data.languages %}<option value="{{ language.id }}"{% if language.name == base %} selected{% endif %}>{{ language.name }}</option>{% endfor %}</select></label>
-    <button type="submit">Compare</button>
-  </form>
   <p class="inline-links"><span class="muted">Languages</span>{% for language in data.languages %}<a href="{{ get_url(path='@/' ~ language.page) }}">{{ language.name }}</a>{% endfor %}</p>
   <p class="inline-links"><a href="{{ get_url(path='@/faq.md') }}">FAQ</a><a href="{{ get_url(path='@/methodology.md') }}">Methodology</a>{% if data.tuned %}<a href="{{ get_url(path='@/tuned.md') }}">Plain and tuned</a>{% endif %}<a href="{{ get_url(path='@/methodology.md') }}#machine">Compilers</a></p>
 </nav>

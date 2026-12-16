@@ -25,11 +25,6 @@
 <p>{{ view.version }}: {{ view.mean }} as fast as plain, over {{ view.count }} programs. <a href="{{ get_url(path='@/tuned.md') }}#{{ view.language }}">By program</a></p>
 {% endfor %}
 
-{% if language.versus %}
-<h2>Compare with</h2>
-<p class="inline-links">{% for other in language.versus %}<a href="{{ get_url(path='@/' ~ other.page) }}">{{ other.name }}</a>{% endfor %}</p>
-{% endif %}
-
 <details class="more">
   <summary>Every program and measure</summary>
   {{ macros::table(t=language.table, kind="measures") }}

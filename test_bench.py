@@ -550,20 +550,6 @@ class Site(unittest.TestCase):
             [cell["best"] for cell in rows[1]["cells"][:3]], [False, False, True]
         )
 
-    def test_a_pair_is_the_geometric_mean_of_the_programs_both_ran(self):
-        programs = [p for p in site_data.PROGRAMS if site_data.does_work(p)][:2]
-        entries = {p: {} for p in site_data.PROGRAMS}
-        entries[programs[0]] = {"c": entry(1e9), "go": entry(2e9)}
-        entries[programs[1]] = {"c": entry(4e9), "go": entry(2e9)}
-        found = site_data.pair("go", "c", entries)
-        self.assertEqual(found["programs"], 2)
-        self.assertEqual(
-            (found["means"][0]["label"], found["means"][0]["times"]),
-            ("Run time", "1.00×"),
-        )
-        self.assertEqual(found["ranked"]["count"], 2)
-        self.assertIsNone(site_data.pair("go", "faun", entries))
-
     def test_a_table_writes_multiples_as_the_summary_does(self):
         found = site_data.cells(
             {"c": 1.0, "go": 1.5, "rust": 24.0}, ["c", "go", "rust", "faun"]

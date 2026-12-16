@@ -117,7 +117,7 @@
     <tr>
       <th scope="col"><button type="button" class="head" data-tip="">{{ t.corner }}</button></th>
       {% for column in t.columns -%}
-      <th scope="col"><button type="button" class="head" data-tip="{{ column.tip | default(value='') }}"{% if column.tip %} title="{{ column.tip }}"{% endif %}>{% if column.short %}<span class="wide">{{ column.label }}</span><span class="narrow">{{ column.short }}</span>{% else %}{{ column.label }}{% endif %}{% if column.note %}<small>{{ column.note }}</small>{% endif %}</button>{% if column.star %}{{ self::star(text=column.star) }}{% endif %}</th>
+      <th scope="col"><button type="button" class="head" data-tip="{{ column.tip | default(value='') }}"{% if column.tip %} title="{{ column.tip }}"{% endif %}><span class="label"{% if column.short %} data-short="{{ column.short }}"{% endif %}>{{ column.label }}</span>{% if column.note %}<small>{{ column.note }}</small>{% endif %}</button>{% if column.star %}{{ self::star(text=column.star) }}{% endif %}</th>
       {% endfor %}
     </tr>
   </thead>
