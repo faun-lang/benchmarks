@@ -12,7 +12,6 @@ Tree : [Leaf, Node(Tree, Tree)].(
   len(Node(left, right)) -> 1 + left.len() + right.len()
 )
 
-least : Nat
 least = 4
 
 # For each depth from `depth` to `most` by twos: how many trees of it were
@@ -26,7 +25,7 @@ rounds(depth, most) -> (
 )
 
 main!(host) -> (
-  host.args.get(1).and_then(Nat.from_utf8) is Ok(most) else return host.exit!(2)
+  most = host.args.get(1).and_then(Nat.from_utf8).ok_or(0)
   host.println!("${Tree.new(most + 1).len()}")
   long_lived = Tree.new(most)
   host.print_lines!(rounds(least, most).map(.to_str()))

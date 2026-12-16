@@ -56,7 +56,7 @@ Faster programs are welcome as tuned versions: a tuned version that beats the ot
 
   Cycles, instructions and branch misses are counted together, and the cache misses together, so each group covers the same span. A processor has only a few counters, and another program, such as one watching the machine, may hold some; a group that could not be counted for the whole run is left out rather than estimated.
 - **Binary:** the stripped program's size. C and Rust link the C library dynamically, so it is not counted; a program that links no library dynamically, as Go's and Zig's do, counts all of its code.
-- **Source**, two ways:
+- **Source**, two ways, leaving out Faun's `package {...}` block, which only names the packages a program uses, as Go's `go.mod` and Rust's `Cargo.toml` are not counted:
   - **Lines:** those that are neither blank nor only a comment. It is the count most people mean, but it rewards long lines.
   - **Gzip:** comments removed, white space collapsed, and the rest compressed by gzip at its lowest level, as the benchmarks game scores it. It stands for how long and intricate a program is, since long names and repeated lines compress to little.
 

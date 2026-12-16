@@ -474,9 +474,43 @@ def uncommented(source, comment):
     return source
 
 
-def stripped(source, comment):
-    """`source` without its comments, each run of white space one space."""
-    return re.sub(r"\s+", " ", uncommented(source, comment)).strip()
+def without_preamble(source, keyword):
+    """`source`, its comments gone already, without a leading block that
+    starts with `keyword` and runs to its brace's match, as Faun's
+    `package {...}`, on one line or several. Braces in strings are passed
+    over."""
+    found = keyword and re.match(rf"\s*{re.escape(keyword)}\s*{{", source)
+    if not found:
+        return source
+    depth, at, quote = 0, found.end() - 1, None
+    while at < len(source):
+        char = source[at]
+        if quote:
+            if char == "\\":
+                at += 1
+            elif char == quote:
+                quote = None
+        elif char in "'\"":
+            quote = char
+        elif char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return source[at + 1 :]
+        at += 1
+    return source
+
+
+def counted(source, comment, preamble=None):
+    """What of `source` counts as its code: neither its comments nor a
+    preamble that only names its packages."""
+    return without_preamble(uncommented(source, comment), preamble)
+
+
+def stripped(source, comment, preamble=None):
+    """`source` as it counts, each run of white space one space."""
+    return re.sub(r"\s+", " ", counted(source, comment, preamble)).strip()
 
 
 def without_hash_comments(source):
@@ -514,18 +548,21 @@ def source_bytes(program, language):
     spec = LANGUAGES[language]
     source = (folder_of(program) / spec["source"]).read_text()
     # Level 1, as the benchmarks game compresses them.
-    return len(gzip.compress(stripped(source, spec["comment"]).encode(), 1, mtime=0))
+    found = stripped(source, spec["comment"], spec.get("preamble"))
+    return len(gzip.compress(found.encode(), 1, mtime=0))
 
 
-def lines_of_code(source, comment):
-    """How many lines of `source` hold something besides comments."""
-    return sum(1 for line in uncommented(source, comment).splitlines() if line.strip())
+def lines_of_code(source, comment, preamble=None):
+    """How many lines of `source` hold something besides comments and a
+    preamble."""
+    found = counted(source, comment, preamble)
+    return sum(1 for line in found.splitlines() if line.strip())
 
 
 def source_lines(program, language):
     spec = LANGUAGES[language]
     source = (folder_of(program) / spec["source"]).read_text()
-    return lines_of_code(source, spec["comment"])
+    return lines_of_code(source, spec["comment"], spec.get("preamble"))
 
 
 def first_line(path):
