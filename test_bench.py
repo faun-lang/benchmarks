@@ -27,9 +27,14 @@ from bench import (
     across,
     across_suites,
     LIMITS,
+    BUILD_WARM_UP_SECONDS,
+    build_fingerprint,
+    build_parts,
+    digest,
     fingerprint,
     fingerprint_parts,
     needing,
+    wanted,
     folder_of,
     computers,
     latest,
@@ -116,30 +121,41 @@ class Resuming(unittest.TestCase):
 
     def test_a_program_with_every_sample_kept_is_not_built_again(self):
         sample = {"wall_ns": 1}
-        whole = {"compile": [sample] * 5, "run": [sample] * 5, "binary_bytes": 9}
+        built = {"compile": [sample] * 3, "binary_bytes": 9}
         with tempfile.TemporaryDirectory() as directory:
             progress = Progress(Path(directory) / "full.progress")
             progress.samples = {
-                "kept": whole,
-                "short": whole | {"run": [sample] * 4},
-                "unsized": whole | {"binary_bytes": None},
+                "built": built,
+                "unsized": built | {"binary_bytes": None},
+                "few": built | {"compile": [sample] * 2},
+                "ran": {"run": [sample] * 5},
+                "short": {"run": [sample] * 4},
             }
-            self.assertTrue(progress.complete("kept"))
-            self.assertFalse(progress.complete("short"))
-            self.assertFalse(progress.complete("unsized"))
-            self.assertFalse(progress.complete("new"))
+            self.assertTrue(progress.complete(("built", "ran")))
+            self.assertFalse(progress.complete(("built", "short")))
+            self.assertFalse(progress.complete(("unsized", "ran")))
+            self.assertFalse(progress.complete(("few", "ran")))
+            self.assertFalse(progress.complete(("new", "ran")))
             every = {
-                "plb2/bedcov": {"c": "kept", "go": "kept"},
-                "plb2/matmul": {"c": "kept", "go": "short"},
-                "plb2/sudoku": {"c": "new"},
+                "plb2/bedcov": {"c": ("built", "ran"), "go": ("built", "ran")},
+                "plb2/matmul": {"c": ("built", "ran"), "go": ("built", "short")},
+                "plb2/sudoku": {"c": ("new", "ran")},
             }
             self.assertEqual(needing(every, progress), ["plb2/matmul", "plb2/sudoku"])
+
+    def test_a_build_over_a_second_wants_one_sample_and_a_run_three(self):
+        long = [{"wall_ns": 2e9}]
+        self.assertEqual(wanted(long, "compile"), 1)
+        self.assertEqual(wanted(long), 3)
+        self.assertEqual(wanted([{"wall_ns": 1}], "compile"), 3)
+        self.assertEqual(wanted([]), 5)
 
     def test_published_samples_keep_their_binary_size(self):
         entry = {
             "program": "plb2/bedcov",
             "language": "c",
-            "fingerprint": "key",
+            "fingerprint": "ran",
+            "build_fingerprint": "built",
             "compile": [{"wall_ns": 1}] * 5,
             "run": [{"wall_ns": 1}] * 5,
             "binary_bytes": 14_000,
@@ -151,8 +167,23 @@ class Resuming(unittest.TestCase):
             )
             progress = Progress(folder / "full.progress")
             progress.take_published(folder)
-            self.assertTrue(progress.complete("key"))
-            self.assertEqual(progress.samples["key"]["binary_bytes"], 14_000)
+            self.assertTrue(progress.complete(("built", "ran")))
+            self.assertEqual(progress.samples["built"]["binary_bytes"], 14_000)
+            self.assertNotIn("compile", progress.samples["ran"])
+
+    def test_a_change_to_how_programs_run_keeps_their_builds(self):
+        parts = fingerprint_parts("plb2/bedcov", "c", "full", cpu=2)
+        build = build_parts("plb2/bedcov", "c", "full")
+        self.assertEqual(parts["build"], build_fingerprint("plb2/bedcov", "c", "full"))
+        self.assertNotIn("cpu", build)
+        self.assertEqual(build["warm-up"], BUILD_WARM_UP_SECONDS)
+        before = fingerprint("plb2/bedcov", "c", "full", 2)
+        self.assertEqual(before, digest(parts))
+        with unittest.mock.patch("bench.WARM_UP_SECONDS", 1.0):
+            self.assertNotEqual(fingerprint("plb2/bedcov", "c", "full", 2), before)
+            self.assertEqual(
+                build_fingerprint("plb2/bedcov", "c", "full"), parts["build"]
+            )
 
     def test_fingerprint_tells_sizes_and_languages_apart(self):
         kinds = [("c", "full"), ("c", "check"), ("go", "full")]
@@ -165,13 +196,15 @@ class Resuming(unittest.TestCase):
     def test_a_fingerprint_keeps_the_quiet_limits_not_their_code(self):
         parts = fingerprint_parts("plb2/bedcov", "c", "full", cpu=2)
         self.assertEqual(parts["quiet"], LIMITS)
-        names = [name for name, _ in parts["files"]]
+        build = build_parts("plb2/bedcov", "c", "full")
+        self.assertEqual(build["quiet"], LIMITS)
+        names = [name for name, _ in build["files"]]
         self.assertNotIn("quiet.py", names)
         self.assertIn("measure.c", names)
 
     def test_a_compiler_a_script_runs_is_named_by_its_version(self):
         # Goose's build is a shell script, so the compiler's path is the shell's.
-        parts = fingerprint_parts("goose-bench/tree", "goose", "full", cpu=2)
+        parts = build_parts("goose-bench/tree", "goose", "full")
         self.assertTrue(parts["version"].startswith("goose "))
 
     @unittest.skipUnless(shutil.which("nix"), "needs nix")
@@ -278,7 +311,7 @@ class Suites(unittest.TestCase):
         self.assertFalse(plain("c-tuned"))
         self.assertIsNone(only_suite("c-tuned"))
         # A tuned source is no part of the plain version's fingerprint.
-        parts = fingerprint_parts("goose-bench/tree", "c", "full", cpu=2)
+        parts = build_parts("goose-bench/tree", "c", "full")
         self.assertNotIn("tuned.c", [name for name, _ in parts["files"]])
 
     def test_a_language_is_defined_in_full(self):
@@ -522,14 +555,17 @@ class Site(unittest.TestCase):
         self.assertIsNone(found)
         self.assertIsNone(shown("suites/are-we-fast-yet/richards/main.c")[1])
 
-    def test_the_questions_link_the_methodology_on_the_site(self):
+    def test_there_are_no_questions_and_the_methodology_links_the_suites(self):
+        self.assertFalse((ROOT / "FAQ.md").exists())
+        self.assertFalse((ROOT / "site/templates/faq.html").exists())
+        for template in (ROOT / "site/templates").glob("*.html"):
+            self.assertNotIn("faq", template.read_text().lower(), template.name)
         with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory) / "faq.md"
-            site_data.page(ROOT / "FAQ.md", output, "faq.html")
+            output = Path(directory) / "methodology.md"
+            site_data.page(ROOT / "METHODOLOGY.md", output, "methodology.html")
             shown = output.read_text()
-        self.assertIn("](@/methodology.md#quiet)", shown)
-        self.assertNotIn("](METHODOLOGY.md", shown)
-        self.assertIn("/blob/main/README.md#tuned-versions)", shown)
+        self.assertIn("](@/suites.md)", shown)
+        self.assertIn("/blob/main/languages.toml)", shown)
 
     def test_a_program_is_shown_before_it_is_measured(self):
         results = {

@@ -4,8 +4,7 @@
     site_data.py RESULTS    the results given
 
 Writes site/data.json, and a page in site/content for the overall results,
-each suite, playlist and program, the methodology and the questions. None of it is
-committed."""
+each suite, playlist and program, and the methodology. None of it is committed."""
 
 import json
 import math
@@ -18,6 +17,7 @@ from pathlib import Path
 
 from bench import (
     BASELINE,
+    BUILD_WARM_UP_SECONDS,
     COUNT,
     FOCUSES,
     LANGUAGES,
@@ -54,12 +54,12 @@ REPOSITORY = "https://github.com/faun-lang/benchmarks"
 
 # How a program's runs and builds are sampled, as bench.py takes them.
 RUNS = (
-    f"Median of {SAMPLES} runs ({LONG_SAMPLES} if over 1 s), after "
+    f"Median of {SAMPLES['run']} runs ({LONG_SAMPLES['run']} if over 1 s), after "
     f"{WARM_UP_SECONDS} s of unrecorded runs."
 )
 BUILDS = (
-    f"Median of {SAMPLES} builds ({LONG_SAMPLES} if over 1 s), after "
-    f"{WARM_UP_SECONDS} s of unrecorded builds, at least one."
+    f"Median of {SAMPLES['compile']} builds, or one where it took over 1 s, "
+    f"after {BUILD_WARM_UP_SECONDS} s of unrecorded builds, at least one."
 )
 
 # What the site can show: its name, exactly what is measured and how its
@@ -1491,7 +1491,6 @@ def main():
     content.mkdir()
     (content / "_index.md").write_text('+++\nsort_by = "weight"\n+++\n')
     page(ROOT / "METHODOLOGY.md", content / "methodology.md", "methodology.html", 1001)
-    page(ROOT / "FAQ.md", content / "faq.md", "faq.html", 1000)
     (content / "tuned.md").write_text(
         '+++\ntitle = "Plain and tuned"\ntemplate = "tuned.html"\nweight = 1002\n+++\n'
     )

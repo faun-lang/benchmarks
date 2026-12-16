@@ -125,9 +125,13 @@ LIBRARY = ROOT / "lib"
 # What makes the `fasta` input: the benchmarks game's fasta, in C.
 FASTA = ROOT / "suites/benchmarks-game/fasta/main.c"
 TIMEOUT = 600
-# How many samples of each are taken, fewer where the first took over
-# LONG_NS, and how long a run waits for quiet in all before it gives up.
-SAMPLES = 5
+# How many samples of a program's runs and of its builds are taken, fewer
+# where the first took over LONG_NS, and how long a run waits for quiet in all
+# before it gives up. A build varies less than a run: in the run of 2026-12-16
+# the first of five builds over a second was never more than 2% from their
+# median, so one is taken.
+SAMPLES = {"run": 5, "compile": 3}
+LONG_SAMPLES = {"run": 3, "compile": 1}
 # How long a program, or its build, is run unrecorded before its samples, and
 # again after any wait for quiet: run again and again until this has passed,
 # at least once. One run alone was not enough. A first sample was the slowest
@@ -136,7 +140,7 @@ SAMPLES = 5
 # idling, which a program of a few milliseconds ends before it raises, so its
 # samples after a wait ran up to a fifth slower than back to back.
 WARM_UP_SECONDS = 0.5
-LONG_SAMPLES = 3
+BUILD_WARM_UP_SECONDS = 0.5
 LONG_NS = 1e9
 PATIENCE_HOURS = 12
 
@@ -383,10 +387,11 @@ def check(program, languages):
         print(f"ok  {program:32} {LANGUAGES[language]['name']}", file=sys.stderr)
 
 
-def wanted(samples):
-    """How many samples to take, given those taken: fewer where the first
-    took over a second, since a long sample varies less."""
-    return LONG_SAMPLES if samples and samples[0]["wall_ns"] > LONG_NS else SAMPLES
+def wanted(samples, kind="run"):
+    """How many samples of a `kind` to take, given those taken: fewer where
+    the first took over a second, since a long sample varies less."""
+    long = samples and samples[0]["wall_ns"] > LONG_NS
+    return (LONG_SAMPLES if long else SAMPLES)[kind]
 
 
 def inputs(programs, sizes):
@@ -586,10 +591,12 @@ def version_of(language):
     return versions([language])[language]
 
 
-def fingerprint_parts(program, language, which, cpu):
-    """What a sample depends on, by name: what is measured, how and where.
-    Each part is the same in every shell on one checkout and machine, so that
-    a published sample is used again until one of them really changes."""
+def build_parts(program, language, which):
+    """What a build's samples depend on, by name: the program's own sources
+    and what they include, the build command, the compiler and its version,
+    the machine, and how a build is measured. Each part is the same in every
+    shell on one checkout and machine, so that a published sample is used
+    again until one of them really changes."""
     spec = LANGUAGES[language]
     # Its own source and what that includes, not the other languages'.
     others = {other["source"] for other in LANGUAGES.values()} - {spec["source"]}
@@ -607,34 +614,54 @@ def fingerprint_parts(program, language, which, cpu):
             for file in LIBRARY.rglob("*")
             if file.is_file() and file.suffix != ".md"
         )
-    kind = PROGRAMS[program].get("input")
-    made_by = None
-    if kind == "fasta":
-        files.append(FASTA)
-    elif kind:
-        made_by = inspect.getsource(GENERATORS[kind])
     return {
         "machine": machine(),
-        "cpu": cpu,
         "build": build_command(program, language),
         # A path in the Nix store names the exact compiler where the build runs
         # it directly. Where a script runs it, the path is the shell's, so the
         # compiler's version, which names its revision, is kept too.
         "compiler": os.path.realpath(shutil.which(spec["build"][0]) or ""),
         "version": version_of(language),
+        # A build command may write the size into the source.
         "size": PROGRAMS[program].get(which, PROGRAMS[program].get("args")),
         "files": [(file.name, contents(file)) for file in files],
-        "input": made_by,
+        "quiet": LIMITS,
+        "warm-up": BUILD_WARM_UP_SECONDS,
+    }
+
+
+def fingerprint_parts(program, language, which, cpu):
+    """What a program's run samples depend on, by name: its build, and how
+    it is run and measured: on which CPU, at what size, on what input, and
+    with what warm-up and limits of quiet."""
+    kind = PROGRAMS[program].get("input")
+    return {
+        "build": build_fingerprint(program, language, which),
+        "cpu": cpu,
+        "size": PROGRAMS[program].get(which, PROGRAMS[program].get("args")),
+        "input": inspect.getsource(GENERATORS[kind])
+        if kind and kind != "fasta"
+        else None,
+        "fasta": contents(FASTA) if kind == "fasta" else None,
         "quiet": LIMITS,
         "warm-up": WARM_UP_SECONDS,
     }
 
 
-def fingerprint(program, language, which, cpu):
-    """What a sample depends on, as a digest: samples with one fingerprint can
-    be mixed, whenever they were taken."""
-    parts = fingerprint_parts(program, language, which, cpu)
+def digest(parts):
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
+
+
+def build_fingerprint(program, language, which):
+    """What a build's samples depend on, as a digest: build samples with one
+    fingerprint can be mixed, whenever they were taken."""
+    return digest(build_parts(program, language, which))
+
+
+def fingerprint(program, language, which, cpu):
+    """What a program's run samples depend on, as a digest: run samples with
+    one fingerprint can be mixed, whenever they were taken."""
+    return digest(fingerprint_parts(program, language, which, cpu))
 
 
 def published(folder=RESULTS):
@@ -739,21 +766,41 @@ class Progress:
 
     def take_published(self, folder):
         """Use the samples published in `folder` too, the newest first, so
-        that a run measures only what changed since."""
+        that a run measures only what changed since: a build's under its
+        build fingerprint, and a program's runs under its own. An entry from
+        before builds had a fingerprint of their own gives its runs alone."""
         for results in reversed(published(folder)):
             for entry in results["programs"]:
-                kept = {kind: entry[kind] for kind in ("compile", "run")}
-                kept["binary_bytes"] = entry.get("binary_bytes")
-                self.samples.setdefault(entry["fingerprint"], kept)
+                self.samples.setdefault(entry["fingerprint"], {"run": entry["run"]})
+                if "build_fingerprint" in entry:
+                    self.samples.setdefault(
+                        entry["build_fingerprint"],
+                        {
+                            "compile": entry["compile"],
+                            "binary_bytes": entry.get("binary_bytes"),
+                        },
+                    )
 
-    def complete(self, key):
-        """Whether a fingerprint has every sample it wants of both kinds, and
-        the size of its binary, so that nothing of it is built again."""
+    def built(self, key):
+        """Whether a build fingerprint has every sample it wants, and the size
+        of its binary."""
         found = self.samples.get(key, {})
-        return found.get("binary_bytes") is not None and all(
-            len(taken := found.get(kind, [])) >= wanted(taken)
-            for kind in ("compile", "run")
+        taken = found.get("compile", [])
+        return found.get("binary_bytes") is not None and len(taken) >= wanted(
+            taken, "compile"
         )
+
+    def ran(self, key):
+        """Whether a run fingerprint has every sample it wants."""
+        taken = self.samples.get(key, {}).get("run", [])
+        return len(taken) >= wanted(taken)
+
+    def complete(self, keys):
+        """Whether a program in a language, by its build and run
+        fingerprints, has every sample it wants, so that nothing of it is
+        built again."""
+        build, run = keys
+        return self.built(build) and self.ran(run)
 
     def keep(self, key, name, value):
         self.samples.setdefault(key, {})[name] = value
@@ -779,7 +826,7 @@ def needing(every, progress):
     return [
         program
         for program, keys in every.items()
-        if not all(progress.complete(key) for key in keys.values())
+        if not all(progress.complete(pair) for pair in keys.values())
     ]
 
 
@@ -814,9 +861,13 @@ def run(programs, languages, progress):
     guard = Guard(PATIENCE_HOURS * 3600)
     everywhere = os.sched_getaffinity(0)
     asked = languages
+    # Each program's build and run fingerprints in each language.
     every = {
         program: {
-            language: fingerprint(program, language, which, cpu)
+            language: (
+                build_fingerprint(program, language, which),
+                fingerprint(program, language, which, cpu),
+            )
             for language in written_in(program, asked)
         }
         for program in programs
@@ -835,21 +886,23 @@ def run(programs, languages, progress):
         languages = list(keys)
 
         def lacking(kind):
-            """The languages in turn, until each has the samples it wants."""
-            for trial in range(SAMPLES):
+            """The languages in turn, until each has the samples it wants of
+            a kind, each kind kept under its own fingerprint."""
+            at = 0 if kind == "compile" else 1
+            for trial in range(SAMPLES[kind]):
                 for language in languages:
-                    taken = progress.of(keys[language], kind)
-                    if len(taken) <= trial < wanted(taken):
+                    taken = progress.of(keys[language][at], kind)
+                    if len(taken) <= trial < wanted(taken, kind):
                         yield language
 
         warm = set()
 
-        def warmed(kind, language, once):
+        def warmed(kind, language, once, seconds):
             """Run `once` unrecorded before a language's first sample of a
             kind in this run."""
             if (kind, language) not in warm:
                 warm.add((kind, language))
-                warm_up(once)
+                warm_up(once, seconds)
 
         for i, language in enumerate(lacking("compile")):
             if i == 0:
@@ -858,11 +911,11 @@ def run(programs, languages, progress):
             def once():
                 return build(program, language, time.time_ns(), which)
 
-            warmed("compile", language, once)
+            warmed("compile", language, once, BUILD_WARM_UP_SECONDS)
             progress.add(
-                keys[language],
+                keys[language][0],
                 "compile",
-                guard.sample(once, warm=lambda: warm_up(once)),
+                guard.sample(once, warm=lambda: warm_up(once, BUILD_WARM_UP_SECONDS)),
             )
         # Programs run on one CPU; compilers, as in use, on them all.
         os.sched_setaffinity(0, {cpu})
@@ -874,28 +927,30 @@ def run(programs, languages, progress):
             def once():
                 return measured(command, cwd=BUILD, stdin=stdin)
 
-            warmed("run", language, once)
+            warmed("run", language, once, WARM_UP_SECONDS)
             progress.add(
-                keys[language],
+                keys[language][1],
                 "run",
                 guard.sample(once, cpu, warm=lambda: warm_up(once)),
             )
         os.sched_setaffinity(0, everywhere)
         for language in languages:
+            built, ran = keys[language]
             if program in measuring:
                 size = binary(program, language).stat().st_size
-                progress.keep(keys[language], "binary_bytes", size)
+                progress.keep(built, "binary_bytes", size)
             results["programs"].append(
                 {
                     "program": program,
                     "language": language,
-                    "fingerprint": keys[language],
+                    "fingerprint": ran,
+                    "build_fingerprint": built,
                     "size": PROGRAMS[program].get(which),
                     "source_bytes": source_bytes(program, language),
                     "source_lines": source_lines(program, language),
-                    "binary_bytes": progress.samples[keys[language]]["binary_bytes"],
-                    "compile": progress.of(keys[language], "compile"),
-                    "run": progress.of(keys[language], "run"),
+                    "binary_bytes": progress.samples[built]["binary_bytes"],
+                    "compile": progress.of(built, "compile"),
+                    "run": progress.of(ran, "run"),
                 }
             )
         print(
