@@ -10,7 +10,6 @@ is_alive(grid, x, y) -> (
 )
 
 # The neighbours of a cell, by how far they are from the one above its left.
-around : List((Nat, Nat))
 around = [(0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2)]
 
 next : Grid -> Grid

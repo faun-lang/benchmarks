@@ -12,7 +12,6 @@ Tree : [Leaf, Node(Tree, Tree)].(
   len(Node(left, right)) -> 1 + left.len() + right.len()
 )
 
-least : Nat
 least = 4
 
 # For each depth from `depth` to `most` by twos: how many trees of it were

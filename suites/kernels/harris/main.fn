@@ -6,7 +6,6 @@ package {uses: {rng: "../../../lib/rng/rng"}}
 
 import rng {seeds}
 
-rounds : Nat
 rounds = 16
 
 # The value at `at` of `values`.

@@ -6,12 +6,10 @@ package {uses: {rng: "../../../lib/rng/rng"}}
 
 import rng {seeds}
 
-rounds : Nat
 rounds = 16
 
 # Halide's kernel for a sigma of 1.5, exp(-x^2 / (2 sigma^2)) / (sqrt(2 pi) sigma)
 # for x from 0 to 3, worked out in floats.
-kernel : (F32, F32, F32, F32)
 kernel = (0.265961498, 0.212965325, 0.109340042, 0.0359939747)
 
 Planes = (List(F32), List(F32), List(F32))

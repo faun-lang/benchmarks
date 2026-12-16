@@ -2,7 +2,6 @@
 # PolyBench/C 4.2.1's datamining/correlation (OSU), the data made from the
 # round's number each round.
 
-rounds : Nat
 rounds = 2
 
 Rows = List(List(F64))

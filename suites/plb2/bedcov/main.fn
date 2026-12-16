@@ -8,7 +8,6 @@ import std.host {Host}
 # below it once it is in a tree.
 Interval = {start: Nat, end: Nat, reach: Nat}
 
-none : Interval
 none = {start: 0, end: 0, reach: 0}
 
 # splitmix32: the next state and the number it gives.

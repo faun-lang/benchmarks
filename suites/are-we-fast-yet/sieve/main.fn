@@ -3,7 +3,6 @@
 
 import std.host {Host}
 
-num_flags : Nat
 num_flags = 5000
 
 # How many of the numbers from 2 to `size` are prime: a flag for each
