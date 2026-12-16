@@ -26,7 +26,7 @@ Yes, so read it with that bias in mind. The same rules apply to every language, 
 
 ## How quiet is the machine?
 
-Each program runs pinned to one CPU after three quiet seconds. A sample is thrown away and taken again when, during it, other work used more than 1.5 threads on the machine or a twentieth of a thread on its core. [Quiet](METHODOLOGY.md#quiet).
+Each program runs pinned to one CPU after three quiet seconds and half a second of runs that are thrown away, so that the core's clock is up. A sample is thrown away and taken again when, during it, other work used more than 1.5 threads on the machine or a twentieth of a thread on its core. [Quiet](METHODOLOGY.md#quiet).
 
 ## Can I submit a faster program?
 

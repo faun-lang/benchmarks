@@ -5,11 +5,13 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 import unittest.mock
 from html import unescape
 from pathlib import Path
 
+import bench
 import site_data
 from bench import (
     FOCUSES,
@@ -617,6 +619,34 @@ class Site(unittest.TestCase):
         self.assertEqual(
             [cell["text"] for cell in found], ["1.00×", "1.5×", "24×", "-"]
         )
+
+
+class WarmUp(unittest.TestCase):
+    def test_a_warm_up_runs_until_its_time_has_passed_and_at_least_once(self):
+        runs = []
+        bench.warm_up(lambda: runs.append(1), seconds=0)
+        self.assertEqual(len(runs), 1)
+        runs.clear()
+        bench.warm_up(lambda: (runs.append(1), time.sleep(0.01)), seconds=0.05)
+        self.assertGreaterEqual(len(runs), 4)
+
+    def test_a_sample_taken_again_after_a_wait_is_warmed_first(self):
+        import quiet
+
+        guard = quiet.Guard(3600)
+        done = []
+        noisy = iter([True, False])
+        guard.wait = lambda cpu=None: done.append("wait")
+        with unittest.mock.patch.object(
+            quiet.Activity,
+            "others",
+            lambda self, own=0.0: (0.0, 0.0, next(noisy)),
+        ):
+            guard.sample(
+                lambda: done.append("take") or {"cpu_ns": 0},
+                warm=lambda: done.append("warm"),
+            )
+        self.assertEqual(done, ["take", "wait", "warm", "take"])
 
 
 class Shown(unittest.TestCase):
