@@ -18,6 +18,7 @@ from pathlib import Path
 
 from bench import (
     BASELINE,
+    BUILD_WARM_UP_SECONDS,
     COUNT,
     FOCUSES,
     LANGUAGES,
@@ -54,12 +55,12 @@ REPOSITORY = "https://github.com/faun-lang/benchmarks"
 
 # How a program's runs and builds are sampled, as bench.py takes them.
 RUNS = (
-    f"Median of {SAMPLES} runs ({LONG_SAMPLES} if over 1 s), after "
+    f"Median of {SAMPLES['run']} runs ({LONG_SAMPLES['run']} if over 1 s), after "
     f"{WARM_UP_SECONDS} s of unrecorded runs."
 )
 BUILDS = (
-    f"Median of {SAMPLES} builds ({LONG_SAMPLES} if over 1 s), after "
-    f"{WARM_UP_SECONDS} s of unrecorded builds, at least one."
+    f"Median of {SAMPLES['compile']} builds, or one where it took over 1 s, "
+    f"after {BUILD_WARM_UP_SECONDS} s of unrecorded builds, at least one."
 )
 
 # What the site can show: its name, exactly what is measured and how its
