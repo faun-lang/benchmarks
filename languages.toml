@@ -25,6 +25,9 @@
 # - `preamble`, optional: the keyword of a block at the top of a source that
 #   names the packages it uses, as Faun's `package {...}`, which the lines
 #   and gzipped size leave out, as Go's go.mod and Rust's Cargo.toml are.
+# - `checks`, optional: the keyword of a test written among the code, as
+#   Faun's `expect`, which the program never runs; the lines and gzipped size
+#   leave it out, as Go's and Rust's tests in files of their own are.
 # - `baseline`, on one language: the one every other is compared with in the
 #   figures across programs, as a multiple of its figure on each program both
 #   have. It must be in every program.
@@ -162,6 +165,7 @@ name = "Faun"
 source = "main.fn"
 comment = "#"
 preamble = "package"
+checks = "expect"
 build = ["faun", "build", "main.fn", "-o", "{output}"]
 # Its compiler names no revision, so the flake gives it.
 version = ["sh", "-c", 'echo "$(faun --version) ($FAUN_REVISION)"']
