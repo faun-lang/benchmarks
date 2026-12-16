@@ -11,37 +11,23 @@
 
 {# A chart as a table: a row a language, best first, its bar from zero, or
    on a log scale where the values span more than twenty times, and its value
-   at the bar's end. With `samples` the bar is the median, and a thin whisker
-   spans the samples' range where it is wide enough to see; the samples are
-   listed in full in a folded table below. #}
-{% macro chart(rows, samples=false) %}
+   at the bar's end. #}
+{% macro chart(rows) %}
 <table class="chart">
   <tbody>
     {% for row in rows -%}
     <tr>
       <th scope="row">{{ row.name }}</th>
       <td>
-        <div class="plot"{% if samples %} title="{{ row.name }}: {{ row.listed }}"{% endif %}>
-          {% if samples -%}
-          <i class="bar" style="width:{{ row.median }}%"></i>
-          {% if row.whisker %}<i class="whisker" style="left:{{ row.low }}%;right:calc(100% - {{ row.high }}%)"></i>{% endif %}
-          <span style="left:{{ row.highest }}%">{{ row.value }}{% if row.times %} <small>{{ row.times }}</small>{% endif %}</span>
-          {%- else -%}
+        <div class="plot">
           <i class="bar" style="width:{{ row.width }}%"></i>
           <span style="left:{{ row.width }}%">{{ row.value }}{% if row.times %} <small>{{ row.times }}</small>{% endif %}</span>
-          {%- endif %}
         </div>
       </td>
     </tr>
     {% endfor %}
   </tbody>
 </table>
-{% if samples -%}
-<details class="listed">
-  <summary>Samples</summary>
-  <dl>{% for row in rows %}<dt>{{ row.name }}</dt><dd>{{ row.listed }}</dd>{% endfor %}</dl>
-</details>
-{%- endif %}
 {% endmacro %}
 
 {# The front page's strip on a log scale: a row a language, a faint dot for
@@ -115,7 +101,7 @@
   <colgroup><col class="name"><col span="{{ t.columns | length }}"></colgroup>
   <thead>
     <tr>
-      <th scope="col"><button type="button" class="head" data-tip="">{{ t.corner }}</button></th>
+      <th scope="col"><button type="button" class="head" data-tip="{{ t.corner_tip | default(value='') }}">{{ t.corner }}</button></th>
       {% for column in t.columns -%}
       <th scope="col"><button type="button" class="head" data-tip="{{ column.tip | default(value='') }}"{% if column.tip %} title="{{ column.tip }}"{% endif %}><span class="label"{% if column.short %} data-short="{{ column.short }}"{% endif %}>{{ column.label }}</span>{% if column.note %}<small>{{ column.note }}</small>{% endif %}</button>{% if column.star %}{{ self::star(text=column.star) }}{% endif %}</th>
       {% endfor %}
@@ -136,7 +122,7 @@
     {% for row in group.rows -%}
     <tr{% if row.tuned %} class="tuned"{% endif %}>
       <th scope="row">{{ self::named(item=row) }}</th>
-      {% for cell in row.cells %}<td{% if cell.value %} data-value="{{ cell.value }}"{% endif %}{% if cell.best %} class="best"{% endif %}>{{ cell.text }}</td>{% endfor %}
+      {% for cell in row.cells %}<td{% if cell.value %} data-value="{{ cell.value }}"{% endif %}{% if cell.best or cell.shade %} class="{% if cell.best %}best{% endif %}{% if cell.shade %} {{ cell.shade }}{% endif %}"{% endif %}{% if cell.tip %} data-tip="{{ cell.tip }}" title="{{ cell.tip }}"{% endif %}>{{ cell.text }}</td>{% endfor %}
     </tr>
     {% endfor %}
   </tbody>
@@ -177,41 +163,27 @@
 
 {# A choice of measure, as links to each view, which the script shows in
    place and keeps in the address; without it, each link shows its view by
-   its fragment, the first shown by default. With `grouped`, a second
-   choice shows the groups as suites or as focuses; with `programs`, a view
-   has the mean of every group's mean as a chart and a row for each program
-   under its group's mean. #}
-{% macro views(metrics, grouped=false, programs=true) %}
+   its fragment, the first shown by default. A view has the mean of every
+   group's mean as a chart and a row for each program under its group's
+   mean. #}
+{% macro views(metrics) %}
 {% set shown = metrics | filter(attribute="tab", value=true) %}
 {% set first = shown | first %}
 <div class="switcher">
 <nav class="tabs" aria-label="Measure">
   {% for metric in shown %}<a href="#by-{{ metric.id }}" data-measure="{{ metric.id }}"{% if loop.first %} aria-current="true"{% endif %}>{{ metric.short }}</a>{% endfor %}
 </nav>
-{% if grouped -%}
-<nav class="tabs" aria-label="Group by">
-  <a href="#by-{{ first.id }}" data-group="" aria-current="true">By suite</a><a href="#by-{{ first.id }}-focus" data-group="focus">By focus</a>
-</nav>
-{%- endif %}
 <div class="views">
 {% for metric in shown %}
-{% for group in ["", "focus"] %}{% if group == "" or grouped %}
-<section class="view{% if group == '' and metric.id == first.id %} default{% endif %}" id="by-{{ metric.id }}{% if group %}-{{ group }}{% endif %}" aria-label="{{ metric.label }}">
+<section class="view{% if metric.id == first.id %} default{% endif %}" id="by-{{ metric.id }}" aria-label="{{ metric.label }}">
   {% if not metric.summary -%}
   <p class="muted">Not measured yet.</p>
   {%- else -%}
-  <p class="muted note">{{ metric.label }}{{ self::tip(text=metric.meaning, about=metric.label) }}{% if metric.summary_log and programs %} · log scale{% endif %}</p>
-  {% if programs -%}
+  <p class="muted note">{{ metric.label }}{{ self::tip(text=metric.meaning, about=metric.label) }}{% if metric.summary_log %} · log scale{% endif %}</p>
   {{ self::chart(rows=metric.summary) }}
   {{ self::table(t=metric.table, kind="multiples") }}
-  {%- elif group == "focus" -%}
-  {{ self::table(t=metric.focuses, kind="multiples") }}
-  {%- else -%}
-  {{ self::table(t=metric.suites, kind="multiples") }}
-  {%- endif %}
   {%- endif %}
 </section>
-{% endif %}{% endfor %}
 {% endfor %}
 </div>
 </div>

@@ -546,22 +546,27 @@ class Site(unittest.TestCase):
         sample = {"wall_ns": 1, "instructions": 30, "cycles": 10}
         self.assertEqual(site_data.instructions_per_cycle(sample), 3)
         self.assertIsNone(site_data.instructions_per_cycle({"instructions": 30}))
-        ipc = next(metric for metric in site_data.DETAILS if metric[0] == "ipc")
-        shown = site_data.chart(
-            ipc, {"c": {"run": [sample]}, "go": {"run": [sample | {"cycles": 20}]}}
+        shown = site_data.ran_table(
+            {"c": {"run": [sample]}, "go": {"run": [sample | {"cycles": 20}]}}
         )
-        # More is better, so the most comes first, with no multiple.
-        self.assertEqual([row["language"] for row in shown["rows"]], ["c", "go"])
-        self.assertEqual(shown["rows"][1]["times"], "")
+        at = [column["label"] for column in shown["columns"]].index("IPC")
+        rows = shown["groups"][0]["rows"]
+        self.assertEqual([row["cells"][at]["text"] for row in rows], ["3.00", "1.50"])
 
-    def test_a_count_of_none_is_drawn_and_of_none_anywhere_left_out(self):
-        faults = next(m for m in site_data.DETAILS if m[0] == "major-faults")
-        system = next(m for m in site_data.DETAILS if m[0] == "system-time")
-        none = {"run": [{"major_faults": 0, "system_ns": 0}]}
-        some = {"run": [{"major_faults": 0, "system_ns": 5000}]}
-        self.assertIsNone(site_data.chart(faults, {"c": none, "go": some}))
-        shown = site_data.chart(system, {"c": none, "go": some})
-        self.assertEqual([row["times"] for row in shown["rows"]], ["", ""])
+    def test_how_it_ran_leaves_out_a_count_that_is_none_everywhere(self):
+        none = {"run": [{"wall_ns": 2, "major_faults": 0, "system_ns": 0}]}
+        some = {"run": [{"wall_ns": 1, "major_faults": 0, "system_ns": 5000}]}
+        shown = site_data.ran_table({"c": none, "go": some})
+        labels = [column["label"] for column in shown["columns"]]
+        self.assertNotIn("Major faults", labels)
+        self.assertIn("System time (µs)", labels)
+        self.assertEqual(labels[:2], ["Runs", "Spread"])
+
+    def test_a_cell_is_shaded_by_how_far_it_is_from_the_baseline(self):
+        self.assertEqual(
+            [site_data.shade(r) for r in (None, 0.2, 0.45, 0.7, 0.9, 1.2, 1.3, 2.5, 9)],
+            ["", "b3", "b2", "b1", "", "", "w1", "w2", "w3"],
+        )
 
     def test_the_summary_has_a_row_a_language_fastest_first(self):
         overall = [
@@ -575,19 +580,35 @@ class Site(unittest.TestCase):
             [cell["best"] for cell in found["rows"][1]["cells"]], [False, True]
         )
 
-    def test_a_programs_table_is_fastest_first_against_the_baseline(self):
+    def test_a_programs_table_is_fastest_first_in_fixed_units(self):
         found = site_data.program_table(
-            {"c": entry(2e9, rss=4e6), "go": entry(1e9, rss=8e6), "rust": {}}
+            {
+                "c": {
+                    "run": [
+                        {"wall_ns": 2e9, "rss_bytes": 4e6},
+                        {"wall_ns": 2.2e9, "rss_bytes": 4e6},
+                    ]
+                },
+                "go": entry(1e9, rss=8e6),
+                "rust": {},
+            }
         )
         rows = found["groups"][0]["rows"]
         self.assertEqual([row["name"] for row in rows], ["Go", "C"])
-        # The multiple of C's time, then seconds and megabytes.
         self.assertEqual(
-            [cell["text"] for cell in rows[0]["cells"][:3]], ["0.50×", "1.00", "8.0"]
+            [column["label"] for column in found["columns"]][:2],
+            ["Run time (s)", "Memory (MB)"],
         )
         self.assertEqual(
-            [cell["best"] for cell in rows[1]["cells"][:3]], [False, False, True]
+            [cell["text"] for cell in rows[0]["cells"][:2]], ["1.00", "8.00"]
         )
+        self.assertEqual(
+            [cell["text"] for cell in rows[1]["cells"][:2]], ["2.10", "4.00"]
+        )
+        self.assertEqual([cell["best"] for cell in rows[1]["cells"][:2]], [False, True])
+        # A figure's multiple of C's is in its tip, with a run time's range.
+        self.assertEqual(rows[0]["cells"][0]["tip"], "0.48× C's")
+        self.assertEqual(rows[1]["cells"][0]["tip"], "2 runs, 2.00 to 2.20 s")
 
     def test_a_table_writes_multiples_as_the_summary_does(self):
         found = site_data.cells(

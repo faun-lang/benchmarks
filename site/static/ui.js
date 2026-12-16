@@ -140,9 +140,9 @@ document.addEventListener("DOMContentLoaded", () => {
     };
   }
 
-  for (const trigger of document.querySelectorAll(".tip, .head")) {
+  for (const trigger of document.querySelectorAll(".tip, .head, td[data-tip]")) {
     trigger.removeAttribute("title");
-    trigger.setAttribute("aria-expanded", "false");
+    if (trigger.matches("button")) trigger.setAttribute("aria-expanded", "false");
     trigger.addEventListener("click", (event) => {
       if (owner === trigger && pinned) close();
       // A click from a key has no pointer, and moves into the box.

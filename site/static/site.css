@@ -84,13 +84,6 @@ main dl:not(.headline) { display: grid; grid-template-columns: max-content minma
 dt { color: var(--ink-muted); }
 dd { margin: 0; }
 
-/* A chart takes a row for each language. */
-.charts {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
-  gap: var(--row) 2rem;
-  margin-bottom: var(--row);
-}
 .chart { width: 100%; margin-bottom: var(--row); border-collapse: collapse; table-layout: fixed; }
 .chart :is(th, td) { padding: 0; border: 0; }
 .chart th { width: 8.5rem; font-weight: var(--weight-regular); text-align: left; white-space: nowrap; }
@@ -99,22 +92,7 @@ dd { margin: 0; }
 .plot i { position: absolute; }
 .plot span { position: absolute; padding-left: 0.5em; white-space: nowrap; }
 .plot small { font-size: 1em; font-weight: var(--weight-regular); }
-/* Two charts side by side leave their bars room by keeping the names and
-   values to what they need. */
-.charts .chart th { width: 7rem; }
-.charts .plot { margin-right: 8rem; }
 .bar { top: 5px; bottom: 5px; min-width: 2px; border-radius: 0 3px 3px 0; background: var(--bar); }
-/* The samples' range: a thin muted line with end caps, across the bar's end. */
-.whisker {
-  top: calc(50% - 4px);
-  height: 8px;
-  border-inline: 1.5px solid var(--ink-muted);
-  background: linear-gradient(var(--ink-muted), var(--ink-muted)) center / 100% 1.5px no-repeat;
-}
-.listed { margin: calc(var(--row) / -2) 0 var(--row); font-size: 0.875rem; color: var(--ink-muted); }
-.listed summary { cursor: pointer; }
-.listed dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 1rem; margin: 0; }
-.listed dt { color: var(--ink); }
 
 /* The front page's strip: a dot a program on a log scale. */
 .strip { margin: 0 0 var(--row); }
@@ -142,6 +120,17 @@ dd { margin: 0; }
    at least wide enough for a figure; one wider than the page scrolls on its
    own, its names staying put. */
 .scroll { max-width: 100%; overflow-x: auto; margin-bottom: calc(var(--row) / 2); }
+/* A program's tables have a column for each measure, their units in their
+   headings, so on a wide screen they take more than the text's width,
+   centred on it, before they scroll. */
+@media (width >= 50rem) {
+  .scroll:has(> .measures) {
+    --wide: min(62rem, 100vw - 4rem);
+    width: var(--wide);
+    max-width: none;
+    margin-left: calc((100% - var(--wide)) / 2);
+  }
+}
 .figures {
   /* The names as wide as the longest, and every figure column one width, as
      wide as the widest figure or heading; a wide screen shares what is left
@@ -202,6 +191,31 @@ dd { margin: 0; }
 .figures .best { font-weight: var(--weight-strong); }
 .figures td[data-value] + td:not([data-value]), .figures td:not([data-value]) { color: var(--ink-muted); }
 .figures .group td { color: var(--ink-muted); }
+/* A figure with more to say says it on a tap or hover. */
+.figures td[data-tip] { cursor: default; }
+.figures td[data-tip].on { background: var(--highlight); }
+
+/* The kinds of work: each figure shaded by how far it is from the
+   baseline's, blue for less and red for more, in three steps a side, from
+   the dataviz diverging pair mixed into the paper; within 1.25× it is left
+   plain. Each step was checked for monotone lightness and gaps of 0.06 in
+   OKLCH L, and the ink keeps 5.5:1 or more on all of them. */
+.heat .b1, .key .b1 { background: light-dark(#dae8f9, #1f2d3c); }
+.heat .b2, .key .b2 { background: light-dark(#b9d4f6, #253f5d); }
+.heat .b3, .key .b3 { background: light-dark(#98c0f2, #2a527f); }
+.heat .w1, .key .w1 { background: light-dark(#ffddd9, #3a2523); }
+.heat .w2, .key .w2 { background: light-dark(#ffbfb8, #58302e); }
+.heat .w3, .key .w3 { background: light-dark(#fca098, #773c3a); }
+/* Shaded cells sit apart, so the shading reads cell by cell. */
+.heat tbody td { border: 2px solid var(--paper); padding-right: 0.35rem; }
+.key .swatch { display: inline-block; width: 0.8em; height: 0.8em; margin-left: 0.75em; vertical-align: -0.05em; border-radius: 2px; }
+.key .swatch:first-child { margin-left: 0; }
+
+/* The list of suites and playlists. */
+main dl.index { display: block; }
+.index dt { margin-top: calc(var(--row) / 2); color: var(--ink); }
+.index dd { color: var(--ink-muted); }
+
 :target { background: color-mix(in srgb, var(--caret) 15%, transparent); }
 
 /* A source is folded until asked for, and scrolls inside its own box. */
@@ -271,7 +285,7 @@ main > table:not(.chart, .bars) { display: block; max-width: 100%; overflow-x: a
   .figures thead .label[data-short]::before { content: attr(data-short); content: attr(data-short) / ""; font-size: 13px; }
   .figures.summary thead .label[data-short]::before { font-size: 12px; }
   .chart th { width: 7rem; }
-  .plot, .charts .plot { margin-right: 8rem; }
+  .plot { margin-right: 8rem; }
   /* The multiple of the best beside a bar's figure would run off a phone's
      screen; the figure alone stays, and the table has every median. */
   .plot small { display: none; }
@@ -313,7 +327,6 @@ main dl.headline { display: flex; flex-wrap: wrap; column-gap: 2rem; row-gap: ca
 /* The choice of measure: a row of tabs, the chosen one underlined. */
 .switcher { margin-bottom: var(--row); }
 .tabs { display: flex; flex-wrap: wrap; column-gap: 0; margin-bottom: 0.25rem; }
-.tabs + .tabs { margin-bottom: calc(var(--row) / 2); }
 .tabs a {
   display: inline-flex;
   align-items: center;
@@ -325,8 +338,6 @@ main dl.headline { display: flex; flex-wrap: wrap; column-gap: 2rem; row-gap: ca
 .tabs a:hover { color: var(--ink); }
 .tabs a { box-shadow: inset 0 -1px var(--grid); }
 .tabs a[aria-current] { color: var(--ink); box-shadow: inset 0 -2px var(--bar); }
-.tabs + .tabs a { box-shadow: none; }
-.tabs + .tabs a[aria-current] { box-shadow: none; background: var(--paper-inset); border-radius: var(--corner-control); }
 .tabs a:focus-visible { outline: 2px solid var(--caret); outline-offset: -2px; }
 /* Without the script, a view shows by its fragment, the first by default;
    with it, the one chosen. */
@@ -400,7 +411,6 @@ details.more > summary, details.aside > summary { display: flex; align-items: ce
 details.more > summary { font-weight: var(--weight-strong); border-top: 1px solid var(--grid); }
 details.aside > summary { color: var(--ink-muted); font-size: 0.875rem; }
 details.aside dl { font-size: 0.875rem; }
-.chart-title { margin-top: 0; font-size: 1rem; }
 
 /* A tuned version, marked as such wherever it is listed. */
 .version { color: var(--ink-muted); font-size: 0.8em; }

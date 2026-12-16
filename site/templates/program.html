@@ -9,42 +9,12 @@
 {{ page.content | safe }}
 {{ macros::preview(shown=data.preview) }}
 
-{% if not program.charts %}<p class="muted">Not measured yet.</p>{% else %}
+{% if not program.ran %}<p class="muted">Not measured yet.</p>{% else %}
 {% if program.size %}<p class="muted note">Size {{ program.size | num_format }}</p>{% endif %}
-<div class="charts">
-  {% for chart in program.charts | slice(end=2) %}
-  <div>
-    <h2 class="chart-title">{{ chart.label }}{{ macros::tip(text=chart.meaning, about=chart.label) }}{% if chart.log %} <small class="muted">log scale</small>{% endif %}</h2>
-    {{ macros::chart(rows=chart.rows, samples=true) }}
-  </div>
-  {% endfor %}
-</div>
+{{ macros::table(t=program.table, kind="measures") }}
 
-<details class="more">
-  <summary>Every measure</summary>
-  {{ macros::table(t=program.table, kind="measures") }}
-  <div class="charts">
-    {% for chart in program.charts | slice(start=2) %}
-    <div>
-      <h3>{{ chart.label }}{{ macros::tip(text=chart.meaning, about=chart.label) }}{% if chart.log %} <small class="muted">log scale</small>{% endif %}</h3>
-      {{ macros::chart(rows=chart.rows, samples=true) }}
-    </div>
-    {% endfor %}
-  </div>
-</details>
-{% if program.details %}
-<details class="more">
-  <summary>How it ran</summary>
-  <div class="charts">
-    {% for chart in program.details %}
-    <div>
-      <h3>{{ chart.label }}{{ macros::tip(text=chart.meaning, about=chart.label) }}{% if chart.log %} <small class="muted">log scale</small>{% endif %}</h3>
-      {{ macros::chart(rows=chart.rows, samples=true) }}
-    </div>
-    {% endfor %}
-  </div>
-</details>
-{% endif %}
+<h2 id="ran">How it ran</h2>
+{{ macros::table(t=program.ran, kind="measures") }}
 {% endif %}
 
 <h2 id="code">Code</h2>

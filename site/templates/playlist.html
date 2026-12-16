@@ -4,7 +4,7 @@
 {% block content %}
 {% set playlist = data.playlists | nth(n=page.extra.playlist) %}
 <main>
-<p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / Programs seen together</p>
+<p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / <a href="{{ get_url(path='@/suites.md') }}#playlists">Playlists</a></p>
 <h1>{{ page.title }}</h1>
 {{ macros::preview(shown=data.preview) }}
 {{ macros::views(metrics=playlist.metrics) }}
