@@ -12,11 +12,8 @@
 <h2 id="fastest">Run time by program</h2>
 {{ macros::strip(spread=data.spread) }}
 
-
-<h2 id="by">By suite or focus</h2>
-{{ macros::views(metrics=data.metrics, grouped=true, programs=false) }}
-
-<h2>Playlists</h2>
-<p class="inline-links">{% for playlist in data.playlists %}<a href="{{ get_url(path='@/playlists/' ~ playlist.id ~ '.md') }}" title="{{ playlist.description }}">{{ playlist.name }}</a>{% endfor %}</p>
+<h2 id="kinds">By kind of work{{ macros::tip(text="Run time as a multiple of " ~ base ~ "'s. Each program has one focus, the kind of work it mostly does, assigned by us in its suite's suite.toml. A focus's figure is the mean of each suite's mean of its programs of that focus, so that no suite counts for more than another.", about="kinds of work") }}</h2>
+{{ macros::table(t=data.kinds, kind="multiples heat") }}
+<p class="muted note key"><i class="swatch b3"></i> faster than {{ base }} <i class="swatch w3"></i> slower</p>
 </main>
 {% endblock %}
