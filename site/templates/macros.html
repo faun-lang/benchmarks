@@ -1,20 +1,25 @@
-{# A star after a name, leading to the note that explains it. #}
-{% macro star(note) %}<sup class="star"><a href="#{{ note }}" aria-label="See the note">*</a></sup>{% endmacro %}
+{# A definition on demand: a small button whose text opens on a tap, a
+   click or a key, and on hover with a mouse. Without scripts the title
+   shows it on hover. #}
+{% macro tip(text, about="this") %}<button type="button" class="tip" data-tip="{{ text }}" title="{{ text }}" aria-label="About {{ about }}">?</button>{% endmacro %}
 
-{# A name, linked where it has a page. #}
-{% macro named(item) %}{% if item.page %}<a href="{{ get_url(path='@/' ~ item.page) }}">{{ item.name }}</a>{% else %}{{ item.name }}{% endif %}{% endmacro %}
+{# A star after a name, opening the note that explains it. #}
+{% macro star(text) %}<button type="button" class="tip star" data-tip="{{ text }}" title="{{ text }}" aria-label="See the note">*</button>{% endmacro %}
+
+{# A name, linked where it has a page, with any note, as "tuned", after it. #}
+{% macro named(item) %}{% if item.page %}<a href="{{ get_url(path='@/' ~ item.page) }}">{{ item.name }}</a>{% else %}{{ item.name }}{% endif %}{% if item.note %} <span class="version">{{ item.note }}</span>{% endif %}{% if item.tip %}{{ self::tip(text=item.tip, about=item.name) }}{% endif %}{% if item.star %}{{ self::star(text=item.star) }}{% endif %}{% endmacro %}
 
 {# A chart as a table: a row a language, best first, its bar from zero, or
    on a log scale where the values span more than twenty times, and its value
    at the bar's end. With `samples` the bar is the median, and a thin whisker
    spans the samples' range where it is wide enough to see; the samples are
    listed in full in a folded table below. #}
-{% macro chart(rows, samples=false, note="") %}
+{% macro chart(rows, samples=false) %}
 <table class="chart">
   <tbody>
     {% for row in rows -%}
-    <tr class="{{ row.language }}">
-      <th scope="row">{{ row.name }}{% if row.alone and note %}{{ self::star(note=note) }}{% endif %}</th>
+    <tr>
+      <th scope="row">{{ row.name }}</th>
       <td>
         <div class="plot"{% if samples %} title="{{ row.name }}: {{ row.listed }}"{% endif %}>
           {% if samples -%}
@@ -39,12 +44,15 @@
 {%- endif %}
 {% endmacro %}
 
-{# A strip on a log scale: a row a language, a faint dot for each program,
-   so that dots that fall together darken, a tick at the language's mean
-   with its value beside the row, and gridlines, the baseline's 1× the
-   strongest. #}
-{% macro strip(spread, note="") %}
-<table class="chart strip">
+{# The front page's strip on a log scale: a row a language, a faint dot for
+   each program, so that dots that fall together darken, a tick at the
+   language's mean with its value beside the row, and gridlines, the
+   baseline's 1× the strongest. A dot names its program by its place in the
+   list the script reads, which shows it on a tap or hover. #}
+{% macro strip(spread) %}
+<figure class="strip" data-base="{{ get_url(path='') }}">
+<script type="application/json">{{ spread.programs | json_encode() | safe }}</script>
+<table class="chart">
   <thead>
     <tr>
       <td></td>
@@ -55,11 +63,11 @@
   <tbody>
     {% for row in spread.rows -%}
     <tr>
-      <th scope="row">{{ row.name }}{% if row.alone and note %}{{ self::star(note=note) }}{% endif %}</th>
+      <th scope="row">{{ self::named(item=row) }}</th>
       <td>
-        <div class="track" title="{{ row.name }}: {{ row.range }}">
+        <div class="track" tabindex="0" role="group" aria-label="{{ row.name }}: {{ row.range }}. Arrow keys step through the programs.">
           {% for tick in spread.ticks %}<i class="grid{% if tick.one %} one{% endif %}" style="left:{{ tick.at }}%"></i>{% endfor %}
-          {% for dot in row.dots %}<i class="dot" style="left:{{ dot.at }}%" title="{{ dot.title }}"></i>{% endfor %}
+          {% for dot in row.dots %}<i class="dot{% if dot.off %} off{% endif %}" style="left:{{ dot.at }}%" data-i="{{ dot.i }}" data-v="{{ dot.v }}"></i>{% endfor %}
           <i class="mean" style="left:{{ row.mean }}%"></i>
         </div>
       </td>
@@ -68,20 +76,49 @@
     {% endfor %}
   </tbody>
 </table>
+{% if spread.clipped %}<figcaption class="muted note">A ringed dot is off the scale, beyond 1/{{ spread.span }}× or {{ spread.span }}×; tap it for its figure.</figcaption>{% endif %}
+</figure>
 {% endmacro %}
 
-{# A table of figures, its columns all one width, each sorting the rows
-   within their group when its heading is clicked. A group with a name
-   heads its rows, with its mean where it has one, and stays on top. #}
-{% macro table(t, note="", kind="") %}
+{# Bars from 1× on a log scale, left for less and right for more: a row a
+   program, its suite under its name, and its figure at the end. #}
+{% macro bars(rows, less, more) %}
+<table class="bars">
+  <thead>
+    <tr><td></td><td><div class="ends"><span>{{ less }}</span><span class="middle">1×</span><span>{{ more }}</span></div></td><td></td></tr>
+  </thead>
+  <tbody>
+    {% for row in rows -%}
+    <tr>
+      <th scope="row"><a href="{{ get_url(path='@/' ~ row.page) }}">{{ row.name }}</a><small>{{ row.suite }}</small></th>
+      <td><div class="track"><i class="grid one" style="left:50%"></i><i class="bar{% if row.less %} less{% endif %}" style="left:{{ row.left }}%;width:{{ row.width }}%"></i></div></td>
+      <td class="value">{{ row.text }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+
+{# A few headline figures, each with what it means on demand. #}
+{% macro figures(items) %}
+<dl class="headline">
+  {% for item in items %}<div><dt>{{ item.label }}{% if item.tip %}{{ self::tip(text=item.tip, about=item.label) }}{% endif %}</dt><dd>{% if item.text %}{{ item.text }}{% else %}{{ item.times }}{% endif %}</dd></div>{% endfor %}
+</dl>
+{% endmacro %}
+
+{# A table of figures, its columns all one width. A heading opens what its
+   column means, and the choice to sort the rows by it within their group.
+   A group with a name heads its rows, with its mean where it has one, and
+   stays on top. #}
+{% macro table(t, kind="") %}
 <div class="scroll">
 <table class="figures{% if kind %} {{ kind }}{% endif %}" style="--columns: {{ t.columns | length }}">
   <colgroup><col class="name"><col span="{{ t.columns | length }}"></colgroup>
   <thead>
     <tr>
-      <th scope="col"><button type="button">{{ t.corner }}</button></th>
+      <th scope="col"><button type="button" class="head" data-tip="">{{ t.corner }}</button></th>
       {% for column in t.columns -%}
-      <th scope="col"><button type="button">{{ column.label }}{% if column.note %}<small>{{ column.note }}</small>{% endif %}</button>{% if column.alone and note %}{{ self::star(note=note) }}{% endif %}</th>
+      <th scope="col"><button type="button" class="head" data-tip="{{ column.tip | default(value='') }}"{% if column.tip %} title="{{ column.tip }}"{% endif %}>{{ column.label }}{% if column.note %}<small>{{ column.note }}</small>{% endif %}</button>{% if column.star %}{{ self::star(text=column.star) }}{% endif %}</th>
       {% endfor %}
     </tr>
   </thead>
@@ -98,8 +135,8 @@
     </tr>
     {%- endif %}
     {% for row in group.rows -%}
-    <tr>
-      <th scope="row">{{ self::named(item=row) }}{% if row.alone and note %}{{ self::star(note=note) }}{% endif %}</th>
+    <tr{% if row.tuned %} class="tuned"{% endif %}>
+      <th scope="row">{{ self::named(item=row) }}</th>
       {% for cell in row.cells %}<td{% if cell.value %} data-value="{{ cell.value }}"{% endif %}{% if cell.best %} class="best"{% endif %}>{{ cell.text }}</td>{% endfor %}
     </tr>
     {% endfor %}
@@ -107,13 +144,6 @@
   {% endfor %}
 </table>
 </div>
-{% endmacro %}
-
-{# What each column means, under its table, for phones as for desktops. #}
-{% macro legend(items) %}
-<dl class="legend">
-  {% for item in items %}<div><dt>{{ item.label }}</dt><dd>{{ item.meaning }}</dd></div>{% endfor %}
-</dl>
 {% endmacro %}
 
 {% macro preview(shown) %}
@@ -127,49 +157,46 @@
 <pre tabindex="0" aria-label="{{ source.name }} source"><code>{{ source.html | safe }}</code></pre>
 {% endmacro %}
 
-{# A choice of measure, and for each a section: with `programs`, the mean
-   of every group's mean as a chart and a row for each program under its
-   group's mean; without, a row a suite, or with the choice of grouping a
-   row a focus. A figure is a multiple of the baseline language's. #}
-{% macro metrics(metrics, programs=true) %}
-{% if not programs -%}
-<fieldset class="choices">
-  <legend>Group by</legend>
-  <span class="name" aria-hidden="true">Group by</span>
-  <label><input type="radio" name="group" id="group-source" checked>source</label>
-  <label><input type="radio" name="group" id="group-focus">focus</label>
-</fieldset>
+{# A choice of measure, as links to each view, which the script shows in
+   place and keeps in the address; without it, each link shows its view by
+   its fragment, the first shown by default. With `grouped`, a second
+   choice shows the groups as suites or as focuses; with `programs`, a view
+   has the mean of every group's mean as a chart and a row for each program
+   under its group's mean. #}
+{% macro views(metrics, grouped=false, programs=true) %}
+{% set shown = metrics | filter(attribute="tab", value=true) %}
+{% set first = shown | first %}
+<div class="switcher">
+<nav class="tabs" aria-label="Measure">
+  {% for metric in shown %}<a href="#by-{{ metric.id }}" data-measure="{{ metric.id }}"{% if loop.first %} aria-current="true"{% endif %}>{{ metric.short }}</a>{% endfor %}
+</nav>
+{% if grouped -%}
+<nav class="tabs" aria-label="Group by">
+  <a href="#by-{{ first.id }}" data-group="" aria-current="true">By suite</a><a href="#by-{{ first.id }}-focus" data-group="focus">By focus</a>
+</nav>
 {%- endif %}
-<fieldset class="choices">
-  <legend>Compare by</legend>
-  {% if not programs %}<span class="name" aria-hidden="true">Compare by</span>{% endif %}
-  {% for metric in metrics -%}
-  <label><input type="radio" name="metric" id="metric-{{ metric.id }}"{% if loop.first %} checked{% endif %}>{{ metric.label | lower }}</label>
-  {% endfor %}
-</fieldset>
-
-{% for metric in metrics %}
-<section class="metric" data-metric="{{ metric.id }}" aria-label="{{ metric.label }}">
+<div class="views">
+{% for metric in shown %}
+{% for group in ["", "focus"] %}{% if group == "" or grouped %}
+<section class="view{% if group == '' and metric.id == first.id %} default{% endif %}" id="by-{{ metric.id }}{% if group %}-{{ group }}{% endif %}" aria-label="{{ metric.label }}">
   {% if not metric.summary -%}
   <p class="muted">Not measured yet.</p>
   {%- else -%}
+  <p class="muted note">{{ metric.meaning }}{% if metric.summary_log and programs %} The chart is on a log scale.{% endif %}</p>
   {% if programs -%}
-  <h3>{{ metric.label }} overall</h3>
-  {{ self::chart(rows=metric.summary, note="alone-" ~ metric.id) }}
-  {{ self::table(t=metric.table, note="alone-" ~ metric.id, kind="multiples") }}
+  {{ self::chart(rows=metric.summary) }}
+  {{ self::table(t=metric.table, kind="multiples") }}
+  {%- elif group == "focus" -%}
+  {{ self::table(t=metric.focuses, kind="multiples") }}
   {%- else -%}
-  <div class="grouped" data-group="source">{{ self::table(t=metric.suites, note="alone-" ~ metric.id, kind="multiples") }}</div>
-  <div class="grouped" data-group="focus">{{ self::table(t=metric.focuses, note="alone-" ~ metric.id, kind="multiples") }}</div>
+  {{ self::table(t=metric.suites, kind="multiples") }}
   {%- endif %}
-  <p class="muted note">
-    {{ metric.meaning }} Each figure is a multiple of {{ metric.baseline }}'s on the same program, so {{ metric.baseline }} is 1.00×.
-    {% if programs %}A group's first row is the geometric mean of its programs, and the chart the mean of those, each group counting the same.{% if metric.summary_log %} The chart is on a log scale.{% endif %}{% else %}<span class="grouped" data-group="source">A row is the geometric mean of the suite's programs.</span><span class="grouped" data-group="focus">A row is the mean of each suite's geometric mean of the programs of that focus, so that no suite counts for more than another.</span>{% endif %}
-    Click a heading to sort.
-  </p>
-  {% if metric.marked %}<p class="muted note" id="alone-{{ metric.id }}">* In one suite alone, so its figure across suites is that suite's.</p>{% endif %}
   {%- endif %}
 </section>
+{% endif %}{% endfor %}
 {% endfor %}
+</div>
+</div>
 {% endmacro %}
 
 {# Where a suite's programs come from: their code, and the project's site

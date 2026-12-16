@@ -20,9 +20,18 @@ Every library comes through the flake, from nixpkgs, a pinned flake input, or a 
 
 Every language here is compiled ahead of time to a native program, Goose's by way of C. None is interpreted and none has a JIT to warm up, so nothing in a program speeds up as it runs; what a first run still warms is the machine, which is why one is thrown away before the samples (see [Quiet](#quiet)). Its time is the whole run, from its start to its exit, starting up included. Starting up is small: a program that only printed a line, measured until it was dropped as too simple to compare languages by, took under a millisecond in every language then measured, far less than the programs here take at full size.
 
+## Plain and tuned versions
+
+Every program has one plain version in each of its languages, and may have tuned ones.
+
+- **Plain**, required: straightforward code that a competent user of the language would write, with no intrinsics, no hand-tuning and no custom allocators. In this repo's own programs it is written as one would write code others will read; a suite taken from elsewhere keeps its source's plain program, as [above](#where-the-programs-come-from) says. It is the file named as the language's `source` in [`languages.toml`](languages.toml), such as `main.c`, and only plain versions are in the figures across programs: the overall table, the chart of every program, and the means of suites, focuses and playlists.
+- **Tuned**, optional: any number per language per program, each named `tuned` and the language's extension, or `tuned` followed by a few letters or digits, as `tuned.c`, `tuned2.c` or `tunedsimd.c`. A tuned version must print the same output by the same algorithm; anything else goes, from arenas to intrinsics. Each is checked, built and measured as a language of its own, such as `c-tuned`, and shown on its program's page and its language's, and in the site's view of plain and tuned, which gives the speedup a tuned version gets over its plain one, program by program.
+
+Faster programs are welcome as tuned versions: a tuned version that beats the others shows what expertise buys in that language, without changing what its plain version says about the language as most people write it.
+
 ## Rules for programs
 
-- One program per language. In this repo's own programs, written plainly, as one would in code others will read; a suite taken from elsewhere keeps its source's, as [above](#where-the-programs-come-from) says.
+- One plain program per language, as [Plain and tuned versions](#plain-and-tuned-versions) says.
 - The same algorithm and the same work, as far as a language's own way of working allows: a language whose lists never change builds new ones in quicksort, where the others sort in place. In binary-trees every node is a heap allocation, the leaves among them, or taken from an arena where the game's program uses one; in k-nucleotide each length of run is counted in a pass of its own, into a hash map, keyed as each of the game's programs keys it. Each program's README says how its languages differ.
 - One thread. Go's garbage collector may start others, which share the one CPU.
 - No intrinsics, no `unsafe`, and in this repo's own programs no hints to the compiler. A program from elsewhere keeps its source's hints, such as plb2's `inline` and the k-nucleotide C's OpenMP pragmas, which do nothing in a build without OpenMP.

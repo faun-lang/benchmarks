@@ -7,14 +7,25 @@
 <main>
 <p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / <a href="{{ get_url(path='@/languages/' ~ found.one.id ~ '.md') }}">{{ found.one.name }}</a> / Versus</p>
 <h1>{{ found.one.name }} <span class="muted">versus</span> {{ found.other.name }}</h1>
-<p><strong>Versus</strong>{% for other in one.versus %} {% if other.id == found.other.id %}<span>{{ other.name }}</span>{% else %}<a href="{{ get_url(path='@/' ~ other.page) }}">{{ other.name }}</a>{% endif %}{% if not loop.last %} ·{% endif %}{% endfor %}</p>
 {{ macros::preview(shown=data.preview) }}
-<p>Over the {{ found.programs }} programs both ran, {{ found.one.name }}'s figures as a multiple of {{ found.other.name }}'s, as a geometric mean:</p>
-<dl class="legend means">
-  {% for mean in found.means %}<div><dt>{{ mean.label }}</dt><dd>{{ mean.times }}</dd></div>{% endfor %}
-</dl>
-{{ macros::table(t=found.table, kind="pair") }}
-{{ macros::legend(items=data.legend | slice(start=1, end=4)) }}
-<p class="muted note">Each figure is the median of the samples, the better of the two bold. Click a heading to sort within each suite. <a href="{{ get_url(path='@/languages/' ~ found.other.id ~ '-vs-' ~ found.one.id ~ '.md') }}">The other way round</a>.</p>
+<p class="lede">{{ found.one.name }}'s figures as a multiple of {{ found.other.name }}'s, over the {{ found.programs }} programs both ran. Lower is better for {{ found.one.name }}.</p>
+{{ macros::figures(items=found.means) }}
+
+{% if found.ranked %}
+<h2>Where {{ found.one.name }} wins and loses</h2>
+<p class="muted note">Faster than {{ found.other.name }} on {{ found.ranked.faster }} of {{ found.ranked.count }} programs. Run time as a multiple of {{ found.other.name }}'s, on a log scale.</p>
+<div class="pair-of">
+  <div><h3>Its best</h3>{{ macros::bars(rows=found.ranked.best, less="faster", more="slower") }}</div>
+  <div><h3>Its worst</h3>{{ macros::bars(rows=found.ranked.worst, less="faster", more="slower") }}</div>
+</div>
+{% endif %}
+
+<p class="inline-links"><span class="muted">{{ found.one.name }} versus</span>{% for other in one.versus %}{% if other.id == found.other.id %}<strong>{{ other.name }}</strong>{% else %}<a href="{{ get_url(path='@/' ~ other.page) }}">{{ other.name }}</a>{% endif %}{% endfor %}<a href="{{ get_url(path='@/languages/' ~ found.other.id ~ '-vs-' ~ found.one.id ~ '.md') }}">the other way round</a></p>
+
+<details class="more">
+  <summary>Every program</summary>
+  <p class="muted note">Each figure is the median of the samples, the better of the two bold. Tap a heading for what it means, or to sort within each suite.</p>
+  {{ macros::table(t=found.table, kind="pair") }}
+</details>
 </main>
 {% endblock %}

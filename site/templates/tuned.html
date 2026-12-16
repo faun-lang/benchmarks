@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% import "macros.html" as macros %}
+{% block title %}{{ page.title }} · {{ config.title }}{% endblock %}
+{% block content %}
+<main>
+<p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a></p>
+<h1>Plain and tuned</h1>
+<p>Every program has a plain version in each language: what a competent user would write, with no intrinsics, hand-tuning or custom allocators. Only plain versions are in the figures across programs. A program may also have tuned versions, which print the same by the same algorithm and may do anything else to be fast. This is what that buys, program by program. <a href="{{ get_url(path='@/methodology.md') }}#plain-and-tuned-versions">The rules</a>.</p>
+{{ macros::preview(shown=data.preview) }}
+{% for view in data.tuned %}
+<h2 id="{{ view.language }}">{{ view.name }}</h2>
+<p class="lede">{{ view.version }} runs <strong>{{ view.mean }} as fast</strong> as plain {{ view.name }}, as a geometric mean, and faster on {{ view.faster }} of the {{ view.count }} programs that have one.</p>
+{{ macros::bars(rows=view.rows, less="slower", more="faster") }}
+{% else %}
+<p class="muted">No program has a tuned version yet.</p>
+{% endfor %}
+<p class="muted note">How many times as fast the tuned version runs as the plain one, the median of each's samples, on a log scale. Faster programs are welcome as tuned versions: see <a href="{{ data.repository }}#tuned-versions">the README</a>.</p>
+</main>
+{% endblock %}

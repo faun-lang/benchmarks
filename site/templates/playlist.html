@@ -7,8 +7,8 @@
 <p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / Programs seen together</p>
 <h1>{{ page.title }}</h1>
 {{ page.content | safe }}
-<p class="muted">Each suite's programs here count together as one, as on <a href="{{ get_url(path='@/_index.md') }}">the front page</a>.</p>
 {{ macros::preview(shown=data.preview) }}
-{{ macros::metrics(metrics=playlist.metrics) }}
+<p class="lede">Each figure is a multiple of {{ data.summary.baseline }}'s on the same program: <strong>1× is {{ data.summary.baseline }}, lower is better.</strong> Each suite's programs here count together as one, as on <a href="{{ get_url(path='@/_index.md') }}">the front page</a>.</p>
+{{ macros::views(metrics=playlist.metrics) }}
 </main>
 {% endblock %}

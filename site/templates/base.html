@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="{{ get_url(path='paper.css') }}">
     <link rel="stylesheet" href="{{ get_url(path='site.css') }}">
     <script src="{{ get_url(path='theme.js') }}"></script>
-    <script src="{{ get_url(path='sort.js') }}" defer></script>
+    <script src="{{ get_url(path='ui.js') }}" defer></script>
     {% block head %}{% endblock %}
   </head>
   <body>
@@ -21,6 +21,7 @@
       <a href="{{ get_url(path='@/_index.md') }}">benchmarks</a>
       <nav>
         <a href="{{ get_url(path='@/methodology.md') }}">methodology</a>
+        <a href="{{ get_url(path='@/tuned.md') }}">tuned</a>
         <a href="{{ data.repository }}">github</a>
         <button type="button" class="theme" title="Theme: system" aria-label="Theme: system" hidden>
           <svg class="for-system" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>

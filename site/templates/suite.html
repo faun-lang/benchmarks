@@ -7,11 +7,13 @@
 <p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / Suite</p>
 <h1>{{ section.title }}</h1>
 <p>{{ suite.description }}</p>
-<p>{{ suite.count }} programs. {{ macros::links(suite=suite) }}</p>
-{% if suite.runs %}<p class="muted">Measured {{ suite.runs | join(sep=" and ") }}.</p>{% endif %}
+<p class="muted note">{{ suite.count }} programs. {{ macros::links(suite=suite) }}.{% if suite.runs %} Measured {{ suite.runs | join(sep=" and ") }}.{% endif %}</p>
 {{ macros::preview(shown=data.preview) }}
-{{ macros::metrics(metrics=suite.metrics) }}
-<h2>About the suite</h2>
-{{ section.content | safe }}
+<p class="lede">Each figure is a multiple of {{ data.summary.baseline }}'s on the same program: <strong>1× is {{ data.summary.baseline }}, lower is better.</strong></p>
+{{ macros::views(metrics=suite.metrics) }}
+<details class="more">
+  <summary>About the suite</summary>
+  {{ section.content | safe }}
+</details>
 </main>
 {% endblock %}
