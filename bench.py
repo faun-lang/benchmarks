@@ -654,15 +654,28 @@ def current(entry):
     )
 
 
-def latest(runs, keep=current):
+def computers(runs):
+    """Each kind of machine `runs` were on, as `computer` names it, the one
+    measured on most recently first."""
+    found = []
+    for results in reversed(runs):
+        if computer(results) not in found:
+            found.append(computer(results))
+    return found
+
+
+def latest(runs, keep=current, on=None):
     """The newest of each program's measures in each language in `runs`, each
     from the newest run to have it, with that run's date and its language's
     compiler. A run may measure only a suite, a program or a language, so the
     newest alone may not have them all. Only runs on the newest run's kind of
     machine are taken, since times from two machines can't be set side by
     side, and only measures that `keep` keeps: by default those of programs
-    and sources still here. A run says how it was measured, as whether it
-    waited for quiet, only where it gives a measure."""
+    and sources still here. With `on`, a kind of machine as `computer` names
+    it, its runs are taken instead. A run says how it was measured, as
+    whether it waited for quiet, only where it gives a measure."""
+    if on is not None:
+        runs = [results for results in runs if computer(results) == on]
     if not runs:
         return None
     newest = runs[-1]
