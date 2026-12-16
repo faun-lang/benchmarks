@@ -90,14 +90,6 @@ METRICS = [
         ("compile", "wall_ns"),
     ),
     (
-        "compile-memory",
-        "Build memory",
-        "Peak memory (cgroup memory.peak) of the compiler, linker and every "
-        "process they start, together. " + BUILDS,
-        SIZE,
-        ("compile", "cgroup_bytes"),
-    ),
-    (
         "binary",
         "Binary size",
         "Bytes of the stripped executable; shared libraries it loads, such as "
@@ -374,12 +366,13 @@ def widths(columns, groups, corner, heading=1.0):
 
 
 # A column heading's word on a narrow screen, where the full one would not fit
-# on one line; its tip still names it in full.
+# on one line; its tip still names it in full. Build memory is measured and
+# kept in the results, but not shown.
 NARROW = {
     "Run time": "Time",
     "Memory": "Mem",
-    "Build time": "Build",
-    "Build memory": "Build mem",
+    "Build time": "Bld",
+    "Binary": "Bin",
     "Source": "Src",
     "Instructions": "Instr",
     "User time": "User",
@@ -396,7 +389,8 @@ def column(label, note="", tip=""):
     found = {"label": label, "note": note, "tip": tip}
     word, _, unit = label.partition(" (")
     if word in NARROW:
-        found["short"] = NARROW[word] + (f" ({unit}" if unit else "")
+        # Its unit after it, without brackets, as "Time s".
+        found["short"] = NARROW[word] + (f" {unit.removesuffix(')')}" if unit else "")
     return found
 
 
@@ -501,7 +495,6 @@ SHORT = {
     "time": "Run time",
     "memory": "Memory",
     "compile-time": "Build time",
-    "compile-memory": "Build memory",
     "binary": "Binary",
     "lines": "Lines",
     "source": "Source",
@@ -554,7 +547,6 @@ SUMMARY = {
     "time": "Run time",
     "memory": "Memory",
     "compile-time": "Build time",
-    "compile-memory": "Build memory",
     "binary": "Binary",
     "source": "Source",
     "instructions": "Instructions",
@@ -599,7 +591,6 @@ UNITS = {
     "time": ("s", 1e9),
     "memory": ("MB", 1e6),
     "compile-time": ("s", 1e9),
-    "compile-memory": ("MB", 1e6),
     "binary": ("kB", 1e3),
     "source": ("B", 1),
 }
