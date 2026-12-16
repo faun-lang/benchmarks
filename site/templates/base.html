@@ -33,7 +33,6 @@
     </header>
     {% block content %}{% endblock %}
     <footer>
-      Measured {{ data.date }} on an {{ data.hardware[0].fact }}.
       <a href="{{ get_url(path='@/faq.md') }}">FAQ</a> ·
       <a href="{{ get_url(path='@/methodology.md') }}">Methodology</a> ·
       <a href="{{ get_url(path='@/methodology.md') }}#machine">Machine and compilers</a> ·

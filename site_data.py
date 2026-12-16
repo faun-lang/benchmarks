@@ -1029,6 +1029,29 @@ def cache(written):
     return f"{kibibytes // 1024} MiB" if kibibytes >= 1024 else f"{kibibytes} KiB"
 
 
+def target():
+    """What every language builds for, as the baseline's build names it, and
+    whether a compiler may fuse a multiply with an add."""
+    build = LANGUAGES[BASELINE]["build"]
+    march = next(
+        (part.split("=", 1)[1] for part in build if part.startswith("-march=")), None
+    )
+    if not march:
+        return None
+    fused = "-ffp-contract=off" not in build
+    return f"{march}, {'fused' if fused else 'no implicit'} multiply-add"
+
+
+def measured_dates(results):
+    """The days the shown measures were taken: one, or the first and last."""
+    days = sorted(
+        {entry.get("date", results["date"])[:10] for entry in results["programs"]}
+    )
+    if not days:
+        return results["date"][:10]
+    return days[0] if len(days) == 1 else f"{days[0]} to {days[-1]}"
+
+
 def hardware(results):
     """The machine and compilers, leaving out what was not recorded."""
     machine = results["machine"]
@@ -1047,6 +1070,9 @@ def hardware(results):
         ("System", machine.get("system")),
         ("Kernel", f"Linux {machine['kernel']}"),
         ("Clock", machine.get("governor") and f"{machine['governor']} governor{boost}"),
+        ("Architecture", results.get("arch", "x86_64")),
+        ("Target", target()),
+        ("Measured", measured_dates(results)),
     ]
     facts += [
         (LANGUAGES[language]["name"], version)

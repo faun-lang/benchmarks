@@ -29,6 +29,7 @@ from bench import (
     fingerprint_parts,
     needing,
     folder_of,
+    computers,
     latest,
     lines_of_code,
     mean_of_means,
@@ -463,6 +464,27 @@ class Published(unittest.TestCase):
         )
         found = {entry["program"]: entry["version"] for entry in merged["programs"]}
         self.assertEqual(found, {"a": "cc 1", "c": "cc 3"})
+
+    def test_each_machine_has_its_own_measures(self):
+        arm = self.run_of("2", "a") | {"arch": "aarch64"}
+        runs = [self.run_of("1", "a"), arm, self.run_of("3", "c")]
+        self.assertEqual(computers(runs), [(None, "x86_64"), (None, "aarch64")])
+        merged = latest(runs, everything, on=(None, "aarch64"))
+        self.assertEqual(merged["date"], "2")
+        self.assertEqual([entry["program"] for entry in merged["programs"]], ["a"])
+
+    def test_the_machine_page_names_the_target_and_days(self):
+        merged = latest(
+            [self.run_of("1111", "a"), self.run_of("2222", "b")], everything
+        )
+        facts = {
+            fact["name"]: fact["fact"]
+            for fact in site_data.hardware(
+                merged | {"machine": {"cpu": "A", "threads": 1, "kernel": "6"}}
+            )
+        }
+        self.assertEqual(facts["Measured"], "1111 to 2222")
+        self.assertTrue(facts["Target"].startswith("x86-64-v3"))
 
 
 class Highlighting(unittest.TestCase):
