@@ -143,20 +143,20 @@ dd { margin: 0; }
    own, its names staying put. */
 .scroll { max-width: 100%; overflow-x: auto; margin-bottom: calc(var(--row) / 2); }
 .figures {
-  --name: 10rem;
-  --cell: 4.5rem;
+  /* The names as wide as the longest, and every figure column one width, as
+     wide as the widest figure or heading; a wide screen shares what is left
+     among the figures. */
+  --pad: 0.6rem;
+  --name: calc(var(--name-ch) * 1ch + 0.5rem);
+  --cell: calc(var(--cell-ch) * 1ch + var(--pad));
   width: 100%;
   min-width: calc(var(--name) + var(--columns) * var(--cell));
   border-collapse: collapse;
-  table-layout: auto;
+  table-layout: fixed;
+  font-size: 0.9rem;
 }
-.figures.measures { --name: 8.5rem; }
-.figures.summary { --name: 6rem; }
 .figures.summary thead { font-size: 0.85rem; }
-.figures.summary :is(th, td):not(:first-child) { padding-left: 0.25rem; }
-.figures.multiples { --name: 10.5rem; --cell: 3.75rem; }
 .figures col.name { width: var(--name); }
-.figures col:not(.name) { width: var(--cell); }
 .figures :is(th, td) { padding: 3px 0 3px 0.5rem; font-weight: var(--weight-regular); text-align: right; vertical-align: bottom; }
 .figures :is(th, td):first-child { padding-left: 0; text-align: left; }
 .figures tbody :is(th, td) { border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); }
@@ -188,8 +188,14 @@ dd { margin: 0; }
 }
 .figures thead button:hover { color: var(--ink); text-decoration: underline; }
 .figures thead [aria-sort] button { color: var(--ink); }
-.figures thead [aria-sort="ascending"] button::after { content: " \2191"; }
-.figures thead [aria-sort="descending"] button::after { content: " \2193"; }
+/* A sorted heading's arrow takes no room: it hangs into the padding before a
+   figure's heading, and after the names'. */
+.figures thead [aria-sort] button::before { position: absolute; transform: translateX(-100%); padding-right: 0.15em; }
+.figures thead [aria-sort]:first-child button::before { content: none; }
+.figures thead [aria-sort="ascending"] button::before { content: "\2191"; }
+.figures thead [aria-sort="descending"] button::before { content: "\2193"; }
+.figures thead [aria-sort="ascending"]:first-child button::after { content: " \2191"; }
+.figures thead [aria-sort="descending"]:first-child button::after { content: " \2193"; }
 .figures thead small { display: block; font-size: 0.8em; }
 .figures .group :is(th, td) { padding-top: calc(var(--row) / 2); border-top: 0; color: var(--ink-muted); }
 .figures .group th { color: var(--ink); font-weight: var(--weight-strong); }
@@ -216,18 +222,22 @@ footer { margin-top: calc(var(--row) * 2); padding-top: calc(var(--row) / 2); bo
 /* A README's table scrolls inside itself, never the page. */
 main > table:not(.chart, .bars) { display: block; max-width: 100%; overflow-x: auto; }
 
+/* The short word in place of the full one, where the full ones would not fit
+   across: the label's own text is drawn at no size and its short word
+   instead, one element, so the two never show together; a screen reader
+   still reads the full one. */
+.figures.short thead .label[data-short] { font-size: 0; }
+.figures.short thead .label[data-short]::before { content: attr(data-short); content: attr(data-short) / ""; font-size: 0.9rem; }
+.figures.summary.short thead .label[data-short]::before { font-size: 0.85rem; }
+@media (width < 40rem) { .figures.summary.short thead .label[data-short]::before { font-size: 12px; } }
+
 @media (width < 40rem) {
   :root { --text: 15px; }
   body { padding-inline: 1rem; }
   main h1 { font-size: 1.5rem; }
-  .figures { --name: 7rem; --cell: 3.6rem; font-size: 13px; }
-  .figures.multiples { --name: 8rem; }
-  .figures.summary { --name: 5.75rem; --cell: 3.1rem; }
-  .figures.summary :is(th, td):not(:first-child) { padding-left: 0.6rem; }
+  .figures { --cell: calc(var(--narrow-ch) * 1ch + var(--pad)); font-size: 13px; }
   .figures.summary thead { font-size: 12px; }
-  /* The short word in place of the full one: the label's own text is hidden
-     and its short word drawn instead, one element, so the two never show
-     together; a screen reader still reads the full one. */
+  /* On a narrow screen every table takes the short words. */
   .figures thead .label[data-short] { font-size: 0; }
   .figures thead .label[data-short]::before { content: attr(data-short); content: attr(data-short) / ""; font-size: 13px; }
   .figures.summary thead .label[data-short]::before { font-size: 12px; }

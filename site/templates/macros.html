@@ -111,7 +111,7 @@
    stays on top. #}
 {% macro table(t, kind="") %}
 <div class="scroll">
-<table class="figures{% if kind %} {{ kind }}{% endif %}" style="--columns: {{ t.columns | length }}">
+<table class="figures{% if kind %} {{ kind }}{% endif %}{% if t.short %} short{% endif %}" style="--columns: {{ t.columns | length }}; --name-ch: {{ t.name_ch }}; --cell-ch: {{ t.cell_ch }}; --narrow-ch: {{ t.narrow_ch }}">
   <colgroup><col class="name"><col span="{{ t.columns | length }}"></colgroup>
   <thead>
     <tr>
