@@ -155,8 +155,10 @@ class Guard:
                     flush=True,
                 )
 
-    def sample(self, take, cpu=None):
-        """What `take` measured, taken again until nothing disturbed it."""
+    def sample(self, take, cpu=None, warm=None):
+        """What `take` measured, taken again until nothing disturbed it, each
+        time after `warm` where it waited for quiet, since the core's clock
+        falls while it waits."""
         while True:
             activity = Activity(cpu)
             taken = take()
@@ -166,3 +168,5 @@ class Guard:
                 return taken
             self.discarded += 1
             self.wait(cpu)
+            if warm:
+                warm()

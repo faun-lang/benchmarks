@@ -128,10 +128,14 @@ TIMEOUT = 600
 # How many samples of each are taken, fewer where the first took over
 # LONG_NS, and how long a run waits for quiet in all before it gives up.
 SAMPLES = 5
-# Unrecorded runs, and builds, before a program's first sample of each in a
-# language: its first was the slowest of its samples in 41% of runs and 26% of
-# builds, where chance gives 20%, as caches and the page cache fill.
-WARM_UPS = 1
+# How long a program, or its build, is run unrecorded before its samples, and
+# again after any wait for quiet: run again and again until this has passed,
+# at least once. One run alone was not enough. A first sample was the slowest
+# of its samples in 41% of runs and 26% of builds, where chance gives 20%, as
+# caches and the page cache fill; and the core starts at a low clock after
+# idling, which a program of a few milliseconds ends before it raises, so its
+# samples after a wait ran up to a fifth slower than back to back.
+WARM_UP_SECONDS = 0.5
 LONG_SAMPLES = 3
 LONG_NS = 1e9
 PATIENCE_HOURS = 12
@@ -622,7 +626,7 @@ def fingerprint_parts(program, language, which, cpu):
         "files": [(file.name, contents(file)) for file in files],
         "input": made_by,
         "quiet": LIMITS,
-        "warm-ups": WARM_UPS,
+        "warm-up": WARM_UP_SECONDS,
     }
 
 
@@ -779,6 +783,16 @@ def needing(every, progress):
     ]
 
 
+def warm_up(once, seconds=WARM_UP_SECONDS):
+    """Run `once` again and again, unrecorded, until `seconds` have passed,
+    and at least once: long enough for the caches to fill and the core's clock
+    to rise from idle."""
+    until = time.monotonic() + seconds
+    once()
+    while time.monotonic() < until:
+        once()
+
+
 def run(programs, languages, progress):
     which, cpu = "full", last_core()
     results = {
@@ -835,21 +849,20 @@ def run(programs, languages, progress):
             kind in this run."""
             if (kind, language) not in warm:
                 warm.add((kind, language))
-                for _ in range(WARM_UPS):
-                    once()
+                warm_up(once)
 
         for i, language in enumerate(lacking("compile")):
             if i == 0:
                 guard.wait()
-            warmed(
-                "compile",
-                language,
-                lambda: build(program, language, time.time_ns(), which),
-            )
+
+            def once():
+                return build(program, language, time.time_ns(), which)
+
+            warmed("compile", language, once)
             progress.add(
                 keys[language],
                 "compile",
-                guard.sample(lambda: build(program, language, time.time_ns(), which)),
+                guard.sample(once, warm=lambda: warm_up(once)),
             )
         # Programs run on one CPU; compilers, as in use, on them all.
         os.sched_setaffinity(0, {cpu})
@@ -857,15 +870,15 @@ def run(programs, languages, progress):
             if i == 0:
                 guard.wait(cpu)
             command, stdin = invocation(program, language, which)
-            warmed(
-                "run",
-                language,
-                lambda: measured(command, cwd=BUILD, stdin=stdin),
-            )
+
+            def once():
+                return measured(command, cwd=BUILD, stdin=stdin)
+
+            warmed("run", language, once)
             progress.add(
                 keys[language],
                 "run",
-                guard.sample(lambda: measured(command, cwd=BUILD, stdin=stdin), cpu),
+                guard.sample(once, cpu, warm=lambda: warm_up(once)),
             )
         os.sched_setaffinity(0, everywhere)
         for language in languages:
