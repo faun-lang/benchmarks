@@ -13,15 +13,11 @@
 {{ macros::strip(spread=data.spread) }}
 
 <nav class="questions" aria-label="More">
-  <p class="inline-links"><span class="muted">Languages</span>{% for language in data.languages %}<a href="{{ get_url(path='@/' ~ language.page) }}">{{ language.name }}</a>{% endfor %}</p>
   <p class="inline-links"><a href="{{ get_url(path='@/faq.md') }}">FAQ</a><a href="{{ get_url(path='@/methodology.md') }}">Methodology</a>{% if data.tuned %}<a href="{{ get_url(path='@/tuned.md') }}">Plain and tuned</a>{% endif %}<a href="{{ get_url(path='@/methodology.md') }}#machine">Compilers</a></p>
 </nav>
 
 <h2 id="by">By suite or focus</h2>
 {{ macros::views(metrics=data.metrics, grouped=true, programs=false) }}
-
-<h2>Suites</h2>
-<p class="inline-links">{% for suite in data.suites %}<a href="{{ get_url(path='@/' ~ suite.id ~ '/_index.md') }}" title="{{ suite.description }}">{{ suite.name }}</a>{% endfor %}</p>
 
 <h2>Playlists</h2>
 <p class="inline-links">{% for playlist in data.playlists %}<a href="{{ get_url(path='@/playlists/' ~ playlist.id ~ '.md') }}" title="{{ playlist.description }}">{{ playlist.name }}</a>{% endfor %}</p>
