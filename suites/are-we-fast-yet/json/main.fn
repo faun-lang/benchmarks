@@ -12,7 +12,6 @@
 import std.host {Host}
 
 # The document AWFY parses, 25,820 bytes of a RAP web client's protocol.
-rap_benchmark_minified : Str
 rap_benchmark_minified = [
   "{\"head\":{\"requestCounter\":4},\"operations\":[[\"destroy\",\"w54\"],[",
   "\"set\",\"w2\",{\"activeControl\":\"w99\"}],[\"set\",\"w21\",{\"customVa",
@@ -660,10 +659,8 @@ operations(_) -> Err(Unexpected)
 document : Nat -> Str
 document(n) -> "${counter_prefix}${n}${after_counter}"
 
-counter_prefix : Str
 counter_prefix = "{\"head\":{\"requestCounter\":"
 
-after_counter : Str
 after_counter = rap_benchmark_minified.drop_prefix("${counter_prefix}4")
 
 # The operations in the documents numbered from `at` to `last`, parsed in

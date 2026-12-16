@@ -19,10 +19,8 @@ Class : [NonHeader, Reducible, SelfLoop, Irreducible, Dead].(
   equals : (Class, Class) -> Bool
 )
 
-unvisited : Nat
 unvisited = 2147483647
 
-max_non_back_preds : Nat
 max_non_back_preds = 32 * 1024
 
 # A list with `n` added, where it is not there already: AWFY's Set.
@@ -31,7 +29,6 @@ with_added(set, n) -> if set.contains(n) then set else set.append(n)
 
 Block = {in_edges: List(Nat), out_edges: List(Nat)}
 
-no_block : Block
 no_block = {in_edges: [], out_edges: []}
 
 # A control flow graph, its blocks named by their places in the list.
@@ -179,7 +176,6 @@ Lsg : {loops: List(SimpleLoop), counter: Nat}.(
 
 Node = {parent: Nat, bb: Ref, loop: Ref, dfs: Nat}
 
-no_node : Node
 no_node = {parent: 0, bb: Null, loop: Null, dfs: 0}
 
 Finder : {

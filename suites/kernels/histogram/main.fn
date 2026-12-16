@@ -6,7 +6,6 @@ package {uses: {rng: "../../../lib/rng/rng"}}
 
 import rng {seeds}
 
-rounds : Nat
 rounds = 12
 
 Planes = (List(U8), List(U8), List(U8))

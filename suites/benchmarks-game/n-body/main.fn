@@ -29,13 +29,10 @@ Vec3 : {x: F64, y: F64, z: F64}.(
 
 Body = {pos: Vec3, vel: Vec3, mass: F64}
 
-solar_mass : F64
 solar_mass = 4.0 * F64.pi * F64.pi
 
-days_per_year : F64
 days_per_year = 365.24
 
-bodies : List(Body)
 bodies = [
   {pos: Vec3.zero, vel: Vec3.zero, mass: solar_mass}, # Sun
   { # Jupiter
@@ -69,7 +66,6 @@ offset_momentum([sun, *planets]) -> (
   [{vel: velocity, *sun}, *planets]
 )
 
-system : List(Body)
 system = offset_momentum(bodies)
 
 # The head and one other body after their mutual pull, the pair's factor

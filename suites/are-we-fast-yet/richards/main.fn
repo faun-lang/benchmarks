@@ -31,25 +31,18 @@ Task = {
 }
 
 # The tasks' identities, which are their places in the task table.
-idler : Nat
 idler = 0
 
-worker : Nat
 worker = 1
 
-handler_a : Nat
 handler_a = 2
 
-handler_b : Nat
 handler_b = 3
 
-device_a : Nat
 device_a = 4
 
-device_b : Nat
 device_b = 5
 
-data_size : Nat
 data_size = 4
 
 packet : (Ref, Nat, Kind) -> Packet
@@ -68,10 +61,8 @@ task(link, priority, input, pending, waiting, data) -> {
   data,
 }
 
-no_task : Task
 no_task = task(Null, 0, Null, False, False, Idle(0, 0))
 
-no_packet : Packet
 no_packet = packet(Null, 0, WorkPacket)
 
 Scheduler : {

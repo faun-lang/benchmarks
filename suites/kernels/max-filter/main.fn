@@ -6,18 +6,14 @@ package {uses: {rng: "../../../lib/rng/rng"}}
 
 import rng {seeds}
 
-rounds : Nat
 rounds = 2
 
-radius : Nat
 radius = 26
 
 # The halvings of the tallest column a pixel looks along: ceil(log2(radius)) + 1.
-slices : Nat
 slices = 6
 
 # Rows each slice keeps above the image.
-top : Nat
 top = radius + 1
 
 # A column across the circle, `across` from `radius` to its left: the rows
@@ -25,7 +21,6 @@ top = radius + 1
 # them from, which together span the circle's height there.
 Column = {across: Nat, up: Nat, back: Nat, slice: Nat}
 
-columns : List(Column)
 columns = List.range(2 * radius + 1).map(|across| (
   dx = if across < radius then radius - across else across - radius
   limit = (F32.of_nat(radius) + 0.25) * (F32.of_nat(radius) + 0.25)

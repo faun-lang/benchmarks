@@ -12,7 +12,6 @@ Vec3 : {x: F32, y: F32, z: F32}.(
   add(Vec3({x, y, z}), Vec3({x: u, y: v, z: w})) -> of(x + u, y + v, z + w)
 )
 
-gravity : Vec3
 gravity = Vec3.of(0.0, -0.0625, 0.0)
 
 place : U64 -> F32

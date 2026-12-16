@@ -2,7 +2,6 @@
 # pivoting, after PolyBench/C 4.2.1's linear-algebra/solvers/lu (OSU), the
 # matrix made from the round's number each round.
 
-rounds : Nat
 rounds = 2
 
 # The value at `index` of `matrix`.

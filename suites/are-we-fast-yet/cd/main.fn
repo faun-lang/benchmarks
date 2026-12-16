@@ -10,28 +10,20 @@
 
 import std.host {Host}
 
-min_x : F64
 min_x = 0.0
 
-min_y : F64
 min_y = 0.0
 
-max_x : F64
 max_x = 1000.0
 
-max_y : F64
 max_y = 1000.0
 
-min_z : F64
 min_z = 0.0
 
-max_z : F64
 max_z = 10.0
 
-proximity_radius : F64
 proximity_radius = 1.0
 
-good_voxel_size : F64
 good_voxel_size = proximity_radius * 2.0
 
 # --- vectors --------------------------------------------------------------------
@@ -51,10 +43,8 @@ Vector2D : {x: F64, y: F64}.(
   )
 )
 
-horizontal : Vector2D
 horizontal = Vector2D({x: good_voxel_size, y: 0.0})
 
-vertical : Vector2D
 vertical = Vector2D({x: 0.0, y: good_voxel_size})
 
 Vector3D : {x: F64, y: F64, z: F64}.(
