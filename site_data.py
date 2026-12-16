@@ -896,9 +896,18 @@ def overview(
 SUMMARY = {
     "time": ("Run time", "time to run, from start to exit"),
     "memory": ("Memory", "peak memory while running"),
-    "compile-time": ("Build", "time to compile and link from source"),
+    "compile-time": ("Build time", "time to compile and link from source"),
+    "compile-memory": (
+        "Build memory",
+        "peak memory of the compiler and every process it starts",
+    ),
     "binary": ("Binary", "size of the stripped program"),
     "source": ("Source", "gzipped source without comments, for its length"),
+    "instructions": (
+        "Instructions",
+        "instructions run, which follow one language well over time but are not "
+        "seconds",
+    ),
 }
 
 
