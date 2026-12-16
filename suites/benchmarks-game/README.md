@@ -41,4 +41,4 @@ What differs from the game:
 
 ## License
 
-The game's programs, and those that follow them, are under its [revised BSD license](LICENSE). `khash.h` is under the MIT license it carries, and Goose's pidigits under Goose's [Apache license](../plain-vs-expert/LICENSE).
+The game's programs, and those that follow them, are under its [revised BSD license](LICENSE). `khash.h` is under the MIT license it carries, and Goose's pidigits under Goose's [Apache license](../goose-bench/LICENSE).

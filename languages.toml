@@ -1,6 +1,7 @@
-# What is measured: each way a program can be written, in the order the
-# tables show them. A program is measured in each language its folder has the
-# `source` for.
+# What is measured: each language, in the order the tables show them. A
+# program is measured in each language its folder has the `source` for, its
+# plain version, and in each tuned version beside it, as `tuned.c`, which
+# bench.py builds as the plain one is.
 # Adding a language is an entry here, its compiler in the flake's default
 # shell, and a source in each program's folder.
 #
@@ -48,29 +49,6 @@ build = [
 version = ["cc", "--version"]
 grammar = "c"
 
-# A program as someone who knows how the machine will run it writes it: an
-# arena of nodes that name each other by index, strings that are views of the
-# input, storage reserved at its final size. `main.c` and `main.rs` are what
-# is written first: an allocation for each node and each string.
-[languages.c-expert]
-name = "C (expert)"
-source = "expert.c"
-comment = "//"
-build = [
-  "cc",
-  "-O3",
-  "-march=x86-64-v3",
-  "-ffp-contract=off",
-  "-s",
-  "-I.",
-  "expert.c",
-  "-o",
-  "{output}",
-  "-lm",
-]
-version = ["cc", "--version"]
-grammar = "c"
-
 [languages.rust]
 name = "Rust"
 source = "main.rs"
@@ -104,23 +82,6 @@ cp target/release/main "$0"
 ''',
   "{output}",
 ]
-
-[languages.rust-expert]
-name = "Rust (expert)"
-source = "expert.rs"
-comment = "//"
-build = [
-  "rustc",
-  "--edition=2024",
-  "-Copt-level=3",
-  "-Ctarget-cpu=x86-64-v3",
-  "-Cstrip=symbols",
-  "expert.rs",
-  "-o",
-  "{output}",
-]
-version = ["rustc", "--version"]
-grammar = "rust"
 
 [languages.go]
 name = "Go"
@@ -173,8 +134,8 @@ grammar = "zig"
 ZIG_GLOBAL_CACHE_DIR = "{build}/zig-cache"
 ZIG_LOCAL_CACHE_DIR = ".zig-cache"
 
-# A program reads its size from its arguments, but Goose's own, in Plain vs
-# expert, have it as a constant marked `BENCH_N`, as Goose's harness sets it,
+# A program reads its size from its arguments, but Goose's own, in Goose
+# bench, have it as a constant marked `BENCH_N`, as Goose's harness sets it,
 # so the build sets that constant where there is one, and Goose is built
 # again for each size. The C that Goose writes is compiled as this repo's C is.
 [languages.goose]

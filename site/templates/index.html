@@ -1,78 +1,19 @@
 {% extends "base.html" %}
 {% import "macros.html" as macros %}
 {% block content %}
+{% set base = data.summary.baseline %}
 <main>
-<h1>Compiled-language benchmarks</h1>
-<p>The same programs in several compiled languages, measured on one quiet machine. Each figure is a multiple of {{ data.summary.baseline }}'s on the same program, so {{ data.summary.baseline }} is 1.00× and lower is better.</p>
+<h1>Programming language benchmarks</h1>
 {{ macros::preview(shown=data.preview) }}
 
-<h2>Overall</h2>
-{{ macros::table(t=data.summary.table, note="alone", kind="summary") }}
-{{ macros::legend(items=data.summary.legend) }}
-<p class="muted note">Each language's geometric mean across suites, each suite counting the same however many programs it has. The best in each column is bold. Click a heading to sort.</p>
-{% if data.summary.alone %}<p class="muted note" id="alone">{% for group in data.summary.alone %}* {{ group.languages | join(sep=", ") }}: in {{ group.suite }} only, so measured against {{ data.summary.baseline }} on its programs alone.{% endfor %}</p>{% endif %}
+<h2 id="overall" class="visually-hidden">Every language against {{ base }}</h2>
+{{ macros::table(t=data.summary.table, kind="summary") }}
 
-<h2>Run time, program by program</h2>
-{{ macros::strip(spread=data.spread, note="alone") }}
-<p class="muted note">A dot for each program: its run time as a multiple of {{ data.summary.baseline }}'s, on a log scale, where dots that fall together show darker. The upright tick, and the figure beside it, is the language's mean across suites, as in the table above. The stronger line is {{ data.summary.baseline }}'s 1×.</p>
+<h2 id="fastest">Run time by program</h2>
+{{ macros::strip(spread=data.spread) }}
 
-<h2>By group</h2>
-<p>A program's source is the suite it comes from, and its focus what it mostly spends its time on. Both are listed below.</p>
-{{ macros::metrics(metrics=data.metrics, programs=false) }}
-
-<h2>Languages</h2>
-<p>Each language's page has its every program and measure, and its comparison with each other language, program by program.</p>
-<div class="scroll">
-<table class="plain">
-  <thead><tr><th scope="col">Language</th><th scope="col">Compiler</th></tr></thead>
-  <tbody>
-    {% for language in data.languages -%}
-    <tr><th scope="row">{{ macros::named(item=language) }}</th><td>{{ language.version }}</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
-</div>
-
-<h2>Sources</h2>
-<p>Each suite is a set of programs from one source, with a page of its own.</p>
-<dl class="suites">
-  {% for suite in data.suites -%}
-  <div>
-    <dt><a href="{{ get_url(path='@/' ~ suite.id ~ '/_index.md') }}">{{ suite.name }}</a> <span class="muted">{{ suite.count }} programs</span></dt>
-    <dd>{{ suite.description }}<br>{{ macros::links(suite=suite) }}</dd>
-  </div>
-  {% endfor %}
-</dl>
-
-<h2>Focuses</h2>
-<p>Every program has one focus, from its suite's <code>suite.toml</code>.</p>
-<dl class="suites">
-  {% for focus in data.focuses -%}
-  <div>
-    <dt>{{ focus.name }} <span class="muted">{{ focus.count }} programs</span></dt>
-    <dd>{{ focus.description }}</dd>
-  </div>
-  {% endfor %}
-</dl>
-
-<h2>Playlists</h2>
-<p>Programs from several suites, seen together:</p>
-<ul>
-  {% for playlist in data.playlists -%}
-  <li><a href="{{ get_url(path='@/playlists/' ~ playlist.id ~ '.md') }}">{{ playlist.name }}</a>: {{ playlist.description }}</li>
-  {% endfor %}
-</ul>
-
-<h2>How</h2>
-<p>
-  Every language is compiled ahead of time to a native program, so a time is of the
-  language and its compiler, starting up included. Each program prints the same
-  output in every language, and a suite counts the same however many programs it has.
-</p>
-<p>
-  <a href="{{ get_url(path='@/methodology.md') }}">The methodology</a> says how the
-  comparison is kept fair: programs from elsewhere are kept as their authors wrote
-  them, and every language does the same work by the same algorithm on one thread.
-</p>
+<h2 id="kinds">By kind of work{{ macros::tip(text="Run time as a multiple of " ~ base ~ "'s. Each program has one focus, the kind of work it mostly does, assigned by us in its suite's suite.toml. A focus's figure is the mean of each suite's mean of its programs of that focus, so that no suite counts for more than another.", about="kinds of work") }}</h2>
+{{ macros::table(t=data.kinds, kind="multiples heat") }}
+<p class="muted note key"><i class="swatch b3"></i> faster than {{ base }} <i class="swatch w3"></i> slower</p>
 </main>
 {% endblock %}

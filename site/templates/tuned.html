@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% import "macros.html" as macros %}
+{% block title %}{{ page.title }} · {{ config.title }}{% endblock %}
+{% block content %}
+<main>
+<p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a></p>
+<h1>Plain and tuned</h1>
+{{ macros::preview(shown=data.preview) }}
+{% for view in data.tuned %}
+<h2 id="{{ view.language }}">{{ view.version }}</h2>
+<p class="muted note"><strong>{{ view.mean }}</strong> as fast as plain {{ view.name }}, faster on {{ view.faster }} of {{ view.count }} programs.</p>
+{{ macros::bars(rows=view.rows, less="slower", more="faster") }}
+{% else %}
+<p class="muted">No program has a tuned version yet.</p>
+{% endfor %}
+<p class="inline-links"><a href="{{ get_url(path='@/methodology.md') }}#plain-and-tuned-versions">Rules</a><a href="{{ get_url(path='@/faq.md') }}#can-i-submit-a-faster-program">Submit a faster program</a></p>
+</main>
+{% endblock %}

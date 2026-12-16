@@ -21,4 +21,4 @@ C, Rust and Go are plb2's own programs, as rustfmt and gofmt lay them out, and s
 
 ## License
 
-plb2's programs, and those that follow them, are under [CC0](LICENSE), but for its sudoku's MIT license, which the program carries. Goose's ports are under Goose's [Apache license](../plain-vs-expert/LICENSE).
+plb2's programs, and those that follow them, are under [CC0](LICENSE), but for its sudoku's MIT license, which the program carries. Goose's ports are under Goose's [Apache license](../goose-bench/LICENSE).
