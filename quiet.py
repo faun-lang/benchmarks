@@ -24,7 +24,10 @@ CORE_LIMIT = 0.05
 # sample counts as its own, and a tick of the counters besides.
 SLACK_SECONDS = 0.01
 
-# A machine is quiet after this many quiet windows in a row.
+# A machine is quiet once one short check finds it so; where it does not,
+# once it has been quiet for this many windows in a row. A wait is not what
+# brings the core's clock up: the warm-up before the samples does.
+CHECK_SECONDS = 0.3
 WINDOW_SECONDS = 1
 QUIET_WINDOWS = 3
 # What a sample's fingerprint keeps of this file: the limits that say what
@@ -34,6 +37,7 @@ LIMITS = {
     "machine": MACHINE_LIMIT,
     "core": CORE_LIMIT,
     "slack": SLACK_SECONDS,
+    "check": CHECK_SECONDS,
     "window": WINDOW_SECONDS,
     "windows": QUIET_WINDOWS,
 }
@@ -130,8 +134,14 @@ class Guard:
         self.said = float("-inf")
 
     def wait(self, cpu=None):
-        """Return once the machine has been quiet for a while."""
+        """Return once the machine is quiet: at once where a short check finds
+        it so, and otherwise once it has been quiet for a while."""
         if self.patience is None:
+            return
+        activity = Activity(cpu)
+        time.sleep(CHECK_SECONDS)
+        self.waited += CHECK_SECONDS
+        if not activity.others()[2]:
             return
         quiet = 0
         while quiet < QUIET_WINDOWS:

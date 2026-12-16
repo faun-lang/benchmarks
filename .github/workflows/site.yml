@@ -12,7 +12,6 @@ on:
       - playlists.toml
       - "*.py"
       - METHODOLOGY.md
-      - FAQ.md
       - site/**
       - flake.*
       - .github/workflows/site.yml
