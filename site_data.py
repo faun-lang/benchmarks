@@ -101,15 +101,16 @@ METRICS = [
         "lines",
         "Source lines",
         "Lines of the source file that hold something besides whitespace and comments, "
-        "Faun's package block left out, as Go's go.mod is.",
+        "Faun's package block and expect tests left out, as Go's go.mod and tests are.",
         COUNT[:1],
         ("source_lines",),
     ),
     (
         "source",
         "Gzipped source",
-        "Bytes of the source, comments and Faun's package block removed and "
-        "whitespace collapsed, after gzip level 1, as the benchmarks game counts it.",
+        "Bytes of the source, comments and Faun's package block and expect tests "
+        "removed and whitespace collapsed, after gzip level 1, as the benchmarks "
+        "game counts it.",
         SIZE[:1],
         ("source_bytes",),
     ),
@@ -1184,7 +1185,9 @@ def source(program, language):
         "name": spec["name"],
         "tuned": not plain(language),
         # As the measure counts them, of the whole file.
-        "lines": lines_of_code(whole, spec["comment"], spec.get("preamble")),
+        "lines": lines_of_code(
+            whole, spec["comment"], spec.get("preamble"), spec.get("checks")
+        ),
         "url": url,
         "license": found
         and {

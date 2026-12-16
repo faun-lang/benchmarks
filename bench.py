@@ -502,15 +502,66 @@ def without_preamble(source, keyword):
     return source
 
 
-def counted(source, comment, preamble=None):
-    """What of `source` counts as its code: neither its comments nor a
-    preamble that only names its packages."""
-    return without_preamble(uncommented(source, comment), preamble)
+def without_checks(source, keyword):
+    """`source`, its comments gone already, without its statements that start
+    with `keyword`, as Faun's `expect`, at the top level or in a block: each
+    is dropped whole, with the lines it runs on to, while a bracket it opened
+    is open or the lines are indented deeper than its own."""
+    if not keyword:
+        return source
+    lines, kept, at = source.split("\n"), [], 0
+    start = re.compile(rf"^(\s*){re.escape(keyword)}\b")
+    while at < len(lines):
+        found = start.match(lines[at])
+        if not found:
+            kept.append(lines[at])
+            at += 1
+            continue
+        indent, depth = len(found[1]), 0
+        while True:
+            depth += bracket_depth(lines[at])
+            at += 1
+            if at >= len(lines):
+                break
+            following = lines[at]
+            deeper = len(following) - len(following.lstrip()) > indent
+            if depth <= 0 and not (following.strip() and deeper):
+                break
+    return "\n".join(kept)
 
 
-def stripped(source, comment, preamble=None):
+def bracket_depth(line):
+    """How many more brackets `line` opens than it closes, those in strings
+    passed over."""
+    depth, quote, at = 0, None, 0
+    while at < len(line):
+        char = line[at]
+        if quote:
+            if char == "\\":
+                at += 1
+            elif char == quote:
+                quote = None
+        elif char in "'\"":
+            quote = char
+        elif char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth -= 1
+        at += 1
+    return depth
+
+
+def counted(source, comment, preamble=None, checks=None):
+    """What of `source` counts as its code: neither its comments, nor a
+    preamble that only names its packages, nor its checks."""
+    found = without_preamble(uncommented(source, comment), preamble)
+    return without_checks(found, checks)
+
+
+def stripped(source, comment, preamble=None, checks=None):
     """`source` as it counts, each run of white space one space."""
-    return re.sub(r"\s+", " ", counted(source, comment, preamble)).strip()
+    found = counted(source, comment, preamble, checks)
+    return re.sub(r"\s+", " ", found).strip()
 
 
 def without_hash_comments(source):
@@ -548,21 +599,23 @@ def source_bytes(program, language):
     spec = LANGUAGES[language]
     source = (folder_of(program) / spec["source"]).read_text()
     # Level 1, as the benchmarks game compresses them.
-    found = stripped(source, spec["comment"], spec.get("preamble"))
+    found = stripped(source, spec["comment"], spec.get("preamble"), spec.get("checks"))
     return len(gzip.compress(found.encode(), 1, mtime=0))
 
 
-def lines_of_code(source, comment, preamble=None):
-    """How many lines of `source` hold something besides comments and a
-    preamble."""
-    found = counted(source, comment, preamble)
+def lines_of_code(source, comment, preamble=None, checks=None):
+    """How many lines of `source` hold something besides comments, a
+    preamble and checks."""
+    found = counted(source, comment, preamble, checks)
     return sum(1 for line in found.splitlines() if line.strip())
 
 
 def source_lines(program, language):
     spec = LANGUAGES[language]
     source = (folder_of(program) / spec["source"]).read_text()
-    return lines_of_code(source, spec["comment"], spec.get("preamble"))
+    return lines_of_code(
+        source, spec["comment"], spec.get("preamble"), spec.get("checks")
+    )
 
 
 def first_line(path):

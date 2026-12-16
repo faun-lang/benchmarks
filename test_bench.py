@@ -48,6 +48,7 @@ from bench import (
     plain,
     plain_and_tuned,
     selected,
+    counted,
     source_bytes,
     stripped,
     suite_mean,
@@ -91,6 +92,24 @@ class Stripped(unittest.TestCase):
         self.assertLess(
             md5, len(gzip.compress(stripped(text, "#").encode(), 1, mtime=0))
         )
+
+    def test_fauns_expect_tests_are_not_counted_as_source(self):
+        source = (
+            "f(x) -> x + 1\n"
+            "expect f(1) == 2\n"
+            "expect [\n  f(2),\n  f(3),\n] == [3, 4]\n"
+            "expect f(4)\n    == 5\n"
+            "g(x) -> (\n  expect x > 0\n  x * 2\n)\n"
+            'expected = "expect ("\n'
+        )
+        found = counted(source, "#", "package", "expect")
+        self.assertEqual(
+            found, 'f(x) -> x + 1\ng(x) -> (\n  x * 2\n)\nexpected = "expect ("\n'
+        )
+        self.assertEqual(lines_of_code(source, "#", "package", "expect"), 5)
+        self.assertEqual(LANGUAGES["faun"]["checks"], "expect")
+        text = (ROOT / "suites/koka/cfold/main.fn").read_text()
+        self.assertNotIn("expect", stripped(text, "#", "package", "expect"))
 
     def test_lines_leave_out_blanks_and_comments(self):
         c = '/* a header\n   comment */\n\nint a; // gone\n  // gone\nchar *b = "//";\n'
