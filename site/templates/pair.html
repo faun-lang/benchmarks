@@ -8,12 +8,11 @@
 <p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / <a href="{{ get_url(path='@/languages/' ~ found.one.id ~ '.md') }}">{{ found.one.name }}</a> / Versus</p>
 <h1>{{ found.one.name }} <span class="muted">versus</span> {{ found.other.name }}</h1>
 {{ macros::preview(shown=data.preview) }}
-<p class="lede">Over {{ found.programs }} programs. <strong>1× is {{ found.other.name }}, lower is better.</strong></p>
 {{ macros::figures(items=found.means) }}
 
 {% if found.ranked %}
-<h2>Where {{ found.one.name }} wins and loses</h2>
-<p class="muted note">Run time. Faster on {{ found.ranked.faster }} of {{ found.ranked.count }} programs.</p>
+<h2>Run time: best and worst</h2>
+<p class="muted note">{{ found.one.name }} faster on {{ found.ranked.faster }} of {{ found.ranked.count }} programs.</p>
 <div class="pair-of">
   <div><h3>Its best</h3>{{ macros::bars(rows=found.ranked.best, less="faster", more="slower") }}</div>
   <div><h3>Its worst</h3>{{ macros::bars(rows=found.ranked.worst, less="faster", more="slower") }}</div>

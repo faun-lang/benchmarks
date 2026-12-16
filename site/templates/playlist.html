@@ -6,9 +6,7 @@
 <main>
 <p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / Programs seen together</p>
 <h1>{{ page.title }}</h1>
-{{ page.content | safe }}
 {{ macros::preview(shown=data.preview) }}
-<p class="lede"><strong>1× is {{ data.summary.baseline }}, lower is better.</strong></p>
 {{ macros::views(metrics=playlist.metrics) }}
 </main>
 {% endblock %}

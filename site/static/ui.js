@@ -178,6 +178,11 @@ document.addEventListener("DOMContentLoaded", () => {
         link.textContent = title;
         text(into, "", "p").append(link);
         text(into, `${suite} · ${language}`).className = "muted";
+        if (dot.classList.contains("off")) {
+          const low = parseFloat(dot.style.left) < 50;
+          const edge = `${low ? "1/" : ""}${figure.dataset.span}×`;
+          text(into, `Off the scale, drawn at ${edge}.`).className = "muted";
+        }
       };
       const nearest = (event, reach) => {
         const box = track.getBoundingClientRect();
