@@ -366,8 +366,24 @@ def table(columns, groups, corner=""):
     return {"corner": corner, "columns": columns, "groups": groups}
 
 
+# A column heading's word on a narrow screen, where the full one would not fit
+# on one line; its tip still names it in full.
+NARROW = {
+    "Run time": "Time",
+    "Memory": "Mem",
+    "Build time": "Build",
+    "Build memory": "Build mem",
+    "Source": "Src",
+    "Instructions": "Instr",
+}
+
+
 def column(label, note="", tip=""):
-    return {"label": label, "note": note, "tip": tip}
+    found = {"label": label, "note": note, "tip": tip}
+    word, _, unit = label.partition(" (")
+    if word in NARROW:
+        found["short"] = NARROW[word] + (f" ({unit}" if unit else "")
+    return found
 
 
 # Each language's compiler, as the newest run names it, for the tip on its
