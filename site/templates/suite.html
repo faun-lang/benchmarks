@@ -6,12 +6,10 @@
 <main>
 <p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / Suite</p>
 <h1>{{ section.title }}</h1>
+{% set parts = section.content | split(pat="</p>") %}{{ parts | first | safe }}</p>
 <p class="muted note">{{ suite.count }} programs · {{ macros::links(suite=suite) }}{% if suite.runs %} · measured {{ suite.runs | join(sep=" and ") }}{% endif %}</p>
 {{ macros::preview(shown=data.preview) }}
 {{ macros::views(metrics=suite.metrics) }}
-<details class="more">
-  <summary>About the suite</summary>
-  {{ section.content | safe }}
-</details>
+<div class="readme">{{ parts | slice(start=1) | join(sep="</p>") | safe }}</div>
 </main>
 {% endblock %}

@@ -151,6 +151,25 @@
 {%- endif %}
 {% endmacro %}
 
+{# A program's code: a pill for each language, which shows its source, and a
+   second to set one beside another. Without scripts each source is folded
+   under its name. #}
+{% macro code(sources) %}
+<div class="code">
+<div class="pills" role="group" aria-label="Languages" hidden>
+  {% for source in sources %}<button type="button" data-language="{{ source.language }}" aria-pressed="false">{{ source.name }}</button>{% endfor %}
+</div>
+<div class="panes">
+{% for source in sources %}
+<details class="source" data-language="{{ source.language }}">
+  <summary><strong>{{ source.name }}</strong> <span class="muted">{{ source.lines }} lines</span> <a href="{{ source.url }}">On GitHub</a></summary>
+  {{ self::source(source=source) }}
+</details>
+{% endfor %}
+</div>
+</div>
+{% endmacro %}
+
 {# A program's source in one language. #}
 {% macro source(source) %}
 <pre tabindex="0" aria-label="{{ source.name }} source"><code>{{ source.html | safe }}</code></pre>
