@@ -10,10 +10,10 @@
     <link rel="icon" href="{{ get_url(path='favicon.svg') }}" type="image/svg+xml">
     <link rel="preload" href="{{ get_url(path='fonts/iAWriterMonoS-Regular.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="{{ get_url(path='fonts/iAWriterMonoS-Bold.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ get_url(path='paper.css') }}">
-    <link rel="stylesheet" href="{{ get_url(path='site.css') }}">
-    <script src="{{ get_url(path='theme.js') }}"></script>
-    <script src="{{ get_url(path='ui.js') }}" defer></script>
+    <link rel="stylesheet" href="{{ get_url(path='paper.css', cachebust=true) }}">
+    <link rel="stylesheet" href="{{ get_url(path='site.css', cachebust=true) }}">
+    <script src="{{ get_url(path='theme.js', cachebust=true) }}"></script>
+    <script src="{{ get_url(path='ui.js', cachebust=true) }}" defer></script>
     {% block head %}{% endblock %}
   </head>
   <body>

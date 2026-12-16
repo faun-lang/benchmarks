@@ -1,6 +1,6 @@
 // What the pages do beyond showing: a definition or a dot's program on
-// demand, the choice of measure kept in the address, the picker of two
-// languages, and sorting a table by a column. Without it every page still
+// demand, the choice of measure kept in the address, and sorting a table by
+// a column. Without it every page still
 // shows its figures: titles give the definitions on hover, and each tab is a
 // link to its view.
 
@@ -256,28 +256,6 @@ document.addEventListener("DOMContentLoaded", () => {
     select(location.hash.slice(1));
     window.addEventListener("hashchange", () => {
       if (views.some((view) => view.id === location.hash.slice(1))) select(location.hash.slice(1));
-    });
-  }
-
-  // Two languages, leading to their page; a pair with no program in common
-  // can't be chosen.
-  for (const form of document.querySelectorAll(".picker")) {
-    const pairs = new Set(form.dataset.pairs.split(" "));
-    const [one, other] = [form.elements.one, form.elements.other];
-    const update = () => {
-      for (const option of other.options) {
-        option.disabled = !pairs.has(`${one.value}-vs-${option.value}`);
-      }
-      if (other.selectedOptions[0]?.disabled) {
-        other.value = [...other.options].find((option) => !option.disabled)?.value;
-      }
-    };
-    one.addEventListener("change", update);
-    update();
-    form.hidden = false;
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      location.href = `${form.dataset.base.replace(/\/?$/, "/")}${one.value}-vs-${other.value}/`;
     });
   }
 });

@@ -618,84 +618,6 @@ def language_table(language, entries):
     return table(measure_columns(), groups, "Program")
 
 
-# A pair's table: these measures, a column for each language.
-PAIRED = ["time", "memory", "source"]
-
-
-def pair(one, other, entries):
-    """Two languages program by program: each one's medians side by side, the
-    better bold, and over the programs both ran, the geometric mean of the
-    first's as a multiple of the second's."""
-    labels = {name: f"{label} ({unit})" for name, label, unit, _, _ in MEASURES}
-    writes = {name: write for name, _, _, _, write in MEASURES}
-    names = LANGUAGES[one]["name"], LANGUAGES[other]["name"]
-    meanings = {name: BY_ID[name][2] for name, *_ in MEASURES}
-    columns = [
-        column(labels[name], names[side], f"{names[side]}. {meanings[name]}")
-        for name in PAIRED
-        for side in (0, 1)
-    ]
-    groups, ratios = [], {name: [] for name in PAIRED}
-    by_program = []
-    for suite, config in SUITES.items():
-        rows_shown = []
-        for program in PROGRAMS:
-            if suite_of(program) != suite or not does_work(program):
-                continue
-            a = medians(entries[program].get(one, {}))
-            b = medians(entries[program].get(other, {}))
-            if "time" not in a or "time" not in b:
-                continue
-            cells = []
-            by_program.append((a["time"] / b["time"], program))
-            for name in PAIRED:
-                if a.get(name) and b.get(name):
-                    ratios[name].append(a[name] / b[name])
-                for got, against in ((a, b), (b, a)):
-                    value = got.get(name)
-                    cells.append(
-                        {
-                            "text": "-" if value is None else writes[name](value),
-                            "value": value,
-                            "best": value is not None
-                            and against.get(name) is not None
-                            and value < against[name],
-                        }
-                    )
-            rows_shown.append(
-                {"name": title_of(program), "page": page_of(program), "cells": cells}
-            )
-        if rows_shown:
-            groups.append(
-                {
-                    "name": config["name"],
-                    "page": f"{suite}/_index.md",
-                    "rows": rows_shown,
-                }
-            )
-    if not groups:
-        return None
-    return {
-        "id": f"{one}-vs-{other}",
-        "one": {"id": one, "name": names[0]},
-        "other": {"id": other, "name": names[1]},
-        "programs": sum(len(group["rows"]) for group in groups),
-        "means": [
-            {
-                "label": SHORT[name],
-                "times": times(math.exp(statistics.fmean(map(math.log, found)))),
-                "tip": f"{names[0]}'s {BY_ID[name][1].lower()} as a multiple of "
-                f"{names[1]}'s: the geometric mean over the programs both ran. "
-                + BY_ID[name][2],
-            }
-            for name, found in ratios.items()
-            if found
-        ],
-        "ranked": ranked(by_program),
-        "table": table(columns, groups, "Program"),
-    }
-
-
 def spread(time, entries, languages):
     """Run time program by program, as a strip on a log scale: a row a
     language, in the summary's order, a dot for each program's multiple of
@@ -1114,12 +1036,6 @@ def data(results):
         for suite in SUITES
     ]
     languages = by_run_time(languages, entries, front)
-    pairs = {
-        f"{one}-vs-{other}": found
-        for one in languages
-        for other in languages
-        if one != other and (found := pair(one, other, entries))
-    }
     suites = {}
     for suite, config in SUITES.items():
         programs = [program for program in PROGRAMS if suite_of(program) == suite]
@@ -1236,15 +1152,6 @@ def data(results):
             if only_suite(language)
             else None,
             "table": language_table(language, entries),
-            "versus": [
-                {
-                    "id": other,
-                    "name": LANGUAGES[other]["name"],
-                    "page": f"languages/{language}-vs-{other}.md",
-                }
-                for other in languages
-                if other != language and pairs.get(f"{language}-vs-{other}")
-            ],
         }
         for language in languages
     }
@@ -1281,8 +1188,6 @@ def data(results):
         "summary": summary(overall, languages),
         "spread": spread(overall[0], entries, languages),
         "language_pages": language_pages,
-        "pairs": pairs,
-        "pair_ids": list(pairs),
         "tuned": tuned,
         "programs": {
             program: {
@@ -1379,12 +1284,6 @@ def main():
         (content / "languages" / f"{language['id']}.md").write_text(
             f'+++\ntitle = {json.dumps(language["name"])}\ntemplate = "language.html"\n'
             f'weight = {weight}\n[extra]\nlanguage = "{language["id"]}"\n+++\n'
-        )
-    for weight, found in enumerate(shown["pairs"].values()):
-        name = f"{found['one']['name']} versus {found['other']['name']}"
-        (content / "languages" / f"{found['id']}.md").write_text(
-            f'+++\ntitle = {json.dumps(name)}\ntemplate = "pair.html"\n'
-            f'weight = {weight}\n[extra]\npair = "{found["id"]}"\n+++\n'
         )
     (content / "playlists").mkdir()
     (content / "playlists" / "_index.md").write_text("+++\nrender = false\n+++\n")
