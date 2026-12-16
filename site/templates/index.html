@@ -7,9 +7,23 @@
 <p>The same programs in several compiled languages, each checked to print the same output and measured on one quiet machine.</p>
 {{ macros::preview(shown=data.preview) }}
 
+<h2 id="overall" class="visually-hidden">Every language against {{ base }}</h2>
+<p class="lede">Each language as a multiple of {{ base }}: <strong>1× is {{ base }}, lower is better.</strong> Fastest to run first; tap a heading for what it measures.</p>
+{{ macros::table(t=data.summary.table, kind="summary") }}
+<details class="aside">
+  <summary>How these figures are made, and the compilers</summary>
+  <p>Each figure is a language's geometric mean across suites of its figure as a multiple of {{ base }}'s on each program, so that a suite counts the same however many programs it has. Only plain versions count; <a href="{{ get_url(path='@/tuned.md') }}">tuned ones</a> are shown apart. The best in each column is bold. Tap a heading for what it means, or to sort by it.</p>
+  <dl>{% for language in data.languages %}<dt>{{ language.name }}</dt><dd>{{ language.version }}</dd>{% endfor %}</dl>
+</details>
+
+<h2 id="fastest">Run time, program by program</h2>
+<p class="lede">A dot is a program, as a multiple of {{ base }}'s run time; tap or hover one to name it. The tick is the language's mean, as in the table.</p>
+{{ macros::strip(spread=data.spread) }}
+
+<h2>Questions</h2>
 <nav class="questions" aria-label="Questions">
   <ul>
-    <li><a href="#fastest">Which language is fastest?</a></li>
+    <li><a href="#overall">Which language is fastest?</a></li>
     <li>
       <span>Compare two languages</span>
       <form class="picker" data-pairs="{{ data.pair_ids | join(sep=' ') }}" data-base="{{ get_url(path='languages/') }}" hidden>
@@ -29,17 +43,7 @@
   </ul>
 </nav>
 
-<h2 id="fastest">How fast is each language, against {{ base }}?</h2>
-<p class="lede">Run time as a multiple of {{ base }}'s: <strong>1× is {{ base }}, lower is faster.</strong> A dot is a program; tap or hover one to name it. The tick is the language's mean across suites.</p>
-{{ macros::strip(spread=data.spread) }}
 
-<h2 id="overall">Overall</h2>
-{{ macros::table(t=data.summary.table, kind="summary") }}
-<details class="aside">
-  <summary>How these figures are made, and the compilers</summary>
-  <p>Each figure is a language's geometric mean across suites of its figure as a multiple of {{ base }}'s on each program, so that a suite counts the same however many programs it has. Only plain versions count; <a href="{{ get_url(path='@/tuned.md') }}">tuned ones</a> are shown apart. The best in each column is bold. Tap a heading for what it means, or to sort by it.</p>
-  <dl>{% for language in data.languages %}<dt>{{ language.name }}</dt><dd>{{ language.version }}</dd>{% endfor %}</dl>
-</details>
 
 <h2 id="by">By suite or focus</h2>
 <p class="muted note">Each figure is a multiple of {{ base }}'s on the same programs, so 1.00× is {{ base }} and lower is better; the best in each row is bold. A suite is where programs come from, and a focus what they mostly spend their time on.</p>
