@@ -30,7 +30,7 @@ from bench import (
     SIZE,
     SUITES,
     TIME,
-    WARM_UPS,
+    WARM_UP_SECONDS,
     Column,
     does_work,
     folder_of,
@@ -54,12 +54,12 @@ REPOSITORY = "https://github.com/faun-lang/benchmarks"
 
 # How a program's runs and builds are sampled, as bench.py takes them.
 RUNS = (
-    f"Median of {SAMPLES} runs ({LONG_SAMPLES} if over 1 s), after {WARM_UPS} "
-    "unrecorded warm-up."
+    f"Median of {SAMPLES} runs ({LONG_SAMPLES} if over 1 s), after "
+    f"{WARM_UP_SECONDS} s of unrecorded runs."
 )
 BUILDS = (
-    f"Median of {SAMPLES} builds ({LONG_SAMPLES} if over 1 s), after {WARM_UPS} "
-    "unrecorded warm-up."
+    f"Median of {SAMPLES} builds ({LONG_SAMPLES} if over 1 s), after "
+    f"{WARM_UP_SECONDS} s of unrecorded builds, at least one."
 )
 
 # What the site can show: its name, exactly what is measured and how its
