@@ -20,6 +20,7 @@
     <header class="masthead">
       <a href="{{ get_url(path='@/_index.md') }}">benchmarks</a>
       <nav>
+        <a href="{{ get_url(path='@/faq.md') }}">faq</a>
         <a href="{{ get_url(path='@/methodology.md') }}">methodology</a>
         <a href="{{ get_url(path='@/tuned.md') }}">tuned</a>
         <a href="{{ data.repository }}">github</a>
@@ -33,7 +34,10 @@
     {% block content %}{% endblock %}
     <footer>
       Measured {{ data.date }} on an {{ data.hardware[0].fact }}.
-      <a href="{{ get_url(path='@/methodology.md') }}#machine">Machine and compilers</a>
+      <a href="{{ get_url(path='@/faq.md') }}">FAQ</a> ·
+      <a href="{{ get_url(path='@/methodology.md') }}">Methodology</a> ·
+      <a href="{{ get_url(path='@/methodology.md') }}#machine">Machine and compilers</a> ·
+      <a href="{{ data.repository }}">Code and data</a>
     </footer>
   </body>
 </html>

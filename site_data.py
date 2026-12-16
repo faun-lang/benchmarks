@@ -4,7 +4,7 @@
     site_data.py RESULTS    the results given
 
 Writes site/data.json, and a page in site/content for the overall results,
-each suite, playlist and program, and the methodology. None of it is
+each suite, playlist and program, the methodology and the questions. None of it is
 committed."""
 
 import json
@@ -21,13 +21,16 @@ from bench import (
     COUNT,
     FOCUSES,
     LANGUAGES,
+    LONG_SAMPLES,
     PLAYLISTS,
     PROGRAMS,
     RATIO,
     ROOT,
+    SAMPLES,
     SIZE,
     SUITES,
     TIME,
+    WARM_UPS,
     Column,
     does_work,
     folder_of,
@@ -49,53 +52,79 @@ from highlight import highlighted
 SITE = ROOT / "site"
 REPOSITORY = "https://github.com/faun-lang/benchmarks"
 
-# What the site can show: its name, what it means, the units it can be in, and
-# where an entry keeps it.
+# How a program's runs and builds are sampled, as bench.py takes them.
+RUNS = (
+    f"Median of {SAMPLES} runs ({LONG_SAMPLES} if over 1 s), after {WARM_UPS} "
+    "unrecorded warm-up."
+)
+BUILDS = (
+    f"Median of {SAMPLES} builds ({LONG_SAMPLES} if over 1 s), after {WARM_UPS} "
+    "unrecorded warm-up."
+)
+
+# What the site can show: its name, exactly what is measured and how its
+# samples are reduced, the units it can be in, and where an entry keeps it.
+# Checked against bench.py and tools/measure.c.
 METRICS = [
-    ("time", "Run time", "Elapsed time.", TIME, ("run", "wall_ns")),
-    ("memory", "Run memory", "Peak resident memory.", SIZE, ("run", "rss_bytes")),
+    (
+        "time",
+        "Run time",
+        "Wall-clock time from exec to exit, pinned to one CPU. " + RUNS,
+        TIME,
+        ("run", "wall_ns"),
+    ),
+    (
+        "memory",
+        "Run memory",
+        "Peak resident memory (VmHWM) of the program's own process at exit, "
+        "children not counted. " + RUNS,
+        SIZE,
+        ("run", "rss_bytes"),
+    ),
     (
         "compile-time",
-        "Compile time",
-        "Elapsed time to build the program from source, linking included.",
+        "Build time",
+        "Wall-clock time of the build command, compile and link, from scratch on "
+        "all cores, the source given a unique comment so no cache answers. " + BUILDS,
         TIME,
         ("compile", "wall_ns"),
     ),
     (
         "compile-memory",
-        "Compile memory",
-        "Peak memory of the compiler and every process it starts.",
+        "Build memory",
+        "Peak memory (cgroup memory.peak) of the compiler, linker and every "
+        "process they start, together. " + BUILDS,
         SIZE,
         ("compile", "cgroup_bytes"),
     ),
     (
         "binary",
         "Binary size",
-        "The stripped program. C and Rust also load the system's C library, which is "
-        "not counted.",
+        "Bytes of the stripped executable; shared libraries it loads, such as "
+        "libc for C and Rust, are not counted.",
         SIZE,
         ("binary_bytes",),
     ),
     (
         "lines",
         "Source lines",
-        "Lines of source that are neither blank nor only a comment.",
+        "Lines of the source file that hold something besides whitespace and comments.",
         COUNT[:1],
         ("source_lines",),
     ),
     (
         "source",
         "Gzipped source",
-        "The source without comments, compressed by gzip, as the benchmarks game does "
-        "it. It stands for how long and intricate a program is.",
+        "Bytes of the source, comments removed and whitespace collapsed, after "
+        "gzip level 1, as the benchmarks game counts it.",
         SIZE[:1],
         ("source_bytes",),
     ),
     (
         "instructions",
         "Instructions",
-        "Instructions run. They follow one language well over time, but they are not "
-        "seconds.",
+        "Instructions retired in user space (perf counter), threads and children "
+        "included. " + RUNS,
         COUNT,
         ("run", "instructions"),
     ),
@@ -116,66 +145,68 @@ DETAILS = [
     (
         "user-time",
         "User time",
-        "Processor time spent in the program's own code and its libraries.",
+        "CPU time in user mode (rusage) of the program and the child processes it "
+        "waited for. " + RUNS,
         TIME,
         ("run", "user_ns"),
     ),
     (
         "system-time",
         "System time",
-        "Processor time the kernel spent on the program's behalf, such as mapping "
-        "the memory it asks for.",
+        "CPU time the kernel spent on the program's behalf (rusage), such as mapping "
+        "the memory it asks for, children included. " + RUNS,
         TIME,
         ("run", "system_ns"),
     ),
     (
         "minor-faults",
         "Minor page faults",
-        "Pages of memory the kernel mapped in as the program first touched them.",
+        "Page faults served without the disk (rusage): a page already in memory, or "
+        "a new zeroed one. " + RUNS,
         COUNT,
         ("run", "minor_faults"),
     ),
     (
         "major-faults",
         "Major page faults",
-        "Pages the program had to wait for the disk to read.",
+        "Page faults that waited for the disk (rusage). " + RUNS,
         COUNT,
         ("run", "major_faults"),
     ),
     (
         "cycles",
         "Cycles",
-        "Processor cycles in user space.",
+        "CPU cycles in user space (perf counter), threads and child processes "
+        "included. " + RUNS,
         COUNT,
         ("run", "cycles"),
     ),
     (
         "ipc",
         "Instructions per cycle",
-        "Instructions over cycles: how much work the processor did in each cycle. "
-        "Higher is better here, but a program that runs fewer instructions does "
-        "better still.",
+        "Instructions over cycles, from each run's two counts. Higher means the "
+        "core was kept busier, not that the program is faster.",
         RATIO,
         ("run", instructions_per_cycle),
     ),
     (
         "branch-misses",
         "Branch misses",
-        "Branches the processor guessed wrong, each costing it a refill.",
+        "Mispredicted branches in user space (perf counter). " + RUNS,
         COUNT,
         ("run", "branch_misses"),
     ),
     (
         "l1d-misses",
         "L1 data misses",
-        "Reads that missed the level-1 data cache.",
+        "Level-1 data cache read misses (perf counter). " + RUNS,
         COUNT,
         ("run", "l1d_misses"),
     ),
     (
         "llc-misses",
         "Last-level cache misses",
-        "Reads that missed every cache and went to memory.",
+        "Last-level cache misses (perf counter). " + RUNS,
         COUNT,
         ("run", "llc_misses"),
     ),
@@ -482,17 +513,9 @@ def measure_cells(found, base, best):
 
 def measure_columns():
     base = LANGUAGES[BASELINE]["name"]
-    return [column("×", f"{base}'s time", f"Run time as a multiple of {base}'s.")] + [
-        column(label, unit, meaning[0].upper() + meaning[1:] + ".")
-        for _, label, unit, meaning, _ in MEASURES
-    ]
-
-
-def legend():
-    """What each column of a program's table means, to be shown under it."""
-    base = LANGUAGES[BASELINE]["name"]
-    return [{"label": "×", "meaning": f"run time as a multiple of {base}'s"}] + [
-        {"label": label, "meaning": meaning} for _, label, _, meaning, _ in MEASURES
+    tip = f"This language's median run time over {base}'s median, on this program."
+    return [column("×", f"{base}'s time", tip)] + [
+        column(label, unit, BY_ID[name][2]) for name, label, unit, _, _ in MEASURES
     ]
 
 
@@ -590,9 +613,9 @@ def pair(one, other, entries):
     labels = {name: f"{label} ({unit})" for name, label, unit, _, _ in MEASURES}
     writes = {name: write for name, _, _, _, write in MEASURES}
     names = LANGUAGES[one]["name"], LANGUAGES[other]["name"]
-    meanings = {name: meaning for name, _, _, meaning, _ in MEASURES}
+    meanings = {name: BY_ID[name][2] for name, *_ in MEASURES}
     columns = [
-        column(labels[name], names[side], f"{names[side]}'s {meanings[name]}.")
+        column(labels[name], names[side], f"{names[side]}. {meanings[name]}")
         for name in PAIRED
         for side in (0, 1)
     ]
@@ -891,33 +914,24 @@ def overview(
     }
 
 
-# The front page's table: a column for each of these measures, so headed,
-# and what each means, shown under it.
+# The front page's table: a column for each of these measures, so headed.
 SUMMARY = {
-    "time": ("Run time", "time to run, from start to exit"),
-    "memory": ("Memory", "peak memory while running"),
-    "compile-time": ("Build time", "time to compile and link from source"),
-    "compile-memory": (
-        "Build memory",
-        "peak memory of the compiler and every process it starts",
-    ),
-    "binary": ("Binary", "size of the stripped program"),
-    "source": ("Source", "gzipped source without comments, for its length"),
-    "instructions": (
-        "Instructions",
-        "instructions run, which follow one language well over time but are not "
-        "seconds",
-    ),
+    "time": "Run time",
+    "memory": "Memory",
+    "compile-time": "Build time",
+    "compile-memory": "Build memory",
+    "binary": "Binary",
+    "source": "Source",
+    "instructions": "Instructions",
 }
 
 
 def summary_tip(name):
-    """What a column of the overall table means."""
-    meaning = SUMMARY[name][1]
+    """What a column of the overall table measures, and how it is summed up."""
+    base = LANGUAGES[BASELINE]["name"]
     return (
-        f"{meaning[0].upper()}{meaning[1:]}, as a multiple of "
-        f"{LANGUAGES[BASELINE]['name']}'s: the geometric mean across suites, each "
-        "suite counting the same however many programs it has."
+        f"{BY_ID[name][2]} Each program as a multiple of {base}'s, then the "
+        "geometric mean within each suite, then across suites."
     )
 
 
@@ -962,11 +976,7 @@ def summary(overall, languages):
         for language in measured
     ]
     return {
-        "columns": [SUMMARY[metric["id"]][0] for metric in columns],
-        "legend": [
-            {"label": SUMMARY[metric["id"]][0], "meaning": SUMMARY[metric["id"]][1]}
-            for metric in columns
-        ],
+        "columns": [SUMMARY[metric["id"]] for metric in columns],
         "baseline": LANGUAGES[BASELINE]["name"],
         "alone": [
             {"suite": SUITES[suite]["name"], "languages": names}
@@ -975,7 +985,7 @@ def summary(overall, languages):
         "rows": rows_shown,
         "table": table(
             [
-                column(SUMMARY[metric["id"]][0], tip=summary_tip(metric["id"]))
+                column(SUMMARY[metric["id"]], tip=summary_tip(metric["id"]))
                 for metric in columns
             ],
             [{"rows": rows_shown}],
@@ -1184,7 +1194,7 @@ def data(results):
             "version": versions.get(language),
             "figures": [
                 {
-                    "label": SUMMARY[metric["id"]][0],
+                    "label": SUMMARY[metric["id"]],
                     "text": times(metric["overall"][language]),
                     "tip": summary_tip(metric["id"]),
                 }
@@ -1254,7 +1264,6 @@ def data(results):
         "metrics": overall,
         "summary": summary(overall, languages),
         "spread": spread(overall[0], entries, languages),
-        "legend": legend(),
         "language_pages": language_pages,
         "pairs": pairs,
         "pair_ids": list(pairs),
@@ -1299,7 +1308,9 @@ def page(markdown, output, template, weight=0, extra=None):
     heading, _, body = markdown.read_text().partition("\n")
     at = markdown.parent.relative_to(ROOT).as_posix()
     base = f"{REPOSITORY}/blob/main/" + ("" if at == "." else f"{at}/")
-    body = re.sub(r"\]\((?!https?:|#)([^)]+)\)", rf"]({base}\1)", body)
+    # The methodology is a page of the site; other files are on GitHub.
+    body = body.replace("](METHODOLOGY.md", "](@/methodology.md")
+    body = re.sub(r"\]\((?!https?:|#|@/)([^)]+)\)", rf"]({base}\1)", body)
     front = f"title = {json.dumps(heading.removeprefix('# '))}\n"
     front += f"template = {json.dumps(template)}\nweight = {weight}\n"
     front += "[extra]\n" + "".join(
@@ -1325,6 +1336,7 @@ def main():
     content.mkdir()
     (content / "_index.md").write_text('+++\nsort_by = "weight"\n+++\n')
     page(ROOT / "METHODOLOGY.md", content / "methodology.md", "methodology.html", 1001)
+    page(ROOT / "FAQ.md", content / "faq.md", "faq.html", 1000)
     (content / "tuned.md").write_text(
         '+++\ntitle = "Plain and tuned"\ntemplate = "tuned.html"\nweight = 1002\n+++\n'
     )

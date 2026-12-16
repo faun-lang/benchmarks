@@ -61,7 +61,8 @@ To measure a new compiler, move its flake input, or nixpkgs for the compilers th
 - [`languages.toml`](languages.toml) holds each language's build command, [`playlists.toml`](playlists.toml) the playlists, and [`focus.toml`](focus.toml) the focuses.
 - [`lib`](lib) has code that several programs use, such as the generator Goose's benchmarks draw their input from. Its [README](lib/README.md) says how a program uses it.
 - [`METHODOLOGY.md`](METHODOLOGY.md) has the rules for programs, what each number counts, and how `just bench` waits for a quiet machine.
-- [`site`](site) is the site, built by [Zola](https://www.getzola.org/). It keeps no copies: [`site_data.py`](site_data.py) gives it the numbers from `results`, the programs and READMEs from `suites`, and `METHODOLOGY.md`. GitHub Pages publishes it when any of them changes on main.
+- [`FAQ.md`](FAQ.md) answers a reader's first questions in a few lines each, linking to the methodology.
+- [`site`](site) is the site, built by [Zola](https://www.getzola.org/). It keeps no copies: [`site_data.py`](site_data.py) gives it the numbers from `results`, the programs and READMEs from `suites`, and `METHODOLOGY.md` and `FAQ.md`. GitHub Pages publishes it when any of them changes on main.
 
 ## Licenses
 
