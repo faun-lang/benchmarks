@@ -1,8 +1,8 @@
 // Towers: solve the towers of Hanoi for 13 disks, each disk a linked node, as many times as asked.
-// A Rust translation of Are We Fast Yet's benchmarks/C++/src/towers.h (MIT), changed to take its number of iterations as an argument and to build and move the tower on other piles in each run.
+// A Rust translation of Are We Fast Yet's benchmarks/C++/src/towers.h (MIT), changed to take its number of iterations as an argument and to increase the disk sizes with each run.
 
 struct TowersDisk {
-    size: i32,
+    size: u64,
     next: Option<Box<TowersDisk>>,
 }
 
@@ -13,15 +13,11 @@ struct Towers {
 }
 
 impl Towers {
-    // Which piles the tower is built on and moved to turns with each run, so
-    // that no two runs are alike.
     fn benchmark(&mut self, run: u64) -> i32 {
-        let from_pile = (run % 3) as usize;
-        let to_pile = ((run + 1) % 3) as usize;
         self.piles = Default::default();
-        self.build_tower_at(from_pile, 13);
+        self.build_tower_at(0, 13, run);
         self.moves_done = 0;
-        self.move_disks(13, from_pile, to_pile);
+        self.move_disks(13, 0, 1);
         self.moves_done
     }
 
@@ -56,11 +52,11 @@ impl Towers {
         self.moves_done += 1;
     }
 
-    fn build_tower_at(&mut self, pile: usize, disks: i32) {
+    fn build_tower_at(&mut self, pile: usize, disks: u64, run: u64) {
         for i in (0..=disks).rev() {
             self.push_disk(
                 Box::new(TowersDisk {
-                    size: i,
+                    size: run + i,
                     next: None,
                 }),
                 pile,
