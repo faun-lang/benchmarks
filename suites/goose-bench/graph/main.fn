@@ -18,7 +18,7 @@ Graph : List(List(Nat)).(
 
   # The steps to every vertex that can be reached from `source`, added together.
   distances : (Graph, Nat) -> Nat
-  distances(Graph(edges), source) -> searched(edges, List.repeat(False, edges.len()).put(source, True), [source], 0)
+  distances(Graph(edges), source) -> searched(edges, List.repeat(False, edges.len()).set(source, True), [source], 0)
 )
 
 # The steps to every vertex that can be reached from those in `reached`,
@@ -31,7 +31,7 @@ searched(edges, seen, reached, steps) -> (
 )
 
 enter : ((List(Bool), List(Nat)), Nat) -> (List(Bool), List(Nat))
-enter((seen, reached), to) if seen.get(to) == Ok(False) then (seen.put(to, True), reached.append(to))
+enter((seen, reached), to) if seen.get(to) == Ok(False) then (seen.set(to, True), reached.append(to))
 enter(found, _) -> found
 
 main!(host) -> (

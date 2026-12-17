@@ -8,8 +8,8 @@ Matrix : {rows: List(List(F64))}.(
   # plb2's matrix: the element at `i`, `j` is `(i - j) * (i + j) / n / n`.
   generated : Nat -> Matrix
   generated(n) -> (
-    scale = 1.0 / F64.of_nat(n) / F64.of_nat(n)
-    rows = List.range(n).map(|i| List.range(n).map(|j| scale * F64.of_int(Int.of_nat(i) - Int.of_nat(j)) * F64.of_nat(i + j)))
+    scale = 1.0 / F64.round_of_nat(n) / F64.round_of_nat(n)
+    rows = List.range(n).map(|i| List.range(n).map(|j| scale * F64.round_of_int(Int.of_nat(i) - Int.of_nat(j)) * F64.round_of_nat(i + j)))
     Matrix({rows})
   )
 

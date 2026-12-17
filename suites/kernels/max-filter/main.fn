@@ -23,8 +23,8 @@ Column = {across: Nat, up: Nat, back: Nat, slice: Nat}
 
 columns = List.range(2 * radius + 1).map(|across| (
   dx = if across < radius then radius - across else across - radius
-  limit = (F32.of_nat(radius) + 0.25) * (F32.of_nat(radius) + 0.25)
-  height = List.range(radius + 1).count(|dy| F32.of_nat(dx * dx + dy * dy) < limit)
+  limit = (F32.round_of_nat(radius) + 0.25) * (F32.round_of_nat(radius) + 0.25)
+  height = List.range(radius + 1).count(|dy| F32.round_of_nat(dx * dx + dy * dy) < limit)
   t = height.min(radius + 1)
   # floor(log2(2t + 1))
   slice = (63 - U64.wrap(2 * t + 1).leading_zeros()).min(slices)
@@ -64,7 +64,7 @@ main!(host) -> (
   h = w
   # Each colour plane is `rounds` rows taller than a round's window.
   stride = w * (h + rounds)
-  input = seeds(12345, 3 * stride).map(|seed| F32.of_nat((seed % 65535).to_nat() + 1) / 65535.0)
+  input = seeds(12345, 3 * stride).map(|seed| F32.round_of_nat((seed % 65535).to_nat() + 1) / 65535.0)
   # The sum of every output value, in 65535ths, cut to a whole number.
   checksum = List.range(rounds).fold(0, |checksum, round| List.range(3).fold(checksum, |checksum, c| (
     filtered = max_filter(input.drop(c * stride + round * w), w, h)
