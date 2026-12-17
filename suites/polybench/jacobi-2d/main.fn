@@ -20,7 +20,8 @@ step(src, dst, n) -> List.range(n * n).map(|k| (
 ))
 
 main!(host) -> (
-  n = host.args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  args = host.args!()
+  n = args.get(1).and_then(Nat.from_utf8).ok_or(0)
   size = F64.round_of_nat(n)
   # Each value, in millionths, cut to a whole number and summed.
   checksum = List.range(rounds).fold(0, |checksum, r| (

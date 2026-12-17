@@ -29,7 +29,8 @@ weight(word) -> (
 )
 
 main!(host) -> (
-  count = host.args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  args = host.args!()
+  count = args.get(1).and_then(Nat.from_utf8).ok_or(0)
   words = text(count).split(" ").filter(|word| !word.is_empty())
   host.println!("${words.len()}")
   host.println!("${4.times(0, .add(words.map(weight).sum()))}")

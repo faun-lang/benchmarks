@@ -31,9 +31,9 @@ Task = {
 }
 
 # The tasks' identities, which are their places in the task table.
-idler = 0
+idler_id = 0
 
-worker = 1
+worker_id = 1
 
 handler_a = 2
 
@@ -45,13 +45,13 @@ device_b = 5
 
 data_size = 4
 
-packet : (Ref, Nat, Kind) -> Packet
-packet(link, identity, kind) -> {link, identity, kind, datum: 0, data: List.repeat(0, data_size)}
+new_packet : (Ref, Nat, Kind) -> Packet
+new_packet(link, identity, kind) -> {link, identity, kind, datum: 0, data: List.repeat(0, data_size)}
 
 # A task in one of the three states it starts in: running, waiting, or
 # waiting with a packet already queued.
-task : (Ref, Nat, Ref, Bool, Bool, Data) -> Task
-task(link, priority, input, pending, waiting, data) -> {
+new_task : (Ref, Nat, Ref, Bool, Bool, Data) -> Task
+new_task(link, priority, input, pending, waiting, data) -> {
   link,
   priority,
   input,
@@ -61,9 +61,9 @@ task(link, priority, input, pending, waiting, data) -> {
   data,
 }
 
-no_task = task(Null, 0, Null, False, False, Idle(0, 0))
+no_task = new_task(Null, 0, Null, False, False, Idle(0, 0))
 
-no_packet = packet(Null, 0, WorkPacket)
+no_packet = new_packet(Null, 0, WorkPacket)
 
 Scheduler : {
   tasks: List(Task),
@@ -78,22 +78,22 @@ Scheduler : {
   start : (Nat, Nat) -> Scheduler
   start(queued, held) -> Scheduler({
     tasks: [
-      task(Null, 0, Null, False, False, Idle(1, 10000)),
-      task(At(idler), 1000, At(1), True, True, Worker(handler_a, 0)),
-      task(At(worker), 2000, At(4), True, True, Handler(Null, Null)),
-      task(At(handler_a), 3000, At(7), True, True, Handler(Null, Null)),
-      task(At(handler_b), 4000, Null, False, True, Device(Null)),
-      task(At(device_a), 5000, Null, False, True, Device(Null)),
+      new_task(Null, 0, Null, False, False, Idle(1, 10000)),
+      new_task(At(idler_id), 1000, At(1), True, True, Worker(handler_a, 0)),
+      new_task(At(worker_id), 2000, At(4), True, True, Handler(Null, Null)),
+      new_task(At(handler_a), 3000, At(7), True, True, Handler(Null, Null)),
+      new_task(At(handler_b), 4000, Null, False, True, Device(Null)),
+      new_task(At(device_a), 5000, Null, False, True, Device(Null)),
     ],
     packets: [
-      packet(Null, worker, WorkPacket),
-      packet(At(0), worker, WorkPacket),
-      packet(Null, device_a, DevicePacket),
-      packet(At(2), device_a, DevicePacket),
-      packet(At(3), device_a, DevicePacket),
-      packet(Null, device_b, DevicePacket),
-      packet(At(5), device_b, DevicePacket),
-      packet(At(6), device_b, DevicePacket),
+      new_packet(Null, worker_id, WorkPacket),
+      new_packet(At(0), worker_id, WorkPacket),
+      new_packet(Null, device_a, DevicePacket),
+      new_packet(At(2), device_a, DevicePacket),
+      new_packet(At(3), device_a, DevicePacket),
+      new_packet(Null, device_b, DevicePacket),
+      new_packet(At(5), device_b, DevicePacket),
+      new_packet(At(6), device_b, DevicePacket),
     ],
     current: 0,
     queued,
@@ -257,7 +257,8 @@ Totals = {verified: Bool, queued: Nat, held: Nat}
 
 main! : Host => []
 main!(host) -> (
-  runs = host.args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  args = host.args!()
+  runs = args.get(1).and_then(Nat.from_utf8).ok_or(0)
   totals = List.range(runs).fold({verified: True, queued: 0, held: 0}, |totals, _| (
     Scheduler({queued, held, *}) = Scheduler.start(totals.queued, totals.held).scheduled()
     {verified: totals.verified & queued - totals.queued == 23246 & held - totals.held == 9297, queued, held}

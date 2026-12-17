@@ -122,7 +122,8 @@ covered([first, *rest], start, end) -> (
 
 main! : Host => []
 main!(host) -> (
-  n = host.args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  args = host.args!()
+  n = args.get(1).and_then(Nat.from_utf8).ok_or(0)
   (state, intervals) = generated(n, 11)
   (_, queries) = generated(n, state)
   tree = Tree.of(intervals)

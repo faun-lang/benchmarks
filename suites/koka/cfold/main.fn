@@ -63,7 +63,8 @@ rounds(n, v1, v2) -> (
 
 main! : Host => []
 main!(host) -> (
-  n = host.args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  args = host.args!()
+  n = args.get(1).and_then(Nat.from_utf8).ok_or(0)
   (v1, v2) = rounds(n, 0, 0)
   host.println!("${v1}")
   host.println!("${v2}")
