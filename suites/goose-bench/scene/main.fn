@@ -73,7 +73,7 @@ Node : {id: Nat, local: Transform, world: Transform, children: List(Node)}.(
 
   # A seventh of the nodes move each frame.
   moved : (Node, Nat) -> Node
-  moved(node is Node({id, local, children, *}), frame) -> (
+  moved(Node(node is {id, local, children, *}), frame) -> (
     step = F32.round_of_nat(frame % 5)
     local = if id % 7 == frame % 7 then local.shifted(Vec3.of(step, local.shift.y, 8.0 - step)) else local
     Node({local, children: children.map(.moved(frame)), *node})
@@ -81,7 +81,7 @@ Node : {id: Nat, local: Transform, world: Transform, children: List(Node)}.(
 
   # Every node placed in the world, its parent being at `parent`.
   placed : (Node, Transform) -> Node
-  placed(node, parent) -> (
+  placed(Node(node), parent) -> (
     world = parent * node.local
     Node({world, children: node.children.map(.placed(world)), *node})
   )

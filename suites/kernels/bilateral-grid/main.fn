@@ -44,7 +44,7 @@ Grid : {gw: Nat, gh: Nat, cells: List(Cell)}.(
   # The grid blurred by 1 4 6 4 1 between cells `step` apart, at the cells
   # `inside` says, and empty elsewhere.
   blurred : (Grid, Nat, (Nat, Nat, Nat) -> Bool) -> Grid
-  blurred(grid is Grid({gw, gh, cells}), step, inside) -> (
+  blurred(Grid(grid is {gw, gh, cells}), step, inside) -> (
     cell = |i| cells.get(i).ok_or(Cell.empty)
     Grid({
       cells: List.range(cells.len()).map(|i| (
@@ -72,7 +72,8 @@ bilateral(image, w, h, r_sigma) -> (
     val = pixel(py * w + px)
     zi = (val * (1.0 / r_sigma) + 0.5).integer_part().ok_or(0).abs()
     at = grid.index(x, y, zi + 2)
-    Grid({cells: grid.cells.update(at, |cell| cell + Cell({value: val, weight: 1.0})), *grid})
+    Grid(fields) = grid
+    Grid({cells: fields.cells.update(at, |cell| cell + Cell({value: val, weight: 1.0})), *fields})
   ))))
   step_y = gw + 4
   step_z = step_y * (gh + 4)

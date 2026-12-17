@@ -11,17 +11,17 @@ Permute : {v: List(Nat), count: Nat, checksum: Nat}.(
 
   # Every permutation of the first `n` numbers, the rest left where they are.
   permute : (Permute, Nat) -> Permute
-  permute(p, 1) -> (
+  permute(Permute(p), 1) -> (
     first = p.v.get(0).ok_or(0)
     Permute({count: p.count + 1, checksum: (p.checksum * 31 + first).and(65535), *p})
   )
-  permute(p, n) -> (
+  permute(Permute(p), n) -> (
     state = Permute({count: p.count + 1, *p}).permute(n - 1)
     List.range(n - 1).reverse().fold(state, |state, i| state.swap(n - 1, i).permute(n - 1).swap(n - 1, i))
   )
 
   swap : (Permute, Nat, Nat) -> Permute
-  swap(p, i, j) -> Permute({v: p.v.swap(i, j), *p})
+  swap(Permute(p), i, j) -> Permute({v: p.v.swap(i, j), *p})
 )
 
 benchmark : Nat -> Permute
