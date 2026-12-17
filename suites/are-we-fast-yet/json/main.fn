@@ -446,7 +446,7 @@ Members : {names: List(Str), values: List(Json), table: List(Nat)}.(
   add(Members({names, values, table}), name, value) -> (
     index = names.len()
     entry = if index < 255 then index + 1 else 0
-    Members({names: names.append(name), values: values.append(value), table: table.put(slot(name), entry)})
+    Members({names: names.append(name), values: values.append(value), table: table.set(slot(name), entry)})
   )
 
   # The value named `name`. Finding one whose slot another name took is not

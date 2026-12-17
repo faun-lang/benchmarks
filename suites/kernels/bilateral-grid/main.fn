@@ -86,9 +86,9 @@ bilateral(image, w, h, r_sigma) -> (
     (x, y) = (at % w, at / w)
     zv = pixel(at) * (1.0 / r_sigma)
     zi = zv.integer_part().ok_or(0).abs()
-    zf = zv - F32.of_nat(zi)
-    xf = F32.of_nat(x % s_sigma) / F32.of_nat(s_sigma)
-    yf = F32.of_nat(y % s_sigma) / F32.of_nat(s_sigma)
+    zf = zv - F32.round_of_nat(zi)
+    xf = F32.round_of_nat(x % s_sigma) / F32.round_of_nat(s_sigma)
+    yf = F32.round_of_nat(y % s_sigma) / F32.round_of_nat(s_sigma)
     (xi, yi, zi) = (x / s_sigma + 2, y / s_sigma + 2, zi + 2)
     g = |cx, cy, cz| blurred.get(cx, cy, cz)
     Cell({value, weight}) = Cell.lerp(
@@ -104,7 +104,7 @@ main!(host) -> (
   w = host.args.get(1).and_then(Nat.from_utf8).ok_or(0)
   h = w
   # The image is `rounds` rows taller than a round's window.
-  input = seeds(12345, w * (h + rounds)).map(|seed| F32.of_nat((seed % 65535).to_nat() + 1) / 65535.0)
+  input = seeds(12345, w * (h + rounds)).map(|seed| F32.round_of_nat((seed % 65535).to_nat() + 1) / 65535.0)
   # Each output value, in millionths, cut to a whole number and summed.
   checksum = List.range(rounds).fold(0, |checksum, round| (
     smoothed = bilateral(input.drop(round * w), w, h, 0.1)

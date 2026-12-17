@@ -18,16 +18,16 @@ Towers : {piles: List(Pile), moves_done: Nat}.(
 
   push_disk : (Towers, Nat, Nat) -> Result(Towers, [BigOnSmall])
   push_disk(towers, disk, pile) -> (
-    (top, piles) = towers.piles.swap(pile, Bottom)
+    (top, piles) = towers.piles.replace(pile, Bottom)
     if !top.takes(disk) return Err(BigOnSmall)
-    Ok(Towers({piles: piles.put(pile, Disk(disk, top)), *towers}))
+    Ok(Towers({piles: piles.set(pile, Disk(disk, top)), *towers}))
   )
 
   pop_disk_from : (Towers, Nat) -> Result((Nat, Towers), [EmptyPile])
   pop_disk_from(towers, pile) -> (
-    (top, piles) = towers.piles.swap(pile, Bottom)
+    (top, piles) = towers.piles.replace(pile, Bottom)
     top is Disk(disk, rest) else return Err(EmptyPile)
-    Ok((disk, Towers({piles: piles.put(pile, rest), *towers})))
+    Ok((disk, Towers({piles: piles.set(pile, rest), *towers})))
   )
 
   move_top_disk : (Towers, Nat, Nat) -> Result(Towers, [BigOnSmall, EmptyPile])
