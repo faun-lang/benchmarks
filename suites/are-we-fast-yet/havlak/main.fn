@@ -199,10 +199,10 @@ Finder : {
   kind_of(Finder({kind, *}), w) -> kind.get(w).ok_or(Dead)
 
   with_kind : (Finder, Nat, Class) -> Finder
-  with_kind(Finder(s), w, class) -> Finder({kind: s.kind.put(w, class), *s})
+  with_kind(Finder(s), w, class) -> Finder({kind: s.kind.set(w, class), *s})
 
   with_header : (Finder, Nat, Nat) -> Finder
-  with_header(Finder(s), w, header) -> Finder({header: s.header.put(w, header), *s})
+  with_header(Finder(s), w, header) -> Finder({header: s.header.set(w, header), *s})
 
   number_of : (Finder, Nat) -> Nat
   number_of(Finder({number, *}), block) -> number.get(block).ok_or(unvisited)
@@ -243,7 +243,7 @@ Finder : {
     (finder, last_id) = finder.cfg.block(block).out_edges.fold((finder, current), |(finder, last_id), target|
       if finder.number_of(target) == unvisited then finder.dfs(target, last_id + 1) else (finder, last_id)
     )
-    (Finder({last: finder.last.put(current, last_id), *finder}), last_id)
+    (Finder({last: finder.last.set(current, last_id), *finder}), last_id)
   )
 
   # Sorts each block's edges in into those from its ancestors, which close

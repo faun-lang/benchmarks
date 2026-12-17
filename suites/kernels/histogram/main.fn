@@ -28,11 +28,11 @@ equalize((red, green, blue), w, h) -> (
   luma = List.range(n).map(|i| 0.299 * at(red, i) + 0.587 * at(green, i) + 0.114 * at(blue, i))
   hist = luma.fold(List.repeat(0, 256), |hist, y| hist.update(byte(y), |count| count + 1))
   cdf = hist.trail(0, |sum, count| sum + count)
-  scale = 255.0 / F32.of_nat(h * w)
+  scale = 255.0 / F32.round_of_nat(h * w)
   pixels = luma.enumerate().map(|(i, y)| (
     cr = (at(red, i) - y) * 0.713 + 128.0
     cb = (at(blue, i) - y) * 0.564 + 128.0
-    eq = clamp(F32.of_nat(cdf.get(byte(y)).ok_or(0)) * scale)
+    eq = clamp(F32.round_of_nat(cdf.get(byte(y)).ok_or(0)) * scale)
     (eq, cr, cb)
   ))
   (

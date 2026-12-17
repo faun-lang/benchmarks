@@ -1,34 +1,17 @@
 {
   "nodes": {
-    "benchmarks": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1797363697,
-        "narHash": "sha256-BbnAGuyD9hxy9UmM3OYLGuPE506UETxp/fI1aa32QCY=",
-        "owner": "faun-lang",
-        "repo": "benchmarks",
-        "rev": "6e320a47ea4660ddd1bac18905d81f027be56319",
-        "type": "github"
-      },
-      "original": {
-        "owner": "faun-lang",
-        "repo": "benchmarks",
-        "type": "github"
-      }
-    },
     "faun": {
       "inputs": {
-        "benchmarks": "benchmarks",
         "nixpkgs": [
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1797439864,
-        "narHash": "sha256-KOBMLNalDHrbTbSHoiv/vh0s72VWAa0JWRHV0gH0EMk=",
+        "lastModified": 1797472447,
+        "narHash": "sha256-DHFM6+Xdh/kYYHPiLOe2WazBLy1RU5HXAjoYwe3YMsQ=",
         "owner": "faun-lang",
         "repo": "faun",
-        "rev": "b4ad12f8569c8de15f6eabf942ed08d597450b06",
+        "rev": "21b16d52bd9168d5de0348f99a9237ff648cbfad",
         "type": "github"
       },
       "original": {

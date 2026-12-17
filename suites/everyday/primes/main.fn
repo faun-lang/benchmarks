@@ -3,7 +3,7 @@
 # Strike every `step`th number from `at` on.
 strike : (List(Bool), Nat, Nat) -> List(Bool)
 strike(prime, at, _) if at >= prime.len() then prime
-strike(prime, at, step) -> strike(prime.put(at, False), at + step, step)
+strike(prime, at, step) -> strike(prime.set(at, False), at + step, step)
 
 # Strike the multiples of every prime from `n` on.
 sieve : (List(Bool), Nat) -> List(Bool)
@@ -13,7 +13,7 @@ sieve(prime, n) -> sieve(prime, n + 1)
 
 main!(host) -> (
   limit = host.args.get(1).and_then(Nat.from_utf8).ok_or(0)
-  prime = sieve(List.repeat(True, limit).put(0, False).put(1, False), 2)
+  prime = sieve(List.repeat(True, limit).set(0, False).set(1, False), 2)
   host.println!("${prime.count(|is_prime| is_prime)} primes below ${limit}")
   host.exit!(0)
 )

@@ -40,17 +40,17 @@ Cover : {meets: List(List(Nat)), choices: List(List(Nat))}.(
     meets = cover.meeting(r)
     open = meets.fold(open, |open, c| open.update(c, .add(128)))
     (blocked, open, fewest) = meets.fold((blocked, open, (10, 0)), |state, c| cover.choices.get(c).ok_or([]).fold(state, |state, other| block(cover, state, other)))
-    ({blocked, open, cells: cells.put(r / 9, U8.wrap(r % 9) + '1')}, fewest)
+    ({blocked, open, cells: cells.set(r / 9, U8.wrap(r % 9) + '1')}, fewest)
   )
 
   block : (Cover, (List(Nat), List(Nat), (Nat, Nat)), Nat) -> (List(Nat), List(Nat), (Nat, Nat))
   block(cover, (blocked, open, fewest), other) -> (
     times = blocked.get(other).ok_or(0)
-    blocked = blocked.put(other, times + 1)
+    blocked = blocked.set(other, times + 1)
     if times > 0 then (blocked, open, fewest)
     else cover.meeting(other).fold((blocked, open, fewest), |(blocked, open, (least, at)), c| (
       left = open.get(c).ok_or(0) - 1
-      (blocked, open.put(c, left), if left < least then (left, c) else (least, at))
+      (blocked, open.set(c, left), if left < least then (left, c) else (least, at))
     ))
   )
 
@@ -67,7 +67,7 @@ Cover : {meets: List(List(Nat)), choices: List(List(Nat))}.(
   unblock : (Cover, (List(Nat), List(Nat)), Nat) -> (List(Nat), List(Nat))
   unblock(cover, (blocked, open), other) -> (
     times = blocked.get(other).ok_or(1) - 1
-    blocked = blocked.put(other, times)
+    blocked = blocked.set(other, times)
     if times > 0 then (blocked, open)
     else (blocked, cover.meeting(other).fold(open, |open, c| open.update(c, .add(1))))
   )

@@ -141,7 +141,7 @@ Planner : {variables: List(Variable), constraints: List(Constraint), mark: Nat, 
   with_value(planner, v, value) -> planner.with_variable(v, |x| {value, *x})
 
   with_constraint : (Planner, Nat, Constraint) -> Planner
-  with_constraint(Planner(s), c, constraint) -> Planner({constraints: s.constraints.put(c, constraint), *s})
+  with_constraint(Planner(s), c, constraint) -> Planner({constraints: s.constraints.set(c, constraint), *s})
 
   variable_added : (Planner, Int) -> Planner
   variable_added(Planner(s), value) -> Planner({variables: s.variables.append({value, *no_variable}), *s})

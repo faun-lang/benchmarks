@@ -37,7 +37,7 @@ Transform : {x: Vec3, y: Vec3, z: Vec3, shift: Vec3}.(
       2 then (-1.0, 0.0)
       _ then (0.0, -1.0)
     )
-    shift = Vec3.of(F32.of_u64((seed >> 16) % 9), F32.of_u64((seed >> 24) % 9), F32.of_u64((seed >> 32) % 9))
+    shift = Vec3.of(F32.round_of_u64((seed >> 16) % 9), F32.round_of_u64((seed >> 24) % 9), F32.round_of_u64((seed >> 32) % 9))
     seed % 3 is (
       0 then Transform({x: Vec3.of(1.0, 0.0, 0.0), y: Vec3.of(0.0, c, -s), z: Vec3.of(0.0, s, c), shift})
       1 then Transform({x: Vec3.of(c, 0.0, s), y: Vec3.of(0.0, 1.0, 0.0), z: Vec3.of(-s, 0.0, c), shift})
@@ -74,7 +74,7 @@ Node : {id: Nat, local: Transform, world: Transform, children: List(Node)}.(
   # A seventh of the nodes move each frame.
   moved : (Node, Nat) -> Node
   moved(node is Node({id, local, children, *}), frame) -> (
-    step = F32.of_nat(frame % 5)
+    step = F32.round_of_nat(frame % 5)
     local = if id % 7 == frame % 7 then local.shifted(Vec3.of(step, local.shift.y, 8.0 - step)) else local
     Node({local, children: children.map(.moved(frame)), *node})
   )

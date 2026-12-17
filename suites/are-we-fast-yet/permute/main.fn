@@ -21,7 +21,7 @@ Permute : {v: List(Nat), count: Nat, checksum: Nat}.(
   )
 
   swap : (Permute, Nat, Nat) -> Permute
-  swap(p, i, j) -> Permute({v: p.v.exchange(i, j).ok_or(p.v), *p})
+  swap(p, i, j) -> Permute({v: p.v.swap(i, j), *p})
 )
 
 benchmark : Nat -> Permute
