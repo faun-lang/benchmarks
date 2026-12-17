@@ -56,7 +56,7 @@ main!(host) -> (
   h = w
   # Each colour plane is `rounds` rows taller than a round's window.
   stride = w * (h + rounds)
-  input = seeds(12345, 3 * stride).map(|seed| F32.of_nat((seed % 65535).to_nat() + 1) / 65535.0)
+  input = seeds(12345, 3 * stride).map(|seed| F32.round_of_nat((seed % 65535).to_nat() + 1) / 65535.0)
   # Each response, in millionths, cut to a whole number and summed: those
   # outside the border are 0.
   checksum = List.range(rounds).fold(0, |checksum, round| (

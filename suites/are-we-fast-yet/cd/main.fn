@@ -221,7 +221,7 @@ Detector : SortedMap(CallSign, Vector3D).(
 # sine.
 simulated : (Nat, F64) -> List(Aircraft)
 simulated(aircraft, time) -> List.range(aircraft / 2).flat_map(|pair| (
-  y = 3.0 * F64.of_nat(2 * pair)
+  y = 3.0 * F64.round_of_nat(2 * pair)
   [
     {callsign: 2 * pair, position: Vector3D({x: time, y: time.cos() * 2.0 + y, z: 10.0})},
     {callsign: 2 * pair + 1, position: Vector3D({x: time, y: time.sin() * 2.0 + y, z: 10.0})},
@@ -232,7 +232,7 @@ simulated(aircraft, time) -> List.range(aircraft / 2).flat_map(|pair| (
 collisions : Nat -> Nat
 collisions(aircraft) -> (
   (_, count) = List.range(200).fold((Detector.empty, 0), |(detector, count), frame| (
-    (detector, found) = detector.new_frame(simulated(aircraft, F64.of_nat(frame) / 10.0))
+    (detector, found) = detector.new_frame(simulated(aircraft, F64.round_of_nat(frame) / 10.0))
     (detector, count + found.len())
   ))
   count

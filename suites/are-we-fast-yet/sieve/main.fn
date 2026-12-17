@@ -22,7 +22,7 @@ sieve(flags, i, size, count)
 crossed : (List(Bool), Nat, Nat, Nat) -> List(Bool)
 crossed(flags, k, step, size)
   if k > size then flags
-  else crossed(flags.put(k - 1, False), k + step, step, size)
+  else crossed(flags.set(k - 1, False), k + step, step, size)
 
 verify_result : Nat -> Bool
 verify_result(result) -> result == 669
