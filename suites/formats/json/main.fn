@@ -12,14 +12,14 @@ Tally : {values: Nat, ints: Int, strings: Nat}.(
 
   # `value` and all it holds, counted.
   add : (Tally, Json) -> Tally
-  add(tally, value) -> (
-    tally = Tally({values: tally.values + 1, *tally})
+  add(Tally(tally), value) -> (
+    tally = {values: tally.values + 1, *tally}
     value is (
       Int(n) then Tally({ints: tally.ints + n, *tally})
       String(text) then Tally({strings: tally.strings + text.len(), *tally})
-      Array(elements) then elements.fold(tally, add)
-      Object(members) then members.fold(tally, |tally, (name, member)| tally.named(name).add(member))
-      _ then tally
+      Array(elements) then elements.fold(Tally(tally), add)
+      Object(members) then members.fold(Tally(tally), |tally, (name, member)| tally.named(name).add(member))
+      _ then Tally(tally)
     )
   )
 
