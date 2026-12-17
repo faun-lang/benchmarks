@@ -156,7 +156,8 @@ counted(tally, seed) -> (
 )
 
 main!(host) -> (
-  count = host.args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  args = host.args!()
+  count = args.get(1).and_then(Nat.from_utf8).ok_or(0)
   nothing = {characters: 0, right: 0, ends: 0, unclosed: 0, tokens: 0, divisions: 0, mixed: 0}
   tally = seeds(12345, count).fold(nothing, counted)
   host.print_lines!([tally.characters, tally.right, tally.ends, tally.unclosed, tally.tokens, tally.divisions].map(.to_str()))

@@ -107,7 +107,8 @@ energy([body, *rest]) -> (
 )
 
 main!(host) -> (
-  n = host.args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  args = host.args!()
+  n = args.get(1).and_then(Nat.from_utf8).ok_or(0)
   host.print_lines!([energy(system).to_fixed(9), energy(steps(system, n)).to_fixed(9)])
   host.exit!(0)
 )
