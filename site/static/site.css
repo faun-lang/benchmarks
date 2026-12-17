@@ -195,8 +195,9 @@ dd { margin: 0; }
 .figures td[data-tip] { cursor: default; }
 .figures td[data-tip].on { background: var(--highlight); }
 
-/* The kinds of work: each figure shaded by how far it is from the
-   baseline's, blue for less and red for more, in three steps a side, from
+/* A table of figures against the baseline, its kind "heat": each figure
+   shaded by how far it is from the baseline's, as site_data.py's shade()
+   steps it, blue for less and red for more, in three steps a side, from
    the dataviz diverging pair mixed into the paper; within 1.25× it is left
    plain. Each step was checked for monotone lightness and gaps of 0.06 in
    OKLCH L, and the ink keeps 5.5:1 or more on all of them. */
