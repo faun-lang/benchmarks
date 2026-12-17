@@ -28,7 +28,8 @@ Matrix : {rows: List(List(F64))}.(
 
 main! : Host => []
 main!(host) -> (
-  n = host.args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  args = host.args!()
+  n = args.get(1).and_then(Nat.from_utf8).ok_or(0)
   a = Matrix.generated(n)
   b = Matrix.generated(n)
   host.println!("${a.times(b).get(n / 2, n / 2).to_fixed(6)}")
