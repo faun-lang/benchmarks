@@ -150,7 +150,8 @@ puzzles = [
 
 main! : Host => []
 main!(host) -> (
-  n = host.args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  args = host.args!()
+  n = args.get(1).and_then(Nat.from_utf8).ok_or(0)
   cover = Cover.new
   lines = List.range(n).flat_map(|_| puzzles.flat_map(|puzzle| cover.solve(puzzle).append("")))
   host.print_lines!(lines)

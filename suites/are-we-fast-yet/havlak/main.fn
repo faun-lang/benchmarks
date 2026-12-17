@@ -344,7 +344,8 @@ find_loops(cfg, lsg) -> (
 
 main! : Host => []
 main!(host) -> (
-  find_loop_iterations = host.args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  args = host.args!()
+  find_loop_iterations = args.get(1).and_then(Nat.from_utf8).ok_or(0)
   cfg = Cfg.empty.created(0).simple()
   lsg = List.range(1500).fold(Lsg.starting(0), |lsg, _| find_loops(cfg, lsg))
   cfg = cfg.constructed(10, 10, 5)

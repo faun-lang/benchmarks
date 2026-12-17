@@ -679,7 +679,8 @@ parsed(at, last, count) -> (
 
 main! : Host => []
 main!(host) -> (
-  parses = host.args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  args = host.args!()
+  parses = args.get(1).and_then(Nat.from_utf8).ok_or(0)
   parsed(1, parses, 0) is (
     Ok(count) then (
       host.println!("${parses} parses")

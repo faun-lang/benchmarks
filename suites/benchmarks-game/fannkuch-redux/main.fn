@@ -48,7 +48,8 @@ walk(p, r, {seen, checksum, most}) -> (
 )
 
 main!(host) -> (
-  n = host.args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  args = host.args!()
+  n = args.get(1).and_then(Nat.from_utf8).ok_or(0)
   start = {perm: List.range(n), count: List.repeat(0, n)}
   {checksum, most, *} = walk(start, n, {seen: 0, checksum: 0, most: 0})
   host.print_lines!(["${checksum}", "Pfannkuchen(${n}) = ${most}"])

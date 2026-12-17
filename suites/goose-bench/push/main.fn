@@ -16,7 +16,8 @@ items(count) -> (
 )
 
 main!(host) -> (
-  count = host.args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  args = host.args!()
+  count = args.get(1).and_then(Nat.from_utf8).ok_or(0)
   items = items(count)
   marks = items.step_by(64)
   host.println!("${items.len()}")
