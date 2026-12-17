@@ -94,8 +94,9 @@
 {# A table of figures, its columns all one width. A heading opens what its
    column means, and the choice to sort the rows by it within their group.
    A group with a name heads its rows, with its mean where it has one, and
-   stays on top. #}
-{% macro table(t, kind="") %}
+   stays on top. A table shaded against the baseline, its kind "heat", is
+   keyed below by what its blue and red mean, `less` and `more`. #}
+{% macro table(t, kind="", less="", more="") %}
 <div class="scroll">
 <table class="figures{% if kind %} {{ kind }}{% endif %}{% if t.short %} short{% endif %}" style="--columns: {{ t.columns | length }}; --name-ch: {{ t.name_ch }}; --cell-ch: {{ t.cell_ch }}; --narrow-ch: {{ t.narrow_ch }}">
   <colgroup><col class="name"><col span="{{ t.columns | length }}"></colgroup>
@@ -129,6 +130,7 @@
   {% endfor %}
 </table>
 </div>
+{% if less %}<p class="muted note key"><i class="swatch b3"></i> {{ less }} <i class="swatch w3"></i> {{ more }}</p>{% endif %}
 {% endmacro %}
 
 {% macro preview(shown) %}
@@ -181,7 +183,7 @@
   {%- else -%}
   <p class="muted note">{{ metric.label }}{{ self::tip(text=metric.meaning, about=metric.label) }}{% if metric.summary_log %} · log scale{% endif %}</p>
   {{ self::chart(rows=metric.summary) }}
-  {{ self::table(t=metric.table, kind="multiples") }}
+  {{ self::table(t=metric.table, kind="multiples heat", less="less than " ~ metric.baseline, more="more") }}
   {%- endif %}
 </section>
 {% endfor %}

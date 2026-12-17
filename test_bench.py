@@ -646,6 +646,21 @@ class Site(unittest.TestCase):
             ["", "b3", "b2", "b1", "", "", "w1", "w2", "w3"],
         )
 
+    def test_a_programs_figures_are_shaded_against_the_baselines(self):
+        found = site_data.program_table(
+            {
+                "c": {"run": [{"wall_ns": 2e9, "rss_bytes": 1e6}]},
+                "go": {"run": [{"wall_ns": 1e9, "rss_bytes": 5e6}]},
+            }
+        )
+        rows = found["groups"][0]["rows"]
+        self.assertEqual([cell["shade"] for cell in rows[0]["cells"]], ["b2", "w3"])
+        self.assertEqual([cell["shade"] for cell in rows[1]["cells"]], ["", ""])
+        summary = site_data.summary(
+            [{"id": "time", "overall": {"c": 1.0, "go": 1.6}}], ["c", "go"]
+        )
+        self.assertEqual(summary["rows"][1]["cells"][0]["shade"], "w1")
+
     def test_the_summary_has_a_row_a_language_fastest_first(self):
         overall = [
             {"id": "time", "overall": {"c": 2.0, "go": 1.0}},

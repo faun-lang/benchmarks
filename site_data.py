@@ -231,6 +231,27 @@ def times(ratio):
     return f"{ratio:.1f}×" if ratio < 10 else f"{ratio:,.0f}×"
 
 
+# Where a multiple of the baseline's starts each step of shading, away from
+# it either way: a quarter again, twice, four times.
+SHADES = (1.25, 2, 4)
+
+
+def shade(ratio):
+    """A cell's shading for its multiple of the baseline's: "b" for better or
+    "w" for worse, and how far, from 1 to 3; none within a quarter of it."""
+    if not ratio:
+        return ""
+    away = max(ratio, 1 / ratio)
+    step = sum(away >= at for at in SHADES)
+    return f"{'b' if ratio < 1 else 'w'}{step}" if step else ""
+
+
+def against(value, base):
+    """A figure as a multiple of the baseline's, where both are known and the
+    baseline's is more than none."""
+    return value / base if value is not None and base else None
+
+
 # Bars are drawn on a log scale once the largest value is this many times the
 # least, so that the shortest bars still show. Below it a bar's length is its
 # value, which reads more plainly.
@@ -283,6 +304,7 @@ def cells(ratios, languages):
             "text": "-" if (ratio := ratios.get(language)) is None else times(ratio),
             "value": ratio,
             "best": ratio == best,
+            "shade": shade(ratio),
         }
         for language in languages
     ]
@@ -515,13 +537,16 @@ def medians(entry):
 
 def measure_cells(found, base, best):
     """The cells of a program's row: its time as a multiple of the baseline's,
-    then each median, the best in each column bold."""
-    ratio = found["time"] / base if base else None
+    then each median, the best in each column bold. `base` is the baseline's
+    medians on the same program, which each figure is shaded against, but
+    the time, whose multiple is the first cell."""
+    ratio = found["time"] / base["time"] if base.get("time") else None
     cells = [
         {
             "text": "-" if ratio is None else times(ratio),
             "value": ratio,
             "best": found["time"] == best.get("time"),
+            "shade": shade(ratio),
         }
     ]
     for name, _, _, _, write in MEASURES:
@@ -531,6 +556,9 @@ def measure_cells(found, base, best):
                 "text": "-" if value is None else write(value),
                 "value": value,
                 "best": value is not None and value == best.get(name),
+                "shade": ""
+                if name == "time"
+                else shade(against(value, base.get(name))),
             }
         )
     return cells
@@ -663,6 +691,7 @@ def program_table(entries):
                     "text": written.write(value),
                     "value": value,
                     "best": value is not None and value == best,
+                    "shade": shade(against(value, base.get(name))),
                     "tip": " · ".join(tip),
                 }
             )
@@ -745,7 +774,7 @@ def language_table(language, entries):
             got = medians(entries[program].get(language, {}))
             if "time" not in got:
                 continue
-            base = medians(entries[program].get(BASELINE, {})).get("time")
+            base = medians(entries[program].get(BASELINE, {}))
             rows_shown.append(
                 {
                     "name": title_of(program),
@@ -937,21 +966,6 @@ def tuned_view(entries):
     return shown
 
 
-# Where a multiple of the baseline's starts each step of shading, away from
-# it either way: a quarter again, twice, four times.
-SHADES = (1.25, 2, 4)
-
-
-def shade(ratio):
-    """A cell's shading for its multiple of the baseline's: "b" for better or
-    "w" for worse, and how far, from 1 to 3; none within a quarter of it."""
-    if not ratio:
-        return ""
-    away = max(ratio, 1 / ratio)
-    step = sum(away >= at for at in SHADES)
-    return f"{'b' if ratio < 1 else 'w'}{step}" if step else ""
-
-
 def focus_mean(ratios):
     """A focus's mean of its programs' ratios: the mean of each suite's mean
     of those programs, so that a suite with many programs of one focus counts
@@ -1068,6 +1082,7 @@ def summary(overall, languages):
                     else times(ratio),
                     "value": ratio,
                     "best": ratio is not None and ratio == best[metric["id"]],
+                    "shade": shade(ratio),
                 }
                 for metric in columns
             ],
@@ -1371,9 +1386,6 @@ def data(results):
         mean=focus_mean,
         corner="Focus",
     )["suites"]
-    for row in kinds["groups"][0]["rows"]:
-        for cell in row["cells"]:
-            cell["shade"] = shade(cell["value"])
     versions = results["versions"]
     tuned = tuned_view(entries)
     language_pages = {
