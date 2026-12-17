@@ -11,7 +11,7 @@
 
 {% if not program.ran %}<p class="muted">Not measured yet.</p>{% else %}
 {% if program.size %}<p class="muted note">Size {{ program.size | num_format }}</p>{% endif %}
-{{ macros::table(t=program.table, kind="measures") }}
+{{ macros::table(t=program.table, kind="measures heat", less="less than " ~ data.summary.baseline, more="more") }}
 
 <h2 id="ran">How it ran</h2>
 {{ macros::table(t=program.ran, kind="measures") }}
