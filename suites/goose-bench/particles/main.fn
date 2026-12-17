@@ -15,10 +15,10 @@ Vec3 : {x: F32, y: F32, z: F32}.(
 gravity = Vec3.of(0.0, -0.0625, 0.0)
 
 place : U64 -> F32
-place(seed) -> F32.of_u64(seed % 1024)
+place(seed) -> F32.round_of_u64(seed % 1024)
 
 speed : U64 -> F32
-speed(seed) -> (F32.of_u64(seed % 256) - 128.0) / 16.0
+speed(seed) -> (F32.round_of_u64(seed % 256) - 128.0) / 16.0
 
 # A coordinate in sixteenths.
 sixteenths : F32 -> Int
