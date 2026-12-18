@@ -1,6 +1,6 @@
 # JSON: parse a document from standard input, and count what it holds.
 
-package {uses: {json: "https://github.com/faun-lang/json/releases/download/v0.2.8/3VH1aSs5eon3KrR3w3dgB4drCSxWAZ91RKQTHAsEXyab.tar.zst"}}
+package {uses: {json: "https://github.com/faun-lang/json/releases/download/v0.3.0/Hdt1NncNCLcgf5VtnBBRWfaS5SSmefumJcbWXrexWfFT.tar.zst"}}
 
 import json {Json, Int, String, Array, Object}
 
@@ -27,13 +27,13 @@ Tally : {values: Nat, ints: Int, strings: Nat}.(
   named : (Tally, Str) -> Tally
   named(Tally(tally), name) -> Tally({strings: tally.strings + name.len(), *tally})
 
-  to_str : Tally -> Str
-  to_str(Tally({values, ints, strings})) -> "values ${values} ints ${ints} strings ${strings}"
+  summary : Tally -> Str
+  summary(Tally({values, ints, strings})) -> "values ${values} ints ${ints} strings ${strings}"
 )
 
 main!(host) -> (
   host.stdin.read_to_str!() is Ok(text) else return host.exit!(1)
   Json.from_str(text) is Ok(document) else return host.exit!(1)
-  host.println!("${Tally.empty.add(document)}")
+  host.println!(Tally.empty.add(document).summary())
   host.exit!(0)
 )
