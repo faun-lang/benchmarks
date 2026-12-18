@@ -62,6 +62,7 @@
       python = pkgs.python3.withPackages (python: [ python.tree-sitter ]);
       grammars = pkgs.linkFarm "grammars" {
         c = pkgs.tree-sitter-grammars.tree-sitter-c;
+        cpp = pkgs.tree-sitter-grammars.tree-sitter-cpp;
         rust = pkgs.tree-sitter-grammars.tree-sitter-rust;
         go = pkgs.tree-sitter-grammars.tree-sitter-go;
         zig = pkgs.tree-sitter-grammars.tree-sitter-zig;
@@ -88,7 +89,7 @@
             nixfmt
             python
             zola
-            # The languages compared. C is the shell's own gcc.
+            # The languages compared. C and C++ are the shell's own gcc.
             rustc
             rustfmt
             cargo
