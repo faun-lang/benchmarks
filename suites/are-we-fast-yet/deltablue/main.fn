@@ -388,8 +388,7 @@ projection_test(n) -> (
 
 main! : Host => []
 main!(host) -> (
-  args = host.args!()
-  n = args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(0)
   chain = chain_test(n)
   projection = projection_test(n)
   host.println!(if chain.verified & projection.verified then "verified" else "wrong")

@@ -51,8 +51,7 @@ Particle : {position: Vec3, velocity: Vec3}.(
 )
 
 main!(host) -> (
-  args = host.args!()
-  count = args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  count = host.args!().get(1).and_then(Nat.from_utf8).ok_or(0)
   particles = seeds(12345, count).map(Particle.new)
   particles = 200.times(particles, .map(.stepped()))
   host.println!("${particles.len()}")

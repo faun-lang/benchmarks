@@ -62,8 +62,7 @@ hash : Str -> U64
 hash(text) -> text.to_utf8().fold(14695981039346656037, |hash, byte| (hash ^ U64.of_u8(byte)) * 1099511628211)
 
 main!(host) -> (
-  args = host.args!()
-  count = args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  count = host.args!().get(1).and_then(Nat.from_utf8).ok_or(0)
   seeds = seeds(12345, count)
   (bytes, mixed) = seeds.enumerate().fold((0, 0), |(bytes, mixed), (at, seed)| (
     written = Response.new(seed).to_json()

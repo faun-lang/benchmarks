@@ -8,6 +8,5 @@ import sha256 {sha256}
 main! : Host => []
 main!(host) -> (
   host.stdin.read_to_end!() is Ok(bytes) else return host.exit!(1)
-  wrote = host.println!(sha256(bytes).to_hex())
-  host.exit!(if wrote.is_ok() then 0 else 1)
+  host.exit!(if host.println!(sha256(bytes).to_hex()).is_ok() then 0 else 1)
 )
