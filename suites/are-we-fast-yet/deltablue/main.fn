@@ -135,27 +135,27 @@ Planner : {variables: List(Variable), constraints: List(Constraint), mark: Nat, 
   constraint(Planner({constraints, *}), c) -> constraints.get(c).ok_or(Stay(unary(normal, 0)))
 
   with_variable : (Planner, Nat, Variable -> Variable) -> Planner
-  with_variable(Planner(s), v, f) -> Planner({variables: s.variables.update(v, f), *s})
+  with_variable(s, v, f) -> Planner({variables: s.variables.update(v, f), *s})
 
   with_value : (Planner, Nat, Int) -> Planner
   with_value(planner, v, value) -> planner.with_variable(v, |x| {value, *x})
 
   with_constraint : (Planner, Nat, Constraint) -> Planner
-  with_constraint(Planner(s), c, constraint) -> Planner({constraints: s.constraints.set(c, constraint), *s})
+  with_constraint(s, c, constraint) -> Planner({constraints: s.constraints.set(c, constraint), *s})
 
   variable_added : (Planner, Int) -> Planner
-  variable_added(Planner(s), value) -> Planner({variables: s.variables.append({value, *no_variable}), *s})
+  variable_added(s, value) -> Planner({variables: s.variables.append({value, *no_variable}), *s})
 
   failing : Planner -> Planner
-  failing(Planner(s)) -> Planner({failed: True, *s})
+  failing(s) -> Planner({failed: True, *s})
 
   new_mark : Planner -> (Planner, Nat)
-  new_mark(Planner(s)) -> (Planner({mark: s.mark + 1, *s}), s.mark + 1)
+  new_mark(s) -> (Planner({mark: s.mark + 1, *s}), s.mark + 1)
 
   # A constraint added to the graph and satisfied where it can be, with its
   # index.
   added : (Planner, Constraint) -> (Planner, Nat)
-  added(Planner(s), constraint) -> (
+  added(s, constraint) -> (
     c = s.constraints.len()
     (Planner({constraints: s.constraints.append(constraint), *s}).add_to_graph(c).incremental_add(c), c)
   )
@@ -388,7 +388,7 @@ projection_test(n) -> (
 
 main! : Host => []
 main!(host) -> (
-  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(0)
+  n = host.args!().get(1).and_then(Str.from_ascii).and_then(Nat.from_str).ok_or(0)
   chain = chain_test(n)
   projection = projection_test(n)
   host.println!(if chain.verified & projection.verified then "verified" else "wrong")

@@ -474,18 +474,18 @@ Parser : {input: List(U8), at: Nat, line: Nat, column: Nat, kept: List(U8)}.(
   current(Parser(p)) -> p.input.get(p.at)
 
   read : Parser -> Parser
-  read(Parser(p)) -> (
+  read(p) -> (
     if p.input.get(p.at) == Ok('\n') return Parser({at: p.at + 1, line: p.line + 1, column: 0, *p})
     Parser({at: p.at + 1, *p})
   )
 
   # Past the byte being read, keeping `byte` for the string or number.
   keep : (Parser, U8) -> Parser
-  keep(Parser(p), byte) -> read(Parser({kept: p.kept.append(byte), *p}))
+  keep(p, byte) -> read(Parser({kept: p.kept.append(byte), *p}))
 
   # The string or number kept, the parser ready to keep the next.
   kept : Parser -> (Str, Parser)
-  kept(Parser(p)) -> (Str.from_ascii(p.kept).ok_or(""), Parser({kept: [], *p}))
+  kept(p) -> (Str.from_ascii(p.kept).ok_or(""), Parser({kept: [], *p}))
 
   problem : (Parser, Str) -> Problem
   problem(Parser(p), message) -> {message, line: p.line, column: Int.of_nat(p.column) - 1}
@@ -679,7 +679,7 @@ parsed(at, last, count) -> (
 
 main! : Host => []
 main!(host) -> (
-  parses = host.args!().get(1).and_then(Nat.from_utf8).ok_or(0)
+  parses = host.args!().get(1).and_then(Str.from_ascii).and_then(Nat.from_str).ok_or(0)
   parsed(1, parses, 0) is (
     Ok(count) then (
       host.println!("${parses} parses")

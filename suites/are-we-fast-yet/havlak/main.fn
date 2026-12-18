@@ -51,7 +51,7 @@ Cfg : {blocks: List(Block), start: Ref}.(
 
   edge : (Cfg, Nat, Nat) -> Cfg
   edge(cfg, from, to) -> (
-    Cfg(cfg) = cfg.created(from).created(to)
+    cfg = cfg.created(from).created(to)
     blocks = cfg.blocks.update(from, |b| {out_edges: b.out_edges.append(to), *b})
     Cfg({blocks: blocks.update(to, |b| {in_edges: b.in_edges.append(from), *b}), *cfg})
   )
@@ -141,7 +141,7 @@ Lsg : {loops: List(SimpleLoop), counter: Nat}.(
   loop(Lsg({loops, *}), l) -> loops.get(l).ok_or(simple_loop(Null, True, 0))
 
   with_loop : (Lsg, Nat, SimpleLoop -> SimpleLoop) -> Lsg
-  with_loop(Lsg(lsg), l, f) -> Lsg({loops: lsg.loops.update(l, f), *lsg})
+  with_loop(lsg, l, f) -> Lsg({loops: lsg.loops.update(l, f), *lsg})
 
   created : (Lsg, Nat, Bool) -> (Lsg, Nat)
   created(Lsg({loops, counter}), header, reducible) -> (Lsg({loops: loops.append(simple_loop(At(header), reducible, counter)), counter: counter + 1}), loops.len())
@@ -193,16 +193,16 @@ Finder : {
   node(Finder({nodes, *}), n) -> nodes.get(n).ok_or(no_node)
 
   with_node : (Finder, Nat, Node -> Node) -> Finder
-  with_node(Finder(s), n, f) -> Finder({nodes: s.nodes.update(n, f), *s})
+  with_node(s, n, f) -> Finder({nodes: s.nodes.update(n, f), *s})
 
   kind_of : (Finder, Nat) -> Class
   kind_of(Finder({kind, *}), w) -> kind.get(w).ok_or(Dead)
 
   with_kind : (Finder, Nat, Class) -> Finder
-  with_kind(Finder(s), w, class) -> Finder({kind: s.kind.set(w, class), *s})
+  with_kind(s, w, class) -> Finder({kind: s.kind.set(w, class), *s})
 
   with_header : (Finder, Nat, Nat) -> Finder
-  with_header(Finder(s), w, header) -> Finder({header: s.header.set(w, header), *s})
+  with_header(s, w, header) -> Finder({header: s.header.set(w, header), *s})
 
   number_of : (Finder, Nat) -> Nat
   number_of(Finder({number, *}), block) -> number.get(block).ok_or(unvisited)
@@ -211,10 +211,10 @@ Finder : {
   non_back_preds_of(Finder({non_back_preds, *}), w) -> non_back_preds.get(w).ok_or([])
 
   with_non_back_pred : (Finder, Nat, Nat) -> Finder
-  with_non_back_pred(Finder(s), w, v) -> Finder({non_back_preds: s.non_back_preds.update(w, |set| with_added(set, v)), *s})
+  with_non_back_pred(s, w, v) -> Finder({non_back_preds: s.non_back_preds.update(w, |set| with_added(set, v)), *s})
 
   with_back_pred : (Finder, Nat, Nat) -> Finder
-  with_back_pred(Finder(s), w, v) -> Finder({back_preds: s.back_preds.update(w, .append(v)), *s})
+  with_back_pred(s, w, v) -> Finder({back_preds: s.back_preds.update(w, .append(v)), *s})
 
   is_ancestor : (Finder, Nat, Nat) -> Bool
   is_ancestor(Finder({last, *}), w, v) -> w <= v & v <= last.get(w).ok_or(0)
@@ -238,13 +238,12 @@ Finder : {
   # Numbers the blocks depth first from `block`, which is numbered
   # `current`, and returns the last number given.
   dfs : (Finder, Nat, Nat) -> (Finder, Nat)
-  dfs(Finder(finder), block, current) -> (
+  dfs(finder, block, current) -> (
     finder = Finder({number: finder.number.insert(block, current), *finder}).with_node(current, |_| {parent: current, bb: At(block), loop: Null, dfs: current})
     (finder, last_id) = finder.cfg.block(block).out_edges.fold((finder, current), |(finder, last_id), target|
       if finder.number_of(target) == unvisited then finder.dfs(target, last_id + 1) else (finder, last_id)
     )
-    Finder(fields) = finder
-    (Finder({last: fields.last.set(current, last_id), *fields}), last_id)
+    (Finder({last: finder.last.set(current, last_id), *finder}), last_id)
   )
 
   # Sorts each block's edges in into those from its ancestors, which close
@@ -281,8 +280,7 @@ Finder : {
       kind = finder.kind_of(w)
       if pool.is_empty() & kind != SelfLoop return (finder, True)
       (lsg, loop) = finder.lsg.created(block, kind != Irreducible)
-      Finder(fields) = finder
-      (Finder({lsg, *fields}).attributes_set(w, pool, loop), True)
+      (Finder({lsg, *finder}).attributes_set(w, pool, loop), True)
     )
   )
 
@@ -313,11 +311,11 @@ Finder : {
   attributes_set : (Finder, Nat, List(Nat), Nat) -> Finder
   attributes_set(finder, w, pool, loop) -> pool.fold(finder.with_node(w, |x| {loop: At(loop), *x}), |finder, n| (
     node = finder.node(n)
-    Finder(finder) = finder.with_header(node.dfs, w).with_node(n, |x| {parent: w, *x})
+    finder = finder.with_header(node.dfs, w).with_node(n, |x| {parent: w, *x})
     (node.loop, node.bb) is (
       (At(inner), _) then Finder({lsg: finder.lsg.parented(inner, loop), *finder})
       (Null, At(block)) then Finder({lsg: finder.lsg.block_added(loop, block), *finder})
-      (Null, Null) then Finder(finder)
+      (Null, Null) then finder
     )
   ))
 )
@@ -346,7 +344,7 @@ find_loops(cfg, lsg) -> (
 
 main! : Host => []
 main!(host) -> (
-  find_loop_iterations = host.args!().get(1).and_then(Nat.from_utf8).ok_or(0)
+  find_loop_iterations = host.args!().get(1).and_then(Str.from_ascii).and_then(Nat.from_str).ok_or(0)
   cfg = Cfg.empty.created(0).simple()
   lsg = List.range(1500).fold(Lsg.starting(0), |lsg, _| find_loops(cfg, lsg))
   cfg = cfg.constructed(10, 10, 5)

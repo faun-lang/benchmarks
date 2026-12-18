@@ -35,7 +35,7 @@ enter((seen, reached), to) if seen.get(to) == Ok(False) then (seen.set(to, True)
 enter(found, _) -> found
 
 main!(host) -> (
-  size = host.args!().get(1).and_then(Nat.from_utf8).ok_or(0)
+  size = host.args!().get(1).and_then(Str.from_ascii).and_then(Nat.from_str).ok_or(0)
   graph = Graph.new(size)
   sources = seeds(999, 4).map(|seed| below(seed, size))
   host.println!("${size + graph.edges()}")
