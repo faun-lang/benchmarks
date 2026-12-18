@@ -25,8 +25,7 @@ rounds(depth, most) -> (
 )
 
 main!(host) -> (
-  args = host.args!()
-  most = args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  most = host.args!().get(1).and_then(Nat.from_utf8).ok_or(0)
   host.println!("${Tree.new(most + 1).len()}")
   long_lived = Tree.new(most)
   host.print_lines!(rounds(least, most).map(|n| "${n}"))

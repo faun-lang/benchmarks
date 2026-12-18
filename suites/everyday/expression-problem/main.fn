@@ -41,8 +41,7 @@ next : U64 -> U64
 next(seed) -> seed * 6364136223846793005 + 1442695040888963407
 
 main!(host) -> (
-  args = host.args!()
-  depth = args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  depth = host.args!().get(1).and_then(Nat.from_utf8).ok_or(0)
   expr = build(depth, 1)
   simple = expr.simplify()
   host.println!("${expr.len()} parts make ${expr.evaluate()}")

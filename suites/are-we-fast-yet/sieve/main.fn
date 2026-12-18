@@ -38,8 +38,7 @@ inner_loop(iterations, total) -> (
 
 main! : Host => []
 main!(host) -> (
-  args = host.args!()
-  iterations = args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  iterations = host.args!().get(1).and_then(Nat.from_utf8).ok_or(0)
   inner_loop(iterations, 0) is (
     Ok(total) then (
       host.print_lines!(["ok", "${total}"])

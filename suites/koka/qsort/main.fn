@@ -30,8 +30,7 @@ rounds(size, n, total) -> rounds(size, n - 1, total + sort(random_list(size, U32
 
 main! : Host => []
 main!(host) -> (
-  args = host.args!()
-  n = args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(0)
   total = rounds(n, 100, 0)
   host.println!("total: ${total}")
   host.exit!(0)
