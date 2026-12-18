@@ -256,6 +256,24 @@ def users(size, output):
     output.write(text.encode())
 
 
+def rows(size, output):
+    """`size` lines of a name and a whole number, split by a comma, as a
+    sensor's log: some names end in `hot`, and some only begin with it."""
+    chance = random.Random(16)
+    names = ["sensor", "redhot", "hotel", "probe", "shot", "gauge", "hotspot", "meter"]
+    for start in range(0, size, 100_000):
+        count = min(100_000, size - start)
+        picked = chance.choices(names, k=count)
+        values = [chance.randrange(100_000) for _ in range(count)]
+        output.write("".join(f"{n},{v}\n" for n, v in zip(picked, values)).encode())
+
+
+def items(size, output):
+    """A JSON object whose `items` are `size` objects, each with one `name`."""
+    names = ",".join(f'{{"name":"item{index:05}"}}' for index in range(size))
+    output.write(f'{{"items":[{names}]}}'.encode())
+
+
 GENERATORS = {
     "data": data,
     "users": users,
@@ -272,4 +290,6 @@ GENERATORS = {
     "puzzles": puzzles,
     "pairs": pairs,
     "maze": maze,
+    "rows": rows,
+    "items": items,
 }

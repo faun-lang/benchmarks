@@ -1,0 +1,16 @@
+# Column sum: the sum of the second comma-separated field of each line of
+# standard input, as `awk -F, '{s += $2} END {print s}'`.
+
+import std.host {Reader}
+
+# The whole number after the first comma in `line`, or zero where there is
+# none.
+second : List(U8) -> Nat
+second(line) -> Nat.from_utf8(line.drop_while(|byte| byte != ',').drop(1)).ok_or(0)
+
+main!(host) -> (
+  (_, summed) = Reader.new(host.stdin).fold_lines!(0, |sum, line| sum + second(line))
+  summed is Ok(sum) else return host.exit!(1)
+  host.println!("${sum}")
+  host.exit!(0)
+)

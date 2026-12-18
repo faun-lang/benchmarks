@@ -1,0 +1,16 @@
+# Grep count: how many lines of standard input hold `hot,`, as `grep -c`.
+
+import std.host {Reader}
+
+# Whether `hot,` is somewhere in `line`.
+has_hot : List(U8) -> Bool
+has_hot(['h', 'o', 't', ',', *_]) -> True
+has_hot([_, *rest]) -> has_hot(rest)
+has_hot([]) -> False
+
+main!(host) -> (
+  (_, counted) = Reader.new(host.stdin).fold_lines!(0, |count, line| if has_hot(line) then count + 1 else count)
+  counted is Ok(count) else return host.exit!(1)
+  host.println!("${count}")
+  host.exit!(0)
+)
