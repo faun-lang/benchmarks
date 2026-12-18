@@ -37,7 +37,7 @@ Expr : [Number(Nat), Add(Expr, Expr), Multiply(Expr, Expr), Negate(Expr)].(
 )
 
 main!(host) -> (
-  depth = host.args!().get(1).and_then(Nat.from_utf8).ok_or(0)
+  depth = host.args!().get(1).and_then(Str.from_ascii).and_then(Nat.from_str).ok_or(0)
   expr = Expr.new(depth, 12345)
   host.println!("${expr.len()}")
   host.println!("${List.range(8).fold(0, |total, pass| (total + expr.evaluate(pass)) % modulus)}")
