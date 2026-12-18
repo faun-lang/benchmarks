@@ -102,7 +102,7 @@ bilateral(image, w, h, r_sigma) -> (
 )
 
 main!(host) -> (
-  w = host.args!().get(1).and_then(Nat.from_utf8).ok_or(0)
+  w = host.args!().get(1).and_then(Str.from_ascii).and_then(Nat.from_str).ok_or(0)
   h = w
   # The image is `rounds` rows taller than a round's window.
   input = seeds(12345, w * (h + rounds)).map(|seed| F32.round_of_nat((seed % 65535).to_nat() + 1) / 65535.0)
