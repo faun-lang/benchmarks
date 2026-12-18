@@ -34,7 +34,7 @@ written(text, depth, seed) -> (
   seed = next(seed)
   kind = if depth == 0 then 0 else seed % 8
   kind is (
-    0 then (text.concat((1 + (seed >> 8) % 99).to_str().to_utf8()), seed)
+    0 then (text.concat("${1 + (seed >> 8) % 99}".to_utf8()), seed)
     1 then written(text.append('-'), depth - 1, seed)
     2 then (
       (text, seed) = written(text.append('('), depth - 1, seed)
@@ -160,7 +160,7 @@ main!(host) -> (
   count = args.get(1).and_then(Nat.from_utf8).ok_or(0)
   nothing = {characters: 0, right: 0, ends: 0, unclosed: 0, tokens: 0, divisions: 0, mixed: 0}
   tally = seeds(12345, count).fold(nothing, counted)
-  host.print_lines!([tally.characters, tally.right, tally.ends, tally.unclosed, tally.tokens, tally.divisions].map(.to_str()))
+  host.print_lines!([tally.characters, tally.right, tally.ends, tally.unclosed, tally.tokens, tally.divisions].map(|n| "${n}"))
   host.println!("${tally.mixed}")
   host.exit!(0)
 )

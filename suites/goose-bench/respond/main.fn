@@ -69,7 +69,7 @@ main!(host) -> (
     written = Response.new(seed).to_json()
     (bytes + written.len(), mixed ^ (hash(written) * 31 + U64.wrap(at)))
   ))
-  host.print_lines!([count, bytes].map(.to_str()))
+  host.print_lines!([count, bytes].map(|n| "${n}"))
   host.println!("${mixed}")
   host.exit!(0)
 )
