@@ -13,7 +13,7 @@
 # - `build`: the command that builds a program, run in a fresh copy of its
 #   folder, `{output}` being the program to write and `{size}` the size it
 #   will run at. Every language builds for x86-64-v3, optimised as its
-#   users would for a release, and stripped. C is built with
+#   users would for a release, and stripped. C and C++ are built with
 #   -ffp-contract=off, as no other language fuses `a*b+c` on its own.
 # - `version`: the command whose first line names the compiler.
 # - `grammar`, optional: the tree-sitter grammar in the flake's `grammars`
@@ -54,6 +54,25 @@ build = [
 ]
 version = ["cc", "--version"]
 grammar = "c"
+
+[languages.cpp]
+name = "C++"
+source = "main.cpp"
+comment = "//"
+build = [
+  "c++",
+  "-std=c++23",
+  "-O3",
+  "-march=x86-64-v3",
+  "-ffp-contract=off",
+  "-s",
+  "-I.",
+  "main.cpp",
+  "-o",
+  "{output}",
+]
+version = ["c++", "--version"]
+grammar = "cpp"
 
 [languages.rust]
 name = "Rust"
