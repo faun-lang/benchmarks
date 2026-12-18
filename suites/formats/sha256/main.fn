@@ -1,6 +1,6 @@
 # SHA-256: hash standard input, read whole, and print the digest in hex.
 
-package {uses: {sha256: "https://github.com/faun-lang/sha256/releases/download/v0.1.4/4tNPiMFopLEvGwpbcHvwBaVJKjqJtwkdJDU6ErZcBhfX.tar.zst"}}
+package {uses: {sha256: "https://github.com/faun-lang/sha256/releases/download/v0.2.0/9LG5MHv2i4HA4fqYkP1M4kJXF6siL5d4dR1hox37MhZh.tar.zst"}}
 
 import std.host {Host}
 import sha256 {sha256}
