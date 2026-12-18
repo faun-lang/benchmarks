@@ -65,7 +65,7 @@ expect made(5, 20, Leaf, []).len() == 5
 
 main! : Host => []
 main!(host) -> (
-  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(0)
+  n = host.args!().get(1).and_then(Str.from_ascii).and_then(Nat.from_str).ok_or(0)
   trees = made(5, n, Leaf, [])
   last = trees.last().ok_or(Leaf)
   host.println!("${last.fold(0, |_, v, count| if v then count + 1 else count)}")
