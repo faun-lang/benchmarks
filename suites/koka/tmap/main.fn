@@ -32,8 +32,7 @@ rounds(tree, n, total) -> rounds(tree, n - 1, total + tree.map(.add(U32.wrap(n))
 
 main! : Host => []
 main!(host) -> (
-  args = host.args!()
-  n = args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(0)
   tree = Tree.range(1, n)
   total = rounds(tree, 1000, 0)
   host.println!("total: ${total}")

@@ -52,8 +52,7 @@ harris((red, green, blue), w, h) -> (
 )
 
 main!(host) -> (
-  args = host.args!()
-  w = args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  w = host.args!().get(1).and_then(Nat.from_utf8).ok_or(0)
   h = w
   # Each colour plane is `rounds` rows taller than a round's window.
   stride = w * (h + rounds)

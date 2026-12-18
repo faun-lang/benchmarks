@@ -39,8 +39,7 @@ lines(n) -> (
 )
 
 main!(host) -> (
-  args = host.args!()
-  depth = args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  depth = host.args!().get(1).and_then(Nat.from_utf8).ok_or(0)
   host.print_lines!(lines(depth))
   host.exit!(0)
 )
