@@ -47,7 +47,7 @@ Transform : {x: Vec3, y: Vec3, z: Vec3, shift: Vec3}.(
 
   # The same turn, followed by `shift` in place of its own.
   shifted : (Transform, Vec3) -> Transform
-  shifted(Transform(turn), shift) -> Transform({shift, *turn})
+  shifted(transform, shift) -> Transform({shift, *transform})
 
   # `local` carried out, and then `parent`.
   mul : (Transform, Transform) -> Transform
@@ -73,7 +73,7 @@ Node : {id: Nat, local: Transform, world: Transform, children: List(Node)}.(
 
   # A seventh of the nodes move each frame.
   moved : (Node, Nat) -> Node
-  moved(Node(node is {id, local, children, *}), frame) -> (
+  moved(node is Node({id, local, children, *}), frame) -> (
     step = F32.round_of_nat(frame % 5)
     local = if id % 7 == frame % 7 then local.shifted(Vec3.of(step, local.shift.y, 8.0 - step)) else local
     Node({local, children: children.map(.moved(frame)), *node})
@@ -81,7 +81,7 @@ Node : {id: Nat, local: Transform, world: Transform, children: List(Node)}.(
 
   # Every node placed in the world, its parent being at `parent`.
   placed : (Node, Transform) -> Node
-  placed(Node(node), parent) -> (
+  placed(node, parent) -> (
     world = parent * node.local
     Node({world, children: node.children.map(.placed(world)), *node})
   )

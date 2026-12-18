@@ -109,8 +109,7 @@ Scheduler : {
   schedule(sched, At(id)) -> (
     t = sched.task(id)
     if t.holding | (!t.pending & t.waiting) return schedule(sched, t.link)
-    Scheduler(fields) = sched
-    (sched, next) = Scheduler({current: id, *fields}).run(t)
+    (sched, next) = Scheduler({current: id, *sched}).run(t)
     schedule(sched, next)
   )
 
@@ -121,10 +120,10 @@ Scheduler : {
   packet(sched, id) -> sched.packets.get(id).ok_or(no_packet)
 
   with_task : (Scheduler, Nat, Task -> Task) -> Scheduler
-  with_task(Scheduler(sched), id, f) -> Scheduler({tasks: sched.tasks.update(id, f), *sched})
+  with_task(sched, id, f) -> Scheduler({tasks: sched.tasks.update(id, f), *sched})
 
   with_packet : (Scheduler, Nat, Packet -> Packet) -> Scheduler
-  with_packet(Scheduler(sched), id, f) -> Scheduler({packets: sched.packets.update(id, f), *sched})
+  with_packet(sched, id, f) -> Scheduler({packets: sched.packets.update(id, f), *sched})
 
   # The current task's private record, replaced.
   keeping : (Scheduler, Data) -> Scheduler
@@ -206,8 +205,7 @@ Scheduler : {
 
   hold_self : Scheduler -> (Scheduler, Ref)
   hold_self(sched) -> (
-    Scheduler(fields) = sched
-    sched = Scheduler({held: fields.held + 1, *fields}).with_task(fields.current, |t| {holding: True, *t})
+    sched = Scheduler({held: sched.held + 1, *sched}).with_task(sched.current, |t| {holding: True, *t})
     (sched, sched.task(sched.current).link)
   )
 
@@ -225,8 +223,7 @@ Scheduler : {
   queue_packet : (Scheduler, Nat) -> (Scheduler, Ref)
   queue_packet(sched is Scheduler({current, *}), id) -> (
     to = sched.packet(id).identity
-    Scheduler(fields) = sched
-    sched = Scheduler({queued: fields.queued + 1, *fields}).with_packet(id, |p| {link: Null, identity: current, *p})
+    sched = Scheduler({queued: sched.queued + 1, *sched}).with_packet(id, |p| {link: Null, identity: current, *p})
     t = sched.task(to)
     t.input is (
       Null then (
