@@ -36,7 +36,7 @@ written(text, depth, seed) -> (
 atom : U64 -> List(U8)
 atom(seed) if (seed >> 8) % 2 == 0 then
   seeds(seed, 3 + below(seed, 12)).map(letter)
-atom(seed) -> ((seed >> 16) % 100000).to_str().to_utf8()
+atom(seed) -> "${(seed >> 16) % 100000}".to_utf8()
 
 # The form `text` starts with, and the text after it.
 form : List(U8) -> Result((Sexp, List(U8)), Problem)

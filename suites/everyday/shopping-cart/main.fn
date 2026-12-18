@@ -10,9 +10,9 @@ Cart : List({name: Str, quantity: Nat}).(
   remove : (Cart, Str) -> Cart
   remove(Cart(items), name) -> Cart(items.filter(|item| item.name != name))
 
-  to_str : Cart -> Str
-  to_str(Cart([])) -> "nothing"
-  to_str(Cart(items)) -> items.map(|item| "${item.name} ${item.quantity}").join(", ")
+  summary : Cart -> Str
+  summary(Cart([])) -> "nothing"
+  summary(Cart(items)) -> items.map(|item| "${item.name} ${item.quantity}").join(", ")
 )
 
 # The cart in use, and those saved, the last saved first.
@@ -33,7 +33,7 @@ change({cart, saved}, line) -> line.split(" ") is (
 main!(host) -> (
   host.stdin.lines!() is Ok(lines) else return host.exit!(1)
   lines.try_fold({cart: Cart([]), saved: []}, change) is Ok({cart, saved}) else return host.exit!(1)
-  host.println!("in the cart: ${cart}")
-  host.println!("last saved: ${saved.first().ok_or(Cart([]))}")
+  host.println!("in the cart: ${cart.summary()}")
+  host.println!("last saved: ${saved.first().ok_or(Cart([])).summary()}")
   host.exit!(0)
 )
