@@ -1297,9 +1297,10 @@ def across_suites(by_program):
         "means, so that a large suite counts for no more than a small one. Only "
         "plain versions are in these tables; tuned ones are under Plain and tuned."
         + (
-            f" {', '.join(alone)} are in one suite alone, so their mean is that "
-            "suite's, given under each table rather than in a column that would be "
-            "empty but for one row."
+            f" {', '.join(alone)} {'is' if len(alone) == 1 else 'are'} in one suite "
+            f"alone, so {'its' if len(alone) == 1 else 'their'} mean is that suite's, "
+            "given under each table rather than in a column that would be empty but "
+            "for one row."
             if alone
             else ""
         ),
