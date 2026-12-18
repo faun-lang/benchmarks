@@ -429,7 +429,7 @@ rap_benchmark_minified = [
   "\",\"TableViewer\"]]}]]}",
 ].join("")
 
-Json : [Object(Members), Array(List(Json)), Number(Str), String(Str), Null, True, False]
+Json : [Object(Members), Array(List(Json)), Number(Str), String(Str), Null, Bool(Bool)]
 
 # An object's names and values, in order, with the index of each name by a
 # hash of it as minimal-json keeps it: 32 slots, each the index plus one, 0
@@ -513,8 +513,8 @@ Parser : {input: List(U8), at: Nat, line: Nat, column: Nat, kept: List(U8)}.(
   value : Parser -> Parsed(Json)
   value(p) -> current(p) is (
     Ok('n') then word(read(p), "ull".to_utf8(), Null)
-    Ok('t') then word(read(p), "rue".to_utf8(), True)
-    Ok('f') then word(read(p), "alse".to_utf8(), False)
+    Ok('t') then word(read(p), "rue".to_utf8(), Bool(True))
+    Ok('f') then word(read(p), "alse".to_utf8(), Bool(False))
     Ok('"') then (
       (text, p) = string(p)?
       Ok((String(text), p))
