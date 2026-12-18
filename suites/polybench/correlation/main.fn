@@ -33,8 +33,7 @@ correlation(data, m) -> (
 
 main!(host) -> (
   # As many columns as rows.
-  args = host.args!()
-  m = args.get(1).and_then(Nat.from_utf8).ok_or(0)
+  m = host.args!().get(1).and_then(Nat.from_utf8).ok_or(0)
   n = m
   # Each value, in millionths, cut to a whole number and summed.
   checksum = List.range(rounds).fold(0, |checksum, r| (
