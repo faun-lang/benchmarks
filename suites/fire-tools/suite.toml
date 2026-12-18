@@ -1,0 +1,29 @@
+name = "Fire tools"
+description = "The command-line tasks Fire measures its tools on: counting matching lines, summing a column and picking names out of JSON."
+upstream = "https://github.com/justrach/firelang/tree/main/bench"
+license = "../../LICENSE"
+order = 10
+
+[programs.grep-count]
+tags = ["strings", "lines", "streaming"]
+focus = "text"
+input = "rows"
+check = 300
+quick = 800_000
+full = 8_000_000
+
+[programs.column-sum]
+tags = ["strings", "lines", "parsing numbers", "streaming"]
+focus = "text"
+input = "rows"
+check = 300
+quick = 800_000
+full = 80_000_000
+
+[programs.json-names]
+tags = ["parser", "strings", "trees", "allocation"]
+focus = "text"
+input = "items"
+check = 300
+quick = 5_000
+full = 49_931

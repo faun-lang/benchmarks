@@ -1,0 +1,28 @@
+# JSON names: each `name` of the objects in `items`, as `jq -r '.items[].name'`.
+
+package {uses: {json: "https://github.com/faun-lang/json/releases/download/v0.3.1/FA3K7VHkzT2GoKL6cBexL9Tt9dnxPMAopX7RVqf6yTPH.tar.zst"}}
+
+import json {Json, String, Array, Object}
+
+# The member of `value` called `key`, where it is an object that has one.
+member : (Json, Str) -> Result(Json, [Missing])
+member(Object(members), key) -> members.find(|(name, _)| name == key).map_ok(|(_, value)| value).map_err(|_| Missing)
+member(_, _) -> Err(Missing)
+
+# The names of the items, each a line.
+names : Json -> Result(List(Str), [Missing])
+names(document) -> (
+  member(document, "items")? is Array(items) else return Err(Missing)
+  items.try_map(|item| member(item, "name")? is (
+    String(name) then Ok("${name}\n")
+    _ then Err(Missing)
+  ))
+)
+
+main!(host) -> (
+  host.stdin.read_to_str!() is Ok(text) else return host.exit!(1)
+  Json.from_str(text) is Ok(document) else return host.exit!(1)
+  names(document) is Ok(lines) else return host.exit!(1)
+  host.print!(lines.join(""))
+  host.exit!(0)
+)
