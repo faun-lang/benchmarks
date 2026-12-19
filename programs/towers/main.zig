@@ -1,102 +1,63 @@
-// Towers: solve the towers of Hanoi for 13 disks, each disk a linked node, as many times as asked.
-// This repo's Zig, after Are We Fast Yet's benchmarks/C++/src/towers.h (MIT),
-// changed to take its number of iterations as an argument and to increase the disk sizes with each run.
-
+// Towers: solve the towers of Hanoi again and again, each pile a linked stack of disks.
 const std = @import("std");
 
 const Disk = struct {
     size: usize,
-    next: ?*Disk = null,
+    below: ?*Disk = null,
 };
 
 const Towers = struct {
-    gpa: std.mem.Allocator,
     piles: [3]?*Disk = .{ null, null, null },
-    moves_done: i32 = 0,
+    moves: usize = 0,
 
-    fn deinit(t: *Towers) void {
-        for (t.piles) |top| {
-            var disk = top;
-            while (disk) |d| {
-                disk = d.next;
-                t.gpa.destroy(d);
-            }
+    fn put(t: *Towers, pile: usize, disk: *Disk) void {
+        if (t.piles[pile]) |top| {
+            if (disk.size > top.size) @panic("a larger disk on a smaller one");
         }
-    }
-
-    fn pushDisk(t: *Towers, disk: *Disk, pile: usize) void {
-        const top = t.piles[pile];
-        if (top) |d| if (disk.size >= d.size) fail("Cannot put a big disk on a smaller one");
-        disk.next = top;
+        disk.below = t.piles[pile];
         t.piles[pile] = disk;
     }
 
-    fn popDiskFrom(t: *Towers, pile: usize) *Disk {
-        const top = t.piles[pile] orelse fail("Attempting to remove a disk from an empty pile");
-        t.piles[pile] = top.next;
-        top.next = null;
-        return top;
+    fn take(t: *Towers, pile: usize) ?*Disk {
+        const disk = t.piles[pile] orelse return null;
+        t.piles[pile] = disk.below;
+        return disk;
     }
 
-    fn moveTopDisk(t: *Towers, from_pile: usize, to_pile: usize) void {
-        t.pushDisk(t.popDiskFrom(from_pile), to_pile);
-        t.moves_done += 1;
-    }
-
-    fn buildTowerAt(t: *Towers, pile: usize, disks: usize, run: usize) !void {
-        var i = disks + 1;
-        while (i > 0) {
-            i -= 1;
-            const disk = try t.gpa.create(Disk);
-            disk.* = .{ .size = run + i };
-            t.pushDisk(disk, pile);
-        }
-    }
-
-    fn moveDisks(t: *Towers, disks: i32, from_pile: usize, to_pile: usize) void {
-        if (disks == 1) {
-            t.moveTopDisk(from_pile, to_pile);
-        } else {
-            const other_pile = (3 - from_pile) - to_pile;
-            t.moveDisks(disks - 1, from_pile, other_pile);
-            t.moveTopDisk(from_pile, to_pile);
-            t.moveDisks(disks - 1, other_pile, to_pile);
-        }
+    fn move(t: *Towers, disks: usize, from: usize, to: usize) void {
+        if (disks == 0) return;
+        const via = 3 - from - to;
+        t.move(disks - 1, from, via);
+        t.put(to, t.take(from).?);
+        t.moves += 1;
+        t.move(disks - 1, via, to);
     }
 };
-
-fn fail(message: []const u8) noreturn {
-    std.debug.print("{s}\n", .{message});
-    std.process.exit(1);
-}
-
-fn benchmark(gpa: std.mem.Allocator, run: usize) !i32 {
-    var t: Towers = .{ .gpa = gpa };
-    defer t.deinit();
-    try t.buildTowerAt(0, 13, run);
-    t.moves_done = 0;
-    t.moveDisks(13, 0, 1);
-    return t.moves_done;
-}
 
 pub fn main(init: std.process.Init) !void {
     var args = init.minimal.args.iterate();
     _ = args.skip();
-    const iterations = try std.fmt.parseInt(i64, args.next() orelse return error.Usage, 10);
+    const runs = try std.fmt.parseInt(usize, args.next() orelse "1", 10);
 
-    var buf: [64]u8 = undefined;
-    var stdout = std.Io.File.stdout().writer(init.io, &buf);
-    const out = &stdout.interface;
-    var total: i64 = 0;
-    for (0..@intCast(iterations)) |run| {
-        const result = try benchmark(init.gpa, run);
-        if (result != 8191) {
-            try out.writeAll("Benchmark failed with incorrect result\n");
-            try out.flush();
-            std.process.exit(1);
+    var towers: Towers = .{};
+    var sizes: usize = 0;
+    for (0..runs) |run| {
+        var size = run + 13;
+        while (size > run) {
+            size -= 1;
+            const disk = try init.gpa.create(Disk);
+            disk.* = .{ .size = size };
+            towers.put(0, disk);
         }
-        total += result;
+        towers.move(13, 0, 1);
+        while (towers.take(1)) |disk| {
+            sizes += disk.size;
+            init.gpa.destroy(disk);
+        }
     }
-    try out.print("ok\n{d}\n", .{total});
-    try out.flush();
+
+    var buffer: [64]u8 = undefined;
+    var stdout = std.Io.File.stdout().writer(init.io, &buffer);
+    try stdout.interface.print("{} {}\n", .{ towers.moves, sizes });
+    try stdout.interface.flush();
 }

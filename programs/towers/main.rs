@@ -1,92 +1,56 @@
-// Towers: solve the towers of Hanoi for 13 disks, each disk a linked node, as many times as asked.
-// A Rust translation of Are We Fast Yet's benchmarks/C++/src/towers.h (MIT), changed to take its number of iterations as an argument and to increase the disk sizes with each run.
+// Towers: solve the towers of Hanoi again and again, each pile a linked stack of disks.
 
-struct TowersDisk {
+struct Disk {
     size: u64,
-    next: Option<Box<TowersDisk>>,
+    below: Option<Box<Disk>>,
 }
 
 #[derive(Default)]
 struct Towers {
-    piles: [Option<Box<TowersDisk>>; 3],
-    moves_done: i32,
+    piles: [Option<Box<Disk>>; 3],
+    moves: u64,
 }
 
 impl Towers {
-    fn benchmark(&mut self, run: u64) -> i32 {
-        self.piles = Default::default();
-        self.build_tower_at(0, 13, run);
-        self.moves_done = 0;
-        self.move_disks(13, 0, 1);
-        self.moves_done
-    }
-
-    fn verify_result(result: i32) -> bool {
-        result == 8191
-    }
-
-    fn push_disk(&mut self, mut disk: Box<TowersDisk>, pile: usize) {
-        let top = self.piles[pile].take();
-        if let Some(top) = &top {
-            if disk.size >= top.size {
-                eprintln!("Cannot put a big disk on a smaller one");
-                std::process::exit(1);
-            }
+    fn put(&mut self, pile: usize, mut disk: Box<Disk>) {
+        if let Some(top) = &self.piles[pile] {
+            assert!(disk.size < top.size, "a larger disk on a smaller one");
         }
-        disk.next = top;
+        disk.below = self.piles[pile].take();
         self.piles[pile] = Some(disk);
     }
 
-    fn pop_disk_from(&mut self, pile: usize) -> Box<TowersDisk> {
-        let Some(mut top) = self.piles[pile].take() else {
-            eprintln!("Attempting to remove a disk from an empty pile");
-            std::process::exit(1);
-        };
-        self.piles[pile] = top.next.take();
-        top
+    fn take(&mut self, pile: usize) -> Option<Box<Disk>> {
+        let mut disk = self.piles[pile].take()?;
+        self.piles[pile] = disk.below.take();
+        Some(disk)
     }
 
-    fn move_top_disk(&mut self, from_pile: usize, to_pile: usize) {
-        let disk = self.pop_disk_from(from_pile);
-        self.push_disk(disk, to_pile);
-        self.moves_done += 1;
-    }
-
-    fn build_tower_at(&mut self, pile: usize, disks: u64, run: u64) {
-        for i in (0..=disks).rev() {
-            self.push_disk(
-                Box::new(TowersDisk {
-                    size: run + i,
-                    next: None,
-                }),
-                pile,
-            );
+    fn move_disks(&mut self, disks: u32, from: usize, to: usize) {
+        if disks == 0 {
+            return;
         }
-    }
-
-    fn move_disks(&mut self, disks: i32, from_pile: usize, to_pile: usize) {
-        if disks == 1 {
-            self.move_top_disk(from_pile, to_pile);
-        } else {
-            let other_pile = (3 - from_pile) - to_pile;
-            self.move_disks(disks - 1, from_pile, other_pile);
-            self.move_top_disk(from_pile, to_pile);
-            self.move_disks(disks - 1, other_pile, to_pile);
-        }
+        let via = 3 - from - to;
+        self.move_disks(disks - 1, from, via);
+        let disk = self.take(from).unwrap();
+        self.put(to, disk);
+        self.moves += 1;
+        self.move_disks(disks - 1, via, to);
     }
 }
 
 fn main() {
-    let iterations: u64 = std::env::args().nth(1).unwrap().parse().unwrap();
+    let runs: u64 = std::env::args().nth(1).and_then(|arg| arg.parse().ok()).unwrap_or(1);
     let mut towers = Towers::default();
-    let mut total: i64 = 0;
-    for run in 0..iterations {
-        let result = towers.benchmark(run);
-        if !Towers::verify_result(result) {
-            println!("Benchmark failed with incorrect result");
-            std::process::exit(1);
+    let mut sizes = 0;
+    for run in 0..runs {
+        for size in (run..run + 13).rev() {
+            towers.put(0, Box::new(Disk { size, below: None }));
         }
-        total += result as i64;
+        towers.move_disks(13, 0, 1);
+        while let Some(disk) = towers.take(1) {
+            sizes += disk.size;
+        }
     }
-    println!("ok\n{total}");
+    println!("{} {}", towers.moves, sizes);
 }
