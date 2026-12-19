@@ -1,184 +1,107 @@
-// LZ77: compress generated log-like text with a hash table of recent positions, decompress it, and print the compressed size and a hash of what came back.
-// hbench's benchmarks/13_lz77/bench.go (BSD-3-Clause), changed only to take its size as its argument.
+// LZ77: compress generated log text, finding matches through a hash table, decompress it, and check the round trip.
 package main
 
 import (
 	"bytes"
+	"encoding/binary"
 	"fmt"
 	"os"
 	"strconv"
 )
 
-const (
-	hashSize = 65536
-	maxDist  = 32767
-	maxMatch = 131
-)
+const phrase = "GET /api/v2/frame?engine=bitters&pass=deferred&page="
 
-func loadU32LE(b []byte, off int) uint32 {
-	return uint32(b[off]) | uint32(b[off+1])<<8 | uint32(b[off+2])<<16 | uint32(b[off+3])<<24
+func nextRandom(state *uint64) uint64 {
+	*state += 0x9e3779b97f4a7c15
+	z := *state
+	z = (z ^ z>>30) * 0xbf58476d1ce4e5b9
+	z = (z ^ z>>27) * 0x94d049bb133111eb
+	return z ^ z>>31
 }
 
-func hash4(v uint32) uint32 {
-	return (v * 2654435761) >> 16
-}
-
-func lz77Compress(src, dst []byte) int {
-	n := len(src)
-	ht := make([]uint32, hashSize)
-	for i := range ht {
-		ht[i] = 0xFFFFFFFF
-	}
-
-	ip := 0
-	op := 0
-	litStart := 0
-
-	for ip+4 <= n {
-		h := hash4(loadU32LE(src, ip))
-		cand := ht[h]
-		ht[h] = uint32(ip)
-
-		bestLen := 0
-		bestDist := 0
-		if cand != 0xFFFFFFFF && ip > int(cand) && (ip-int(cand)) <= maxDist {
-			cPos := int(cand)
-			dist := ip - cPos
-			maxL := n - ip
-			if maxL > maxMatch {
-				maxL = maxMatch
-			}
-			mlen := 0
-			for mlen < maxL && src[cPos+mlen] == src[ip+mlen] {
-				mlen++
-			}
-			if mlen >= 4 {
-				bestLen = mlen
-				bestDist = dist
-			}
-		}
-
-		if bestLen >= 4 {
-			for litStart < ip {
-				chunk := ip - litStart
-				if chunk > 128 {
-					chunk = 128
-				}
-				dst[op] = byte(chunk - 1)
-				op++
-				copy(dst[op:op+chunk], src[litStart:litStart+chunk])
-				op += chunk
-				litStart += chunk
-			}
-			dst[op] = byte(128 + (bestLen - 4))
-			dst[op+1] = byte(bestDist & 0xFF)
-			dst[op+2] = byte((bestDist >> 8) & 0xFF)
-			op += 3
-
-			nextIP := ip + bestLen
-			for cur := ip + 1; cur < nextIP && cur+4 <= n; cur++ {
-				ht[hash4(loadU32LE(src, cur))] = uint32(cur)
-			}
-			ip = nextIP
-			litStart = ip
+// generate returns lines of the phrase and a digit, and now and then eight bytes of noise.
+func generate(length int) []byte {
+	text := make([]byte, 0, length+64)
+	var state uint64
+	for len(text) < length {
+		r := nextRandom(&state)
+		if r%4 != 0 {
+			text = append(text, phrase...)
+			text = append(text, byte('0'+r/4%10), '\n')
 		} else {
-			ip++
+			text = binary.LittleEndian.AppendUint64(text, r)
 		}
 	}
-
-	for litStart < n {
-		chunk := n - litStart
-		if chunk > 128 {
-			chunk = 128
-		}
-		dst[op] = byte(chunk - 1)
-		op++
-		copy(dst[op:op+chunk], src[litStart:litStart+chunk])
-		op += chunk
-		litStart += chunk
-	}
-
-	return op
+	return text[:length]
 }
 
-func lz77Decompress(src, dst []byte) int {
-	compLen := len(src)
-	ip := 0
-	op := 0
-	for ip < compLen {
-		tag := src[ip]
-		ip++
+func hash(b []byte) uint32 {
+	return binary.LittleEndian.Uint32(b) * 2654435761 >> 16
+}
+
+// putLiterals writes runs of up to 128 literal bytes, each after its length less one.
+func putLiterals(out, literals []byte) []byte {
+	for len(literals) > 0 {
+		run := min(len(literals), 128)
+		out = append(out, byte(run-1))
+		out = append(out, literals[:run]...)
+		literals = literals[run:]
+	}
+	return out
+}
+
+// compress writes a match as 128 plus its length less 4, then its distance back, low byte first.
+func compress(text []byte) []byte {
+	out := make([]byte, 0, len(text)+len(text)/128+1)
+	last := make([]uint32, 65536)
+	start, at := 0, 0
+	for at+4 <= len(text) {
+		h := hash(text[at:])
+		candidate := int(last[h])
+		last[h] = uint32(at)
+		distance, length := at-candidate, 0
+		if distance > 0 && distance < 65536 {
+			for length < 131 && at+length < len(text) && text[candidate+length] == text[at+length] {
+				length++
+			}
+		}
+		if length < 4 {
+			at++
+			continue
+		}
+		out = putLiterals(out, text[start:at])
+		out = append(out, byte(128+length-4), byte(distance), byte(distance>>8))
+		at += length
+		start = at
+	}
+	return putLiterals(out, text[start:])
+}
+
+func decompress(in []byte) []byte {
+	var out []byte
+	for at := 0; at < len(in); {
+		tag := int(in[at])
 		if tag < 128 {
-			length := int(tag) + 1
-			copy(dst[op:op+length], src[ip:ip+length])
-			ip += length
-			op += length
+			out = append(out, in[at+1:at+tag+2]...)
+			at += tag + 2
 		} else {
-			length := int(tag-128) + 4
-			dist := int(src[ip]) | (int(src[ip+1]) << 8)
-			ip += 2
-			matchPos := op - dist
-			for k := 0; k < length; k++ {
-				dst[op+k] = dst[matchPos+k]
+			distance := int(in[at+1]) | int(in[at+2])<<8
+			// Byte by byte, since a match may overlap what it copies.
+			for range tag - 128 + 4 {
+				out = append(out, out[len(out)-distance])
 			}
-			op += length
+			at += 3
 		}
 	}
-	return op
+	return out
 }
 
 func main() {
-	mib := 16
-	if len(os.Args) > 1 {
-		mib, _ = strconv.Atoi(os.Args[1])
+	mib, _ := strconv.Atoi(os.Args[1])
+	text := generate(mib << 20)
+	compressed := compress(text)
+	if !bytes.Equal(decompress(compressed), text) {
+		panic("the round trip changed the text")
 	}
-	corpusLen := mib * 1024 * 1024
-	src := make([]byte, corpusLen)
-	comp := make([]byte, corpusLen+corpusLen/32+64)
-	dec := make([]byte, corpusLen)
-
-	const phrase = "GET /api/v2/telemetry/frame?engine=bitters&shader=spirv16&pass=deferred HTTP/1.1\n"
-	plen := len(phrase)
-	var rng uint64 = 0x123456789ABCDEF0
-	pos := 0
-	for pos < corpusLen {
-		rng += 0x9E3779B97F4A7C15
-		z := rng
-		z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9
-		z = (z ^ (z >> 27)) * 0x94D049BB133111EB
-		z = z ^ (z >> 31)
-		if (z & 3) != 0 {
-			take := corpusLen - pos
-			if take > plen {
-				take = plen
-			}
-			copy(src[pos:pos+take], phrase[:take])
-			if take > 12 {
-				src[pos+11] = byte('0' + ((z >> 4) & 7))
-			}
-			pos += take
-		} else {
-			run := 8 + int((z>>8)&15)
-			if run > corpusLen-pos {
-				run = corpusLen - pos
-			}
-			for k := 0; k < run; k++ {
-				src[pos+k] = byte(((z >> uint((k&7)*8)) ^ uint64(pos+k)) & 0xFF)
-			}
-			pos += run
-		}
-	}
-
-	compLen := lz77Compress(src, comp)
-	decLen := lz77Decompress(comp[:compLen], dec)
-	if decLen != corpusLen || !bytes.Equal(src, dec) {
-		os.Exit(1)
-	}
-
-	var h uint64 = 14695981039346656037
-	for _, b := range dec {
-		h = (h ^ uint64(b)) * 1099511628211
-	}
-
-	fmt.Printf("RESULT=%d:%d\n", compLen, h)
+	fmt.Println(len(compressed))
 }

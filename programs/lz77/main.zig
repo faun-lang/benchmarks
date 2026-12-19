@@ -1,162 +1,112 @@
-// LZ77: compress generated log-like text with a hash table of recent positions, decompress it, and print the compressed size and a hash of what came back.
-// hbench's benchmarks/13_lz77/bench.zig (BSD-3-Clause), changed only to take its size as its argument.
+// LZ77: compress generated log text, finding matches through a hash table, decompress it, and check the round trip.
 const std = @import("std");
 
-const HASH_SIZE: usize = 65536;
-const MAX_DIST: usize = 32767;
-const MAX_MATCH: usize = 131;
+const phrase = "GET /api/v2/frame?engine=bitters&pass=deferred&page=";
 
-inline fn loadU32Le(p: [*]const u8) u32 {
-    return @as(u32, p[0]) | (@as(u32, p[1]) << 8) | (@as(u32, p[2]) << 16) | (@as(u32, p[3]) << 24);
+fn nextRandom(state: *u64) u64 {
+    state.* +%= 0x9e3779b97f4a7c15;
+    var z = state.*;
+    z = (z ^ (z >> 30)) *% 0xbf58476d1ce4e5b9;
+    z = (z ^ (z >> 27)) *% 0x94d049bb133111eb;
+    return z ^ (z >> 31);
 }
 
-inline fn hash4(v: u32) usize {
-    return @as(usize, (v *% 2654435761) >> 16);
-}
-
-fn lz77Compress(alloc: std.mem.Allocator, src: []const u8, dst: []u8) !usize {
-    const ht = try alloc.alloc(u32, HASH_SIZE);
-    defer alloc.free(ht);
-    @memset(ht, 0xFFFFFFFF);
-
-    const n = src.len;
-    var ip: usize = 0;
-    var op: usize = 0;
-    var lit_start: usize = 0;
-
-    while (ip + 4 <= n) {
-        const h = hash4(loadU32Le(src.ptr + ip));
-        const cand = ht[h];
-        ht[h] = @intCast(ip);
-
-        var best_len: usize = 0;
-        var best_dist: usize = 0;
-        if (cand != 0xFFFFFFFF and ip > @as(usize, cand) and (ip - @as(usize, cand)) <= MAX_DIST) {
-            const c_idx: usize = @intCast(cand);
-            const dist = ip - c_idx;
-            const max_l = @min(n - ip, MAX_MATCH);
-            var mlen: usize = 0;
-            while (mlen < max_l and src[c_idx + mlen] == src[ip + mlen]) {
-                mlen += 1;
-            }
-            if (mlen >= 4) {
-                best_len = mlen;
-                best_dist = dist;
-            }
-        }
-
-        if (best_len >= 4) {
-            while (lit_start < ip) {
-                const chunk = @min(ip - lit_start, 128);
-                dst[op] = @intCast(chunk - 1);
-                op += 1;
-                @memcpy(dst[op .. op + chunk], src[lit_start .. lit_start + chunk]);
-                op += chunk;
-                lit_start += chunk;
-            }
-            dst[op] = @intCast(128 + (best_len - 4));
-            dst[op + 1] = @truncate(best_dist);
-            dst[op + 2] = @truncate(best_dist >> 8);
-            op += 3;
-
-            const next_ip = ip + best_len;
-            var cur = ip + 1;
-            while (cur < next_ip and cur + 4 <= n) : (cur += 1) {
-                ht[hash4(loadU32Le(src.ptr + cur))] = @intCast(cur);
-            }
-            ip = next_ip;
-            lit_start = ip;
+// Lines of the phrase and a digit, and now and then eight bytes of noise.
+fn generate(gpa: std.mem.Allocator, length: usize) !std.ArrayList(u8) {
+    var text: std.ArrayList(u8) = try .initCapacity(gpa, length + 64);
+    var state: u64 = 0;
+    while (text.items.len < length) {
+        const r = nextRandom(&state);
+        if (r % 4 != 0) {
+            text.appendSliceAssumeCapacity(phrase);
+            text.appendSliceAssumeCapacity(&.{ '0' + @as(u8, @intCast(r / 4 % 10)), '\n' });
         } else {
-            ip += 1;
+            text.appendSliceAssumeCapacity(&std.mem.toBytes(std.mem.nativeToLittle(u64, r)));
         }
     }
-
-    while (lit_start < n) {
-        const chunk = @min(n - lit_start, 128);
-        dst[op] = @intCast(chunk - 1);
-        op += 1;
-        @memcpy(dst[op .. op + chunk], src[lit_start .. lit_start + chunk]);
-        op += chunk;
-        lit_start += chunk;
-    }
-
-    return op;
+    text.shrinkRetainingCapacity(length);
+    return text;
 }
 
-fn lz77Decompress(src: []const u8, dst: []u8) usize {
-    var ip: usize = 0;
-    var op: usize = 0;
-    while (ip < src.len) {
-        const tag = src[ip];
-        ip += 1;
+fn hash(bytes: []const u8) usize {
+    const word = std.mem.readInt(u32, bytes[0..4], .little);
+    return (word *% 2654435761) >> 16;
+}
+
+// Runs of up to 128 literal bytes, each after its length less one.
+fn putLiterals(out: *std.ArrayList(u8), literals: []const u8) void {
+    var rest = literals;
+    while (rest.len > 0) {
+        const run = @min(rest.len, 128);
+        out.appendAssumeCapacity(@intCast(run - 1));
+        out.appendSliceAssumeCapacity(rest[0..run]);
+        rest = rest[run..];
+    }
+}
+
+// A match is 128 plus its length less 4, then its distance back, low byte first.
+fn compress(gpa: std.mem.Allocator, text: []const u8) !std.ArrayList(u8) {
+    var out: std.ArrayList(u8) = try .initCapacity(gpa, text.len + text.len / 128 + 1);
+    const last = try gpa.alloc(u32, 65536);
+    defer gpa.free(last);
+    @memset(last, 0);
+    var start: usize = 0;
+    var at: usize = 0;
+    while (at + 4 <= text.len) {
+        const h = hash(text[at..]);
+        const candidate: usize = last[h];
+        last[h] = @intCast(at);
+        const distance = at - candidate;
+        var length: usize = 0;
+        if (distance > 0 and distance < 65536) {
+            while (length < 131 and at + length < text.len and text[candidate + length] == text[at + length]) length += 1;
+        }
+        if (length < 4) {
+            at += 1;
+            continue;
+        }
+        putLiterals(&out, text[start..at]);
+        out.appendSliceAssumeCapacity(&.{ @intCast(128 + length - 4), @truncate(distance), @intCast(distance >> 8) });
+        at += length;
+        start = at;
+    }
+    putLiterals(&out, text[start..]);
+    return out;
+}
+
+fn decompress(gpa: std.mem.Allocator, in: []const u8) !std.ArrayList(u8) {
+    var out: std.ArrayList(u8) = .empty;
+    var at: usize = 0;
+    while (at < in.len) {
+        const tag: usize = in[at];
         if (tag < 128) {
-            const len: usize = @as(usize, tag) + 1;
-            @memcpy(dst[op .. op + len], src[ip .. ip + len]);
-            ip += len;
-            op += len;
+            try out.appendSlice(gpa, in[at + 1 .. at + tag + 2]);
+            at += tag + 2;
         } else {
-            const len: usize = @as(usize, tag - 128) + 4;
-            const dist: usize = @as(usize, src[ip]) | (@as(usize, src[ip + 1]) << 8);
-            ip += 2;
-            const match_pos = op - dist;
-            for (0..len) |k| {
-                dst[op + k] = dst[match_pos + k];
-            }
-            op += len;
+            const distance = @as(usize, in[at + 1]) | @as(usize, in[at + 2]) << 8;
+            // Byte by byte, since a match may overlap what it copies.
+            for (0..tag - 128 + 4) |_| try out.append(gpa, out.items[out.items.len - distance]);
+            at += 3;
         }
     }
-    return op;
+    return out;
 }
 
 pub fn main(init: std.process.Init) !void {
     var args = init.minimal.args.iterate();
     _ = args.skip();
-    const mib = try std.fmt.parseInt(usize, args.next() orelse "16", 10);
-    const corpus_len = mib * 1024 * 1024;
-    const alloc = std.heap.smp_allocator;
-    const src = try alloc.alloc(u8, corpus_len);
-    defer alloc.free(src);
-    const comp = try alloc.alloc(u8, corpus_len + corpus_len / 32 + 64);
-    defer alloc.free(comp);
-    const dec = try alloc.alloc(u8, corpus_len);
-    defer alloc.free(dec);
+    const mib = try std.fmt.parseInt(usize, args.next() orelse "1", 10);
 
-    const phrase = "GET /api/v2/telemetry/frame?engine=bitters&shader=spirv16&pass=deferred HTTP/1.1\n";
-    var rng: u64 = 0x123456789ABCDEF0;
-    var pos: usize = 0;
-    while (pos < corpus_len) {
-        rng +%= 0x9E3779B97F4A7C15;
-        var z = rng;
-        z = (z ^ (z >> 30)) *% 0xBF58476D1CE4E5B9;
-        z = (z ^ (z >> 27)) *% 0x94D049BB133111EB;
-        z = z ^ (z >> 31);
-        if ((z & 3) != 0) {
-            const take = @min(corpus_len - pos, phrase.len);
-            @memcpy(src[pos .. pos + take], phrase[0..take]);
-            if (take > 12) {
-                src[pos + 11] = '0' + @as(u8, @truncate((z >> 4) & 7));
-            }
-            pos += take;
-        } else {
-            const run = @min(corpus_len - pos, 8 + @as(usize, @intCast((z >> 8) & 15)));
-            for (0..run) |k| {
-                const shift: u6 = @intCast((k & 7) * 8);
-                src[pos + k] = @truncate((z >> shift) ^ (pos + k));
-            }
-            pos += run;
-        }
-    }
+    var text = try generate(init.gpa, mib << 20);
+    defer text.deinit(init.gpa);
+    var compressed = try compress(init.gpa, text.items);
+    defer compressed.deinit(init.gpa);
+    var restored = try decompress(init.gpa, compressed.items);
+    defer restored.deinit(init.gpa);
+    if (!std.mem.eql(u8, text.items, restored.items)) @panic("the round trip changed the text");
 
-    const comp_len = try lz77Compress(alloc, src, comp);
-    const dec_len = lz77Decompress(comp[0..comp_len], dec);
-    if (dec_len != corpus_len or !std.mem.eql(u8, src, dec)) return error.VerifyFailed;
-
-    var h: u64 = 14695981039346656037;
-    for (dec) |b| {
-        h = (h ^ @as(u64, b)) *% 1099511628211;
-    }
-
-    var buf: [160]u8 = undefined;
-    const line = try std.fmt.bufPrint(&buf, "RESULT={d}:{d}\n", .{ comp_len, h });
-    try std.Io.File.stdout().writeStreamingAll(std.Io.Threaded.global_single_threaded.io(), line);
+    var buffer: [64]u8 = undefined;
+    var stdout = std.Io.File.stdout().writer(init.io, &buffer);
+    try stdout.interface.print("{}\n", .{compressed.items.len});
+    try stdout.interface.flush();
 }
