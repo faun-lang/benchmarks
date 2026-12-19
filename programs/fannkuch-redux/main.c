@@ -1,82 +1,47 @@
-/* The Computer Language Benchmarks Game
- * https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
- *
- * converted to C by Joseph Piché
- * from Java version by Oleg Mazurov and Isaac Gouy
- *
- */
-
+// Fannkuch-redux: count the flips of every permutation's front until 0 comes first.
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
-inline static int max(int a, int b)
-{
-    return a > b ? a : b;
-}
-
-int fannkuchredux(int n)
-{
-    int perm[n];
-    int perm1[n];
-    int count[n];
-    int maxFlipsCount = 0;
-    int permCount = 0;
-    int checksum = 0;
-
-    int i;
-
-    for (i=0; i<n; i+=1)
-        perm1[i] = i;
-    int r = n;
-
-    while (1) {
-        while (r != 1) {
-            count[r-1] = r;
-            r -= 1;
+static int flips(int *perm, const int *order, int n) {
+    memcpy(perm, order, n * sizeof *perm);
+    int flips = 0;
+    for (int first; (first = perm[0]) != 0; flips++) {
+        for (int i = 0, j = first; i < j; i++, j--) {
+            int t = perm[i];
+            perm[i] = perm[j];
+            perm[j] = t;
         }
-
-        for (i=0; i<n; i+=1)
-            perm[i] = perm1[i];
-        int flipsCount = 0;
-        int k;
-
-        while ( !((k = perm[0]) == 0) ) {
-            int k2 = (k+1) >> 1;
-            for (i=0; i<k2; i++) {
-                int temp = perm[i]; perm[i] = perm[k-i]; perm[k-i] = temp;
-            }
-            flipsCount += 1;
-        }
-
-        maxFlipsCount = max(maxFlipsCount, flipsCount);
-        checksum += permCount % 2 == 0 ? flipsCount : -flipsCount;
-
-        /* Use incremental change to generate another permutation */
-        while (1) {
-            if (r == n) {
-                printf("%d\n", checksum);
-                return maxFlipsCount;
-            }
-
-            int perm0 = perm1[0];
-            i = 0;
-            while (i < r) {
-                int j = i + 1;
-                perm1[i] = perm1[j];
-                i = j;
-            }
-            perm1[r] = perm0;
-            count[r] = count[r] - 1;
-            if (count[r] > 0) break;
-            r++;
-        }
-        permCount++;
     }
+    return flips;
 }
 
-int main(int argc, char *argv[])
-{
-    int n = argc > 1 ? atoi(argv[1]) : 7;
-    printf("Pfannkuchen(%d) = %d\n", n, fannkuchredux(n));
+// Turn the first i + 1 elements left by one, for the shortest prefix that
+// has not yet been turned i + 1 times. Returns 0 after the last permutation.
+static int next_permutation(int *order, int *turns, int n) {
+    for (int i = 1; i < n; i++) {
+        int first = order[0];
+        memmove(order, order + 1, i * sizeof *order);
+        order[i] = first;
+        if (++turns[i] <= i) return 1;
+        turns[i] = 0;
+    }
     return 0;
+}
+
+int main(int argc, char **argv) {
+    int n = argc > 1 ? atoi(argv[1]) : 7;
+    int order[n], turns[n], perm[n];
+    for (int i = 0; i < n; i++) {
+        order[i] = i;
+        turns[i] = 0;
+    }
+    int checksum = 0, max_flips = 0;
+    for (long index = 0;; index++) {
+        int count = flips(perm, order, n);
+        checksum += index % 2 == 0 ? count : -count;
+        if (count > max_flips) max_flips = count;
+        if (!next_permutation(order, turns, n)) break;
+    }
+    printf("%d\nPfannkuchen(%d) = %d\n", checksum, n, max_flips);
 }

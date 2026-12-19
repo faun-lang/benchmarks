@@ -1,96 +1,59 @@
-/* The Computer Language Benchmarks Game
-   https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
-
-   Naive transliteration from Rex Kerr's Scala program
-   contributed by Isaac Gouy
-*/
-
+// Fannkuch-redux: count the flips of every permutation's front until 0 comes first.
 package main
 
 import (
-	"flag"
 	"fmt"
+	"os"
+	"slices"
 	"strconv"
 )
 
-func fannkuch(n int) int {
-	perm1 := make([]int, n)
-	for i := 0; i < n; i++ {
-		perm1[i] = i
-	}
-	perm := make([]int, n)
-	count := make([]int, n)
-	f, i, k, r, flips, nperm, checksum := 0, 0, 0, 0, 0, 0, 0
-
-	r = n
-	for r > 0 {
-		i = 0
-		for r != 1 {
-			count[r-1] = r
-			r -= 1
-		}
-		for i < n {
-			perm[i] = perm1[i]
-			i += 1
-		}
-
-		// Count flips and update max  and checksum
-		f = 0
-		k = perm[0]
-		for k != 0 {
-			i = 0
-			for 2*i < k {
-				t := perm[i]
-				perm[i] = perm[k-i]
-				perm[k-i] = t
-				i += 1
-			}
-			k = perm[0]
-			f += 1
-		}
-		if f > flips {
-			flips = f
-		}
-		if (nperm & 0x1) == 0 {
-			checksum += f
-		} else {
-			checksum -= f
-		}
-
-		// Use incremental change to generate another permutation
-		var more = true
-		for more {
-			if r == n {
-				fmt.Println(checksum)
-				return flips
-			}
-			p0 := perm1[0]
-			i = 0
-			for i < r {
-				j := i + 1
-				perm1[i] = perm1[j]
-				i = j
-			}
-			perm1[r] = p0
-
-			count[r] -= 1
-			if count[r] > 0 {
-				more = false
-			} else {
-				r += 1
-			}
-		}
-		nperm += 1
+func flips(perm, order []int) int {
+	copy(perm, order)
+	flips := 0
+	for perm[0] != 0 {
+		slices.Reverse(perm[:perm[0]+1])
+		flips++
 	}
 	return flips
 }
 
-func main() {
-	flag.Parse()
-	n := 7
-	if flag.NArg() > 0 {
-		n, _ = strconv.Atoi(flag.Arg(0))
+// nextPermutation turns the first i + 1 elements left by one, for the shortest
+// prefix that has not yet been turned i + 1 times. It returns false after the last.
+func nextPermutation(order, turns []int) bool {
+	for i := 1; i < len(order); i++ {
+		first := order[0]
+		copy(order, order[1:i+1])
+		order[i] = first
+		turns[i]++
+		if turns[i] <= i {
+			return true
+		}
+		turns[i] = 0
 	}
+	return false
+}
 
-	fmt.Printf("Pfannkuchen(%d) = %d\n", n, fannkuch(n))
+func main() {
+	n, _ := strconv.Atoi(os.Args[1])
+	order := make([]int, n)
+	for i := range order {
+		order[i] = i
+	}
+	turns := make([]int, n)
+	perm := make([]int, n)
+	checksum, maxFlips := 0, 0
+	for index := 0; ; index++ {
+		count := flips(perm, order)
+		if index%2 == 0 {
+			checksum += count
+		} else {
+			checksum -= count
+		}
+		maxFlips = max(maxFlips, count)
+		if !nextPermutation(order, turns) {
+			break
+		}
+	}
+	fmt.Printf("%d\nPfannkuchen(%d) = %d\n", checksum, n, maxFlips)
 }

@@ -1,49 +1,48 @@
-// Fannkuch-redux, after the benchmarks game's C program by Joseph Piché,
-// from the Java by Oleg Mazurov and Isaac Gouy.
+// Fannkuch-redux: count the flips of every permutation's front until 0 comes first.
 import std;
 import os;
 
-// The checksum and the most flips of any permutation.
-fn fannkuch(n: i64) -> i64, i64 {
-    var perm: i64[>..] = [];
-    var perm1: i64[>..] = [];
-    var count: i64[>..] = [];
-    for i in n { perm.push(0); perm1.push(i); count.push(0); }
-    var max_flips = 0;
-    var perm_count = 0;
-    var checksum = 0;
-    var r = n;
-    loop {
-        while r != 1 { count[r - 1] = r; r--; }
-        perm.copy_from(perm1);
-        var flips = 0;
-        loop {
-            let k = perm[0];
-            if k == 0 { break; }
-            reverse(perm[..k + 1]);
-            flips++;
-        }
-        max_flips = max(max_flips, flips);
-        checksum += if perm_count % 2 == 0 { flips } else { -flips };
-        // The next permutation, by an incremental change to this one.
-        loop {
-            if r == n { return checksum, max_flips; }
-            let perm0 = perm1[0];
-            for i in r { perm1[i] = perm1[i + 1]; }
-            perm1[r] = perm0;
-            count[r] -= 1;
-            if count[r] > 0 { break; }
-            r++;
-        }
-        perm_count++;
+fn flips(perm: i64[:], order: i64[:]) -> i64 {
+    perm.copy_from(order);
+    var count = 0;
+    while perm[0] != 0 {
+        reverse(perm[..perm[0] + 1]);
+        count++;
     }
+    return count;
+}
+
+// Turn the first i + 1 elements left by one, for the shortest prefix that
+// has not yet been turned i + 1 times. Returns false after the last permutation.
+fn next_permutation(order: i64[:], turns: i64[:]) -> bool {
+    for i in 1 .. order.len {
+        let first = order[0];
+        for j in i { order[j] = order[j + 1]; }
+        order[i] = first;
+        turns[i]++;
+        if turns[i] <= i { return true; }
+        turns[i] = 0;
+    }
+    return false;
 }
 
 fn main() {
-    let given = args();
-    var n = 7;
-    if given.len > 1 { let parsed, ok = parse_int(given[1]); if ok { n = parsed; } }
-    let checksum, max_flips = fannkuch(n);
+    let n, ok = parse_int(args()[1]);
+    guard ok else { abort("usage: fannkuch-redux N"); }
+    var order: i64[>..] = [];
+    var turns: i64[>..] = [];
+    var perm: i64[>..] = [];
+    for i in n { order.push(i); turns.push(0); perm.push(0); }
+    var checksum = 0;
+    var max_flips = 0;
+    var index = 0;
+    loop {
+        let count = flips(perm, order);
+        checksum += if index % 2 == 0 { count } else { -count };
+        max_flips = max(max_flips, count);
+        if !next_permutation(order, turns) { break; }
+        index++;
+    }
     print(checksum);
     print("Pfannkuchen(", n, ") = ", max_flips);
 }
