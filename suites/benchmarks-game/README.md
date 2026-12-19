@@ -34,7 +34,7 @@ What differs from the game:
 - Rust is built for the 2024 edition, so fasta's `try!` is `?` and its `gen` is `r#gen`.
 - Rust, Go and Zig are laid out by `rustfmt`, `gofmt` and `zig fmt`, as CI checks. C is as the game has it.
 - k-nucleotide reads the output of [fasta](fasta)'s C. The game's C uses klib's `khash.h`, with a cheap hash function of its own; here it has a hash table of its own instead, open addressing with linear probing by the same hash function, so that the program is one file. Rust keys its map by byte vectors and Go by strings, as those two of the game's do, where Zig and Faun pack the bases into a 64-bit word.
-- Rust's crates come from each program's `Cargo.lock`, which Cargo builds without the network. binary-trees' Rust uses `typed_arena`. A Rust program's compile time includes building its crates, as a fresh `cargo build` does.
+- binary-trees' Rust puts each node in a `Box`, where the game's takes them from the `typed_arena` crate, so that it needs no crate.
 - pidigits is left out: it measures a big-integer library, GMP in C, rather than the language, and no program here depends on a library from outside the language.
 
 ## License

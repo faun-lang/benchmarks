@@ -4,40 +4,34 @@
 // contributed by the Rust Project Developers
 // contributed by TeXitoi
 // *reset*
+//
+// Each node in a Box of its own, where the game's takes them from
+// typed_arena's arenas, so that the program needs no crate.
 
-extern crate typed_arena;
-
-use typed_arena::Arena;
-
-struct Tree<'a> {
-    l: Option<&'a Tree<'a>>,
-    r: Option<&'a Tree<'a>>,
+struct Tree {
+    children: Option<(Box<Tree>, Box<Tree>)>,
 }
 
-fn item_check(t: &Option<&Tree>) -> i32 {
-    match *t {
-        None => 0,
-        Some(&Tree { ref l, ref r }) => 1 + item_check(l) + item_check(r),
+fn item_check(t: &Tree) -> i32 {
+    match &t.children {
+        None => 1,
+        Some((l, r)) => 1 + item_check(l) + item_check(r),
     }
 }
 
-fn bottom_up_tree<'r>(arena: &'r Arena<Tree<'r>>, depth: i32) -> Option<&'r Tree<'r>> {
-    if depth >= 0 {
-        let t: &Tree<'r> = arena.alloc(Tree {
-            l: bottom_up_tree(arena, depth - 1),
-            r: bottom_up_tree(arena, depth - 1),
-        });
-        Some(t)
+fn bottom_up_tree(depth: i32) -> Box<Tree> {
+    let children = if depth > 0 {
+        Some((bottom_up_tree(depth - 1), bottom_up_tree(depth - 1)))
     } else {
         None
-    }
+    };
+    Box::new(Tree { children })
 }
 
 fn inner(depth: i32, iterations: i32) -> String {
     let mut chk = 0;
-    for i in 1..iterations + 1 {
-        let arena = Arena::new();
-        let a = bottom_up_tree(&arena, depth);
+    for _ in 1..iterations + 1 {
+        let a = bottom_up_tree(depth);
         chk += item_check(&a);
     }
     format!("{}\t trees of depth {}\t check: {}", iterations, depth, chk)
@@ -53,9 +47,8 @@ fn main() {
     let max_depth = if min_depth + 2 > n { min_depth + 2 } else { n };
 
     {
-        let arena = Arena::new();
         let depth = max_depth + 1;
-        let tree = bottom_up_tree(&arena, depth);
+        let tree = bottom_up_tree(depth);
 
         println!(
             "stretch tree of depth {}\t check: {}",
@@ -64,8 +57,7 @@ fn main() {
         );
     }
 
-    let long_lived_arena = Arena::new();
-    let long_lived_tree = bottom_up_tree(&long_lived_arena, max_depth);
+    let long_lived_tree = bottom_up_tree(max_depth);
 
     let messages = (min_depth..max_depth + 1)
         .filter(|&d| d % 2 == 0)
