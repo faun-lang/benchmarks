@@ -1,0 +1,79 @@
+# Quicksort: sort random 64-bit numbers in place by Hoare's partition, small ranges by insertion.
+# This repo's Faun, after hbench's benchmarks/05_quicksort (BSD-3-Clause), which has no Faun.
+
+import std.host {Host}
+
+# The `i`th number of SplitMix64 from hbench's seed.
+random : Nat -> U64
+random(i) -> (
+  z = U64.wrap(0x123456789ABCDEF0) + U64.wrap(i + 1) * 0x9E3779B97F4A7C15
+  z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9
+  z = (z ^ (z >> 27)) * 0x94D049BB133111EB
+  z ^ (z >> 31)
+)
+
+at : (List(U64), Nat) -> U64
+at(a, i) -> a.get(i).ok_or(0)
+
+# The list with `key` moved down from `j` past every larger number after `lo`.
+sink : (List(U64), Nat, Nat, U64) -> List(U64)
+sink(a, j, lo, key) if j > lo & at(a, j - 1) > key then sink(a.set(j, at(a, j - 1)), j - 1, lo, key)
+sink(a, j, _, key) -> a.set(j, key)
+
+# The range from `lo` to `hi` sorted by insertion, the numbers before `i` already sorted.
+insertion : (List(U64), Nat, Nat, Nat) -> List(U64)
+insertion(a, i, _, hi) if i > hi then a
+insertion(a, i, lo, hi) -> insertion(sink(a, i, lo, at(a, i)), i + 1, lo, hi)
+
+# The list with the numbers at `i` and `j` in order.
+ordered : (List(U64), Nat, Nat) -> List(U64)
+ordered(a, i, j) -> if at(a, j) < at(a, i) then a.swap(i, j) else a
+
+up : (List(U64), Nat, U64) -> Nat
+up(a, i, pivot) -> if at(a, i) < pivot then up(a, i + 1, pivot) else i
+
+down : (List(U64), Nat, U64) -> Nat
+down(a, j, pivot) -> if at(a, j) > pivot then down(a, j - 1, pivot) else j
+
+# Hoare's partition around `pivot`: the list, and the last index of its lower part.
+partition : (List(U64), Nat, Nat, U64) -> (List(U64), Nat)
+partition(a, i, j, pivot) -> (
+  i = up(a, i, pivot)
+  j = down(a, j, pivot)
+  if i >= j then (a, j) else partition(a.swap(i, j), i + 1, j - 1, pivot)
+)
+
+Range = {lo: Nat, hi: Nat}
+
+# The range sorted, its larger part after each partition pushed on `stack`
+# and its smaller sorted next.
+range : (List(U64), Nat, Nat, List(Range)) -> (List(U64), List(Range))
+range(a, lo, hi, stack) if hi <= lo then (a, stack)
+range(a, lo, hi, stack) if hi - lo <= 16 then (insertion(a, lo + 1, lo, hi), stack)
+range(a, lo, hi, stack) -> (
+  mid = lo + ((hi - lo) >> 1)
+  a = ordered(ordered(ordered(a, lo, mid), lo, hi), mid, hi)
+  (a, j) = partition(a, lo, hi, at(a, mid))
+  if j - lo < hi - (j + 1) then (
+    range(a, lo, j, if j + 1 < hi then stack.append({lo: j + 1, hi}) else stack)
+  ) else (
+    range(a, j + 1, hi, if lo < j then stack.append({lo, hi: j}) else stack)
+  )
+)
+
+# The list with every range on the stack sorted.
+sorted : (List(U64), List(Range)) -> List(U64)
+sorted(a, [*stack, {lo, hi}]) -> (
+  (a, stack) = range(a, lo, hi, stack)
+  sorted(a, stack)
+)
+sorted(a, []) -> a
+
+main! : Host => []
+main!(host) -> (
+  n = host.args!().get(1).and_then(Str.from_ascii).and_then(Nat.from_str).ok_or(0)
+  a = sorted(List.range(n).map(random), [{lo: 0, hi: n - 1}])
+  ok = List.range(n - 1).all(|i| at(a, i) <= at(a, i + 1))
+  host.println!("RESULT=${ok.to_nat()}:${at(a, 0)}:${at(a, n >> 1)}:${at(a, n - 1)}")
+  host.exit!(0)
+)

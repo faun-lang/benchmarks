@@ -1,0 +1,28 @@
+# Matmul: multiply two n-by-n matrices of doubles, row by row in i-k-j order, and print the trace and a sample of the product.
+# This repo's Faun, after hbench's benchmarks/03_matmul (BSD-3-Clause), which has no Faun.
+
+import std.host {Host}
+
+# The element at `i`, `j` of a matrix whose entries step by `di` down and `dj` across, in 512ths from -1 to 1.
+entry : (Nat, Nat, Nat, Nat) -> F64
+entry(i, j, di, dj) -> (F64.round_of_nat((i * di + j * dj) % 1024) - 512.0) / 512.0
+
+# A row of the product: the rows of `b` added up, each scaled by the element of `a`'s row in its place.
+product_row : (List(F64), List(List(F64)), Nat) -> List(F64)
+product_row(row, b, n) -> row.zip(b).fold(List.repeat(0.0, n), |sum, (x, other)| sum.zip(other).map(|(s, y)| s + x * y))
+
+# `x` in millionths, rounded half away from zero.
+millionths : F64 -> Int
+millionths(x) -> (x * 1000000.0 + (if x < 0.0 then -0.5 else 0.5)).integer_part().ok_or(0)
+
+main! : Host => []
+main!(host) -> (
+  n = host.args!().get(1).and_then(Str.from_ascii).and_then(Nat.from_str).ok_or(0)
+  a = List.range(n).map(|i| List.range(n).map(|j| entry(i, j, 131, 17)))
+  b = List.range(n).map(|i| List.range(n).map(|j| entry(i, j, 37, 97)))
+  c = a.map(|row| product_row(row, b, n)).flatten()
+  trace = List.range(n).fold(0.0, |trace, i| trace + c.get(i * n + i).ok_or(0.0))
+  sample = c.step_by(7).fold(0.0, |sample, x| sample + x)
+  host.println!("RESULT=${millionths(trace)}:${millionths(sample)}")
+  host.exit!(0)
+)
