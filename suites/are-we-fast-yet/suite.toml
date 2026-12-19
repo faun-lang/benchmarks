@@ -39,13 +39,6 @@ check = 100
 quick = 2000
 full = 20_000
 
-[programs.sieve]
-tags = ["arrays", "in place"]
-focus = "compute"
-check = 10
-quick = 20_000
-full = 200_000
-
 [programs.towers]
 tags = ["lists", "in place"]
 focus = "memory"
