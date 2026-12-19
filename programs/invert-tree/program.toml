@@ -1,6 +1,5 @@
 origin = "everyday"
 patterns = ["allocation", "recursion"]
-tags = ["trees", "recursion", "recursive types", "copying", "equality"]
 check = 10
 quick = 16
 full = 22

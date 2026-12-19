@@ -1,6 +1,5 @@
 origin = "benchmarks-game"
 patterns = ["floats"]
-tags = ["floats", "simulation", "records", "methods"]
 check = 1000
 quick = 500_000
 full = 50_000_000

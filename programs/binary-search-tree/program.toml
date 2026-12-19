@@ -1,6 +1,5 @@
 origin = "everyday"
 patterns = ["allocation", "recursion"]
-tags = ["trees", "recursion", "recursive types", "generics"]
 input = "numbers"
 check = 300
 quick = 200_000

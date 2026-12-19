@@ -1,6 +1,5 @@
 origin = "polybench"
 patterns = ["floats", "arrays"]
-tags = ["floats", "arrays", "matrices"]
 check = 20
 quick = 300
 full = 800

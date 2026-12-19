@@ -1,6 +1,5 @@
 origin = "kernels"
 patterns = ["floats", "arrays"]
-tags = ["floats", "arrays"]
 check = 64
 quick = 400
 full = 2000

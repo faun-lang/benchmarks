@@ -1,6 +1,5 @@
 origin = "everyday"
 patterns = ["arrays"]
-tags = ["maze", "graph", "breadth-first search", "grid"]
 input = "maze"
 check = 20
 quick = 400

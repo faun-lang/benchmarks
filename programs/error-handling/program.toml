@@ -1,6 +1,5 @@
 origin = "everyday"
 patterns = ["dispatch", "io"]
-tags = ["errors", "results", "files", "exceptions", "tagged unions", "open unions"]
 input = "orders"
 by_name = true
 check = 300

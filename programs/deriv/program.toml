@@ -1,6 +1,5 @@
 origin = "koka"
 patterns = ["allocation", "recursion"]
-tags = ["trees", "sharing", "allocation"]
 check = 5
 quick = 9
 full = 10

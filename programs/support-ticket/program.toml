@@ -1,6 +1,5 @@
 origin = "everyday"
 patterns = ["dispatch", "maps"]
-tags = ["state machine", "tagged unions", "enums", "invariants", "pattern matching", "methods"]
 input = "tickets"
 check = 300
 quick = 200_000

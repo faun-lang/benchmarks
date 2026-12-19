@@ -1,6 +1,5 @@
 origin = "everyday"
 patterns = ["recursion", "arrays"]
-tags = ["backtracking", "search", "puzzle", "recursion"]
 input = "puzzles"
 check = 10
 quick = 200

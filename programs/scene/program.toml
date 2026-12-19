@@ -1,6 +1,5 @@
 origin = "goose-bench"
 patterns = ["floats", "allocation"]
-tags = ["trees", "floats", "in place"]
 check = 5
 quick = 12
 full = 14

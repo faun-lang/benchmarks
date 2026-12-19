@@ -1,6 +1,5 @@
 origin = "hbench"
 patterns = ["strings"]
-tags = ["state machine", "bytes"]
 check = 1000
 quick = 100_000
 full = 1_000_000

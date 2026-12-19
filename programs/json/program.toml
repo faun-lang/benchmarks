@@ -1,6 +1,5 @@
 origin = "are-we-fast-yet"
 patterns = ["strings", "allocation"]
-tags = ["parser", "strings", "trees"]
 check = 10
 quick = 800
 full = 8000

@@ -1,6 +1,5 @@
 origin = "goose-bench"
 patterns = ["arrays", "integers"]
-tags = ["arrays", "in place"]
 check = 64
 quick = 1024
 full = 4096

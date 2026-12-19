@@ -1,6 +1,5 @@
 origin = "hbench"
 patterns = ["floats"]
-tags = ["floats", "records"]
 check = 64
 quick = 512
 full = 4096
