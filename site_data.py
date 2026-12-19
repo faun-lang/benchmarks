@@ -1112,14 +1112,12 @@ def page_of(program):
 
 def shown_source(text, comment):
     """What the site shows of a source: the file without the run of line
-    comments it opens with, which says what the page has already said. A
-    comment that credits an author, as the benchmarks game's do, stays. The
+    comments it opens with, which says what the page has already said. The
     file itself is unchanged."""
     lines = text.splitlines(keepends=True)
     at = 0
-    if "Benchmarks Game" not in text:
-        while at < len(lines) and lines[at].startswith(comment):
-            at += 1
+    while at < len(lines) and lines[at].startswith(comment):
+        at += 1
     return "".join(lines[at:]).lstrip("\n")
 
 

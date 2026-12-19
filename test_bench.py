@@ -563,11 +563,6 @@ class Site(unittest.TestCase):
             "// Sudoku: solve puzzles.\n// After someone's.\n\nconst std = 1;\n", "//"
         )
         self.assertEqual(text, "const std = 1;\n")
-        # A credit stays.
-        text = site_data.shown_source(
-            (ROOT / "programs/n-body/main.c").read_text(), "//"
-        )
-        self.assertTrue(text.startswith("/* The Computer Language Benchmarks Game"))
 
     def test_there_are_no_questions_and_the_methodology_links_the_programs(self):
         self.assertFalse((ROOT / "FAQ.md").exists())
