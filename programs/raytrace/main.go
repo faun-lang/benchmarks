@@ -17,10 +17,10 @@ func (a vec) dot(b vec) float64   { return a.x*b.x + a.y*b.y + a.z*b.z }
 func (a vec) unit() vec           { return a.scale(1 / math.Sqrt(a.dot(a))) }
 
 type sphere struct {
-	center vec
-	radius float64
-	color  vec
-	reflectance  float64
+	center      vec
+	radius      float64
+	color       vec
+	reflectance float64
 }
 
 var spheres = []sphere{
@@ -37,7 +37,7 @@ var light = vec{4.0, 6.0, -1.0}
 type hit struct {
 	distance      float64
 	normal, color vec
-	reflectance         float64
+	reflectance   float64
 }
 
 // meet says how far along the ray from from in direction dir it meets the sphere, or infinity.

@@ -40,7 +40,10 @@ impl Towers {
 }
 
 fn main() {
-    let runs: u64 = std::env::args().nth(1).and_then(|arg| arg.parse().ok()).unwrap_or(1);
+    let runs: u64 = std::env::args()
+        .nth(1)
+        .and_then(|arg| arg.parse().ok())
+        .unwrap_or(1);
     let mut towers = Towers::default();
     let mut sizes = 0;
     for run in 0..runs {
