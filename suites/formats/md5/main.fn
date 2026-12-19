@@ -10,7 +10,8 @@ hash!(host, hash) -> (
   host.stdin.read!(65536) is Ok(chunk) else return host.exit!(1)
   if chunk is Data(bytes) then hash!(host, hash.update(bytes))
   else (
-    host.exit!(if host.println!(Str.hex(hash.digest())).is_ok() then 0 else 1)
+    host.println!(Str.hex(hash.digest()))
+    host.exit!(0)
   )
 )
 

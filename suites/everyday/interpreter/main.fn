@@ -101,5 +101,6 @@ main!(host) -> (
   n = host.args!().get(1).and_then(Str.from_ascii).and_then(U64.from_str).ok_or(0)
   host.stdin.read_to_str!() is Ok(source) else return host.exit!(1)
   Program.from_str(source).and_then(.run(n)) is Ok(result) else return host.exit!(1)
-  host.exit!(if host.println!("${result}").is_ok() then 0 else 1)
+  host.println!("${result}")
+  host.exit!(0)
 )
