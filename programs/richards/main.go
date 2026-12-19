@@ -1,9 +1,4 @@
-// Richards: an operating system's scheduler, simulated, run N times over.
-// A Go translation of Are We Fast Yet's benchmarks/C++/src/richards.h (Mario
-// Wolczko's terms, see AWFY's LICENSE.md), changed to take its number of runs
-// as an argument, to print its counts, and to leave out its tracing. Each
-// run's counts go on from the last run's. A task's function is a closure over
-// its own data record.
+// Richards: simulate an operating system's scheduler passing packets between tasks.
 package main
 
 import (
@@ -12,6 +7,7 @@ import (
 	"strconv"
 )
 
+// A task's identity is also its priority: a higher one runs first.
 const (
 	idler = iota
 	worker
@@ -19,285 +15,192 @@ const (
 	handlerB
 	deviceA
 	deviceB
-	numTypes
 )
 
-const (
-	devicePacketKind = 0
-	workPacketKind   = 1
-	dataSize         = 4
+type packet struct {
+	next *packet
+	// The task it is sent to, and once queued, the task that sent it.
+	task   int
+	isWork bool
+	datum  int
+	data   [4]byte
+}
+
+type task struct {
+	waiting, holding bool
+	input            *packet
+	// What each kind of task keeps between its runs.
+	control, count         int     // the idler
+	destination            int     // the worker, with count
+	workQueue, deviceQueue *packet // a handler
+	pending                *packet // a device
+}
+
+var (
+	tasks        [6]task
+	current      int
+	queued, held int
 )
 
-type Packet struct {
-	link     *Packet
-	identity int
-	kind     int
-	datum    int
-	data     [dataSize]int
-}
-
-type TaskState struct {
-	packetPending bool
-	taskWaiting   bool
-	taskHolding   bool
-}
-
-func running() TaskState           { return TaskState{false, false, false} }
-func waiting() TaskState           { return TaskState{false, true, false} }
-func waitingWithPacket() TaskState { return TaskState{true, true, false} }
-
-func (t *TaskState) isTaskHoldingOrWaiting() bool {
-	return t.taskHolding || (!t.packetPending && t.taskWaiting)
-}
-
-func (t *TaskState) isWaitingWithPacket() bool {
-	return t.packetPending && t.taskWaiting && !t.taskHolding
-}
-
-type Tcb struct {
-	TaskState
-	link     *Tcb
-	identity int
-	priority int
-	input    *Packet
-	function func(work *Packet) *Tcb
-}
-
-func appendPacket(packet, queueHead *Packet) *Packet {
-	packet.link = nil
-	if queueHead == nil {
-		return packet
+func appendPacket(queue, p *packet) *packet {
+	p.next = nil
+	if queue == nil {
+		return p
 	}
-	mouse := queueHead
-	for mouse.link != nil {
-		mouse = mouse.link
+	last := queue
+	for last.next != nil {
+		last = last.next
 	}
-	mouse.link = packet
-	return queueHead
+	last.next = p
+	return queue
 }
 
-func (t *Tcb) addInputAndCheckPriority(packet *Packet, oldTask *Tcb) *Tcb {
-	if t.input == nil {
-		t.input = packet
-		t.packetPending = true
-		if t.priority > oldTask.priority {
-			return t
-		}
+func wait() int {
+	tasks[current].waiting = true
+	return current
+}
+
+func hold() int {
+	held++
+	tasks[current].holding = true
+	return current - 1
+}
+
+func release(t int) int {
+	tasks[t].holding = false
+	return max(t, current)
+}
+
+// A task sent a packet runs next if it had none queued and comes first.
+func send(p *packet) int {
+	t := p.task
+	queued++
+	p.task = current
+	hadNone := tasks[t].input == nil
+	tasks[t].input = appendPacket(tasks[t].input, p)
+	if hadNone {
+		return max(t, current)
+	}
+	return current
+}
+
+func runIdler(t *task) int {
+	t.count--
+	if t.count == 0 {
+		return hold()
+	}
+	if t.control%2 == 0 {
+		t.control /= 2
+		return release(deviceA)
+	}
+	t.control = t.control/2 ^ 53256
+	return release(deviceB)
+}
+
+// Fills a work packet with the next four letters and sends it to the other handler.
+func runWorker(t *task, work *packet) int {
+	if work == nil {
+		return wait()
+	}
+	if t.destination == handlerA {
+		t.destination = handlerB
 	} else {
-		t.input = appendPacket(packet, t.input)
+		t.destination = handlerA
 	}
-	return oldTask
+	work.task = t.destination
+	work.datum = 0
+	for i := range work.data {
+		t.count = t.count%26 + 1
+		work.data[i] = byte('A' + t.count - 1)
+	}
+	return send(work)
 }
 
-func (t *Tcb) runTask() *Tcb {
-	var message *Packet
-	if t.isWaitingWithPacket() {
-		message = t.input
-		t.input = message.link
-		if t.input == nil {
-			t.TaskState = running()
+// Gives a device packet the next letter of the first work packet and sends it
+// on, and sends a work packet with no letters left back to the worker.
+func runHandler(t *task, p *packet) int {
+	if p != nil {
+		if p.isWork {
+			t.workQueue = appendPacket(t.workQueue, p)
 		} else {
-			t.TaskState = TaskState{true, false, false}
+			t.deviceQueue = appendPacket(t.deviceQueue, p)
 		}
 	}
-	return t.function(message)
-}
-
-type Scheduler struct {
-	taskList            *Tcb
-	currentTask         *Tcb
-	currentTaskIdentity int
-	taskTable           [numTypes]*Tcb
-	queuePacketCount    int
-	holdCount           int
-}
-
-func (s *Scheduler) createTask(identity, priority int, work *Packet, state TaskState, function func(*Packet) *Tcb) {
-	t := &Tcb{state, s.taskList, identity, priority, work, function}
-	s.taskList = t
-	s.taskTable[identity] = t
-}
-
-func (s *Scheduler) createDevice(identity, priority int, work *Packet, state TaskState) {
-	var pending *Packet
-	s.createTask(identity, priority, work, state, func(work *Packet) *Tcb {
-		if work == nil {
-			work = pending
-			if work == nil {
-				return s.markWaiting()
-			}
-			pending = nil
-			return s.queuePacket(work)
-		}
-		pending = work
-		return s.holdSelf()
-	})
-}
-
-func (s *Scheduler) createHandler(identity, priority int, work *Packet, state TaskState) {
-	var workIn, deviceIn *Packet
-	s.createTask(identity, priority, work, state, func(work *Packet) *Tcb {
-		if work != nil {
-			if work.kind == workPacketKind {
-				workIn = appendPacket(work, workIn)
-			} else {
-				deviceIn = appendPacket(work, deviceIn)
-			}
-		}
-		workPacket := workIn
-		if workPacket == nil {
-			return s.markWaiting()
-		}
-		count := workPacket.datum
-		if count >= dataSize {
-			workIn = workPacket.link
-			return s.queuePacket(workPacket)
-		}
-		devicePacket := deviceIn
-		if devicePacket == nil {
-			return s.markWaiting()
-		}
-		deviceIn = devicePacket.link
-		devicePacket.datum = workPacket.data[count]
-		workPacket.datum = count + 1
-		return s.queuePacket(devicePacket)
-	})
-}
-
-func (s *Scheduler) createIdler(identity, priority int, work *Packet, state TaskState) {
-	control, count := 1, 10000
-	s.createTask(identity, priority, work, state, func(*Packet) *Tcb {
-		count--
-		if count == 0 {
-			return s.holdSelf()
-		}
-		if control&1 == 0 {
-			control = control / 2
-			return s.release(deviceA)
-		}
-		control = (control / 2) ^ 53256
-		return s.release(deviceB)
-	})
-}
-
-func (s *Scheduler) createWorker(identity, priority int, work *Packet, state TaskState) {
-	destination, count := handlerA, 0
-	s.createTask(identity, priority, work, state, func(work *Packet) *Tcb {
-		if work == nil {
-			return s.markWaiting()
-		}
-		if destination == handlerA {
-			destination = handlerB
-		} else {
-			destination = handlerA
-		}
-		work.identity = destination
-		work.datum = 0
-		for i := 0; i < dataSize; i++ {
-			count++
-			if count > 26 {
-				count = 1
-			}
-			work.data[i] = 65 + count - 1
-		}
-		return s.queuePacket(work)
-	})
-}
-
-func createPacket(link *Packet, identity, kind int) *Packet {
-	return &Packet{link: link, identity: identity, kind: kind}
-}
-
-func (s *Scheduler) findTask(identity int) *Tcb {
-	t := s.taskTable[identity]
-	if t == nil {
-		panic("findTask failed")
+	work := t.workQueue
+	if work == nil {
+		return wait()
 	}
-	return t
-}
-
-func (s *Scheduler) holdSelf() *Tcb {
-	s.holdCount++
-	s.currentTask.taskHolding = true
-	return s.currentTask.link
-}
-
-func (s *Scheduler) queuePacket(packet *Packet) *Tcb {
-	t := s.findTask(packet.identity)
-	s.queuePacketCount++
-	packet.link = nil
-	packet.identity = s.currentTaskIdentity
-	return t.addInputAndCheckPriority(packet, s.currentTask)
-}
-
-func (s *Scheduler) release(identity int) *Tcb {
-	t := s.findTask(identity)
-	t.taskHolding = false
-	if t.priority > s.currentTask.priority {
-		return t
+	if work.datum == 4 {
+		t.workQueue = work.next
+		return send(work)
 	}
-	return s.currentTask
-}
-
-func (s *Scheduler) markWaiting() *Tcb {
-	s.currentTask.taskWaiting = true
-	return s.currentTask
-}
-
-func (s *Scheduler) schedule() {
-	s.currentTask = s.taskList
-	for s.currentTask != nil {
-		if s.currentTask.isTaskHoldingOrWaiting() {
-			s.currentTask = s.currentTask.link
-		} else {
-			s.currentTaskIdentity = s.currentTask.identity
-			s.currentTask = s.currentTask.runTask()
-		}
+	device := t.deviceQueue
+	if device == nil {
+		return wait()
 	}
+	t.deviceQueue = device.next
+	device.datum = int(work.data[work.datum])
+	work.datum++
+	return send(device)
 }
 
-// The counts go on from those the scheduler starts with.
-func (s *Scheduler) start() bool {
-	queued, held := s.queuePacketCount, s.holdCount
-	s.createIdler(idler, 0, nil, running())
+// Keeps a packet until the idler releases the device, then sends it back.
+func runDevice(t *task, p *packet) int {
+	if p != nil {
+		t.pending = p
+		return hold()
+	}
+	if t.pending == nil {
+		return wait()
+	}
+	p, t.pending = t.pending, nil
+	return send(p)
+}
 
-	workQ := createPacket(nil, worker, workPacketKind)
-	workQ = createPacket(workQ, worker, workPacketKind)
-	s.createWorker(worker, 1000, workQ, waitingWithPacket())
+func run(id int) int {
+	t := &tasks[id]
+	var p *packet
+	if t.waiting && t.input != nil {
+		p = t.input
+		t.input = p.next
+		t.waiting = false
+	}
+	current = id
+	switch id {
+	case idler:
+		return runIdler(t)
+	case worker:
+		return runWorker(t, p)
+	case handlerA, handlerB:
+		return runHandler(t, p)
+	}
+	return runDevice(t, p)
+}
 
-	workQ = createPacket(nil, deviceA, devicePacketKind)
-	workQ = createPacket(workQ, deviceA, devicePacketKind)
-	workQ = createPacket(workQ, deviceA, devicePacketKind)
-	s.createHandler(handlerA, 2000, workQ, waitingWithPacket())
-
-	workQ = createPacket(nil, deviceB, devicePacketKind)
-	workQ = createPacket(workQ, deviceB, devicePacketKind)
-	workQ = createPacket(workQ, deviceB, devicePacketKind)
-	s.createHandler(handlerB, 3000, workQ, waitingWithPacket())
-
-	s.createDevice(deviceA, 4000, nil, waiting())
-	s.createDevice(deviceB, 5000, nil, waiting())
-
-	s.schedule()
-
-	return s.queuePacketCount-queued == 23246 && s.holdCount-held == 9297
+func packets(count, t int, isWork bool) *packet {
+	var queue *packet
+	for range count {
+		queue = appendPacket(queue, &packet{task: t, isWork: isWork})
+	}
+	return queue
 }
 
 func main() {
-	runs, _ := strconv.Atoi(os.Args[1])
-	verified := true
-	queued, held := 0, 0
-	for i := 0; i < runs; i++ {
-		s := &Scheduler{queuePacketCount: queued, holdCount: held}
-		verified = s.start() && verified
-		queued = s.queuePacketCount
-		held = s.holdCount
+	count, _ := strconv.Atoi(os.Args[1])
+	tasks[idler] = task{control: 1, count: count}
+	tasks[worker] = task{waiting: true, input: packets(2, worker, true), destination: handlerA}
+	tasks[handlerA] = task{waiting: true, input: packets(3, deviceA, false)}
+	tasks[handlerB] = task{waiting: true, input: packets(3, deviceB, false)}
+	tasks[deviceA] = task{waiting: true}
+	tasks[deviceB] = task{waiting: true}
+
+	for id := deviceB; id >= 0; {
+		t := &tasks[id]
+		if t.holding || (t.waiting && t.input == nil) {
+			id--
+		} else {
+			id = run(id)
+		}
 	}
-	if verified {
-		fmt.Println("verified")
-	} else {
-		fmt.Println("wrong")
-	}
-	fmt.Printf("packets queued: %d\n", queued)
-	fmt.Printf("tasks held: %d\n", held)
+	fmt.Println(queued, held)
 }

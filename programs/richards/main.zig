@@ -1,293 +1,187 @@
-// Richards: an operating system's scheduler, simulated, run N times over.
-// This repo's Zig, after Are We Fast Yet's benchmarks/C++/src/richards.h (Mario
-// Wolczko's terms, see AWFY's LICENSE.md), changed to take its number of runs
-// as an argument, to print its counts, and to leave out its tracing. Each
-// run's counts go on from the last run's. A task's record is a tagged union
-// that run switches on, where the C has a function pointer.
-
+// Richards: simulate an operating system's scheduler passing packets between tasks.
 const std = @import("std");
 
+// A task's identity is also its priority: a higher one runs first.
 const idler = 0;
 const worker = 1;
 const handler_a = 2;
 const handler_b = 3;
 const device_a = 4;
 const device_b = 5;
-const num_types = 6;
-
-const PacketKind = enum { device, work };
-const data_size = 4;
-const max_packets = 8;
 
 const Packet = struct {
-    link: ?*Packet,
-    identity: usize,
-    kind: PacketKind,
+    next: ?*Packet = null,
+    // The task it is sent to, and once queued, the task that sent it.
+    task: usize,
+    is_work: bool,
     datum: usize = 0,
-    data: [data_size]u8 = .{ 0, 0, 0, 0 },
+    data: [4]u8 = .{ 0, 0, 0, 0 },
 };
 
-const TaskState = struct {
-    packet_pending: bool,
-    task_waiting: bool,
-    task_holding: bool,
-
-    const running: TaskState = .{ .packet_pending = false, .task_waiting = false, .task_holding = false };
-    const waiting: TaskState = .{ .packet_pending = false, .task_waiting = true, .task_holding = false };
-    const waiting_with_packet: TaskState = .{ .packet_pending = true, .task_waiting = true, .task_holding = false };
-
-    fn isTaskHoldingOrWaiting(t: TaskState) bool {
-        return t.task_holding or (!t.packet_pending and t.task_waiting);
-    }
-
-    fn isWaitingWithPacket(t: TaskState) bool {
-        return t.packet_pending and t.task_waiting and !t.task_holding;
-    }
+const Task = struct {
+    waiting: bool = true,
+    holding: bool = false,
+    input: ?*Packet = null,
+    // What each kind of task keeps between its runs.
+    control: u32 = 0, // the idler
+    count: usize = 0, // the idler and the worker
+    destination: usize = 0, // the worker
+    work_queue: ?*Packet = null, // a handler
+    device_queue: ?*Packet = null, // a handler
+    pending: ?*Packet = null, // a device
 };
 
-const TaskData = union(enum) {
-    device: struct { pending: ?*Packet = null },
-    handler: struct { work_in: ?*Packet = null, device_in: ?*Packet = null },
-    idler: struct { control: i32 = 1, count: i32 = 10000 },
-    worker: struct { destination: usize = handler_a, count: u8 = 0 },
-};
+var tasks: [6]Task = undefined;
+var current: usize = 0;
+var queued: usize = 0;
+var held: usize = 0;
 
-const TaskControlBlock = struct {
-    state: TaskState,
-    link: ?*TaskControlBlock,
-    identity: usize,
-    priority: i32,
-    input: ?*Packet,
-    data: TaskData,
-
-    fn addInputAndCheckPriority(t: *TaskControlBlock, packet: *Packet, old_task: *TaskControlBlock) *TaskControlBlock {
-        if (t.input) |input| {
-            t.input = append(packet, input);
-        } else {
-            t.input = packet;
-            t.state.packet_pending = true;
-            if (t.priority > old_task.priority) return t;
-        }
-        return old_task;
-    }
-};
-
-fn append(packet: *Packet, queue_head: ?*Packet) *Packet {
-    packet.link = null;
-    const head = queue_head orelse return packet;
-    var mouse = head;
-    while (mouse.link) |link| mouse = link;
-    mouse.link = packet;
+fn append(queue: ?*Packet, packet: *Packet) *Packet {
+    packet.next = null;
+    const head = queue orelse return packet;
+    var last = head;
+    while (last.next) |next| last = next;
+    last.next = packet;
     return head;
 }
 
-const Scheduler = struct {
-    gpa: std.mem.Allocator,
-    task_list: ?*TaskControlBlock = null,
-    current_task: ?*TaskControlBlock = null,
-    current_task_identity: usize = 0,
-    task_table: [num_types]?*TaskControlBlock = @splat(null),
-    queue_packet_count: i64,
-    hold_count: i64,
-    packets: [max_packets]*Packet = undefined,
-    packet_count: usize = 0,
+fn wait() ?usize {
+    tasks[current].waiting = true;
+    return current;
+}
 
-    fn deinit(s: *Scheduler) void {
-        var task = s.task_list;
-        while (task) |t| {
-            task = t.link;
-            s.gpa.destroy(t);
-        }
-        for (s.packets[0..s.packet_count]) |p| s.gpa.destroy(p);
+fn hold() ?usize {
+    held += 1;
+    tasks[current].holding = true;
+    return if (current > 0) current - 1 else null;
+}
+
+fn release(task: usize) ?usize {
+    tasks[task].holding = false;
+    return @max(task, current);
+}
+
+// A task sent a packet runs next if it had none queued and comes first.
+fn send(packet: *Packet) ?usize {
+    const task = packet.task;
+    queued += 1;
+    packet.task = current;
+    const had_none = tasks[task].input == null;
+    tasks[task].input = append(tasks[task].input, packet);
+    return if (had_none) @max(task, current) else current;
+}
+
+fn runIdler(t: *Task) ?usize {
+    t.count -= 1;
+    if (t.count == 0) return hold();
+    if (t.control % 2 == 0) {
+        t.control /= 2;
+        return release(device_a);
     }
+    t.control = t.control / 2 ^ 53256;
+    return release(device_b);
+}
 
-    fn current(s: *Scheduler) *TaskControlBlock {
-        return s.current_task.?;
+// Fills a work packet with the next four letters and sends it to the other handler.
+fn runWorker(t: *Task, packet: ?*Packet) ?usize {
+    const work = packet orelse return wait();
+    t.destination = if (t.destination == handler_a) handler_b else handler_a;
+    work.task = t.destination;
+    work.datum = 0;
+    for (&work.data) |*letter| {
+        t.count = t.count % 26 + 1;
+        letter.* = @intCast('A' + t.count - 1);
     }
+    return send(work);
+}
 
-    fn runTask(s: *Scheduler, t: *TaskControlBlock) ?*TaskControlBlock {
-        var message: ?*Packet = null;
-        if (t.state.isWaitingWithPacket()) {
-            const m = t.input.?;
-            message = m;
-            t.input = m.link;
-            if (t.input == null) {
-                t.state = .running;
-            } else {
-                t.state = .{ .packet_pending = true, .task_waiting = false, .task_holding = false };
-            }
-        }
-        return switch (t.data) {
-            .device => |*d| s.deviceFn(message, d),
-            .handler => |*d| s.handlerFn(message, d),
-            .idler => |*d| s.idlerFn(d),
-            .worker => |*d| s.workerFn(message, d),
-        };
-    }
-
-    fn findTask(s: *Scheduler, identity: usize) *TaskControlBlock {
-        return s.task_table[identity] orelse {
-            std.debug.print("findTask failed\n", .{});
-            std.process.exit(1);
-        };
-    }
-
-    fn holdSelf(s: *Scheduler) ?*TaskControlBlock {
-        s.hold_count += 1;
-        s.current().state.task_holding = true;
-        return s.current().link;
-    }
-
-    fn queuePacket(s: *Scheduler, packet: *Packet) *TaskControlBlock {
-        const t = s.findTask(packet.identity);
-        s.queue_packet_count += 1;
-        packet.link = null;
-        packet.identity = s.current_task_identity;
-        return t.addInputAndCheckPriority(packet, s.current());
-    }
-
-    fn release(s: *Scheduler, identity: usize) *TaskControlBlock {
-        const t = s.findTask(identity);
-        t.state.task_holding = false;
-        if (t.priority > s.current().priority) return t;
-        return s.current();
-    }
-
-    fn markWaiting(s: *Scheduler) *TaskControlBlock {
-        s.current().state.task_waiting = true;
-        return s.current();
-    }
-
-    fn deviceFn(s: *Scheduler, work: ?*Packet, d: anytype) ?*TaskControlBlock {
-        if (work) |w| {
-            d.pending = w;
-            return s.holdSelf();
-        }
-        const pending = d.pending orelse return s.markWaiting();
-        d.pending = null;
-        return s.queuePacket(pending);
-    }
-
-    fn handlerFn(s: *Scheduler, work: ?*Packet, d: anytype) ?*TaskControlBlock {
-        if (work) |w| {
-            if (w.kind == .work) {
-                d.work_in = append(w, d.work_in);
-            } else {
-                d.device_in = append(w, d.device_in);
-            }
-        }
-        const work_packet = d.work_in orelse return s.markWaiting();
-        const count = work_packet.datum;
-        if (count >= data_size) {
-            d.work_in = work_packet.link;
-            return s.queuePacket(work_packet);
-        }
-        const device_packet = d.device_in orelse return s.markWaiting();
-        d.device_in = device_packet.link;
-        device_packet.datum = work_packet.data[count];
-        work_packet.datum = count + 1;
-        return s.queuePacket(device_packet);
-    }
-
-    fn idlerFn(s: *Scheduler, d: anytype) ?*TaskControlBlock {
-        d.count -= 1;
-        if (d.count == 0) return s.holdSelf();
-        if (d.control & 1 == 0) {
-            d.control = @divTrunc(d.control, 2);
-            return s.release(device_a);
-        }
-        d.control = @divTrunc(d.control, 2) ^ 53256;
-        return s.release(device_b);
-    }
-
-    fn workerFn(s: *Scheduler, work: ?*Packet, d: anytype) ?*TaskControlBlock {
-        const w = work orelse return s.markWaiting();
-        d.destination = if (d.destination == handler_a) handler_b else handler_a;
-        w.identity = d.destination;
-        w.datum = 0;
-        for (&w.data) |*x| {
-            d.count += 1;
-            if (d.count > 26) d.count = 1;
-            x.* = 65 + d.count - 1;
-        }
-        return s.queuePacket(w);
-    }
-
-    fn createTask(s: *Scheduler, identity: usize, priority: i32, work: ?*Packet, state: TaskState, data: TaskData) !void {
-        const t = try s.gpa.create(TaskControlBlock);
-        t.* = .{ .state = state, .link = s.task_list, .identity = identity, .priority = priority, .input = work, .data = data };
-        s.task_list = t;
-        s.task_table[identity] = t;
-    }
-
-    fn createPacket(s: *Scheduler, link: ?*Packet, identity: usize, kind: PacketKind) !*Packet {
-        const p = try s.gpa.create(Packet);
-        p.* = .{ .link = link, .identity = identity, .kind = kind };
-        s.packets[s.packet_count] = p;
-        s.packet_count += 1;
-        return p;
-    }
-
-    fn schedule(s: *Scheduler) void {
-        s.current_task = s.task_list;
-        while (s.current_task) |t| {
-            if (t.state.isTaskHoldingOrWaiting()) {
-                s.current_task = t.link;
-            } else {
-                s.current_task_identity = t.identity;
-                s.current_task = s.runTask(t);
-            }
+// Gives a device packet the next letter of the first work packet and sends it
+// on, and sends a work packet with no letters left back to the worker.
+fn runHandler(t: *Task, packet: ?*Packet) ?usize {
+    if (packet) |p| {
+        if (p.is_work) {
+            t.work_queue = append(t.work_queue, p);
+        } else {
+            t.device_queue = append(t.device_queue, p);
         }
     }
-
-    // The counts go on from those the scheduler starts with.
-    fn start(s: *Scheduler) !bool {
-        const queued = s.queue_packet_count;
-        const held = s.hold_count;
-        try s.createTask(idler, 0, null, .running, .{ .idler = .{} });
-
-        var work_q = try s.createPacket(null, worker, .work);
-        work_q = try s.createPacket(work_q, worker, .work);
-        try s.createTask(worker, 1000, work_q, .waiting_with_packet, .{ .worker = .{} });
-
-        work_q = try s.createPacket(null, device_a, .device);
-        work_q = try s.createPacket(work_q, device_a, .device);
-        work_q = try s.createPacket(work_q, device_a, .device);
-        try s.createTask(handler_a, 2000, work_q, .waiting_with_packet, .{ .handler = .{} });
-
-        work_q = try s.createPacket(null, device_b, .device);
-        work_q = try s.createPacket(work_q, device_b, .device);
-        work_q = try s.createPacket(work_q, device_b, .device);
-        try s.createTask(handler_b, 3000, work_q, .waiting_with_packet, .{ .handler = .{} });
-
-        try s.createTask(device_a, 4000, null, .waiting, .{ .device = .{} });
-        try s.createTask(device_b, 5000, null, .waiting, .{ .device = .{} });
-
-        s.schedule();
-
-        return s.queue_packet_count - queued == 23246 and s.hold_count - held == 9297;
+    const work = t.work_queue orelse return wait();
+    if (work.datum == 4) {
+        t.work_queue = work.next;
+        return send(work);
     }
-};
+    const device = t.device_queue orelse return wait();
+    t.device_queue = device.next;
+    device.datum = work.data[work.datum];
+    work.datum += 1;
+    return send(device);
+}
+
+// Keeps a packet until the idler releases the device, then sends it back.
+fn runDevice(t: *Task, packet: ?*Packet) ?usize {
+    if (packet) |p| {
+        t.pending = p;
+        return hold();
+    }
+    const pending = t.pending orelse return wait();
+    t.pending = null;
+    return send(pending);
+}
+
+fn run(task: usize) ?usize {
+    const t = &tasks[task];
+    var packet: ?*Packet = null;
+    if (t.waiting) {
+        if (t.input) |input| {
+            packet = input;
+            t.input = input.next;
+            t.waiting = false;
+        }
+    }
+    current = task;
+    return switch (task) {
+        idler => runIdler(t),
+        worker => runWorker(t, packet),
+        handler_a, handler_b => runHandler(t, packet),
+        else => runDevice(t, packet),
+    };
+}
+
+fn packets(gpa: std.mem.Allocator, count: usize, task: usize, is_work: bool) !*Packet {
+    var queue: ?*Packet = null;
+    for (0..count) |_| {
+        const packet = try gpa.create(Packet);
+        packet.* = .{ .task = task, .is_work = is_work };
+        queue = append(queue, packet);
+    }
+    return queue.?;
+}
 
 pub fn main(init: std.process.Init) !void {
     var args = init.minimal.args.iterate();
     _ = args.skip();
-    const runs = try std.fmt.parseInt(i64, args.next() orelse return error.Usage, 10);
+    const count = try std.fmt.parseInt(usize, args.next() orelse "10000", 10);
 
-    var verified = true;
-    var queued: i64 = 0;
-    var held: i64 = 0;
-    for (0..@intCast(runs)) |_| {
-        var s: Scheduler = .{ .gpa = init.gpa, .queue_packet_count = queued, .hold_count = held };
-        defer s.deinit();
-        verified = try s.start() and verified;
-        queued = s.queue_packet_count;
-        held = s.hold_count;
+    tasks = .{
+        .{ .waiting = false, .control = 1, .count = count },
+        .{ .input = try packets(init.gpa, 2, worker, true), .destination = handler_a },
+        .{ .input = try packets(init.gpa, 3, device_a, false) },
+        .{ .input = try packets(init.gpa, 3, device_b, false) },
+        .{},
+        .{},
+    };
+
+    var task: ?usize = device_b;
+    while (task) |id| {
+        const t = &tasks[id];
+        task = if (t.holding or (t.waiting and t.input == null))
+            (if (id > 0) id - 1 else null)
+        else
+            run(id);
     }
 
-    var buf: [256]u8 = undefined;
-    var stdout = std.Io.File.stdout().writer(init.io, &buf);
-    const out = &stdout.interface;
-    try out.print("{s}\npackets queued: {d}\ntasks held: {d}\n", .{ if (verified) "verified" else "wrong", queued, held });
-    try out.flush();
+    var buffer: [64]u8 = undefined;
+    var stdout = std.Io.File.stdout().writer(init.io, &buffer);
+    try stdout.interface.print("{} {}\n", .{ queued, held });
+    try stdout.interface.flush();
 }
