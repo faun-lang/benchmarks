@@ -2,22 +2,33 @@
 
 use std::io;
 
-struct Grid(Vec<Vec<bool>>);
+struct Grid {
+    width: usize,
+    height: usize,
+    /// The cells are a row after another.
+    cells: Vec<bool>,
+}
 
 impl Grid {
     fn parse(text: &str) -> Grid {
-        let row = |line: &str| line.chars().map(|cell| cell == '#').collect();
-        Grid(text.lines().map(row).collect())
+        let rows: Vec<&str> = text.lines().collect();
+        let cells = rows
+            .iter()
+            .flat_map(|row| row.bytes().map(|cell| cell == b'#'));
+        Grid {
+            width: rows.first().map_or(0, |row| row.len()),
+            height: rows.len(),
+            cells: cells.collect(),
+        }
     }
 
     /// Whether there is life at a place, which may be past an edge.
     fn is_alive(&self, x: usize, y: usize) -> bool {
-        let row = &self.0[y % self.0.len()];
-        row[x % row.len()]
+        self.cells[y % self.height * self.width + x % self.width]
     }
 
     fn neighbours(&self, x: usize, y: usize) -> usize {
-        let (left, above) = (x + self.0[y].len() - 1, y + self.0.len() - 1);
+        let (left, above) = (x + self.width - 1, y + self.height - 1);
         let mut count = 0;
         for dy in 0..3 {
             for dx in 0..3 {
@@ -29,26 +40,27 @@ impl Grid {
         count
     }
 
-    fn next(&self) -> Grid {
-        let row = |(y, row): (usize, &Vec<bool>)| {
-            let cell = |(x, &cell)| match self.neighbours(x, y) {
-                2 => cell,
-                3 => true,
-                _ => false,
-            };
-            row.iter().enumerate().map(cell).collect()
-        };
-        Grid(self.0.iter().enumerate().map(row).collect())
+    /// Write the generation after this one into `next`, a grid of the same size.
+    fn step(&self, next: &mut Grid) {
+        for y in 0..self.height {
+            for x in 0..self.width {
+                next.cells[y * self.width + x] = match self.neighbours(x, y) {
+                    2 => self.is_alive(x, y),
+                    3 => true,
+                    _ => false,
+                };
+            }
+        }
     }
 
-    fn show(&self) -> String {
-        let cell = |&cell: &bool| if cell { '#' } else { '.' };
-        let rows: Vec<String> = self
-            .0
-            .iter()
-            .map(|row| row.iter().map(cell).collect())
-            .collect();
-        rows.join("\n")
+    fn print(&self) {
+        for row in self.cells.chunks(self.width) {
+            let line: String = row
+                .iter()
+                .map(|&cell| if cell { '#' } else { '.' })
+                .collect();
+            println!("{line}");
+        }
     }
 }
 
@@ -58,9 +70,14 @@ fn main() -> io::Result<()> {
         .and_then(|n| n.parse().ok())
         .expect("usage: game-of-life GENERATIONS < PATTERN");
     let mut grid = Grid::parse(&io::read_to_string(io::stdin())?);
+    let mut next = Grid {
+        cells: grid.cells.clone(),
+        ..grid
+    };
     for _ in 0..generations {
-        grid = grid.next();
+        grid.step(&mut next);
+        std::mem::swap(&mut grid, &mut next);
     }
-    println!("{}", grid.show());
+    grid.print();
     Ok(())
 }
