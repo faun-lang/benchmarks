@@ -1,5 +1,4 @@
-// Raytrace: trace a ray through each pixel of a square image of six spheres over a checkerboard, with shadows and up to four reflections, and sum the colours.
-// hbench's benchmarks/12_raytrace/bench.go (BSD-3-Clause), changed to take its size as its argument and to round each product with float64(…), which keeps Go from fusing it with an addition, as no other language does.
+// Raytrace: trace a ray through each pixel of a picture of six shiny spheres over a checkered floor.
 package main
 
 import (
@@ -9,198 +8,130 @@ import (
 	"strconv"
 )
 
-type Vec3 struct {
-	x, y, z float64
-}
+type vec struct{ x, y, z float64 }
 
-type Sphere struct {
-	center Vec3
+func (a vec) add(b vec) vec       { return vec{a.x + b.x, a.y + b.y, a.z + b.z} }
+func (a vec) sub(b vec) vec       { return vec{a.x - b.x, a.y - b.y, a.z - b.z} }
+func (a vec) scale(k float64) vec { return vec{a.x * k, a.y * k, a.z * k} }
+func (a vec) dot(b vec) float64   { return a.x*b.x + a.y*b.y + a.z*b.z }
+func (a vec) unit() vec           { return a.scale(1 / math.Sqrt(a.dot(a))) }
+
+type sphere struct {
+	center vec
 	radius float64
-	color  Vec3
-	refl   float64
+	color  vec
+	reflectance  float64
 }
 
-func vadd(a, b Vec3) Vec3         { return Vec3{a.x + b.x, a.y + b.y, a.z + b.z} }
-func vsub(a, b Vec3) Vec3         { return Vec3{a.x - b.x, a.y - b.y, a.z - b.z} }
-func vmul(a Vec3, s float64) Vec3 { return Vec3{float64(a.x * s), float64(a.y * s), float64(a.z * s)} }
-func vdot(a, b Vec3) float64      { return float64(a.x*b.x) + float64(a.y*b.y) + float64(a.z*b.z) }
-func vnorm(a Vec3) Vec3 {
-	inv := 1.0 / math.Sqrt(vdot(a, a))
-	return vmul(a, inv)
+var spheres = []sphere{
+	{vec{0.0, 0.0, -4.5}, 1.0, vec{0.90, 0.25, 0.20}, 0.35},
+	{vec{-2.1, -0.2, -5.2}, 0.8, vec{0.20, 0.85, 0.30}, 0.25},
+	{vec{2.0, 0.1, -5.0}, 0.9, vec{0.20, 0.45, 0.95}, 0.45},
+	{vec{-0.8, 1.2, -6.2}, 0.7, vec{0.95, 0.85, 0.20}, 0.30},
+	{vec{1.1, -0.4, -3.2}, 0.45, vec{0.85, 0.30, 0.90}, 0.50},
+	{vec{-1.2, -0.55, -3.4}, 0.35, vec{0.25, 0.90, 0.90}, 0.40},
 }
 
-var spheres = [6]Sphere{
-	{Vec3{0.0, 0.0, -4.5}, 1.0, Vec3{0.90, 0.25, 0.20}, 0.35},
-	{Vec3{-2.1, -0.2, -5.2}, 0.8, Vec3{0.20, 0.85, 0.30}, 0.25},
-	{Vec3{2.0, 0.1, -5.0}, 0.9, Vec3{0.20, 0.45, 0.95}, 0.45},
-	{Vec3{-0.8, 1.2, -6.2}, 0.7, Vec3{0.95, 0.85, 0.20}, 0.30},
-	{Vec3{1.1, -0.4, -3.2}, 0.45, Vec3{0.85, 0.30, 0.90}, 0.50},
-	{Vec3{-1.2, -0.55, -3.4}, 0.35, Vec3{0.25, 0.90, 0.90}, 0.40},
+var light = vec{4.0, 6.0, -1.0}
+
+type hit struct {
+	distance      float64
+	normal, color vec
+	reflectance         float64
 }
 
-func intersectScene(ro, rd Vec3) (hit bool, bestT float64, outN Vec3, outCol Vec3, outRefl float64) {
-	bestT = 1e30
+// meet says how far along the ray from from in direction dir it meets the sphere, or infinity.
+func (s *sphere) meet(from, dir vec) float64 {
+	offset := from.sub(s.center)
+	b := offset.dot(dir)
+	d := b*b - (offset.dot(offset) - s.radius*s.radius)
+	if d <= 0 {
+		return math.Inf(1)
+	}
+	t := -b - math.Sqrt(d)
+	if t < 1e-4 {
+		t = -b + math.Sqrt(d)
+	}
+	if t < 1e-4 {
+		return math.Inf(1)
+	}
+	return t
+}
 
-	for i := 0; i < 6; i++ {
-		sp := spheres[i]
-		oc := vsub(ro, sp.center)
-		b := vdot(oc, rd)
-		c := vdot(oc, oc) - float64(sp.radius*sp.radius)
-		disc := float64(b*b) - c
-		if disc > 0.0 {
-			s := math.Sqrt(disc)
-			t := -b - s
-			if t < 1e-4 {
-				t = -b + s
-			}
-			if t > 1e-4 && t < bestT {
-				bestT = t
-				p := vadd(ro, vmul(rd, t))
-				outN = vmul(vsub(p, sp.center), 1.0/sp.radius)
-				outCol = sp.color
-				outRefl = sp.refl
-				hit = true
-			}
+func nearest(from, dir vec) hit {
+	h := hit{distance: math.Inf(1)}
+	for i := range spheres {
+		s := &spheres[i]
+		if t := s.meet(from, dir); t < h.distance {
+			normal := from.add(dir.scale(t)).sub(s.center).scale(1 / s.radius)
+			h = hit{t, normal, s.color, s.reflectance}
 		}
 	}
-
-	if rd.y < -1e-6 || rd.y > 1e-6 {
-		t := (-1.0 - ro.y) / rd.y
-		if t > 1e-4 && t < bestT {
-			bestT = t
-			p := vadd(ro, vmul(rd, t))
-			cx := int(math.Floor(p.x * 1.5))
-			cz := int(math.Floor(p.z * 1.5))
-			chk := (cx + cz) & 1
-			outN = Vec3{0.0, 1.0, 0.0}
-			if chk != 0 {
-				outCol = Vec3{0.85, 0.85, 0.85}
-			} else {
-				outCol = Vec3{0.20, 0.22, 0.26}
-			}
-			outRefl = 0.20
-			hit = true
+	if t := (-1 - from.y) / dir.y; dir.y < 0 && t < h.distance {
+		p := from.add(dir.scale(t))
+		color := vec{0.20, 0.22, 0.26}
+		if int(math.Floor(p.x)+math.Floor(p.z))%2 != 0 {
+			color = vec{0.85, 0.85, 0.85}
 		}
+		h = hit{t, vec{0, 1, 0}, color, 0.2}
 	}
-
-	return hit, bestT, outN, outCol, outRefl
+	return h
 }
 
-func inShadow(p, ldir Vec3, maxD float64) bool {
-	for i := 0; i < 6; i++ {
-		sp := spheres[i]
-		oc := vsub(p, sp.center)
-		b := vdot(oc, ldir)
-		c := vdot(oc, oc) - float64(sp.radius*sp.radius)
-		disc := float64(b*b) - c
-		if disc > 0.0 {
-			s := math.Sqrt(disc)
-			t := -b - s
-			if t > 1e-4 && t < maxD {
-				return true
-			}
+func shadowed(from, dir vec, distance float64) bool {
+	for i := range spheres {
+		if spheres[i].meet(from, dir) < distance {
+			return true
 		}
 	}
 	return false
 }
 
-func traceRay(ro, rd Vec3) Vec3 {
-	lightPos := Vec3{4.0, 6.0, -1.0}
-	accum := Vec3{0.0, 0.0, 0.0}
+func trace(from, dir vec) vec {
+	var color vec
 	weight := 1.0
-
-	for bounce := 0; bounce < 4; bounce++ {
-		hit, t, n, col, refl := intersectScene(ro, rd)
-		if !hit {
-			sky := 0.5 * (rd.y + 1.0)
-			bg := Vec3{0.15 + float64(0.35*sky), 0.25 + float64(0.45*sky), 0.45 + float64(0.50*sky)}
-			accum = vadd(accum, vmul(bg, weight))
-			break
+	for range 4 {
+		h := nearest(from, dir)
+		if math.IsInf(h.distance, 1) {
+			sky := 0.5 * (dir.y + 1)
+			blue := vec{0.15 + 0.35*sky, 0.25 + 0.45*sky, 0.45 + 0.50*sky}
+			return color.add(blue.scale(weight))
 		}
-
-		p := vadd(ro, vmul(rd, t))
-		toL := vsub(lightPos, p)
-		ldist := math.Sqrt(vdot(toL, toL))
-		ldir := vmul(toL, 1.0/ldist)
-
-		diff := 0.0
-		spec := 0.0
-		if !inShadow(vadd(p, vmul(n, 1e-4)), ldir, ldist) {
-			ndl := vdot(n, ldir)
-			if ndl > 0.0 {
-				diff = ndl
-				hvec := vnorm(vsub(ldir, rd))
-				ndh := vdot(n, hvec)
-				if ndh > 0.0 {
-					p2 := ndh * ndh
-					p4 := p2 * p2
-					p8 := p4 * p4
-					p16 := p8 * p8
-					spec = p16 * p16 * 0.6
+		n := h.normal
+		from = from.add(dir.scale(h.distance)).add(n.scale(1e-4))
+		toLight := light.sub(from)
+		distance := math.Sqrt(toLight.dot(toLight))
+		towards := toLight.scale(1 / distance)
+		diffuse, highlight := 0.0, 0.0
+		if n.dot(towards) > 0 && !shadowed(from, towards, distance) {
+			diffuse = n.dot(towards)
+			if c := n.dot(towards.sub(dir).unit()); c > 0 {
+				for range 5 {
+					c *= c
 				}
+				highlight = 0.6 * c
 			}
 		}
-
-		shade := 0.14 + float64(0.86*diff)
-		localC := Vec3{
-			float64(col.x*shade) + spec,
-			float64(col.y*shade) + spec,
-			float64(col.z*shade) + spec,
-		}
-		accum = vadd(accum, vmul(localC, weight*(1.0-refl)))
-		weight *= refl
-		if weight < 0.01 {
-			break
-		}
-
-		rdn := vdot(rd, n)
-		rd = vnorm(vsub(rd, vmul(n, 2.0*rdn)))
-		ro = vadd(p, vmul(n, 1e-4))
+		lit := h.color.scale(0.14 + 0.86*diffuse).add(vec{highlight, highlight, highlight})
+		color = color.add(lit.scale(weight * (1 - h.reflectance)))
+		weight *= h.reflectance
+		dir = dir.sub(n.scale(2 * dir.dot(n))).unit()
 	}
-	return accum
+	return color
 }
 
 func main() {
-	W := 512
-	if len(os.Args) > 1 {
-		W, _ = strconv.Atoi(os.Args[1])
-	}
-	H := W
-	var sumR, sumG, sumB float64
-	cam := Vec3{0.0, 0.35, 1.2}
-
-	for y := 0; y < H; y++ {
-		v := 1.0 - 2.0*(float64(y)+0.5)/float64(H)
-		for x := 0; x < W; x++ {
-			u := 2.0*(float64(x)+0.5)/float64(W) - 1.0
-			rd := vnorm(Vec3{u, v, -1.6})
-			c := traceRay(cam, rd)
-			r := c.x
-			if r > 1.0 {
-				r = 1.0
-			} else if r < 0.0 {
-				r = 0.0
-			}
-			g := c.y
-			if g > 1.0 {
-				g = 1.0
-			} else if g < 0.0 {
-				g = 0.0
-			}
-			b := c.z
-			if b > 1.0 {
-				b = 1.0
-			} else if b < 0.0 {
-				b = 0.0
-			}
-			sumR += r
-			sumG += g
-			sumB += b
+	n, _ := strconv.Atoi(os.Args[1])
+	size := float64(n)
+	camera := vec{0.0, 0.35, 1.2}
+	var sum vec
+	for y := range n {
+		for x := range n {
+			pixel := vec{2*(float64(x)+0.5)/size - 1, 1 - 2*(float64(y)+0.5)/size, -1.6}
+			c := trace(camera, pixel.unit())
+			sum = sum.add(vec{min(max(c.x, 0), 1), min(max(c.y, 0), 1), min(max(c.z, 0), 1)})
 		}
 	}
-
-	qr := int64(float64(sumR*100.0) + 0.5)
-	qg := int64(float64(sumG*100.0) + 0.5)
-	qb := int64(float64(sumB*100.0) + 0.5)
-	fmt.Printf("RESULT=%d:%d:%d\n", qr, qg, qb)
+	pixels := size * size
+	fmt.Printf("%.6f %.6f %.6f\n", sum.x/pixels, sum.y/pixels, sum.z/pixels)
 }

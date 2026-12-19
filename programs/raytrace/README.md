@@ -1,5 +1,7 @@
 # Raytrace
 
-Traces a ray through each pixel of an n-by-n image of six spheres over a checkered plane, with a shadow ray, a highlight and up to four reflections, and prints the sums of the clamped colours, in hundredths. It measures floating-point arithmetic on small records and branches on what a ray hits.
+Traces a ray through each pixel of a picture of six shiny spheres over a checkered floor, with a shadow, a highlight and up to four reflections, and prints the mean colour. It measures floating-point arithmetic on small records, square roots, and branches on what a ray hits. After hbench's [raytrace](https://github.com/hlangdev/hbench/tree/main/benchmarks/12_raytrace).
 
-The size is n; hbench's is 512. C, Rust, Go and Zig find the nearest hit by a loop over the spheres that writes it through pointers or returns a record. Faun returns a hit as `Result(Hit, [Missed])`, from a fold over the spheres keeping the nearest, and follows the bounces by recursion.
+The argument is n, the picture's width and height in pixels. The ray through each pixel starts at the camera and meets the nearest sphere or the floor, which is lit by one light unless a sphere stands between them, and is reflected from it, up to four times; a ray that meets nothing takes the sky's colour. The program prints the mean of the pixels' red, green and blue, each clamped to between 0 and 1, to six decimals.
+
+Every language makes the same operations in the same order. Go fuses some products with additions, as no other language does, but the mean to six decimals comes out the same. C, Go and Zig mark a ray that meets nothing with an infinite distance; Rust returns an `Option`, and Faun a `Result`. Rust gives its vectors operators, and Goose's `+` and `-` work on any struct of floats. Faun has no loops: it folds over the spheres and the pixels and follows the reflections by recursion.

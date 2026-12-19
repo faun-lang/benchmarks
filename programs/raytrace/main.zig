@@ -1,202 +1,154 @@
-// Raytrace: trace a ray through each pixel of a square image of six spheres over a checkerboard, with shadows and up to four reflections, and sum the colours.
-// hbench's benchmarks/12_raytrace/bench.zig (BSD-3-Clause), changed only to take its size as its argument.
+// Raytrace: trace a ray through each pixel of a picture of six shiny spheres over a checkered floor.
 const std = @import("std");
+const inf = std.math.inf(f64);
 
-const Vec3 = struct {
+const Vec = struct {
     x: f64,
     y: f64,
     z: f64,
+
+    fn add(a: Vec, b: Vec) Vec {
+        return .{ .x = a.x + b.x, .y = a.y + b.y, .z = a.z + b.z };
+    }
+
+    fn sub(a: Vec, b: Vec) Vec {
+        return .{ .x = a.x - b.x, .y = a.y - b.y, .z = a.z - b.z };
+    }
+
+    fn scale(a: Vec, k: f64) Vec {
+        return .{ .x = a.x * k, .y = a.y * k, .z = a.z * k };
+    }
+
+    fn dot(a: Vec, b: Vec) f64 {
+        return a.x * b.x + a.y * b.y + a.z * b.z;
+    }
+
+    fn unit(a: Vec) Vec {
+        return a.scale(1 / @sqrt(a.dot(a)));
+    }
 };
+
+fn vec(x: f64, y: f64, z: f64) Vec {
+    return .{ .x = x, .y = y, .z = z };
+}
 
 const Sphere = struct {
-    center: Vec3,
+    center: Vec,
     radius: f64,
-    color: Vec3,
-    refl: f64,
+    color: Vec,
+    reflectance: f64,
+
+    // How far along the ray from `from` in direction `dir` it meets the sphere, or infinity.
+    fn meet(s: Sphere, from: Vec, dir: Vec) f64 {
+        const offset = from.sub(s.center);
+        const b = offset.dot(dir);
+        const d = b * b - (offset.dot(offset) - s.radius * s.radius);
+        if (d <= 0) return inf;
+        var t = -b - @sqrt(d);
+        if (t < 1e-4) t = -b + @sqrt(d);
+        return if (t < 1e-4) inf else t;
+    }
 };
+
+const spheres = [_]Sphere{
+    .{ .center = vec(0.0, 0.0, -4.5), .radius = 1.0, .color = vec(0.90, 0.25, 0.20), .reflectance = 0.35 },
+    .{ .center = vec(-2.1, -0.2, -5.2), .radius = 0.8, .color = vec(0.20, 0.85, 0.30), .reflectance = 0.25 },
+    .{ .center = vec(2.0, 0.1, -5.0), .radius = 0.9, .color = vec(0.20, 0.45, 0.95), .reflectance = 0.45 },
+    .{ .center = vec(-0.8, 1.2, -6.2), .radius = 0.7, .color = vec(0.95, 0.85, 0.20), .reflectance = 0.30 },
+    .{ .center = vec(1.1, -0.4, -3.2), .radius = 0.45, .color = vec(0.85, 0.30, 0.90), .reflectance = 0.50 },
+    .{ .center = vec(-1.2, -0.55, -3.4), .radius = 0.35, .color = vec(0.25, 0.90, 0.90), .reflectance = 0.40 },
+};
+
+const light = vec(4.0, 6.0, -1.0);
 
 const Hit = struct {
-    t: f64,
-    n: Vec3,
-    col: Vec3,
-    refl: f64,
+    distance: f64 = inf,
+    normal: Vec = undefined,
+    color: Vec = undefined,
+    reflectance: f64 = undefined,
 };
 
-inline fn vadd(a: Vec3, b: Vec3) Vec3 {
-    return .{ .x = a.x + b.x, .y = a.y + b.y, .z = a.z + b.z };
-}
-
-inline fn vsub(a: Vec3, b: Vec3) Vec3 {
-    return .{ .x = a.x - b.x, .y = a.y - b.y, .z = a.z - b.z };
-}
-
-inline fn vmul(a: Vec3, s: f64) Vec3 {
-    return .{ .x = a.x * s, .y = a.y * s, .z = a.z * s };
-}
-
-inline fn vdot(a: Vec3, b: Vec3) f64 {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
-}
-
-inline fn vnorm(a: Vec3) Vec3 {
-    const inv = 1.0 / @sqrt(vdot(a, a));
-    return vmul(a, inv);
-}
-
-const SPHERES = [6]Sphere{
-    .{ .center = .{ .x = 0.0, .y = 0.0, .z = -4.5 }, .radius = 1.0, .color = .{ .x = 0.90, .y = 0.25, .z = 0.20 }, .refl = 0.35 },
-    .{ .center = .{ .x = -2.1, .y = -0.2, .z = -5.2 }, .radius = 0.8, .color = .{ .x = 0.20, .y = 0.85, .z = 0.30 }, .refl = 0.25 },
-    .{ .center = .{ .x = 2.0, .y = 0.1, .z = -5.0 }, .radius = 0.9, .color = .{ .x = 0.20, .y = 0.45, .z = 0.95 }, .refl = 0.45 },
-    .{ .center = .{ .x = -0.8, .y = 1.2, .z = -6.2 }, .radius = 0.7, .color = .{ .x = 0.95, .y = 0.85, .z = 0.20 }, .refl = 0.30 },
-    .{ .center = .{ .x = 1.1, .y = -0.4, .z = -3.2 }, .radius = 0.45, .color = .{ .x = 0.85, .y = 0.30, .z = 0.90 }, .refl = 0.50 },
-    .{ .center = .{ .x = -1.2, .y = -0.55, .z = -3.4 }, .radius = 0.35, .color = .{ .x = 0.25, .y = 0.90, .z = 0.90 }, .refl = 0.40 },
-};
-
-fn intersectScene(ro: Vec3, rd: Vec3) ?Hit {
-    var best_t: f64 = 1e30;
-    var best: ?Hit = null;
-
-    for (SPHERES) |sp| {
-        const oc = vsub(ro, sp.center);
-        const b = vdot(oc, rd);
-        const c = vdot(oc, oc) - sp.radius * sp.radius;
-        const disc = b * b - c;
-        if (disc > 0.0) {
-            const s = @sqrt(disc);
-            var t = -b - s;
-            if (t < 1e-4) t = -b + s;
-            if (t > 1e-4 and t < best_t) {
-                best_t = t;
-                const p = vadd(ro, vmul(rd, t));
-                best = .{
-                    .t = t,
-                    .n = vmul(vsub(p, sp.center), 1.0 / sp.radius),
-                    .col = sp.color,
-                    .refl = sp.refl,
-                };
-            }
+fn nearest(from: Vec, dir: Vec) Hit {
+    var hit: Hit = .{};
+    for (spheres) |s| {
+        const t = s.meet(from, dir);
+        if (t < hit.distance) {
+            const normal = from.add(dir.scale(t)).sub(s.center).scale(1 / s.radius);
+            hit = .{ .distance = t, .normal = normal, .color = s.color, .reflectance = s.reflectance };
         }
     }
-
-    if (rd.y < -1e-6 or rd.y > 1e-6) {
-        const t = (-1.0 - ro.y) / rd.y;
-        if (t > 1e-4 and t < best_t) {
-            best_t = t;
-            const p = vadd(ro, vmul(rd, t));
-            const cx: i32 = @intFromFloat(@floor(p.x * 1.5));
-            const cz: i32 = @intFromFloat(@floor(p.z * 1.5));
-            const chk = ((cx +% cz) & 1) != 0;
-            best = .{
-                .t = t,
-                .n = .{ .x = 0.0, .y = 1.0, .z = 0.0 },
-                .col = if (chk) Vec3{ .x = 0.85, .y = 0.85, .z = 0.85 } else Vec3{ .x = 0.20, .y = 0.22, .z = 0.26 },
-                .refl = 0.20,
-            };
-        }
+    const t = (-1 - from.y) / dir.y;
+    if (dir.y < 0 and t < hit.distance) {
+        const p = from.add(dir.scale(t));
+        const square: i64 = @intFromFloat(@floor(p.x) + @floor(p.z));
+        const color = if (@rem(square, 2) != 0) vec(0.85, 0.85, 0.85) else vec(0.20, 0.22, 0.26);
+        hit = .{ .distance = t, .normal = vec(0, 1, 0), .color = color, .reflectance = 0.2 };
     }
-
-    return best;
+    return hit;
 }
 
-fn inShadow(p: Vec3, ldir: Vec3, max_d: f64) bool {
-    for (SPHERES) |sp| {
-        const oc = vsub(p, sp.center);
-        const b = vdot(oc, ldir);
-        const c = vdot(oc, oc) - sp.radius * sp.radius;
-        const disc = b * b - c;
-        if (disc > 0.0) {
-            const s = @sqrt(disc);
-            const t = -b - s;
-            if (t > 1e-4 and t < max_d) return true;
-        }
+fn shadowed(from: Vec, dir: Vec, distance: f64) bool {
+    for (spheres) |s| {
+        if (s.meet(from, dir) < distance) return true;
     }
     return false;
 }
 
-fn traceRay(ro_in: Vec3, rd_in: Vec3) Vec3 {
-    const light_pos = Vec3{ .x = 4.0, .y = 6.0, .z = -1.0 };
-    var ro = ro_in;
-    var rd = rd_in;
-    var accum = Vec3{ .x = 0.0, .y = 0.0, .z = 0.0 };
-    var weight: f64 = 1.0;
-
+fn trace(start: Vec, direction: Vec) Vec {
+    var from = start;
+    var dir = direction;
+    var color = vec(0, 0, 0);
+    var weight: f64 = 1;
     for (0..4) |_| {
-        const hit = intersectScene(ro, rd) orelse {
-            const sky = 0.5 * (rd.y + 1.0);
-            const bg = Vec3{ .x = 0.15 + 0.35 * sky, .y = 0.25 + 0.45 * sky, .z = 0.45 + 0.50 * sky };
-            accum = vadd(accum, vmul(bg, weight));
-            break;
-        };
-
-        const p = vadd(ro, vmul(rd, hit.t));
-        const to_l = vsub(light_pos, p);
-        const ldist = @sqrt(vdot(to_l, to_l));
-        const ldir = vmul(to_l, 1.0 / ldist);
-
-        var diff: f64 = 0.0;
-        var spec: f64 = 0.0;
-        if (!inShadow(vadd(p, vmul(hit.n, 1e-4)), ldir, ldist)) {
-            const ndl = vdot(hit.n, ldir);
-            if (ndl > 0.0) {
-                diff = ndl;
-                const hvec = vnorm(vsub(ldir, rd));
-                const ndh = vdot(hit.n, hvec);
-                if (ndh > 0.0) {
-                    const p2 = ndh * ndh;
-                    const p4 = p2 * p2;
-                    const p8 = p4 * p4;
-                    const p16 = p8 * p8;
-                    spec = p16 * p16 * 0.6;
-                }
+        const hit = nearest(from, dir);
+        if (hit.distance == inf) {
+            const sky = 0.5 * (dir.y + 1);
+            const blue = vec(0.15 + 0.35 * sky, 0.25 + 0.45 * sky, 0.45 + 0.50 * sky);
+            return color.add(blue.scale(weight));
+        }
+        const n = hit.normal;
+        from = from.add(dir.scale(hit.distance)).add(n.scale(1e-4));
+        const to_light = light.sub(from);
+        const distance = @sqrt(to_light.dot(to_light));
+        const towards = to_light.scale(1 / distance);
+        var diffuse: f64 = 0;
+        var highlight: f64 = 0;
+        if (n.dot(towards) > 0 and !shadowed(from, towards, distance)) {
+            diffuse = n.dot(towards);
+            var h = n.dot(towards.sub(dir).unit());
+            if (h > 0) {
+                for (0..5) |_| h *= h;
+                highlight = 0.6 * h;
             }
         }
-
-        const shade = 0.14 + 0.86 * diff;
-        const local_c = Vec3{
-            .x = hit.col.x * shade + spec,
-            .y = hit.col.y * shade + spec,
-            .z = hit.col.z * shade + spec,
-        };
-        accum = vadd(accum, vmul(local_c, weight * (1.0 - hit.refl)));
-        weight *= hit.refl;
-        if (weight < 0.01) break;
-
-        const rdn = vdot(rd, hit.n);
-        rd = vnorm(vsub(rd, vmul(hit.n, 2.0 * rdn)));
-        ro = vadd(p, vmul(hit.n, 1e-4));
+        const lit = hit.color.scale(0.14 + 0.86 * diffuse).add(vec(highlight, highlight, highlight));
+        color = color.add(lit.scale(weight * (1 - hit.reflectance)));
+        weight *= hit.reflectance;
+        dir = dir.sub(n.scale(2 * dir.dot(n))).unit();
     }
-    return accum;
+    return color;
 }
 
 pub fn main(init: std.process.Init) !void {
     var args = init.minimal.args.iterate();
     _ = args.skip();
-    const W = try std.fmt.parseInt(usize, args.next() orelse "512", 10);
-    const H = W;
-    var sum_r: f64 = 0.0;
-    var sum_g: f64 = 0.0;
-    var sum_b: f64 = 0.0;
-    const cam = Vec3{ .x = 0.0, .y = 0.35, .z = 1.2 };
-
-    for (0..H) |y| {
-        const v = 1.0 - 2.0 * (@as(f64, @floatFromInt(y)) + 0.5) / @as(f64, @floatFromInt(H));
-        for (0..W) |x| {
-            const u = 2.0 * (@as(f64, @floatFromInt(x)) + 0.5) / @as(f64, @floatFromInt(W)) - 1.0;
-            const rd = vnorm(.{ .x = u, .y = v, .z = -1.6 });
-            const c = traceRay(cam, rd);
-            const r = @min(@as(f64, 1.0), @max(@as(f64, 0.0), c.x));
-            const g = @min(@as(f64, 1.0), @max(@as(f64, 0.0), c.y));
-            const b = @min(@as(f64, 1.0), @max(@as(f64, 0.0), c.z));
-            sum_r += r;
-            sum_g += g;
-            sum_b += b;
+    const n = try std.fmt.parseInt(usize, args.next() orelse "512", 10);
+    const size: f64 = @floatFromInt(n);
+    const camera = vec(0.0, 0.35, 1.2);
+    var sum = vec(0, 0, 0);
+    for (0..n) |y| {
+        for (0..n) |x| {
+            const fx: f64 = @floatFromInt(x);
+            const fy: f64 = @floatFromInt(y);
+            const pixel = vec(2 * (fx + 0.5) / size - 1, 1 - 2 * (fy + 0.5) / size, -1.6);
+            const c = trace(camera, pixel.unit());
+            sum = sum.add(vec(std.math.clamp(c.x, 0, 1), std.math.clamp(c.y, 0, 1), std.math.clamp(c.z, 0, 1)));
         }
     }
 
-    const qr: i64 = @intFromFloat(sum_r * 100.0 + 0.5);
-    const qg: i64 = @intFromFloat(sum_g * 100.0 + 0.5);
-    const qb: i64 = @intFromFloat(sum_b * 100.0 + 0.5);
-    var buf: [160]u8 = undefined;
-    const line = try std.fmt.bufPrint(&buf, "RESULT={d}:{d}:{d}\n", .{ qr, qg, qb });
-    try std.Io.File.stdout().writeStreamingAll(std.Io.Threaded.global_single_threaded.io(), line);
+    const pixels = size * size;
+    var buffer: [64]u8 = undefined;
+    var stdout = std.Io.File.stdout().writer(init.io, &buffer);
+    try stdout.interface.print("{d:.6} {d:.6} {d:.6}\n", .{ sum.x / pixels, sum.y / pixels, sum.z / pixels });
+    try stdout.interface.flush();
 }
