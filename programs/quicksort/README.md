@@ -1,5 +1,7 @@
 # Quicksort
 
-Sorts n random 64-bit numbers in place by an iterative quicksort with Hoare's partition around the median of the first, middle and last, and insertion sort for the shortest ranges, then checks the order and prints the smallest, the middle and the largest. It measures branches that cannot be predicted and swaps in an array. [The everyday quicksort](../quicksort) sorts numbers it reads, and Koka's builds new lists.
+Sorts random 64-bit numbers in place by the quicksort everyone writes: Hoare's partition around the middle number, then each part sorted by a recursive call. It measures branches that cannot be predicted and swaps in an array. After hbench's [quicksort](https://github.com/hlangdev/hbench/tree/5dae7ac/benchmarks/05_quicksort).
 
-The size is n; hbench's is 2,000,000. The numbers are SplitMix64's. C, Rust, Go and Zig keep the ranges still to sort on a stack of 128 entries. Faun sorts a list in place with `swap` and `set`, keeps the ranges as a list of records it pushes onto and pops from its end, and works out each number from its index rather than carrying the generator's state along.
+The argument is the count n. The numbers are the first n of Knuth's MMIX generator, `x = x * 6364136223846793005 + 1442695040888963407` from zero, wrapping. The program checks the order and prints the smallest number, the one at index n / 2 and the largest, or `not sorted`.
+
+C, Rust, Go, Zig and Goose sort an array, recursing on its two parts as slices. Faun's list is changed in place by `swap`, since nothing else holds it, and its sort passes the bounds of a range rather than a slice.
