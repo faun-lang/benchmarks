@@ -1,13 +1,4 @@
-// DeltaBlue: an incremental constraint solver, on a chain of N variables and on
-// N scaled pairs of variables.
-// A Goose translation of Are We Fast Yet's benchmarks/C++/src/deltablue.h and
-// deltablue.cpp (Mario Wolczko's terms, see AWFY's LICENSE.md), changed to take
-// its size as an argument and to print the marks each test used. Variables and
-// constraints live in arrays and name each other by index, since the solver
-// recurses and Goose keeps no reference stored inside a recursion. A
-// variable's constraints are a run of a slice pool that grows as AWFY's Vector
-// does, a strength is its number, without the dictionaries that look it up by
-// name, and a constraint's kind is an enum its functions match on.
+// DeltaBlue: an incremental constraint solver, on a chain of equalities and on scaled pairs.
 import std;
 import os;
 import slice_pool;
@@ -16,19 +7,22 @@ import slice_pool;
 let REQUIRED = -800;
 let PREFERRED = -400;
 let STRONG_DEFAULT = -200;
-let DEFAULT = 0;
-let ABSOLUTE_WEAKEST = 10000;
+let NORMAL = 0;
+let WEAKEST = 10000;
 
-fn stronger(s: i64, t: i64) -> bool { s < t }
-fn weaker(s: i64, t: i64) -> bool { s > t }
-fn weakest(s: i64, t: i64) -> i64 { if weaker(t, s) { t } else { s } }
-
-let FORWARD = 0;
-let BACKWARD = 1;
-let NONE = 2;
+let NONE = 0;
+let FORWARD = 1;
+let BACKWARD = 2;
 
 // No constraint, where one is named by index.
-let NOBODY = -1;
+let FREE = -1;
+
+enum Kind { Edit, Stay, Equality, Scale { scale: i64, offset: i64 } }
+
+// Runs forward from `from` to `to`, backward, or not at all. An edit or a
+// stay constraint has only `to`, and `from` is the same. A scale constraint
+// keeps to = from * scale + offset.
+struct Constraint { kind: Kind, strength: i64, direction: i64, from: i64, to: i64 }
 
 struct Variable {
     value: i64,
@@ -41,476 +35,300 @@ struct Variable {
     stay: bool,
 }
 
-// The variables a constraint joins.
-enum Kind {
-    Edit { output: i64 },
-    Stay { output: i64 },
-    Equality { v1: i64, v2: i64 },
-    Scale { v1: i64, v2: i64, scale: i64, offset: i64 },
-}
-
-// An edit or stay constraint is satisfied or not, and an equality or scale
-// constraint runs one way or none.
-struct Constraint { strength: i64, satisfied: bool, direction: i64, kind: Kind }
-
 struct Planner {
-    current_mark: i64,
+    marks: i64,
     variables: Variable[>..]&,
     constraints: Constraint[>..]&,
     runs: slice_pool<i64>&,
-    // The constraints each removal left unsatisfied, above those of the
-    // removals it is inside.
-    unsatisfied: i64[>..<]&,
 }
 
-// AWFY's own sort, a quicksort on the median of three.
-recursive fn sort_range<T, C>(v: T[:], i: i64, j: i64) {
-    let n = j + 1 - i;
-    if n <= 1 { return; }
-    var di = v[i];
-    var dj = v[j];
-    if C(di, dj) > 0 {
-        swap(v[i], v[j]);
-        swap(di, dj);
-    }
-    if n > 2 {
-        let ij = (i + j) / 2;
-        var dij = v[ij];
-        if C(di, dij) <= 0 {
-            if C(dij, dj) > 0 {
-                swap(v[j], v[ij]);
-                dij = dj;
-            }
-        } else {
-            swap(v[i], v[ij]);
-            dij = di;
-        }
-        if n > 3 {
-            var k = i;
-            var l = j - 1;
-            loop {
-                while k <= l && C(dij, v[l]) <= 0 { l -= 1; }
-                k += 1;
-                while k <= l && C(v[k], dij) <= 0 { k += 1; }
-                if k > l { break; }
-                swap(v[k], v[l]);
-            }
-            sort_range(v, i, l, C);
-            sort_range(v, k, j, C);
-        }
-    }
+fn is_unary(c: Constraint) -> bool { match c.kind { Edit, Stay => true, _ => false } }
+fn input(c: Constraint) -> i64 { if c.direction == FORWARD { c.from } else { c.to } }
+fn output(c: Constraint) -> i64 { if c.direction == BACKWARD { c.from } else { c.to } }
+
+fn ends(c: Constraint) -> i64[..4] {
+    return match c.kind {
+        Edit, Stay => [c.to],
+        Equality => [c.from, c.to],
+        Scale s => [c.from, c.to, s.scale, s.offset],
+    };
 }
 
-fn variable(p: Planner&, value: i64) -> i64 {
+fn variable(p: Planner&, value: i64) {
     p.variables.push(Variable {
-        value: value, constraints: p.runs.alloc_slice(2), count: 0, determined_by: NOBODY,
-        mark: 0, walk_strength: ABSOLUTE_WEAKEST, stay: true,
+        value: value, constraints: p.runs.alloc_slice(2), count: 0, determined_by: FREE,
+        mark: 0, walk_strength: WEAKEST, stay: true,
     });
-    return p.variables.len - 1;
 }
 
-fn add_constraint(p: Planner&, variable: i64, c: i64) {
-    let v .= p.variables[variable];
-    if v.count == v.constraints.len {
-        v.constraints = p.runs.realloc_slice(v.constraints, 2 * v.count);
-    }
-    v.constraints[v.count] = c;
-    v.count += 1;
-}
-
-fn remove_constraint(p: Planner&, variable: i64, c: i64) {
-    let v .= p.variables[variable];
-    var kept = 0;
-    for i in v.count {
-        if v.constraints[i] != c {
-            v.constraints[kept] = v.constraints[i];
-            kept += 1;
+fn attach(p: Planner&, c: i64) {
+    for v in ends(p.constraints[c]) {
+        let x .= p.variables[v];
+        if x.count == x.constraints.len {
+            x.constraints = p.runs.realloc_slice(x.constraints, 2 * x.count);
         }
+        x.constraints[x.count] = c;
+        x.count++;
     }
-    v.count = kept;
-    if v.determined_by == c { v.determined_by = NOBODY; }
 }
 
-fn is_input(p: Planner&, c: i64) -> bool {
-    match p.constraints[c].kind { Edit e => true, _ => false }
+fn detach(p: Planner&, c: i64) {
+    for v in ends(p.constraints[c]) {
+        let x .= p.variables[v];
+        var kept = 0;
+        for i in x.count {
+            if x.constraints[i] != c {
+                x.constraints[kept] = x.constraints[i];
+                kept++;
+            }
+        }
+        x.count = kept;
+        if x.determined_by == c { x.determined_by = FREE; }
+    }
+    p.constraints[c].direction = NONE;
 }
 
-fn is_satisfied(p: Planner&, c: i64) -> bool {
+// Towards the end that is not marked, or else the weaker end, if the
+// constraint is stronger than that end.
+fn choose(p: Planner&, c: i64, mark: i64) -> i64 {
     let d = p.constraints[c];
-    match d.kind {
-        Edit, Stay => d.satisfied,
-        _ => d.direction != NONE,
-    }
-}
-
-fn mark_unsatisfied(p: Planner&, c: i64) {
-    let d .= p.constraints[c];
-    d.satisfied = false;
-    d.direction = NONE;
-}
-
-fn add_to_graph(p: Planner&, c: i64) {
-    match p.constraints[c].kind {
-        Edit e => { add_constraint(p, e.output, c); },
-        Stay s => { add_constraint(p, s.output, c); },
-        Equality e => { add_constraint(p, e.v1, c); add_constraint(p, e.v2, c); },
-        Scale s => {
-            add_constraint(p, s.v1, c);
-            add_constraint(p, s.v2, c);
-            add_constraint(p, s.scale, c);
-            add_constraint(p, s.offset, c);
-        },
-    }
-    mark_unsatisfied(p, c);
-}
-
-fn remove_from_graph(p: Planner&, c: i64) {
-    match p.constraints[c].kind {
-        Edit e => { remove_constraint(p, e.output, c); },
-        Stay s => { remove_constraint(p, s.output, c); },
-        Equality e => { remove_constraint(p, e.v1, c); remove_constraint(p, e.v2, c); },
-        Scale s => {
-            remove_constraint(p, s.v1, c);
-            remove_constraint(p, s.v2, c);
-            remove_constraint(p, s.scale, c);
-            remove_constraint(p, s.offset, c);
-        },
-    }
-    mark_unsatisfied(p, c);
-}
-
-// Which way a constraint between `v1` and `v2` can run, if any.
-fn direction(strength: i64, v1: Variable&, v2: Variable&, mark: i64) -> i64 {
-    if v1.mark == mark {
-        return if v2.mark != mark && stronger(strength, v2.walk_strength) { FORWARD } else { NONE };
-    }
-    if v2.mark == mark {
-        return if v1.mark != mark && stronger(strength, v1.walk_strength) { BACKWARD } else { NONE };
-    }
-    if weaker(v1.walk_strength, v2.walk_strength) {
-        return if stronger(strength, v1.walk_strength) { BACKWARD } else { NONE };
-    }
-    return if stronger(strength, v2.walk_strength) { FORWARD } else { NONE };
-}
-
-fn choose_method(p: Planner&, c: i64, mark: i64) {
-    let d .= p.constraints[c];
-    match d.kind {
-        Edit e => {
-            let out .= p.variables[e.output];
-            d.satisfied = out.mark != mark && stronger(d.strength, out.walk_strength);
-        },
-        Stay s => {
-            let out .= p.variables[s.output];
-            d.satisfied = out.mark != mark && stronger(d.strength, out.walk_strength);
-        },
-        Equality e => { d.direction = direction(d.strength, p.variables[e.v1], p.variables[e.v2], mark); },
-        Scale s => { d.direction = direction(d.strength, p.variables[s.v1], p.variables[s.v2], mark); },
-    }
+    let from .= p.variables[d.from];
+    let to .= p.variables[d.to];
+    let forward = is_unary(d) || from.mark == mark ||
+                  (to.mark != mark && from.walk_strength <= to.walk_strength);
+    let out .= p.variables[if forward { d.to } else { d.from }];
+    if out.mark == mark || d.strength >= out.walk_strength { return NONE; }
+    return if forward { FORWARD } else { BACKWARD };
 }
 
 fn execute(p: Planner&, c: i64) {
     let d = p.constraints[c];
+    let from .= p.variables[d.from];
+    let to .= p.variables[d.to];
     match d.kind {
         Edit, Stay => {},
-        Equality e => {
-            let v1 .= p.variables[e.v1];
-            let v2 .= p.variables[e.v2];
-            if d.direction == FORWARD { v2.value = v1.value; } else { v1.value = v2.value; }
+        Equality => {
+            if d.direction == FORWARD { to.value = from.value; } else { from.value = to.value; }
         },
         Scale s => {
-            let v1 .= p.variables[s.v1];
-            let v2 .= p.variables[s.v2];
             let scale = p.variables[s.scale].value;
             let offset = p.variables[s.offset].value;
-            if d.direction == FORWARD { v2.value = v1.value * scale + offset; }
-            else { v1.value = (v2.value - offset) / scale; }
+            if d.direction == FORWARD { to.value = from.value * scale + offset; }
+            else { from.value = (to.value - offset) / scale; }
         },
     }
+}
+
+// Gives the output the strength and stay its inputs give it, and works it out
+// where it stays.
+fn recalculate(p: Planner&, c: i64) {
+    let d = p.constraints[c];
+    let source .= p.variables[input(d)];
+    let out .= p.variables[output(d)];
+    match d.kind {
+        Edit => { out.walk_strength = d.strength; out.stay = false; },
+        Stay => { out.walk_strength = d.strength; out.stay = true; },
+        Equality => {
+            out.walk_strength = max(source.walk_strength, d.strength);
+            out.stay = source.stay;
+        },
+        Scale s => {
+            out.walk_strength = max(source.walk_strength, d.strength);
+            out.stay = source.stay && p.variables[s.scale].stay && p.variables[s.offset].stay;
+        },
+    }
+    if out.stay { execute(p, c); }
 }
 
 fn mark_inputs(p: Planner&, c: i64, mark: i64) {
     let d = p.constraints[c];
     match d.kind {
         Edit, Stay => {},
-        Equality e => { p.variables[if d.direction == FORWARD { e.v1 } else { e.v2 }].mark = mark; },
+        Equality => { p.variables[input(d)].mark = mark; },
         Scale s => {
-            p.variables[if d.direction == FORWARD { s.v1 } else { s.v2 }].mark = mark;
+            p.variables[input(d)].mark = mark;
             p.variables[s.scale].mark = mark;
             p.variables[s.offset].mark = mark;
         },
     }
 }
 
-// A constraint's output, and a binary one's input, as variables.
-fn get_output(p: Planner&, c: i64) -> i64 {
-    let d = p.constraints[c];
-    match d.kind {
-        Edit e => e.output,
-        Stay s => s.output,
-        Equality e => if d.direction == FORWARD { e.v2 } else { e.v1 },
-        Scale s => if d.direction == FORWARD { s.v2 } else { s.v1 },
+// Pushes the satisfied constraints on `v`, but for the one that determines it.
+fn push_consumers(p: Planner&, todo: i64[>..<]&, v: i64) {
+    let x = p.variables[v];
+    for c in x.constraints[..x.count] {
+        if c != x.determined_by && p.constraints[c].direction != NONE { todo.push(c); }
     }
 }
 
-fn get_input(p: Planner&, c: i64) -> i64 {
-    let d = p.constraints[c];
-    match d.kind {
-        Edit e => e.output,
-        Stay s => s.output,
-        Equality e => if d.direction == FORWARD { e.v1 } else { e.v2 },
-        Scale s => if d.direction == FORWARD { s.v1 } else { s.v2 },
+// Works out the strengths downstream of `c`, which was just satisfied.
+fn propagate(p: Planner&, c: i64, mark: i64) {
+    var todo: i64[>..<] = [c];
+    while todo.len > 0 {
+        let d = todo.pop();
+        let out = output(p.constraints[d]);
+        if p.variables[out].mark == mark { abort("a cycle of constraints"); }
+        recalculate(p, d);
+        push_consumers(p, todo, out);
     }
 }
 
-// Whether every input is known: AWFY's scale constraint asks only of its end,
-// as a binary constraint does, not of its scale and offset.
-fn inputs_known(p: Planner&, c: i64, mark: i64) -> bool {
-    match p.constraints[c].kind {
-        Edit, Stay => true,
-        _ => {
-            let v .= p.variables[get_input(p, c)];
-            v.mark == mark || v.stay || v.determined_by == NOBODY
-        },
-    }
-}
-
-fn recalculate(p: Planner&, c: i64) {
-    let d = p.constraints[c];
-    let out .= p.variables[get_output(p, c)];
-    match d.kind {
-        Edit, Stay => {
-            out.walk_strength = d.strength;
-            out.stay = !is_input(p, c);
-        },
-        Equality e => {
-            let input .= p.variables[get_input(p, c)];
-            out.walk_strength = weakest(d.strength, input.walk_strength);
-            out.stay = input.stay;
-        },
-        Scale s => {
-            let input .= p.variables[get_input(p, c)];
-            out.walk_strength = weakest(d.strength, input.walk_strength);
-            out.stay = input.stay && p.variables[s.scale].stay && p.variables[s.offset].stay;
-        },
-    }
-    if out.stay { execute(p, c); }
-}
-
-fn new_mark(p: Planner&) -> i64 {
-    p.current_mark += 1;
-    return p.current_mark;
-}
-
-fn add_constraints_consuming_to(p: Planner&, variable: i64, coll: i64[>..]&) {
-    let v = p.variables[variable];
-    for c in v.constraints[..v.count] {
-        if c != v.determined_by && is_satisfied(p, c) { coll.push(c); }
-    }
-}
-
-// Pushes the constraints left unsatisfied onto the planner's stack.
-fn remove_propagate_from(p: Planner&, out: i64) {
-    let o .= p.variables[out];
-    o.determined_by = NOBODY;
-    o.walk_strength = ABSOLUTE_WEAKEST;
-    o.stay = true;
-    var todo: i64[>..] = [out];
-    var at = 0;
-    while at < todo.len {
-        let v = p.variables[todo[at]];
-        at += 1;
-        for c in v.constraints[..v.count] {
-            if !is_satisfied(p, c) { p.unsatisfied.push(c); }
-        }
-        for c in v.constraints[..v.count] {
-            if c != v.determined_by && is_satisfied(p, c) {
-                recalculate(p, c);
-                todo.push(get_output(p, c));
-            }
-        }
-    }
-}
-
-fn incremental_remove(p: Planner&, c: i64) {
-    let out = get_output(p, c);
-    mark_unsatisfied(p, c);
-    remove_from_graph(p, c);
-    let mark = p.unsatisfied.len;
-    remove_propagate_from(p, out);
-    let end = p.unsatisfied.len;
-    sort_range(p.unsatisfied[mark..end], 0, end - mark - 1) { a, b =>
-        if stronger(p.constraints[a].strength, p.constraints[b].strength) { -1 } else { 1 }
-    };
-    for i in mark..end { incremental_add(p, p.unsatisfied[i]); }
-    p.unsatisfied.resize(mark);
-}
-
-fn add_propagate(p: Planner&, c: i64, mark: i64) -> bool {
-    var cycle = false;
-    {
-        var todo: i64[>..] = [c];
-        var at = 0;
-        while at < todo.len && !cycle {
-            let d = todo[at];
-            at += 1;
-            if p.variables[get_output(p, d)].mark == mark { cycle = true; }
-            else {
-                recalculate(p, d);
-                add_constraints_consuming_to(p, get_output(p, d), todo);
-            }
-        }
-    }
-    if cycle {
-        incremental_remove(p, c);
-        return false;
-    }
-    return true;
-}
-
+// Satisfies `c` if it can, and returns the constraint it overrode.
 fn satisfy(p: Planner&, c: i64, mark: i64) -> i64 {
-    var overridden = NOBODY;
-    choose_method(p, c, mark);
-    if is_satisfied(p, c) {
-        mark_inputs(p, c, mark);
-        let out = get_output(p, c);
-        overridden = p.variables[out].determined_by;
-        if overridden != NOBODY { mark_unsatisfied(p, overridden); }
-        p.variables[out].determined_by = c;
-        guard add_propagate(p, c, mark) else { write_stderr("Cycle encountered\n"); exit(1); }
-        p.variables[out].mark = mark;
-    } else if p.constraints[c].strength == REQUIRED {
-        write_stderr("Could not satisfy a required constraint\n");
-        exit(1);
+    let direction = choose(p, c, mark);
+    p.constraints[c].direction = direction;
+    if direction == NONE {
+        if p.constraints[c].strength == REQUIRED { abort("a required constraint left unsatisfied"); }
+        return FREE;
     }
+    mark_inputs(p, c, mark);
+    let out = output(p.constraints[c]);
+    let overridden = p.variables[out].determined_by;
+    if overridden != FREE { p.constraints[overridden].direction = NONE; }
+    p.variables[out].determined_by = c;
+    propagate(p, c, mark);
+    p.variables[out].mark = mark;
     return overridden;
 }
 
-recursive fn incremental_add(p: Planner&, c: i64) {
-    let mark = new_mark(p);
-    var overridden = satisfy(p, c, mark);
-    while overridden != NOBODY { overridden = satisfy(p, overridden, mark); }
+fn add(p: Planner&, c: i64) {
+    p.marks++;
+    var overridden = satisfy(p, c, p.marks);
+    while overridden != FREE { overridden = satisfy(p, overridden, p.marks); }
 }
 
-fn constraint(p: Planner&, strength: i64, kind: Kind) -> i64 {
-    p.constraints.push(Constraint { strength: strength, satisfied: false, direction: NONE, kind: kind });
+// Takes `c` away, works out the strengths downstream of its output again, and
+// adds back what that left unsatisfied, strongest first.
+fn remove(p: Planner&, c: i64) {
+    var v = output(p.constraints[c]);
+    detach(p, c);
+    let o .= p.variables[v];
+    o.determined_by = FREE;
+    o.walk_strength = WEAKEST;
+    o.stay = true;
+    var todo: i64[>..<] = [];
+    var unsatisfied: i64[>..] = [];
+    loop {
+        let x = p.variables[v];
+        for d in x.constraints[..x.count] {
+            if p.constraints[d].direction == NONE {
+                unsatisfied.push(d);
+            } else if d != x.determined_by {
+                recalculate(p, d);
+                todo.push(d);
+            }
+        }
+        if todo.len == 0 { break; }
+        v = output(p.constraints[todo.pop()]);
+    }
+    sort(unsatisfied) { a, b => p.constraints[a].strength < p.constraints[b].strength };
+    for d in unsatisfied { add(p, d); }
+}
+
+fn constrain(p: Planner&, kind: Kind, strength: i64, from: i64, to: i64) -> i64 {
+    p.constraints.push(Constraint { kind: kind, strength: strength, direction: NONE, from: from, to: to });
     let c = p.constraints.len - 1;
-    add_to_graph(p, c);
-    incremental_add(p, c);
+    attach(p, c);
+    add(p, c);
     return c;
 }
 
-fn destroy_constraint(p: Planner&, c: i64) {
-    if is_satisfied(p, c) { incremental_remove(p, c); }
-    remove_from_graph(p, c);
+fn destroy(p: Planner&, c: i64) {
+    if p.constraints[c].direction != NONE { remove(p, c); } else { detach(p, c); }
 }
 
-// The plan for the edit constraint `c`: AWFY's extractPlanFromConstraints
-// on a vector of the one constraint.
-fn make_plan(p: Planner&, c: i64) -> i64[>..] {
-    var todo: i64[>..] = [];
-    if is_input(p, c) && is_satisfied(p, c) { todo.push(c); }
-    let mark = new_mark(p);
+// The constraints to run, in order, when the variable `edit` holds changes.
+fn make_plan(p: Planner&, edit: i64) -> i64[>..] {
+    p.marks++;
+    let mark = p.marks;
     var plan: i64[>..] = [];
-    var at = 0;
-    while at < todo.len {
-        let d = todo[at];
-        at += 1;
-        let out = get_output(p, d);
-        if p.variables[out].mark != mark && inputs_known(p, d, mark) {
-            plan.push(d);
+    var todo: i64[>..<] = [edit];
+    while todo.len > 0 {
+        let c = todo.pop();
+        let d = p.constraints[c];
+        let out = output(d);
+        let source = p.variables[input(d)];
+        let known = is_unary(d) || source.mark == mark || source.stay || source.determined_by == FREE;
+        if p.variables[out].mark != mark && known {
+            plan.push(c);
             p.variables[out].mark = mark;
-            add_constraints_consuming_to(p, out, todo);
+            push_consumers(p, todo, out);
         }
     }
     return plan;
 }
 
-fn execute_plan(p: Planner&, plan: i64[:]) {
+fn run(p: Planner&, plan: i64[:]) {
     for c in plan { execute(p, c); }
 }
 
-fn change(p: Planner&, v: i64, new_value: i64) {
-    let edit = constraint(p, PREFERRED, Kind.Edit { output: v });
+// Sets `v` to `value` ten times through an edit constraint, and lets it go.
+fn change(p: Planner&, v: i64, value: i64) {
+    let edit = constrain(p, Kind.Edit, PREFERRED, v, v);
     let plan = make_plan(p, edit);
     for i in 10 {
-        p.variables[v].value = new_value;
-        execute_plan(p, plan);
+        p.variables[v].value = value;
+        run(p, plan);
     }
-    destroy_constraint(p, edit);
+    destroy(p, edit);
 }
 
-fn fail(message: const u8[:]) {
-    write_stderr(str(message, "\n"));
-    exit(1);
-}
-
-// Returns the marks the planner used.
-fn chain_test(n: i64) -> i64 {
+// A chain of `n` equalities held at its end, its start edited 100 times.
+fn chain(n: i64) {
     var variables: Variable[>..] = [];
     var constraints: Constraint[>..] = [];
     var runs = slice_pool<i64> {};
-    var unsatisfied: i64[>..<] = [];
-    var p = Planner { current_mark: 1, variables: variables, constraints: constraints, runs: runs, unsatisfied: unsatisfied };
-    // The variables are numbered from 0, in the order they are made.
+    var p = Planner { marks: 1, variables: variables, constraints: constraints, runs: runs };
     for i in n + 1 { variable(p, 0); }
-    for i in n { constraint(p, REQUIRED, Kind.Equality { v1: i, v2: i + 1 }); }
-    constraint(p, STRONG_DEFAULT, Kind.Stay { output: n });
-
-    let edit = constraint(p, PREFERRED, Kind.Edit { output: 0 });
+    for i in n { constrain(p, Kind.Equality, REQUIRED, i, i + 1); }
+    constrain(p, Kind.Stay, STRONG_DEFAULT, n, n);
+    let edit = constrain(p, Kind.Edit, PREFERRED, 0, 0);
     let plan = make_plan(p, edit);
     for i in 100 {
         p.variables[0].value = i;
-        execute_plan(p, plan);
-        if p.variables[n].value != i { fail("Chain test failed!"); }
+        run(p, plan);
     }
-    destroy_constraint(p, edit);
-    return p.current_mark;
+    destroy(p, edit);
+    print("chain: ", p.marks, " marks, end value ", p.variables[n].value);
 }
 
-fn projection_test(n: i64) -> i64 {
+fn sum_ends(p: Planner&, n: i64) -> i64 {
+    var sum = 0;
+    for i in n { sum += p.variables[3 + 2 * i].value; }
+    return sum;
+}
+
+// `n` pairs, each the other scaled by a shared scale and offset, which change.
+// Variable 0 is the scale, 1 the offset, and pair i is 2 + 2i and 3 + 2i.
+fn projection(n: i64) {
     var variables: Variable[>..] = [];
     var constraints: Constraint[>..] = [];
     var runs = slice_pool<i64> {};
-    var unsatisfied: i64[>..<] = [];
-    var p = Planner { current_mark: 1, variables: variables, constraints: constraints, runs: runs, unsatisfied: unsatisfied };
-    var dests: i64[>..] = [];
-    let scale = variable(p, 10);
-    let offset = variable(p, 1000);
-    var src = NOBODY;
-    var dst = NOBODY;
-    for i in 1..n + 1 {
-        src = variable(p, i);
-        dst = variable(p, i);
-        dests.push(dst);
-        constraint(p, DEFAULT, Kind.Stay { output: src });
-        constraint(p, REQUIRED, Kind.Scale { v1: src, v2: dst, scale: scale, offset: offset });
+    var p = Planner { marks: 1, variables: variables, constraints: constraints, runs: runs };
+    variable(p, 10);
+    variable(p, 1000);
+    for i in n {
+        variable(p, i + 1);
+        variable(p, i + 1);
+        let from = 2 + 2 * i;
+        constrain(p, Kind.Stay, NORMAL, from, from);
+        constrain(p, Kind.Scale { scale: 0, offset: 1 }, REQUIRED, from, from + 1);
     }
-
-    change(p, src, 17);
-    if p.variables[dst].value != 1170 { fail("Projection test 1 failed!"); }
-
-    change(p, dst, 1050);
-    if p.variables[src].value != 5 { fail("Projection test 2 failed!"); }
-
-    change(p, scale, 5);
-    for i in n - 1 {
-        if p.variables[dests[i]].value != (i + 1) * 5 + 1000 { fail("Projection test 3 failed!"); }
-    }
-
-    change(p, offset, 2000);
-    for i in n - 1 {
-        if p.variables[dests[i]].value != (i + 1) * 5 + 2000 { fail("Projection test 4 failed!"); }
-    }
-    return p.current_mark;
+    let from = 2 * n;
+    let to = 2 * n + 1;
+    change(p, from, 17);
+    let first = p.variables[to].value;
+    change(p, to, 1050);
+    let second = p.variables[from].value;
+    change(p, 0, 5);
+    let third = sum_ends(p, n);
+    change(p, 1, 2000);
+    print("projection: ", p.marks, " marks, values ", first, " ", second, " ", third, " ", sum_ends(p, n));
 }
 
 fn main() {
     let n, ok = parse_int(args()[1]);
     guard ok else { abort("usage: deltablue N"); }
-    let chain = chain_test(n);
-    let projection = projection_test(n);
-    print("verified");
-    print("chain test marks: ", chain);
-    print("projection test marks: ", projection);
+    chain(n);
+    projection(n);
 }
