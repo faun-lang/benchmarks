@@ -11,7 +11,7 @@ on:
       - origins/**
       - origins.toml
       - languages.toml
-      - playlists.toml
+      - patterns.toml
       - "*.py"
       - METHODOLOGY.md
       - site/**
