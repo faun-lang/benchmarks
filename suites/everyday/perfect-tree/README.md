@@ -1,0 +1,5 @@
+# Perfect tree
+
+Builds a perfect binary tree of a given depth and counts its nodes, the leaves among them. It shows a recursive type in a few lines, and what a compiler may do with a pure one.
+
+The size is the tree's depth. C, C++, Rust, Go, Zig and Goose build every node and then walk them all: C calls `malloc` for each, C++ makes each with `std::make_unique`, Rust boxes each, Go leaves them to the garbage collector, Zig takes each from its default allocator, and Goose pushes each onto one growing array. A leaf is no allocation in any of them, a null pointer or Rust's `Leaf`. Faun builds no tree. Its compiler sees that a node's two subtrees are the same call, so it makes one and shares it, and then fuses building the tree with counting it, so it adds up the count in as many steps as the tree is deep and allocates nothing for it. The numbers here are of that, against building millions of nodes. [invert-tree](../invert-tree) is its companion, in which a number at each node and a check against the original make every language build every node, and so measures allocation.
