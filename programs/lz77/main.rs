@@ -1,156 +1,112 @@
-// LZ77: compress generated log-like text with a hash table of recent positions, decompress it, and print the compressed size and a hash of what came back.
-// hbench's benchmarks/13_lz77/bench.rs (BSD-3-Clause), changed only to take its size as its argument.
-const HASH_SIZE: usize = 65536;
-const MAX_DIST: usize = 32767;
-const MAX_MATCH: usize = 131;
+// LZ77: compress generated log text, finding matches through a hash table, decompress it, and check the round trip.
 
-#[inline]
-fn load_u32_le(p: &[u8]) -> u32 {
-    (p[0] as u32) | ((p[1] as u32) << 8) | ((p[2] as u32) << 16) | ((p[3] as u32) << 24)
+const PHRASE: &[u8] = b"GET /api/v2/frame?engine=bitters&pass=deferred&page=";
+
+fn next_random(state: &mut u64) -> u64 {
+    *state = state.wrapping_add(0x9e3779b97f4a7c15);
+    let mut z = *state;
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
+    z ^ (z >> 31)
 }
 
-#[inline]
-fn hash4(v: u32) -> usize {
-    (v.wrapping_mul(2654435761) >> 16) as usize
-}
-
-fn lz77_compress(src: &[u8], dst: &mut [u8]) -> usize {
-    let n = src.len();
-    let mut ht = vec![0xFFFF_FFFFu32; HASH_SIZE];
-    let mut ip: usize = 0;
-    let mut op: usize = 0;
-    let mut lit_start: usize = 0;
-
-    while ip + 4 <= n {
-        let h = hash4(load_u32_le(&src[ip..]));
-        let cand = ht[h];
-        ht[h] = ip as u32;
-
-        let mut best_len: usize = 0;
-        let mut best_dist: usize = 0;
-        if cand != 0xFFFF_FFFF {
-            let c = cand as usize;
-            if ip > c && (ip - c) <= MAX_DIST {
-                let dist = ip - c;
-                let max_l = (n - ip).min(MAX_MATCH);
-                let mut mlen = 0usize;
-                while mlen < max_l && src[c + mlen] == src[ip + mlen] {
-                    mlen += 1;
-                }
-                if mlen >= 4 {
-                    best_len = mlen;
-                    best_dist = dist;
-                }
-            }
-        }
-
-        if best_len >= 4 {
-            while lit_start < ip {
-                let chunk = (ip - lit_start).min(128);
-                dst[op] = (chunk - 1) as u8;
-                op += 1;
-                dst[op..op + chunk].copy_from_slice(&src[lit_start..lit_start + chunk]);
-                op += chunk;
-                lit_start += chunk;
-            }
-            dst[op] = (128 + (best_len - 4)) as u8;
-            dst[op + 1] = (best_dist & 0xFF) as u8;
-            dst[op + 2] = ((best_dist >> 8) & 0xFF) as u8;
-            op += 3;
-
-            let next_ip = ip + best_len;
-            let mut cur = ip + 1;
-            while cur < next_ip && cur + 4 <= n {
-                ht[hash4(load_u32_le(&src[cur..]))] = cur as u32;
-                cur += 1;
-            }
-            ip = next_ip;
-            lit_start = ip;
+/// Lines of the phrase and a digit, and now and then eight bytes of noise.
+fn generate(length: usize) -> Vec<u8> {
+    let mut text = Vec::with_capacity(length + 64);
+    let mut state = 0;
+    while text.len() < length {
+        let r = next_random(&mut state);
+        if r % 4 != 0 {
+            text.extend_from_slice(PHRASE);
+            text.push(b'0' + (r / 4 % 10) as u8);
+            text.push(b'\n');
         } else {
-            ip += 1;
+            text.extend_from_slice(&r.to_le_bytes());
         }
     }
-
-    while lit_start < n {
-        let chunk = (n - lit_start).min(128);
-        dst[op] = (chunk - 1) as u8;
-        op += 1;
-        dst[op..op + chunk].copy_from_slice(&src[lit_start..lit_start + chunk]);
-        op += chunk;
-        lit_start += chunk;
-    }
-
-    op
+    text.truncate(length);
+    text
 }
 
-fn lz77_decompress(src: &[u8], comp_len: usize, dst: &mut [u8]) -> usize {
-    let mut ip: usize = 0;
-    let mut op: usize = 0;
-    while ip < comp_len {
-        let tag = src[ip];
-        ip += 1;
+fn hash(bytes: &[u8]) -> usize {
+    let word = u32::from_le_bytes(bytes[..4].try_into().unwrap());
+    (word.wrapping_mul(2654435761) >> 16) as usize
+}
+
+/// Runs of up to 128 literal bytes, each after its length less one.
+fn put_literals(out: &mut Vec<u8>, bytes: &[u8]) {
+    for run in bytes.chunks(128) {
+        out.push((run.len() - 1) as u8);
+        out.extend_from_slice(run);
+    }
+}
+
+/// A match is 128 plus its length less 4, then its distance back, low byte first.
+fn compress(text: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(text.len() + text.len() / 128 + 1);
+    let mut last = vec![0u32; 65536];
+    let (mut start, mut at) = (0, 0);
+    while at + 4 <= text.len() {
+        let h = hash(&text[at..]);
+        let candidate = last[h] as usize;
+        last[h] = at as u32;
+        let distance = at - candidate;
+        let mut length = 0;
+        if distance > 0 && distance < 65536 {
+            while length < 131
+                && at + length < text.len()
+                && text[candidate + length] == text[at + length]
+            {
+                length += 1;
+            }
+        }
+        if length < 4 {
+            at += 1;
+            continue;
+        }
+        put_literals(&mut out, &text[start..at]);
+        out.extend_from_slice(&[
+            (128 + length - 4) as u8,
+            distance as u8,
+            (distance >> 8) as u8,
+        ]);
+        at += length;
+        start = at;
+    }
+    put_literals(&mut out, &text[start..]);
+    out
+}
+
+fn decompress(input: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut at = 0;
+    while at < input.len() {
+        let tag = input[at] as usize;
         if tag < 128 {
-            let len = (tag as usize) + 1;
-            dst[op..op + len].copy_from_slice(&src[ip..ip + len]);
-            ip += len;
-            op += len;
+            out.extend_from_slice(&input[at + 1..at + tag + 2]);
+            at += tag + 2;
         } else {
-            let len = ((tag - 128) as usize) + 4;
-            let dist = (src[ip] as usize) | ((src[ip + 1] as usize) << 8);
-            ip += 2;
-            let match_pos = op - dist;
-            for k in 0..len {
-                dst[op + k] = dst[match_pos + k];
+            let distance = input[at + 1] as usize | (input[at + 2] as usize) << 8;
+            // Byte by byte, since a match may overlap what it copies.
+            for _ in 0..tag - 128 + 4 {
+                out.push(out[out.len() - distance]);
             }
-            op += len;
+            at += 3;
         }
     }
-    op
+    out
 }
 
 fn main() {
-    let mib = std::env::args()
+    let mib: usize = std::env::args()
         .nth(1)
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(16usize);
-    let corpus_len = mib * 1024 * 1024;
-    let mut src = vec![0u8; corpus_len];
-    let mut comp = vec![0u8; corpus_len + corpus_len / 32 + 64];
-    let mut dec = vec![0u8; corpus_len];
-
-    let phrase =
-        b"GET /api/v2/telemetry/frame?engine=bitters&shader=spirv16&pass=deferred HTTP/1.1\n";
-    let mut rng: u64 = 0x123456789ABCDEF0;
-    let mut pos: usize = 0;
-    while pos < corpus_len {
-        rng = rng.wrapping_add(0x9E3779B97F4A7C15);
-        let mut z = rng;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58476D1CE4E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D049BB133111EB);
-        z ^= z >> 31;
-        if (z & 3) != 0 {
-            let take = (corpus_len - pos).min(phrase.len());
-            src[pos..pos + take].copy_from_slice(&phrase[..take]);
-            if take > 12 {
-                src[pos + 11] = b'0' + (((z >> 4) & 7) as u8);
-            }
-            pos += take;
-        } else {
-            let run = (8 + (((z >> 8) & 15) as usize)).min(corpus_len - pos);
-            for k in 0..run {
-                src[pos + k] = (((z >> ((k & 7) * 8)) ^ ((pos + k) as u64)) & 0xFF) as u8;
-            }
-            pos += run;
-        }
-    }
-
-    let comp_len = lz77_compress(&src, &mut comp);
-    let dec_len = lz77_decompress(&comp, comp_len, &mut dec);
-    assert!(dec_len == corpus_len && src == dec);
-
-    let mut h: u64 = 14695981039346656037;
-    for &b in &dec {
-        h = (h ^ (b as u64)).wrapping_mul(1099511628211);
-    }
-    println!("RESULT={}:{}", comp_len, h);
+        .and_then(|arg| arg.parse().ok())
+        .unwrap_or(1);
+    let text = generate(mib << 20);
+    let compressed = compress(&text);
+    assert!(
+        decompress(&compressed) == text,
+        "the round trip changed the text"
+    );
+    println!("{}", compressed.len());
 }

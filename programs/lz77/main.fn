@@ -1,113 +1,79 @@
-# LZ77: compress generated log-like text with a hash table of recent positions, decompress it, and print the compressed size and a hash of what came back.
-# This repo's Faun, after hbench's benchmarks/13_lz77 (BSD-3-Clause), which has no Faun.
+# LZ77: compress generated log text, finding matches through a hash table, decompress it, and check the round trip.
 
 import std.host {Host}
 
-hash_size = 65536
+phrase = "GET /api/v2/frame?engine=bitters&pass=deferred&page=".to_utf8()
 
-max_distance = 32767
-
-max_match = 131
-
-# A slot of the hash table that holds no position.
-empty : U32
-empty = 0xffffffff
-
-phrase = "GET /api/v2/telemetry/frame?engine=bitters&shader=spirv16&pass=deferred HTTP/1.1\n".to_utf8()
-
-# SplitMix64's mixing of a state.
-mix : U64 -> U64
-mix(z) -> (
-  z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+next_random : U64 -> (U64, U64)
+next_random(state) -> (
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
   z = (z ^ (z >> 27)) * 0x94d049bb133111eb
-  z ^ (z >> 31)
+  (state, z ^ (z >> 31))
 )
 
-# `n` bytes of text: mostly the phrase with one digit changed, and now and
-# then a short run of noise.
-corpus : (List(U8), Nat, U64) -> List(U8)
-corpus(text, n, _) if text.len() >= n then text
-corpus(text, n, rng) -> (
-  rng = rng + 0x9e3779b97f4a7c15
-  z = mix(rng)
-  pos = text.len()
-  if (z & 3) != 0 return (
-    take = (n - pos).min(phrase.len())
-    piece = phrase.take(take)
-    corpus(text.concat(if take > 12 then piece.set(11, '0' + U8.wrap((z >> 4) & 7)) else piece), n, rng)
-  )
-  run = (8 + ((z >> 8) & 15).to_nat()).min(n - pos)
-  corpus(text.concat(List.range(run).map(|k| U8.wrap((z >> ((k & 7) * 8)) ^ U64.wrap(pos + k)))), n, rng)
+# Lines of the phrase and a digit, and now and then eight bytes of noise.
+generate : (List(U8), Nat, U64) -> List(U8)
+generate(text, length, _) if text.len() >= length then text.take(length)
+generate(text, length, state) -> (
+  (state, r) = next_random(state)
+  piece = if r % 4 != 0 then [*phrase, '0' + U8.wrap(r / 4 % 10), '\n'] else List.range(8).map(|i| U8.wrap(r >> (8 * i)))
+  generate(text.concat(piece), length, state)
 )
 
 byte : (List(U8), Nat) -> U8
 byte(bytes, i) -> bytes.get(i).ok_or(0)
 
-# The little-endian word at `at`, hashed to a slot of the table.
-hash4 : (List(U8), Nat) -> Nat
-hash4(bytes, at) -> (
-  v = U32.of_le_bytes(byte(bytes, at), byte(bytes, at + 1), byte(bytes, at + 2), byte(bytes, at + 3))
-  ((v * 2654435761) >> 16).to_nat()
+hash : (List(U8), Nat) -> Nat
+hash(bytes, at) -> ((U32.of_le_bytes(byte(bytes, at), byte(bytes, at + 1), byte(bytes, at + 2), byte(bytes, at + 3)) * 2654435761) >> 16).to_nat()
+
+# How many bytes from `at` on, up to 131, repeat those from `from` on.
+matching : (List(U8), Nat, Nat, Nat) -> Nat
+matching(text, from, at, length) if length < 131 & at + length < text.len() & byte(text, from + length) == byte(text, at + length) then matching(text, from, at, length + 1)
+matching(_, _, _, length) -> length
+
+# The bytes of `text` from `start` to `end` in runs of up to 128 literals, each after its length less one.
+put_literals : (List(U8), List(U8), Nat, Nat) -> List(U8)
+put_literals(out, _, start, end) if start >= end then out
+put_literals(out, text, start, end) -> (
+  run = (end - start).min(128)
+  put_literals(out.append(U8.wrap(run - 1)).concat(text.drop(start).take(run)), text, start + run, end)
 )
 
-# How many bytes from `a` on match those from `b` on, up to `most`.
-matching : (List(U8), Nat, Nat, Nat, Nat) -> Nat
-matching(src, a, b, length, most) if length < most & byte(src, a + length) == byte(src, b + length) then matching(src, a, b, length + 1, most)
-matching(_, _, _, length, _) -> length
-
-# The bytes of `src` from `from` to `to` written as literals, up to 128 at a
-# time, each run after its length less one.
-literals : (List(U8), List(U8), Nat, Nat) -> List(U8)
-literals(_, out, from, to) if from >= to then out
-literals(src, out, from, to) -> (
-  chunk = (to - from).min(128)
-  literals(src, out.append(U8.wrap(chunk - 1)).concat(src.drop(from).take(chunk)), from + chunk, to)
-)
-
-# The table with each position from `at` up to `end` entered.
-enter : (List(U8), List(U32), Nat, Nat) -> List(U32)
-enter(src, table, at, end) if at < end & at + 4 <= src.len() then enter(src, table.set(hash4(src, at), U32.wrap(at)), at + 1, end)
-enter(_, table, _, _) -> table
-
-# Compress `src` from `ip` on, the literals not yet written starting at `start`.
+# A match is 128 plus its length less 4, then its distance back, low byte first.
 compress : (List(U8), List(U32), List(U8), Nat, Nat) -> List(U8)
-compress(src, _, out, ip, start) if ip + 4 > src.len() then literals(src, out, start, src.len())
-compress(src, table, out, ip, start) -> (
-  h = hash4(src, ip)
-  candidate = table.get(h).ok_or(empty)
-  table = table.set(h, U32.wrap(ip))
-  at = candidate.to_nat()
-  length = if candidate != empty & ip > at & ip - at <= max_distance then matching(src, at, ip, 0, (src.len() - ip).min(max_match)) else 0
-  if length < 4 return compress(src, table, out, ip + 1, start)
-  distance = ip - at
-  out = literals(src, out, start, ip).append(U8.wrap(128 + length - 4)).append(U8.wrap(distance)).append(U8.wrap(distance >> 8))
-  next = ip + length
-  compress(src, enter(src, table, ip + 1, next), out, next, next)
+compress(text, _, out, at, start) if at + 4 > text.len() then put_literals(out, text, start, text.len())
+compress(text, last, out, at, start) -> (
+  h = hash(text, at)
+  candidate = last.get(h).ok_or(0).to_nat()
+  last = last.set(h, U32.wrap(at))
+  distance = at - candidate
+  length = if distance > 0 & distance < 65536 then matching(text, candidate, at, 0) else 0
+  if length < 4 return compress(text, last, out, at + 1, start)
+  out = put_literals(out, text, start, at).concat([U8.wrap(128 + length - 4), U8.wrap(distance), U8.wrap(distance >> 8)])
+  compress(text, last, out, at + length, at + length)
 )
 
-# Copy `length` bytes to the end of `out` from `from` on, one at a time, so a
-# match may overlap what it writes.
+# Byte by byte, since a match may overlap what it copies.
 copy : (List(U8), Nat, Nat) -> List(U8)
 copy(out, _, 0) -> out
-copy(out, from, length) -> copy(out.append(byte(out, from)), from + 1, length - 1)
+copy(out, distance, length) -> copy(out.append(byte(out, out.len() - distance)), distance, length - 1)
 
 decompress : (List(U8), List(U8), Nat) -> List(U8)
-decompress(comp, out, ip) if ip >= comp.len() then out
-decompress(comp, out, ip) -> (
-  tag = byte(comp, ip).to_nat()
-  if tag < 128 return decompress(comp, out.concat(comp.drop(ip + 1).take(tag + 1)), ip + tag + 2)
-  distance = byte(comp, ip + 1).to_nat() | (byte(comp, ip + 2).to_nat() << 8)
-  decompress(comp, copy(out, out.len() - distance, tag - 128 + 4), ip + 3)
+decompress(input, out, at) if at >= input.len() then out
+decompress(input, out, at) -> (
+  tag = byte(input, at).to_nat()
+  if tag < 128 return decompress(input, out.concat(input.drop(at + 1).take(tag + 1)), at + tag + 2)
+  distance = byte(input, at + 1).to_nat() | (byte(input, at + 2).to_nat() << 8)
+  decompress(input, copy(out, distance, tag - 128 + 4), at + 3)
 )
 
 main! : Host => []
 main!(host) -> (
-  mib = host.args!().get(1).and_then(Str.from_ascii).and_then(Nat.from_str).ok_or(0)
-  src = corpus([], mib * 1024 * 1024, 0x123456789abcdef0)
-  comp = compress(src, List.repeat(empty, hash_size), [], 0, 0)
-  dec = decompress(comp, [], 0)
-  if dec != src return host.exit!(1)
-  h = dec.fold(U64.wrap(14695981039346656037), |h, b| (h ^ U64.of_u8(b)) * 1099511628211)
-  host.println!("RESULT=${comp.len()}:${h}")
+  mib = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1)
+  text = generate([], mib * 1048576, 0)
+  compressed = compress(text, List.repeat(0, 65536), [], 0, 0)
+  if decompress(compressed, [], 0) != text return host.exit!(1)
+  host.println!("${compressed.len()}")
   host.exit!(0)
 )

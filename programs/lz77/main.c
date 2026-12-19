@@ -1,160 +1,111 @@
-// LZ77: compress generated log-like text with a hash table of recent positions, decompress it, and print the compressed size and a hash of what came back.
-// hbench's benchmarks/13_lz77/bench.c (BSD-3-Clause), changed only to take its size as its argument.
+// LZ77: compress generated log text, finding matches through a hash table, decompress it, and check the round trip.
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#define HASH_SIZE 65536u
-#define MAX_DIST 32767u
-#define MAX_MATCH 131u
+static const char phrase[] = "GET /api/v2/frame?engine=bitters&pass=deferred&page=";
 
-static inline uint32_t load_u32_le(const uint8_t *p) {
-    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+static uint64_t next_random(uint64_t *state) {
+    uint64_t z = *state += 0x9e3779b97f4a7c15;
+    z = (z ^ z >> 30) * 0xbf58476d1ce4e5b9;
+    z = (z ^ z >> 27) * 0x94d049bb133111eb;
+    return z ^ z >> 31;
 }
 
-static inline uint32_t hash4(uint32_t v) {
-    return (v * 2654435761u) >> 16;
-}
-
-static size_t lz77_compress(const uint8_t *src, size_t n, uint8_t *dst) {
-    uint32_t *ht = (uint32_t *)malloc(HASH_SIZE * sizeof(uint32_t));
-    if (!ht) abort();
-    for (size_t i = 0; i < HASH_SIZE; i++) ht[i] = 0xFFFFFFFFu;
-
-    size_t ip = 0;
-    size_t op = 0;
-    size_t lit_start = 0;
-
-    while (ip + 4 <= n) {
-        uint32_t h = hash4(load_u32_le(src + ip));
-        uint32_t cand = ht[h];
-        ht[h] = (uint32_t)ip;
-
-        size_t best_len = 0;
-        size_t best_dist = 0;
-        if (cand != 0xFFFFFFFFu && ip > (size_t)cand && (ip - (size_t)cand) <= MAX_DIST) {
-            size_t dist = ip - (size_t)cand;
-            size_t max_l = n - ip;
-            if (max_l > MAX_MATCH) max_l = MAX_MATCH;
-            size_t mlen = 0;
-            while (mlen < max_l && src[cand + mlen] == src[ip + mlen]) {
-                mlen++;
-            }
-            if (mlen >= 4) {
-                best_len = mlen;
-                best_dist = dist;
-            }
-        }
-
-        if (best_len >= 4) {
-            while (lit_start < ip) {
-                size_t chunk = ip - lit_start;
-                if (chunk > 128) chunk = 128;
-                dst[op++] = (uint8_t)(chunk - 1);
-                memcpy(dst + op, src + lit_start, chunk);
-                op += chunk;
-                lit_start += chunk;
-            }
-            dst[op++] = (uint8_t)(128u + (best_len - 4u));
-            dst[op++] = (uint8_t)(best_dist & 0xFFu);
-            dst[op++] = (uint8_t)((best_dist >> 8) & 0xFFu);
-
-            size_t next_ip = ip + best_len;
-            size_t cur = ip + 1;
-            while (cur < next_ip && cur + 4 <= n) {
-                ht[hash4(load_u32_le(src + cur))] = (uint32_t)cur;
-                cur++;
-            }
-            ip = next_ip;
-            lit_start = ip;
+// Lines of the phrase and a digit, and now and then eight bytes of noise.
+static uint8_t *generate(size_t length) {
+    uint8_t *text = malloc(length + 64);
+    uint64_t state = 0;
+    for (size_t at = 0; at < length;) {
+        uint64_t r = next_random(&state);
+        if (r % 4 != 0) {
+            memcpy(text + at, phrase, strlen(phrase));
+            at += strlen(phrase);
+            text[at++] = '0' + r / 4 % 10;
+            text[at++] = '\n';
         } else {
-            ip++;
+            for (int i = 0; i < 8; i++) text[at++] = (uint8_t)(r >> 8 * i);
         }
     }
-
-    while (lit_start < n) {
-        size_t chunk = n - lit_start;
-        if (chunk > 128) chunk = 128;
-        dst[op++] = (uint8_t)(chunk - 1);
-        memcpy(dst + op, src + lit_start, chunk);
-        op += chunk;
-        lit_start += chunk;
-    }
-
-    free(ht);
-    return op;
+    return text;
 }
 
-static size_t lz77_decompress(const uint8_t *src, size_t comp_len, uint8_t *dst) {
-    size_t ip = 0;
-    size_t op = 0;
-    while (ip < comp_len) {
-        uint8_t tag = src[ip++];
-        if (tag < 128u) {
-            size_t len = (size_t)tag + 1u;
-            memcpy(dst + op, src + ip, len);
-            ip += len;
-            op += len;
+static size_t hash(const uint8_t *bytes) {
+    uint32_t word = bytes[0] | bytes[1] << 8 | bytes[2] << 16 | (uint32_t)bytes[3] << 24;
+    return word * 2654435761u >> 16;
+}
+
+// Runs of up to 128 literal bytes, each after its length less one.
+static size_t put_literals(uint8_t *out, size_t written, const uint8_t *bytes, size_t count) {
+    while (count > 0) {
+        size_t run = count < 128 ? count : 128;
+        out[written++] = (uint8_t)(run - 1);
+        memcpy(out + written, bytes, run);
+        written += run;
+        bytes += run;
+        count -= run;
+    }
+    return written;
+}
+
+// A match is 128 plus its length less 4, then its distance back, low byte first.
+static size_t compress(const uint8_t *text, size_t length, uint8_t *out) {
+    uint32_t *last = calloc(65536, sizeof *last);
+    size_t written = 0, start = 0, at = 0;
+    while (at + 4 <= length) {
+        size_t h = hash(text + at);
+        size_t candidate = last[h];
+        last[h] = (uint32_t)at;
+        size_t distance = at - candidate, match = 0;
+        if (distance > 0 && distance < 65536) {
+            while (match < 131 && at + match < length && text[candidate + match] == text[at + match]) match++;
+        }
+        if (match < 4) {
+            at++;
+            continue;
+        }
+        written = put_literals(out, written, text + start, at - start);
+        out[written++] = (uint8_t)(128 + match - 4);
+        out[written++] = (uint8_t)distance;
+        out[written++] = (uint8_t)(distance >> 8);
+        at += match;
+        start = at;
+    }
+    free(last);
+    return put_literals(out, written, text + start, length - start);
+}
+
+static size_t decompress(const uint8_t *in, size_t length, uint8_t *out) {
+    size_t written = 0;
+    for (size_t at = 0; at < length;) {
+        uint8_t tag = in[at++];
+        if (tag < 128) {
+            memcpy(out + written, in + at, tag + 1);
+            at += tag + 1;
+            written += tag + 1;
         } else {
-            size_t len = (size_t)(tag - 128u) + 4u;
-            size_t dist = (size_t)src[ip] | ((size_t)src[ip + 1] << 8);
-            ip += 2;
-            size_t match_pos = op - dist;
-            for (size_t k = 0; k < len; k++) {
-                dst[op + k] = dst[match_pos + k];
-            }
-            op += len;
+            size_t distance = in[at] | in[at + 1] << 8;
+            at += 2;
+            // Byte by byte, since a match may overlap what it copies.
+            for (int i = 0; i < tag - 128 + 4; i++, written++) out[written] = out[written - distance];
         }
     }
-    return op;
+    return written;
 }
 
 int main(int argc, char **argv) {
-    size_t corpus_len = (argc > 1 ? strtoull(argv[1], NULL, 10) : 16u) * 1024u * 1024u;
-    uint8_t *src = (uint8_t *)malloc(corpus_len);
-    uint8_t *comp = (uint8_t *)malloc(corpus_len + corpus_len / 32u + 64u);
-    uint8_t *dec = (uint8_t *)malloc(corpus_len);
-    if (!src || !comp || !dec) abort();
-
-    static const char phrase[] = "GET /api/v2/telemetry/frame?engine=bitters&shader=spirv16&pass=deferred HTTP/1.1\n";
-    size_t plen = sizeof(phrase) - 1;
-    uint64_t rng = 0x123456789ABCDEF0ULL;
-    size_t pos = 0;
-    while (pos < corpus_len) {
-        rng += 0x9E3779B97F4A7C15ULL;
-        uint64_t z = rng;
-        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
-        z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
-        z = z ^ (z >> 31);
-        if ((z & 3u) != 0) {
-            size_t take = corpus_len - pos;
-            if (take > plen) take = plen;
-            memcpy(src + pos, phrase, take);
-            if (take > 12) src[pos + 11] = (uint8_t)('0' + ((z >> 4) & 7u));
-            pos += take;
-        } else {
-            size_t run = 8u + (size_t)((z >> 8) & 15u);
-            if (run > corpus_len - pos) run = corpus_len - pos;
-            for (size_t k = 0; k < run; k++) {
-                src[pos + k] = (uint8_t)(((z >> ((k & 7u) * 8u)) ^ (pos + k)) & 0xFFu);
-            }
-            pos += run;
-        }
+    size_t length = (argc > 1 ? atol(argv[1]) : 1) << 20;
+    uint8_t *text = generate(length);
+    uint8_t *compressed = malloc(length + length / 128 + 1);
+    size_t size = compress(text, length, compressed);
+    uint8_t *restored = malloc(length);
+    if (decompress(compressed, size, restored) != length || memcmp(text, restored, length) != 0) {
+        fputs("the round trip changed the text\n", stderr);
+        return 1;
     }
-
-    size_t comp_len = lz77_compress(src, corpus_len, comp);
-    size_t dec_len = lz77_decompress(comp, comp_len, dec);
-    if (dec_len != corpus_len || memcmp(src, dec, corpus_len) != 0) abort();
-
-    uint64_t h = 14695981039346656037ULL;
-    for (size_t i = 0; i < corpus_len; i++) {
-        h = (h ^ (uint64_t)dec[i]) * 1099511628211ULL;
-    }
-
-    printf("RESULT=%zu:%llu\n", comp_len, (unsigned long long)h);
-    free(src);
-    free(comp);
-    free(dec);
-    return 0;
+    printf("%zu\n", size);
+    free(text);
+    free(compressed);
+    free(restored);
 }
