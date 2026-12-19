@@ -1139,6 +1139,54 @@ def does_work(program):
     return "full" in PROGRAMS[program]
 
 
+# A language that runs a program at least this many times faster than every
+# other has had its compiler work the program out once, ahead of time, so
+# the program says nothing of how it runs; its means leave that program out.
+LEFT_OUT = 100
+# What marks such a figure, and what the note under its table says.
+MARK = "†"
+LEFT_OUT_NOTE = (
+    f"{MARK} Left out of the language's means: at least {LEFT_OUT} times faster "
+    "than every other language on the program, so its compiler worked the "
+    "program out once ahead of time, and one such program would sway a mean of "
+    "many."
+)
+
+
+def left_out(entries):
+    """The plain languages whose time on a program, `{language: entry}`, is at
+    least LEFT_OUT times less than every other plain language's, which the
+    means leave out of that program."""
+    found = {
+        language: time
+        for language, entry in entries.items()
+        if plain(language) and (time := middle(entry.get("run", []), "wall_ns"))
+    }
+    return {
+        language
+        for language, time in found.items()
+        if len(found) > 1
+        and all(
+            other >= LEFT_OUT * time
+            for name, other in found.items()
+            if name != language
+        )
+    }
+
+
+def kept(ratios, by_program):
+    """`{language: {program: ratio}}` without what `left_out` leaves out."""
+    gone = {program: left_out(entries) for program, entries in by_program.items()}
+    return {
+        language: {
+            program: ratio
+            for program, ratio in found.items()
+            if language not in gone.get(program, ())
+        }
+        for language, found in ratios.items()
+    }
+
+
 def suite_mean(ratios):
     """The mean of a suite's programs' ratios, `{program: ratio}`: the mean
     of its topics' means where it has topics, so that a topic of many
@@ -1242,8 +1290,9 @@ def to_baseline(by_program, metric):
     return {language: found[language] for language in LANGUAGES if language in found}
 
 
-def ratio_table(rows, languages):
-    """Rows of `(label, {language: ratio})` as a table of multiples."""
+def ratio_table(rows, languages, marked=()):
+    """Rows of `(label, {language: ratio})` as a table of multiples, a
+    `(label, language)` in `marked` marked as left out of the means."""
     header = ["", *(LANGUAGES[language]["name"] for language in languages)]
     return table(
         header,
@@ -1251,7 +1300,9 @@ def ratio_table(rows, languages):
             [
                 label,
                 *(
-                    "-" if (ratio := found.get(language)) is None else f"{ratio:.2f}"
+                    "-"
+                    if (ratio := found.get(language)) is None
+                    else f"{ratio:.2f}" + (MARK if (label, language) in marked else "")
                     for language in languages
                 ),
             ]
@@ -1277,8 +1328,22 @@ def across(by_program):
             )
             for program in by_program
         ]
-        means = {language: suite_mean(found) for language, found in ratios.items()}
-        out += [f"{label}:", ratio_table([*rows, ("mean", means)], list(ratios))]
+        means = {
+            language: suite_mean(found)
+            for language, found in kept(ratios, by_program).items()
+        }
+        marked = {
+            (program.partition("/")[2], language)
+            for program, entries in by_program.items()
+            for language in left_out(entries)
+            if language in ratios
+        }
+        out += [
+            f"{label}:",
+            ratio_table([*rows, ("mean", means)], list(ratios), marked),
+        ]
+    if any(left_out(entries) for entries in by_program.values()):
+        out.append(LEFT_OUT_NOTE)
     return out
 
 
@@ -1295,7 +1360,10 @@ def across_suites(by_program):
         f"on each program, so {base} is 1.00 and less is better. A suite's row is the "
         "geometric mean of its programs, and the last row the mean of the suites' "
         "means, so that a large suite counts for no more than a small one. Only "
-        "plain versions are in these tables; tuned ones are under Plain and tuned."
+        "plain versions are in these tables; tuned ones are under Plain and tuned. "
+        f"A program a language runs at least {LEFT_OUT} times faster than every other "
+        f"is left out of that language's means, and marked {MARK} in its suite's "
+        "tables."
         + (
             f" {', '.join(alone)} {'is' if len(alone) == 1 else 'are'} in one suite "
             f"alone, so {'its' if len(alone) == 1 else 'their'} mean is that suite's, "
@@ -1306,7 +1374,7 @@ def across_suites(by_program):
         ),
     ]
     for label, metric in ACROSS:
-        ratios = plain_only(to_baseline(by_program, metric))
+        ratios = kept(plain_only(to_baseline(by_program, metric)), by_program)
         rows = []
         for suite, config in SUITES.items():
             means = {

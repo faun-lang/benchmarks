@@ -21,7 +21,9 @@ from bench import (
     COUNT,
     FOCUSES,
     LANGUAGES,
+    LEFT_OUT_NOTE,
     LONG_SAMPLES,
+    MARK,
     PLAYLISTS,
     PROGRAMS,
     RATIO,
@@ -35,6 +37,7 @@ from bench import (
     does_work,
     folder_of,
     latest,
+    left_out,
     lines_of_code,
     mean_of_means,
     measured_on,
@@ -294,18 +297,26 @@ def rows(found, higher=False, among=None):
     ]
 
 
-def cells(ratios, languages):
+def cells(ratios, languages, gone=()):
     """A row of the benchmarks' table: a cell a language, in a fixed order,
-    each written as the summary writes it."""
+    each written as the summary writes it, and those in `gone`, which the
+    means leave out, marked."""
     best = min(ratios.values())
     return [
         {
             "language": language,
-            "text": "-" if (ratio := ratios.get(language)) is None else times(ratio),
+            "text": "-"
+            if (ratio := ratios.get(language)) is None
+            else times(ratio) + (MARK if language in gone else ""),
             "value": ratio,
             "best": ratio == best,
             "shade": shade(ratio),
         }
+        | (
+            {"tip": LEFT_OUT_NOTE.removeprefix(MARK).strip()}
+            if language in gone
+            else {}
+        )
         for language in languages
     ]
 
@@ -331,11 +342,18 @@ def in_one_suite(language):
     return only_suite(language) is not None
 
 
-def table(columns, groups, corner="", heading=1.0, tip=""):
+def table(columns, groups, corner="", heading=1.0, tip="", note=""):
     """A table as every page draws it: a heading for each column, and groups
     of rows, each group with a heading row of its own where it has a name.
-    Its columns sort, within each group. `tip` is what its corner says."""
-    found = {"corner": corner, "corner_tip": tip, "columns": columns, "groups": groups}
+    Its columns sort, within each group. `tip` is what its corner says, and
+    `note` what the note under it says."""
+    found = {
+        "corner": corner,
+        "corner_tip": tip,
+        "columns": columns,
+        "groups": groups,
+        "note": note,
+    }
     return found | widths(columns, groups, corner, heading)
 
 
@@ -481,7 +499,18 @@ def multiples_table(shown, languages, programs, across, corner="Suite"):
                 ]
             }
         ]
-    return table(language_columns(languages, across), groups, corner)
+    marked = any(
+        cell["text"].endswith(MARK)
+        for group in shown
+        for row in group["rows"]
+        for cell in row["cells"]
+    )
+    return table(
+        language_columns(languages, across),
+        groups,
+        corner,
+        note=LEFT_OUT_NOTE if marked else "",
+    )
 
 
 def seconds(ns):
@@ -535,19 +564,21 @@ def medians(entry):
     return found
 
 
-def measure_cells(found, base, best):
+def measure_cells(found, base, best, gone=False):
     """The cells of a program's row: its time as a multiple of the baseline's,
     then each median, the best in each column bold. `base` is the baseline's
     medians on the same program, which each figure is shaded against, but
-    the time, whose multiple is the first cell."""
+    the time, whose multiple is the first cell, marked where the means leave
+    it out, `gone`."""
     ratio = found["time"] / base["time"] if base.get("time") else None
     cells = [
         {
-            "text": "-" if ratio is None else times(ratio),
+            "text": "-" if ratio is None else times(ratio) + (MARK if gone else ""),
             "value": ratio,
             "best": found["time"] == best.get("time"),
             "shade": shade(ratio),
         }
+        | ({"tip": LEFT_OUT_NOTE.removeprefix(MARK).strip()} if gone else {})
     ]
     for name, _, _, _, write in MEASURES:
         value = found.get(name)
@@ -664,6 +695,7 @@ def program_table(entries):
     }
     base_name = LANGUAGES[BASELINE]["name"]
     base = medians.get(BASELINE, {})
+    gone = left_out(entries)
     columns, rows_shown = (
         [],
         [version_row(language) | {"cells": []} for language in found],
@@ -686,9 +718,12 @@ def program_table(entries):
                     f"{len(runs)} runs, {written.write(runs[0])} to "
                     f"{written.write(runs[-1])} {written.unit}"
                 )
+            marked = name == "time" and language in gone
+            if marked:
+                tip.append(LEFT_OUT_NOTE.removeprefix(MARK).strip())
             row["cells"].append(
                 {
-                    "text": written.write(value),
+                    "text": written.write(value) + (MARK if marked else ""),
                     "value": value,
                     "best": value is not None and value == best,
                     "shade": shade(against(value, base.get(name))),
@@ -701,6 +736,7 @@ def program_table(entries):
         "Language",
         tip=f"A figure's tip gives it as a multiple of {base_name}'s, and a run "
         "time the range of its runs.",
+        note=LEFT_OUT_NOTE if gone else "",
     )
 
 
@@ -765,7 +801,7 @@ def language_table(language, entries):
     """A language's programs, suite by suite, with every measure. A column's
     best is its least across the programs, which says little, so none is
     bold."""
-    groups = []
+    groups, marked = [], False
     for suite, config in SUITES.items():
         rows_shown = []
         for program in PROGRAMS:
@@ -775,11 +811,13 @@ def language_table(language, entries):
             if "time" not in got:
                 continue
             base = medians(entries[program].get(BASELINE, {}))
+            gone = language in left_out(entries[program])
+            marked |= gone
             rows_shown.append(
                 {
                     "name": title_of(program),
                     "page": page_of(program),
-                    "cells": measure_cells(got, base, {}),
+                    "cells": measure_cells(got, base, {}, gone),
                 }
             )
             for tuned in tuned_of(language):
@@ -802,7 +840,9 @@ def language_table(language, entries):
                     "rows": rows_shown,
                 }
             )
-    return table(measure_columns(), groups, "Program")
+    return table(
+        measure_columns(), groups, "Program", note=LEFT_OUT_NOTE if marked else ""
+    )
 
 
 def spread(time, entries, languages):
@@ -995,14 +1035,16 @@ def overview(
             ratios = ratios_of(metric, entries[program]) if does_work(program) else {}
             if not ratios:
                 continue
+            gone = left_out(entries[program])
             for language, ratio in ratios.items():
-                found.setdefault(language, {})[program] = ratio
+                if language not in gone:
+                    found.setdefault(language, {})[program] = ratio
             rows_shown.append(
                 {
                     "program": program,
                     "title": title_of(program),
                     "page": page_of(program),
-                    "cells": cells(ratios, languages),
+                    "cells": cells(ratios, languages, gone),
                 }
             )
         if rows_shown:
