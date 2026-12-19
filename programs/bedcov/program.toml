@@ -1,6 +1,5 @@
 origin = "plb2"
 patterns = ["arrays", "integers"]
-tags = ["arrays", "records", "trees"]
 check = 1000
 quick = 200_000
 full = 1_000_000

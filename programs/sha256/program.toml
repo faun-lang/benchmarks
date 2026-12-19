@@ -1,6 +1,5 @@
 origin = "hbench"
 patterns = ["integers"]
-tags = ["bits", "bytes"]
 check = 1
 quick = 32
 full = 256

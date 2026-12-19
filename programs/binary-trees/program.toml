@@ -1,6 +1,5 @@
 origin = "benchmarks-game"
 patterns = ["allocation", "recursion"]
-tags = ["trees", "allocation", "recursion", "allocation"]
 check = 10
 quick = 16
 full = 21

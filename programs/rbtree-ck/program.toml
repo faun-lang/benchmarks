@@ -1,6 +1,5 @@
 origin = "koka"
 patterns = ["allocation"]
-tags = ["trees", "persistent", "allocation"]
 check = 1000
 quick = 100_000
 full = 1_000_000

@@ -1,6 +1,5 @@
 origin = "goose-bench"
 patterns = ["arrays"]
-tags = ["lists"]
 check = 1000
 quick = 1_000_000
 full = 16_000_000

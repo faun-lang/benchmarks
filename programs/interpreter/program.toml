@@ -1,6 +1,5 @@
 origin = "everyday"
 patterns = ["strings", "recursion", "dispatch"]
-tags = ["parser", "lisp", "syntax trees", "pattern matching", "recursive types"]
 file = "program.lisp"
 check = 100
 quick = 500

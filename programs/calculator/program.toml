@@ -1,6 +1,5 @@
 origin = "everyday"
 patterns = ["strings", "recursion"]
-tags = ["parser", "expressions", "recursion", "error handling"]
 input = "sums"
 check = 300
 quick = 200_000

@@ -1,6 +1,5 @@
 origin = "goose-bench"
 patterns = ["allocation", "recursion"]
-tags = ["trees", "recursion", "allocation"]
 check = 10
 quick = 16
 full = 24

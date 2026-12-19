@@ -1,6 +1,5 @@
 origin = "benchmarks-game"
 patterns = ["floats", "io"]
-tags = ["floats", "bitmaps", "loops", "bits"]
 check = 200
 quick = 400
 full = 4000

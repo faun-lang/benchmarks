@@ -1,6 +1,5 @@
 origin = "are-we-fast-yet"
 patterns = ["recursion", "arrays"]
-tags = ["arrays", "recursion", "in place"]
 check = 10
 quick = 10_000
 full = 100_000

@@ -1,6 +1,5 @@
 origin = "goose-bench"
 patterns = ["strings", "allocation"]
-tags = ["strings", "records", "json"]
 check = 1000
 quick = 100_000
 full = 400_000

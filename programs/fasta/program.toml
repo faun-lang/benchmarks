@@ -1,6 +1,5 @@
 origin = "benchmarks-game"
 patterns = ["io", "floats"]
-tags = ["random numbers", "DNA", "output", "bytes"]
 check = 1000
 quick = 25_000
 full = 2_500_000

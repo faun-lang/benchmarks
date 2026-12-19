@@ -1,6 +1,5 @@
 origin = "everyday"
 patterns = ["maps", "strings", "io"]
-tags = ["strings", "hash map", "dictionary", "sorting"]
 input = "words"
 check = 2000
 quick = 500_000

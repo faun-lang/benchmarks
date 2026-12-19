@@ -1,6 +1,5 @@
 origin = "everyday"
 patterns = ["strings", "io"]
-tags = ["strings", "compression", "recursion"]
 input = "runs"
 check = 30
 quick = 50_000

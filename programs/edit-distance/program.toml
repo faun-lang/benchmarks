@@ -1,6 +1,5 @@
 origin = "everyday"
 patterns = ["strings", "arrays"]
-tags = ["levenshtein", "dynamic programming", "spelling", "strings"]
 input = "pairs"
 check = 300
 quick = 50_000

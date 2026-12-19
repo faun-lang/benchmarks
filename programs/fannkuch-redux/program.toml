@@ -1,6 +1,5 @@
 origin = "benchmarks-game"
 patterns = ["arrays", "integers"]
-tags = ["arrays", "lists", "permutations", "in place"]
 check = 7
 quick = 9
 full = 11

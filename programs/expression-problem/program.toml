@@ -1,6 +1,5 @@
 origin = "everyday"
 patterns = ["dispatch", "recursion", "allocation"]
-tags = ["interfaces", "tagged unions", "pattern matching", "recursive types", "visitor pattern", "polymorphism"]
 check = 8
 quick = 17
 full = 22

@@ -1,6 +1,5 @@
 origin = "are-we-fast-yet"
 patterns = ["dispatch", "allocation"]
-tags = ["records", "tagged unions", "graph"]
 check = 100
 quick = 60_000
 full = 600_000
