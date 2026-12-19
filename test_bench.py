@@ -27,6 +27,7 @@ from bench import (
     Progress,
     across,
     across_suites,
+    left_out,
     LIMITS,
     BUILD_WARM_UP_SECONDS,
     build_fingerprint,
@@ -480,6 +481,29 @@ class Means(unittest.TestCase):
             "| goose-bench/tree | 2.00    |", "\n".join(plain_and_tuned(entries))
         )
         self.assertEqual(plain_and_tuned({"plb2/bedcov": entries["plb2/bedcov"]}), [])
+
+    def test_a_program_a_language_runs_a_hundred_times_faster_is_left_out(self):
+        self.assertEqual(left_out({"c": entry(100), "go": entry(1)}), {"go"})
+        self.assertEqual(left_out({"c": entry(100), "go": entry(1.01)}), set())
+        # Every other language, not the slowest: ahead of one is not enough.
+        found = {"c": entry(100), "go": entry(50), "faun": entry(0.9)}
+        self.assertEqual(left_out(found), set())
+        # Its own tuned version is not another language, and one alone is none.
+        self.assertEqual(left_out({"c": entry(100), "c-tuned": entry(0.1)}), set())
+        self.assertEqual(left_out({"faun": entry(1)}), set())
+        entries = {
+            "goose-bench/tree": {"c": entry(100), "go": entry(400), "faun": entry(0.9)},
+            "goose-bench/sum": {"c": entry(100), "go": entry(400), "faun": entry(50)},
+        }
+        *_, time, _, _, _, _, note = across(entries)
+        self.assertIn("| tree | 1.00 | 4.00 | 0.01† |", time)
+        self.assertIn("| mean | 1.00 | 4.00 | 0.50  |", time)
+        self.assertTrue(note.startswith("† Left out"))
+        self.assertIn("| Goose bench | 1.00 | 4.00 | 0.50 |", across_suites(entries)[3])
+        shown = site_data.cells({"c": 1, "faun": 0.009}, ["c", "faun"], {"faun"})
+        self.assertEqual(shown[1]["text"], site_data.times(0.009) + "†")
+        self.assertIn("Left out", shown[1]["tip"])
+        self.assertNotIn("tip", shown[0])
 
 
 def everything(entry):
