@@ -1,80 +1,48 @@
-// Blur: 16 passes of a 3x3 blur over a square image of bytes, a row at a
-// time over slices, which leaves no bounds check in the inner loop.
-// Goose's bench/rust/blur_windows.rs (Apache-2.0): see the suite's README for what differs.
-// The same blur written over row slices, which is how a Rust programmer gets rid
-// of the bounds checks without writing `unsafe`: slice the three source rows and
-// the interior of the destination row once per row, then walk them with
-// `windows(3)` zipped against the destination iterator. Every index inside the
-// inner loop is then into a slice whose length the compiler knows -- three, from
-// `windows`, and the zip stops at the shortest -- so nothing is checked per
-// pixel and the loop the backend sees is the one C++ writes directly. See
-// bench/goose/blur_rows.goose, which is the same rewrite in Goose.
-//
-// The cost is that the shape of the kernel is now expressed as an iterator
-// pipeline rather than as nine offsets from a centre pixel, which is the usual
-// trade for this idiom.
+// Blur: soften a square image of bytes 64 times, each pixel with the eight around it, a row at a time.
 
-fn xs_next(x: u64) -> u64 {
-    let mut v = x;
-    v ^= v << 13;
-    v ^= v >> 7;
-    v ^= v << 17;
-    v
-}
-
-// Reduction into [0, k), as C's uint64_t modulo; the result fits an i64.
-fn xs_mod(x: u64, k: i64) -> i64 {
-    (x % k as u64) as i64
-}
-
-// Matches goose's print(i64) and bench.h's emit(): decimal, one per line.
-fn emit(v: i64) {
-    println!("{}", v);
-}
-
-const PASSES: i64 = 16;
-
-fn blur(src: &[u8], dst: &mut [u8], w: usize) {
-    for y in 1..w - 1 {
-        let a = &src[(y - 1) * w..y * w];
-        let b = &src[y * w..(y + 1) * w];
-        let c = &src[(y + 1) * w..(y + 2) * w];
-        let d = &mut dst[y * w + 1..y * w + w - 1];
-        for (((wa, wb), wc), o) in a.windows(3).zip(b.windows(3)).zip(c.windows(3)).zip(d) {
-            let s = wa[0] as u16
-                + wa[1] as u16 * 2
-                + wa[2] as u16
-                + wb[0] as u16 * 2
-                + wb[1] as u16 * 4
-                + wb[2] as u16 * 2
-                + wc[0] as u16
-                + wc[1] as u16 * 2
-                + wc[2] as u16;
-            *o = (s >> 4) as u8;
+// Three rows of the source and one of the destination, walked by windows of
+// three, leave no bounds to check in the inner loop.
+fn blur(n: usize, from: &[u8], to: &mut [u8]) {
+    for y in 1..n - 1 {
+        let above = &from[(y - 1) * n..y * n];
+        let row = &from[y * n..(y + 1) * n];
+        let below = &from[(y + 1) * n..(y + 2) * n];
+        let out = &mut to[y * n + 1..(y + 1) * n - 1];
+        let windows = above.windows(3).zip(row.windows(3)).zip(below.windows(3));
+        for (((a, r), b), o) in windows.zip(out) {
+            let sum = a[0] as u32
+                + 2 * a[1] as u32
+                + a[2] as u32
+                + 2 * r[0] as u32
+                + 4 * r[1] as u32
+                + 2 * r[2] as u32
+                + b[0] as u32
+                + 2 * b[1] as u32
+                + b[2] as u32;
+            *o = (sum / 16) as u8;
         }
     }
 }
 
 fn main() {
-    let n: i64 = std::env::args().nth(1).unwrap().parse().unwrap();
-    let w = n as usize;
-    let mut a: Vec<u8> = Vec::new();
-    let mut b: Vec<u8> = Vec::new();
-    let mut r: u64 = 12345;
-    for _ in 0..n * n {
-        r = xs_next(r);
-        a.push(xs_mod(r, 256) as u8);
-        b.push(0);
+    let n: usize = std::env::args()
+        .nth(1)
+        .and_then(|arg| arg.parse().ok())
+        .unwrap_or(1024);
+    let mut random: u64 = 12345;
+    let mut a: Vec<u8> = (0..n * n)
+        .map(|_| {
+            random ^= random << 13;
+            random ^= random >> 7;
+            random ^= random << 17;
+            (random % 256) as u8
+        })
+        .collect();
+    let mut b = vec![0; n * n];
+    for _ in 0..32 {
+        blur(n, &a, &mut b);
+        blur(n, &b, &mut a);
     }
-    // Border pixels are never written, so b's border stays zero throughout.
-    for _ in 0..PASSES / 2 {
-        blur(&a, &mut b, w);
-        blur(&b, &mut a, w);
-    }
-    let mut total: i64 = 0;
-    for v in &a {
-        total += *v as i64;
-    }
-    emit(n);
-    emit(total);
+    let total: u64 = a.iter().map(|&p| p as u64).sum();
+    println!("{total}");
 }
