@@ -1,145 +1,102 @@
-// Hashmap: insert, delete, insert again and look up 64-bit keys in an open-addressing table with linear probing and tombstones.
-// hbench's benchmarks/07_hashmap/bench.rs (BSD-3-Clause), changed only to take its size as its argument.
-#[inline]
-fn mix64(mut x: u64) -> u64 {
-    x = x.wrapping_add(0x9E3779B97F4A7C15);
-    x = (x ^ (x >> 30)).wrapping_mul(0xBF58476D1CE4E5B9);
-    x = (x ^ (x >> 27)).wrapping_mul(0x94D049BB133111EB);
-    x ^ (x >> 31)
+// Hashmap: put, delete and look up keys in a hash table of its own, open addressing with linear probing.
+
+#[derive(Clone, Copy, PartialEq)]
+enum Slot {
+    Empty,
+    Full { key: u64, value: u64 },
+    Deleted,
 }
 
-struct HashMap {
-    keys: Vec<u64>,
-    vals: Vec<u64>,
-    states: Vec<u8>,
-    cap: usize,
-    count: usize,
+struct Table {
+    slots: Vec<Slot>,
     used: usize,
 }
 
-impl HashMap {
-    fn new(cap: usize) -> Self {
-        Self {
-            keys: vec![0u64; cap],
-            vals: vec![0u64; cap],
-            states: vec![0u8; cap],
-            cap,
-            count: 0,
+// SplitMix64's finalizer.
+fn mix(mut key: u64) -> u64 {
+    key = (key ^ (key >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+    key = (key ^ (key >> 27)).wrapping_mul(0x94d049bb133111eb);
+    key ^ (key >> 31)
+}
+
+impl Table {
+    fn new(capacity: usize) -> Self {
+        Table {
+            slots: vec![Slot::Empty; capacity],
             used: 0,
         }
     }
 
-    fn rehash(&mut self, new_cap: usize) {
-        let old_keys = std::mem::replace(&mut self.keys, vec![0u64; new_cap]);
-        let old_vals = std::mem::replace(&mut self.vals, vec![0u64; new_cap]);
-        let old_states = std::mem::replace(&mut self.states, vec![0u8; new_cap]);
-        let ocap = self.cap;
-        self.cap = new_cap;
-        self.count = 0;
-        self.used = 0;
-        for i in 0..ocap {
-            if old_states[i] == 1 {
-                self.put(old_keys[i], old_vals[i]);
+    /// The slot that holds `key`, or else the empty slot where it would go.
+    fn probe(&self, key: u64) -> usize {
+        let mask = self.slots.len() - 1;
+        let mut i = mix(key) as usize & mask;
+        loop {
+            match self.slots[i] {
+                Slot::Empty => return i,
+                Slot::Full { key: k, .. } if k == key => return i,
+                _ => i = (i + 1) & mask,
             }
         }
     }
 
-    fn put(&mut self, key: u64, val: u64) {
-        if (self.used + 1) * 10 >= self.cap * 7 {
-            let next_cap = if self.count * 2 < self.cap {
-                self.cap
-            } else {
-                self.cap * 2
-            };
-            self.rehash(next_cap);
+    fn put(&mut self, key: u64, value: u64) {
+        if self.used * 10 >= self.slots.len() * 7 {
+            self.grow();
         }
-        let mask = self.cap - 1;
-        let mut idx = (mix64(key) as usize) & mask;
-        let mut first_tomb = usize::MAX;
-        loop {
-            let st = self.states[idx];
-            if st == 0 {
-                let target = if first_tomb != usize::MAX {
-                    first_tomb
-                } else {
-                    idx
-                };
-                if first_tomb == usize::MAX {
-                    self.used += 1;
-                }
-                self.keys[target] = key;
-                self.vals[target] = val;
-                self.states[target] = 1;
-                self.count += 1;
-                return;
+        let i = self.probe(key);
+        if self.slots[i] == Slot::Empty {
+            self.used += 1;
+        }
+        self.slots[i] = Slot::Full { key, value };
+    }
+
+    fn grow(&mut self) {
+        let old = std::mem::replace(self, Table::new(self.slots.len() * 2));
+        for slot in old.slots {
+            if let Slot::Full { key, value } = slot {
+                self.put(key, value);
             }
-            if st == 1 && self.keys[idx] == key {
-                self.vals[idx] = val;
-                return;
-            }
-            if st == 2 && first_tomb == usize::MAX {
-                first_tomb = idx;
-            }
-            idx = (idx + 1) & mask;
+        }
+    }
+
+    fn delete(&mut self, key: u64) {
+        let i = self.probe(key);
+        if let Slot::Full { .. } = self.slots[i] {
+            self.slots[i] = Slot::Deleted;
         }
     }
 
     fn get(&self, key: u64) -> Option<u64> {
-        let mask = self.cap - 1;
-        let mut idx = (mix64(key) as usize) & mask;
-        loop {
-            let st = self.states[idx];
-            if st == 0 {
-                return None;
-            }
-            if st == 1 && self.keys[idx] == key {
-                return Some(self.vals[idx]);
-            }
-            idx = (idx + 1) & mask;
-        }
-    }
-
-    fn del(&mut self, key: u64) -> bool {
-        let mask = self.cap - 1;
-        let mut idx = (mix64(key) as usize) & mask;
-        loop {
-            let st = self.states[idx];
-            if st == 0 {
-                return false;
-            }
-            if st == 1 && self.keys[idx] == key {
-                self.states[idx] = 2;
-                self.count -= 1;
-                return true;
-            }
-            idx = (idx + 1) & mask;
+        match self.slots[self.probe(key)] {
+            Slot::Full { value, .. } => Some(value),
+            _ => None,
         }
     }
 }
 
 fn main() {
-    let n = std::env::args()
+    let n: u64 = std::env::args()
         .nth(1)
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(2_000_000u64);
-    let mut m = HashMap::new(16);
-    for i in 0..n / 4 * 3 {
-        m.put(mix64(i + 1), i * 3 + 7);
+        .and_then(|arg| arg.parse().ok())
+        .unwrap_or(1000);
+    let mut table = Table::new(16);
+    for key in 0..n {
+        table.put(key, 2 * key);
     }
-    for i in 0..n / 4 {
-        m.del(mix64(i + 1));
+    for key in (0..n).step_by(2) {
+        table.delete(key);
     }
-    for i in n / 4 * 3..n {
-        m.put(mix64(i + 1), i * 3 + 7);
+    for key in n..n + n / 2 {
+        table.put(key, 2 * key);
     }
 
-    let mut found: u64 = 0;
-    let mut vsum: u64 = 0;
-    for i in 0..n {
-        if let Some(v) = m.get(mix64(i + 1)) {
+    let (mut found, mut sum) = (0, 0);
+    for key in 0..n + n / 2 {
+        if let Some(value) = table.get(key) {
             found += 1;
-            vsum = vsum.wrapping_add(v);
+            sum += value;
         }
     }
-    println!("RESULT={}:{}:{}", m.count, found, vsum);
+    println!("{found} {sum}");
 }
