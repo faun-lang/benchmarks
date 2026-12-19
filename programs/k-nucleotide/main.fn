@@ -1,15 +1,8 @@
-# K-nucleotide, after the benchmarks-game program of the same name: read
-# the third sequence of a FASTA file from standard input, and count how
-# often each run of `k` bases occurs in it. Print the share of each single
-# base and each pair, most frequent first, then how often five given runs
-# occur.
-#
-# Every place in the sequence adds one to some run's count, for seven
-# lengths of run, so this measures a hash map under load.
+# K-nucleotide: count every run of k bases of a DNA sequence in a hash map.
 
 import std {Reverse}
+import std.host {Host}
 
-# A base as its two bits: A, C, G and T are 0 to 3, capitals or not.
 code : U8 -> U64
 code(base) -> base is (
   'A' | 'a' then 0
@@ -18,7 +11,6 @@ code(base) -> base is (
   _ then 3
 )
 
-# The letter of a base's two bits.
 letter : U64 -> U8
 letter(bits) -> bits is (
   0 then 'A'
@@ -27,18 +19,17 @@ letter(bits) -> bits is (
   _ then 'T'
 )
 
-# The bases of the sequence named `>THREE`.
+# The bases of the record that `>THREE` starts.
 third : List(Str) -> List(U64)
 third(lines) -> lines.drop_while(|line| !line.starts_with(">THREE")).drop(1)
+  .take_while(|line| !line.starts_with(">"))
   .flat_map(.to_utf8().map(code))
 
-# How often each run of `k` bases occurs in `codes`, each run keyed by its
-# bases' bits in a 64-bit word, the first the most significant: a key
-# rolls on a base at a time, keeping its last `k`.
-runs : (List(U64), Nat) -> Map(U64, U32)
-runs(codes, k) -> (
+# Each run of `k` bases is keyed by its bases, two bits each.
+count : (List(U64), Nat) -> Map(U64, U32)
+count(sequence, k) -> (
   mask = 1.shift_left(2 * k) - 1
-  (front, rest) = codes.split_at(k - 1)
+  (front, rest) = sequence.split_at(k - 1)
   key = front.fold(0, |key, base| key.shift_left(2) | base)
   (_, counts) = rest.fold((key, Map.empty), |(key, counts), base| (
     key = (key.shift_left(2) | base) & mask
@@ -47,40 +38,38 @@ runs(codes, k) -> (
   counts
 )
 
-# The bases a key of `k` stands for, as letters.
-named : (U64, Nat) -> Str
-named(key, k) -> (
+run : (U64, Nat) -> Str
+run(key, k) -> (
   letters = List.range(k).map(|at| letter(key.shift_right(2 * (k - 1 - at)) & 3))
   Str.from_ascii(letters).ok_or("")
 )
 
-# Each run of `k` bases by its share of all of them, the most frequent
-# first and runs as frequent in order.
-shares : (List(U64), Nat) -> List(Str)
-shares(codes, k) -> (
-  total = codes.len() - k + 1
-  runs(codes, k).to_list().sort_on(|(key, count)| (Reverse(count), key)).map(|(key, count)| (
-    share = 100.0 * F64.of_u32(count) / F64.round_of_nat(total)
-    "${named(key, k)} ${share.to_fixed(3)}"
+# The most frequent first, and those as frequent in order of their bases.
+frequencies : (List(U64), Nat) -> List(Str)
+frequencies(sequence, k) -> (
+  total = F64.round_of_nat(sequence.len() - k + 1)
+  count(sequence, k).to_list().sort_on(|(key, count)| (Reverse(count), key)).map(|(key, count)| (
+    share = 100.0 * F64.of_u32(count) / total
+    "${run(key, k)} ${share.to_fixed(3)}"
   ))
 )
 
-# How often `run` occurs in `codes`.
 occurrences : (List(U64), Str) -> Str
-occurrences(codes, run) -> (
-  key = run.to_utf8().fold(0, |key, base| key.shift_left(2) | code(base))
-  "${runs(codes, run.len()).get(key).ok_or(0)}\t${run}"
+occurrences(sequence, bases) -> (
+  key = bases.to_utf8().fold(0, |key, base| key.shift_left(2) | code(base))
+  "${count(sequence, bases.len()).get(key).ok_or(0)}\t${bases}"
 )
 
-counted : List(Str) -> List(Str)
-counted(lines) -> (
-  codes = third(lines)
-  given = ["GGT", "GGTA", "GGTATT", "GGTATTTTAATT", "GGTATTTTAATTTATAGT"]
-  [*shares(codes, 1), "", *shares(codes, 2), "", *given.map(|run| occurrences(codes, run))]
+report : List(Str) -> List(Str)
+report(lines) -> (
+  sequence = third(lines)
+  runs = ["GGT", "GGTA", "GGTATT", "GGTATTTTAATT", "GGTATTTTAATTTATAGT"]
+  [*frequencies(sequence, 1), "", *frequencies(sequence, 2), "", *runs.map(|bases| occurrences(sequence, bases))]
 )
 
+main! : Host => []
 main!(host) -> (
   host.stdin.lines!() is Ok(lines) else return host.exit!(1)
-  host.print_lines!(counted(lines))
+  host.print_lines!(report(lines))
   host.exit!(0)
 )

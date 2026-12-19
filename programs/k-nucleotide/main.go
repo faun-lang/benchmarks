@@ -1,102 +1,83 @@
-/* The Computer Language Benchmarks Game
-   https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
-
-   Naive transliteration from bearophile's program
-   contributed by Isaac Gouy
-*/
-
+// K-nucleotide: count every run of k bases of a DNA sequence in a hash map.
 package main
 
 import (
 	"bufio"
+	"cmp"
 	"fmt"
 	"os"
-	"sort"
+	"slices"
 	"strings"
 )
 
-func seqLines() []string {
-	in := bufio.NewScanner(os.Stdin)
-	for in.Scan() {
-		line := in.Text()
-		if strings.HasPrefix(line, ">THREE") {
-			break
-		}
+func code(base byte) uint64 {
+	switch base {
+	case 'A', 'a':
+		return 0
+	case 'C', 'c':
+		return 1
+	case 'G', 'g':
+		return 2
 	}
-	lines := []string{}
-	for in.Scan() {
-		line := in.Text()
-		if strings.HasPrefix(line, ">") {
-			break
-		}
-		lines = append(lines, line)
-	}
-	return lines
+	return 3
 }
 
-func baseCounts(bases int, seq string) map[string]int {
-	counts := make(map[string]int)
-	size := len(seq) + 1 - bases
-	for i := 0; i < size; i++ {
-		nucleo := seq[i : i+bases]
-		v, ok := counts[nucleo]
-		if ok {
-			counts[nucleo] = v + 1
-		} else {
-			counts[nucleo] = 1
+// count keys each run of k bases by its bases, two bits each.
+func count(sequence []uint64, k int) map[uint64]int {
+	mask := uint64(1)<<(2*k) - 1
+	counts := make(map[uint64]int)
+	key := uint64(0)
+	for i, base := range sequence {
+		key = (key<<2 | base) & mask
+		if i+1 >= k {
+			counts[key]++
 		}
 	}
 	return counts
 }
 
-type data struct {
-	Key     string
-	Count   int
-	Percent float64
-}
-
-func sortedFreq(bases int, seq string) []data {
-	counts := []data{}
-	for k, v := range baseCounts(bases, seq) {
-		counts = append(counts, data{k, v, 0.0})
+func printFrequencies(sequence []uint64, k int) {
+	counts := count(sequence, k)
+	keys := make([]uint64, 0, len(counts))
+	for key := range counts {
+		keys = append(keys, key)
 	}
-
-	sort.Slice(counts, func(i, j int) bool {
-		return counts[i].Count > counts[j].Count
+	slices.SortFunc(keys, func(a, b uint64) int {
+		return cmp.Or(cmp.Compare(counts[b], counts[a]), cmp.Compare(a, b))
 	})
-
-	size := len(seq) + 1 - bases
-	freqs := []data{}
-	for _, e := range counts {
-		freqs = append(freqs, data{
-			e.Key,
-			e.Count,
-			100.0 * float64(e.Count) / float64(size)})
+	total := float64(len(sequence) - k + 1)
+	for _, key := range keys {
+		run := make([]byte, k)
+		for j := range run {
+			run[j] = "ACGT"[key>>(2*(k-1-j))&3]
+		}
+		fmt.Printf("%s %.3f\n", run, 100*float64(counts[key])/total)
 	}
-	return freqs
+	fmt.Println()
 }
 
-func specificCount(code string, seq string) int {
-	return baseCounts(len(code), seq)[code]
+func printCount(sequence []uint64, run string) {
+	key := uint64(0)
+	for i := range len(run) {
+		key = key<<2 | code(run[i])
+	}
+	fmt.Printf("%d\t%s\n", count(sequence, len(run))[key], run)
 }
 
 func main() {
-	lines := seqLines()
-	var upper []string
-	for _, s := range lines {
-		upper = append(upper, strings.ToUpper(s))
+	in := bufio.NewScanner(os.Stdin)
+	for in.Scan() && !strings.HasPrefix(in.Text(), ">THREE") {
 	}
-	seq := strings.Join(upper, "")
-
-	for _, base := range []int{1, 2} {
-		for _, e := range sortedFreq(base, seq) {
-			fmt.Printf("%s %.3f\n", e.Key, e.Percent)
+	var sequence []uint64
+	for in.Scan() && !strings.HasPrefix(in.Text(), ">") {
+		for _, base := range in.Bytes() {
+			sequence = append(sequence, code(base))
 		}
-		fmt.Printf("\n")
 	}
 
-	for _, code := range []string{"GGT", "GGTA", "GGTATT",
-		"GGTATTTTAATT", "GGTATTTTAATTTATAGT"} {
-		fmt.Printf("%d\t%s\n", specificCount(code, seq), code)
+	printFrequencies(sequence, 1)
+	printFrequencies(sequence, 2)
+	for _, run := range []string{"GGT", "GGTA", "GGTATT", "GGTATTTTAATT", "GGTATTTTAATTTATAGT"} {
+		printCount(sequence, run)
 	}
 }
