@@ -1,5 +1,4 @@
-# Rbtree: insert n keys into a red-black tree, then count the values that are true.
-# After Koka's test/bench/koka/rbtree.kk (Apache-2.0), changed to take its size as an argument.
+# Rbtree: insert keys into a left-leaning red-black tree, then count the true values.
 
 import std.host {Host}
 
@@ -11,50 +10,48 @@ Tree : [Leaf, Node(Color, Tree, Nat, Bool, Tree)].(
   is_red(_) -> False
 
   insert : (Tree, Nat, Bool) -> Tree
-  insert(tree, key, value) -> ins(tree, key, value).blackened()
+  insert(tree, key, value) -> tree.inserted(key, value).blackened()
+
+  inserted : (Tree, Nat, Bool) -> Tree
+  inserted(Leaf, key, value) -> Node(Red, Leaf, key, value, Leaf)
+  inserted(Node(color, left, k, v, right), key, value)
+    if key < k then Node(color, left.inserted(key, value), k, v, right).balanced()
+    if key > k then Node(color, left, k, v, right.inserted(key, value)).balanced()
+    else Node(color, left, key, value, right)
+
+  # Leans a red right child to the left, and splits a node with two red
+  # children, first rotating two reds in a row down the left to the right.
+  balanced : Tree -> Tree
+  balanced(Node(color, left, k, v, Node(Red, middle, rk, rv, right))) if !left.is_red() then
+    Node(color, Node(Red, left, k, v, middle), rk, rv, right)
+  balanced(Node(_, Node(Red, Node(Red, a, ak, av, b), lk, lv, c), k, v, right)) ->
+    Node(Red, Node(Black, a, ak, av, b), lk, lv, Node(Black, c, k, v, right))
+  balanced(Node(_, Node(Red, a, ak, av, b), k, v, Node(Red, c, ck, cv, d))) ->
+    Node(Red, Node(Black, a, ak, av, b), k, v, Node(Black, c, ck, cv, d))
+  balanced(tree) -> tree
 
   blackened : Tree -> Tree
   blackened(Node(_, left, key, value, right)) -> Node(Black, left, key, value, right)
   blackened(Leaf) -> Leaf
 
-  ins : (Tree, Nat, Bool) -> Tree
-  ins(Leaf, k, v) -> Node(Red, Leaf, k, v, Leaf)
-  ins(Node(Red, l, kx, vx, r), k, v)
-    if k < kx then Node(Red, ins(l, k, v), kx, vx, r)
-    if k > kx then Node(Red, l, kx, vx, ins(r, k, v))
-    else Node(Red, l, k, v, r)
-  ins(Node(Black, l, kx, vx, r), k, v)
-    if k < kx & is_red(l) then balance_left(ins(l, k, v), kx, vx, r)
-    if k < kx then Node(Black, ins(l, k, v), kx, vx, r)
-    if k > kx & is_red(r) then balance_right(l, kx, vx, ins(r, k, v))
-    if k > kx then Node(Black, l, kx, vx, ins(r, k, v))
-    else Node(Black, l, k, v, r)
+  count : Tree -> Nat
+  count(Leaf) -> 0
+  count(Node(_, left, _, value, right)) -> (if value then 1 else 0) + left.count() + right.count()
 
-  balance_left : (Tree, Nat, Bool, Tree) -> Tree
-  balance_left(Node(_, Node(Red, lx, kx, vx, rx), ky, vy, ry), k, v, r) -> Node(Red, Node(Black, lx, kx, vx, rx), ky, vy, Node(Black, ry, k, v, r))
-  balance_left(Node(_, ly, ky, vy, Node(Red, lx, kx, vx, rx)), k, v, r) -> Node(Red, Node(Black, ly, ky, vy, lx), kx, vx, Node(Black, rx, k, v, r))
-  balance_left(Node(_, lx, kx, vx, rx), k, v, r) -> Node(Black, Node(Red, lx, kx, vx, rx), k, v, r)
-  balance_left(Leaf, _, _, _) -> Leaf
-
-  balance_right : (Tree, Nat, Bool, Tree) -> Tree
-  balance_right(l, k, v, Node(_, Node(Red, lx, kx, vx, rx), ky, vy, ry)) -> Node(Red, Node(Black, l, k, v, lx), kx, vx, Node(Black, rx, ky, vy, ry))
-  balance_right(l, k, v, Node(_, lx, kx, vx, Node(Red, ly, ky, vy, ry))) -> Node(Red, Node(Black, l, k, v, lx), kx, vx, Node(Black, ly, ky, vy, ry))
-  balance_right(l, k, v, Node(_, lx, kx, vx, rx)) -> Node(Black, l, k, v, Node(Red, lx, kx, vx, rx))
-  balance_right(_, _, _, Leaf) -> Leaf
-
-  fold : (Tree, a, (Nat, Bool, a) -> a) -> a
-  fold(Leaf, acc, _) -> acc
-  fold(Node(_, l, k, v, r), acc, f) -> fold(r, f(k, v, fold(l, acc, f)), f)
+  height : Tree -> Nat
+  height(Leaf) -> 0
+  height(Node(_, left, _, _, right)) -> 1 + left.height().max(right.height())
 )
 
-made : (Nat, Tree) -> Tree
-made(0, tree) -> tree
-made(n, tree) -> made(n - 1, tree.insert(n - 1, (n - 1) % 10 == 0))
+# The tree with the keys from `key` - 1 down to 0 inserted.
+built : (Tree, Nat) -> Tree
+built(tree, 0) -> tree
+built(tree, key) -> built(tree.insert(key - 1, (key - 1) % 10 == 0), key - 1)
 
 main! : Host => []
 main!(host) -> (
-  n = host.args!().get(1).and_then(Str.from_ascii).and_then(Nat.from_str).ok_or(0)
-  tree = made(n, Leaf)
-  host.println!("${tree.fold(0, |_, v, count| if v then count + 1 else count)}")
+  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
+  tree = built(Leaf, n)
+  host.println!("${tree.count()} ${tree.height()}")
   host.exit!(0)
 )

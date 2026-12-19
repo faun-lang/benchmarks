@@ -1,183 +1,73 @@
-// Rbtree: insert n keys into a red-black tree, then count the values that are true.
-// Koka's test/fip/src/rbtree/rbtree-clrs.c (Apache-2.0), changed to build the tree once
-// and print the count alone, as Koka's test/bench/koka/rbtree.kk does, and to exit 2
-// when given no size.
-// Red-black tree insertion as in 'Introduction to Algorithms', Cormen, Leiserson, Rivest, Stein
-
+// Rbtree: insert keys into a left-leaning red-black tree, then count the true values.
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-enum Color { RED, BLACK };
-enum Bool { TRUE, FALSE };
-
 typedef struct Node {
-    int32_t key;
-    enum Bool value;
-    enum Color color;
-    struct Node *left;
-    struct Node *right;
-    struct Node *parent;
+    int key;
+    bool value, red;
+    struct Node *left, *right;
 } Node;
 
-typedef struct RedBlackTree {
-    Node *nil;
-    Node *root;
-} RedBlackTree;
+static bool is_red(const Node *node) { return node && node->red; }
 
-void left_rotate(RedBlackTree *T, Node *x) {
-    Node *y = x->right;
-    x->right = y->left;
-    if (y->left != T->nil) {
-        y->left->parent = x;
-    }
-    y->parent = x->parent;
-    if (x->parent == T->nil) {
-        T->root = y;
-    } else if (x == x->parent->left) {
-        x->parent->left = y;
-    } else {
-        x->parent->right = y;
-    }
-    y->left = x;
-    x->parent = y;
-}
-
-void right_rotate(RedBlackTree *T, Node *x) {
-    Node *y = x->left;
-    x->left = y->right;
-    if (y->right != T->nil) {
-        y->right->parent = x;
-    }
-    y->parent = x->parent;
-    if (x->parent == T->nil) {
-        T->root = y;
-    } else if (x == x->parent->right) {
-        x->parent->right = y;
-    } else {
-        x->parent->left = y;
-    }
-    y->right = x;
-    x->parent = y;
-}
-
-void insert_fixup(RedBlackTree *T, Node *z) {
-    while (z->parent->color == RED) {
-        if (z->parent == z->parent->parent->left) {
-            Node *y = z->parent->parent->right;
-            if (y->color == RED) {
-                z->parent->color = BLACK;
-                y->color = BLACK;
-                z->parent->parent->color = RED;
-                z = z->parent->parent;
-            } else {
-                if (z == z->parent->right) {
-                    z = z->parent;
-                    left_rotate(T, z);
-                }
-                z->parent->color = BLACK;
-                z->parent->parent->color = RED;
-                right_rotate(T, z->parent->parent);
-            }
-        } else {
-            Node *y = z->parent->parent->left;
-            if (y->color == RED) {
-                z->parent->color = BLACK;
-                y->color = BLACK;
-                z->parent->parent->color = RED;
-                z = z->parent->parent;
-            } else {
-                if (z == z->parent->left) {
-                    z = z->parent;
-                    right_rotate(T, z);
-                }
-                z->parent->color = BLACK;
-                z->parent->parent->color = RED;
-                left_rotate(T, z->parent->parent);
-            }
-        }
-    }
-    T->root->color = BLACK;
-}
-
-void insert(RedBlackTree *T, int32_t key, enum Bool value) {
-    Node *z = (Node *)malloc(sizeof(Node));
-    z->key = key;
-    z->value = value;
-    Node *y = T->nil;
-    Node *x = T->root;
-    while (x != T->nil) {
-        y = x;
-        if (z->key < x->key) {
-            x = x->left;
-        } else {
-            x = x->right;
-        }
-    }
-    z->parent = y;
-    if (y == T->nil) {
-        T->root = z;
-    } else if (z->key < y->key) {
-        y->left = z;
-    } else {
-        y->right = z;
-    }
-    z->left = T->nil;
-    z->right = T->nil;
-    z->color = RED;
-    insert_fixup(T, z);
-}
-
-RedBlackTree *empty_rbtree() {
-    Node *nil = (Node *)malloc(sizeof(Node));
-    nil->color = BLACK;
-    RedBlackTree *t = (RedBlackTree *)malloc(sizeof(RedBlackTree));
-    t->root = nil;
-    t->nil = nil;
-    return t;
-}
-
-int fold(Node* nil, Node *t, int32_t b, int32_t(*f)(int32_t, enum Bool, int)) {
-    if (t == nil) {
-        return b;
-    }
-    int32_t left = fold(nil, t->left, b, f);
-    int32_t right = fold(nil, t->right, f(t->key, t->value, left), f);
-    free(t);
+static Node *rotate_left(Node *node) {
+    Node *right = node->right;
+    node->right = right->left;
+    right->left = node;
+    right->red = node->red;
+    node->red = true;
     return right;
 }
 
-void make_tree_aux(int32_t n, RedBlackTree *t) {
-    if (n <= 0) return;
-    
-    int32_t n1 = n - 1;
-    insert(t, n1, (n1 % 10 == 0) ? TRUE : FALSE);
-    make_tree_aux(n1, t);
+static Node *rotate_right(Node *node) {
+    Node *left = node->left;
+    node->left = left->right;
+    left->right = node;
+    left->red = node->red;
+    node->red = true;
+    return left;
 }
 
-RedBlackTree *make_tree(int32_t n) {
-    RedBlackTree *t = empty_rbtree();
-    make_tree_aux(n, t);
-    return t;
-}
-
-int increment(int32_t k, enum Bool v, int32_t r) {
-  if(v == TRUE) { return r + 1; } else { return r; } 
-}
-
-void test(int n) {
-    RedBlackTree *t = make_tree(n);
-    int32_t acc = fold(t->nil, t->root, 0, increment);
-    free(t->nil);
-    free(t);
-    printf("%d\n", acc);
-}
-
-int main(int argc, char *argv[]) {
-    if (argc < 2) {
-        fprintf(stderr, "usage: rbtree N\n");
-        return 2;
+static Node *insert(Node *node, int key, bool value) {
+    if (!node) {
+        node = malloc(sizeof *node);
+        *node = (Node){key, value, true, NULL, NULL};
+        return node;
     }
-    int n = atoi(argv[1]);
-    test(n);
-    return 0;
+    if (key < node->key)
+        node->left = insert(node->left, key, value);
+    else if (key > node->key)
+        node->right = insert(node->right, key, value);
+    else
+        node->value = value;
+
+    if (is_red(node->right) && !is_red(node->left)) node = rotate_left(node);
+    if (is_red(node->left) && is_red(node->left->left)) node = rotate_right(node);
+    if (is_red(node->left) && is_red(node->right)) {
+        node->red = true;
+        node->left->red = node->right->red = false;
+    }
+    return node;
+}
+
+static long count(const Node *node) {
+    if (!node) return 0;
+    return node->value + count(node->left) + count(node->right);
+}
+
+static int height(const Node *node) {
+    if (!node) return 0;
+    int left = height(node->left), right = height(node->right);
+    return 1 + (left > right ? left : right);
+}
+
+int main(int argc, char **argv) {
+    int n = argc > 1 ? atoi(argv[1]) : 1000;
+    Node *tree = NULL;
+    for (int key = n - 1; key >= 0; key--) {
+        tree = insert(tree, key, key % 10 == 0);
+        tree->red = false;
+    }
+    printf("%ld %d\n", count(tree), height(tree));
 }
