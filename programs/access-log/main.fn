@@ -1,45 +1,41 @@
 # Access log: find the pages that a web server sent the most for.
 
 import std {Reverse}
+import std.host {Host}
 
-Request : {path: Str, status: Nat, bytes: Nat}.(
-  # A line such as `203.0.113.7 - - [06/Dec/2026:10:15:32 +0000] "GET / HTTP/1.1" 200 512`.
-  from_str : Str -> Result(Request, [Malformed])
-  from_str(line) -> (
-    line.split("\"") is [_, request, result] else return Err(Malformed)
-    request.split(" ") is [_, path, _] else return Err(Malformed)
-    result.trim().split(" ") is [status, bytes] else return Err(Malformed)
-    status = Nat.from_str(status)?
-    bytes = if bytes == "-" then 0 else Nat.from_str(bytes)?
-    Ok(Request({path, status, bytes}))
-  )
+Request = {path: Str, status: Nat, bytes: Nat}
+
+# A line such as `203.0.113.7 - - [06/Dec/2026:10:15:32 +0000] "GET / HTTP/1.1" 200 512`.
+parse : Str -> Result(Request, [Malformed])
+parse(line) -> (
+  line.split("\"") is [_, request, result] else return Err(Malformed)
+  request.split(" ") is [_, path, _] else return Err(Malformed)
+  result.trim().split(" ") is [status, bytes] else return Err(Malformed)
+  status = Nat.from_str(status)?
+  bytes = if bytes == "-" then 0 else Nat.from_str(bytes)?
+  Ok({path, status, bytes})
 )
 
 Page = {requests: Nat, bytes: Nat}
 
-Summary : {pages: Map(Str, Page), errors: Nat, unreadable: Nat}.(
-  empty : Summary
-  empty = Summary({pages: Map.empty, errors: 0, unreadable: 0})
+Log = {pages: Map(Str, Page), errors: Nat, unreadable: Nat}
 
-  add : (Summary, Str) -> Summary
-  add(Summary(summary), line) -> Summary(Request.from_str(line) is (
-    Ok(Request({path, status, bytes})) then {
-      pages: summary.pages.update_or(path, {requests: 0, bytes: 0}, |page| {requests: page.requests + 1, bytes: page.bytes + bytes}),
-      errors: if status >= 500 then summary.errors + 1 else summary.errors,
-      unreadable: summary.unreadable,
-    }
-    Err(_) then {unreadable: summary.unreadable + 1, *summary}
-  ))
-
-  # The `count` pages that sent the most, the most first.
-  busiest : (Summary, Nat) -> List((Str, Page))
-  busiest(Summary({pages, *}), count) -> pages.to_list().sort_on(|(path, page)| (Reverse(page.bytes), path)).take(count)
+add : (Log, Str) -> Log
+add(log, line) -> parse(line) is (
+  Ok({path, status, bytes}) then {
+    pages: log.pages.update_or(path, {requests: 0, bytes: 0}, |page| {requests: page.requests + 1, bytes: page.bytes + bytes}),
+    errors: if status >= 500 then log.errors + 1 else log.errors,
+    unreadable: log.unreadable,
+  }
+  Err(_) then {unreadable: log.unreadable + 1, *log}
 )
 
+main! : Host => []
 main!(host) -> (
   host.stdin.lines!() is Ok(lines) else return host.exit!(1)
-  summary = lines.fold(Summary.empty, Summary.add)
-  host.println!("${summary.pages.len()} pages, ${summary.errors} errors, ${summary.unreadable} unreadable lines")
-  host.print_lines!(summary.busiest(10).map(|(path, page)| "${page.bytes}\t${page.requests}\t${path}"))
+  log = lines.fold({pages: Map.empty, errors: 0, unreadable: 0}, add)
+  busiest = log.pages.to_list().sort_on(|(path, page)| (Reverse(page.bytes), path)).take(10)
+  host.println!("${log.pages.len()} pages, ${log.errors} errors, ${log.unreadable} unreadable lines")
+  host.print_lines!(busiest.map(|(path, page)| "${page.bytes}\t${page.requests}\t${path}"))
   host.exit!(0)
 )
