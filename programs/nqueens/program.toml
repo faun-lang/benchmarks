@@ -1,5 +1,5 @@
 origin = "koka"
 patterns = ["allocation", "recursion"]
 check = 8
-quick = 12
+quick = 11
 full = 13

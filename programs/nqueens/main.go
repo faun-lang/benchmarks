@@ -1,7 +1,4 @@
-// Nqueens: count the ways to place n queens on an n by n board, none attacking
-// another, by extending every partial placement a row at a time.
-// A Go translation of Koka's test/bench/cpp/nqueens.cpp (Apache-2.0). The
-// placements are linked lists that share their tails, and the collector frees them.
+// Nqueens: count the ways to place n queens on an n by n board, a row at a time.
 package main
 
 import (
@@ -10,70 +7,38 @@ import (
 	"strconv"
 )
 
-// A placement: the column of the queen in each row, the latest first.
-type soln struct {
-	head int
-	tail *soln
+// A placement: the column of the queen in each row so far, the latest first.
+type queen struct {
+	column int
+	before *queen
 }
 
-type solns struct {
-	head *soln
-	tail *solns
-}
-
-func length(xs *solns) int {
-	n := 0
-	for ; xs != nil; xs = xs.tail {
-		n++
-	}
-	return n
-}
-
-func safe(queen int, xs *soln) bool {
-	diag := 1
-	for cur := xs; cur != nil; cur = cur.tail {
-		q := cur.head
-		if queen == q || queen == q+diag || queen == q-diag {
+func safe(column int, q *queen) bool {
+	for rows := 1; q != nil; q, rows = q.before, rows+1 {
+		if column == q.column || column == q.column+rows || column == q.column-rows {
 			return false
 		}
-		diag++
 	}
 	return true
 }
 
-func appendSafe(k int, s *soln, acc *solns) *solns {
-	for n := k; n > 0; n-- {
-		if safe(n, s) {
-			acc = &solns{&soln{n, s}, acc}
+func extend(size int, placements []*queen) []*queen {
+	var extended []*queen
+	for _, placement := range placements {
+		for column := 0; column < size; column++ {
+			if safe(column, placement) {
+				extended = append(extended, &queen{column, placement})
+			}
 		}
 	}
-	return acc
-}
-
-func extend(n int, ss *solns) *solns {
-	var acc *solns
-	for cur := ss; cur != nil; cur = cur.tail {
-		acc = appendSafe(n, cur.head, acc)
-	}
-	return acc
-}
-
-func findSolutions(n int) *solns {
-	acc := &solns{nil, nil}
-	for k := 0; k < n; k++ {
-		acc = extend(n, acc)
-	}
-	return acc
+	return extended
 }
 
 func main() {
-	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: nqueens N")
-		os.Exit(2)
+	size, _ := strconv.Atoi(os.Args[1])
+	placements := []*queen{nil}
+	for row := 0; row < size; row++ {
+		placements = extend(size, placements)
 	}
-	n, err := strconv.Atoi(os.Args[1])
-	if err != nil {
-		os.Exit(2)
-	}
-	fmt.Println(length(findSolutions(n)))
+	fmt.Println(len(placements))
 }

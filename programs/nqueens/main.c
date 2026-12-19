@@ -1,104 +1,50 @@
-// Nqueens: count the ways to place n queens on an n by n board, none attacking
-// another, by extending every partial placement a row at a time.
-// Koka's test/bench/cpp/nqueens.cpp (Apache-2.0) in C: its template list<T> is
-// two structs, list_int and list_list, each with its own Cons. Changed to exit 2
-// when given no size, where upstream runs size 13.
-// Note: does not free memory as that is difficult to do
-// since many subsolutions are shared
-#include <stdbool.h>
+// Nqueens: count the ways to place n queens on an n by n board, a row at a time.
 #include <stdio.h>
 #include <stdlib.h>
 
-typedef struct list_int {
-  int head;
-  struct list_int* tail;
-} list_int;
+// A placement: the column of the queen in each row so far, the latest first.
+typedef struct Queen {
+    int column;
+    struct Queen *before;
+} Queen;
 
-typedef struct list_list {
-  list_int* head;
-  struct list_list* tail;
-} list_list;
+typedef struct Placements {
+    Queen *placement;
+    struct Placements *next;
+} Placements;
 
-list_int* Cons_int( int hd, list_int* tl ) {
-  list_int* xs = malloc(sizeof(list_int));
-  xs->head = hd;
-  xs->tail = tl;
-  return xs;
-}
-
-list_list* Cons_list( list_int* hd, list_list* tl ) {
-  list_list* xs = malloc(sizeof(list_list));
-  xs->head = hd;
-  xs->tail = tl;
-  return xs;
-}
-
-int len(list_list* xs) {
-  int n = 0;
-  while(xs != NULL) {
-    n++;
-    xs = xs->tail;
-  }
-  return n;
-}
-
-bool safe( int queen, list_int* xs ) {
-  list_int* cur = xs;
-  int diag = 1;
-  while(cur != NULL) {
-    int q = cur->head;
-    if (queen == q || queen == (q+diag) || queen == (q-diag)) {
-      return false;
+static int safe(int column, const Queen *queen) {
+    for (int rows = 1; queen; queen = queen->before, rows++) {
+        if (column == queen->column || column == queen->column + rows ||
+            column == queen->column - rows)
+            return 0;
     }
-    diag++;
-    cur = cur->tail;
-  }
-  return true;
+    return 1;
 }
 
-list_list* append_safe( int k, list_int* soln, list_list* solns ) {
-  list_list* acc = solns;
-  int n = k;
-  while(n > 0) {
-    if (safe(n,soln)) {
-      acc = Cons_list(Cons_int(n,soln),acc);
+static Placements *extend(int size, Placements *placements) {
+    Placements *extended = NULL;
+    for (; placements; placements = placements->next) {
+        for (int column = 0; column < size; column++) {
+            if (!safe(column, placements->placement)) continue;
+            Queen *queen = malloc(sizeof *queen);
+            queen->column = column;
+            queen->before = placements->placement;
+            Placements *cell = malloc(sizeof *cell);
+            cell->placement = queen;
+            cell->next = extended;
+            extended = cell;
+        }
     }
-    n--;
-  }
-  return acc;
+    return extended;
 }
 
-list_list* extend( int n, list_list* solns ) {
-  list_list* acc = NULL;
-  list_list* cur = solns;
-  while(cur != NULL) {
-    list_int* soln = cur->head;
-    acc = append_safe(n,soln,acc);
-    cur = cur->tail;
-  }
-  return acc;
-}
-
-list_list* find_solutions( int n ) {
-  int k = 0;
-  list_list* acc = Cons_list(NULL,NULL);
-  while(k < n) {
-    acc = extend(n,acc);
-    k++;
-  }
-  return acc;
-}
-
-int nqueens(int n) {
-  return len(find_solutions(n));
-}
-
-int main(int argc, char ** argv) {
-    if (argc < 2) {
-      fprintf(stderr, "usage: nqueens N\n");
-      return 2;
-    }
-    int n = atoi(argv[1]);
-    printf("%d\n", nqueens(n));
-    return 0;
+// Placements share their queens, so nothing is freed before the program ends.
+int main(int argc, char **argv) {
+    int size = argc > 1 ? atoi(argv[1]) : 8;
+    Placements *placements = &(Placements){NULL, NULL};
+    for (int row = 0; row < size; row++) placements = extend(size, placements);
+    long count = 0;
+    for (; placements; placements = placements->next) count++;
+    printf("%ld\n", count);
 }
