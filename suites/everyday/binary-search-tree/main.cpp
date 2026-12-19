@@ -30,6 +30,7 @@ template <typename T> std::size_t height(const Tree<T>& tree) {
 }
 
 int main() {
+    std::ios::sync_with_stdio(false);
     Tree<std::uint64_t> tree;
     for (std::uint64_t number; std::cin >> number;) insert(tree, number);
     std::println("size {}\nheight {}", size(tree), height(tree));

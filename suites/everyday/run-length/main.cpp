@@ -16,5 +16,6 @@ std::string encode(const std::string& line) {
 }
 
 int main() {
+    std::ios::sync_with_stdio(false);
     for (std::string line; std::getline(std::cin, line);) std::println("{}", encode(line));
 }

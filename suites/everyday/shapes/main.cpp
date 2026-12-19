@@ -57,6 +57,7 @@ std::uint64_t area(const Shape& shape) {
 }
 
 int main() {
+    std::ios::sync_with_stdio(false);
     std::uint64_t total = 0, bad = 0;
     for (std::string line; std::getline(std::cin, line);) {
         if (auto shape = parse(line)) total += area(*shape);

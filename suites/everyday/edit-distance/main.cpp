@@ -24,6 +24,7 @@ std::size_t distance(std::string_view from, std::string_view to) {
 }
 
 int main() {
+    std::ios::sync_with_stdio(false);
     for (std::string line; std::getline(std::cin, line);) {
         std::string_view words = line;
         auto space = words.find(' ');

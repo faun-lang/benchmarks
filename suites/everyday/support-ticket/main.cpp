@@ -31,6 +31,7 @@ std::expected<Ticket, Refusal> close(Ticket& ticket) {
 }
 
 int main() {
+    std::ios::sync_with_stdio(false);
     std::unordered_map<std::string, Ticket> tickets;
     std::size_t already_closed = 0, not_assigned = 0;
     for (std::string action, id, who; std::cin >> action >> id;) {
