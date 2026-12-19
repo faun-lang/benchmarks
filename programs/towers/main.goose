@@ -1,71 +1,59 @@
-// Towers: solve the towers of Hanoi for 13 disks, each disk a linked node, as many times as asked.
-// A Goose translation of Are We Fast Yet's benchmarks/C++/src/towers.h (MIT), changed to take its number of iterations as an argument and to increase the disk sizes with each run.
+// Towers: solve the towers of Hanoi again and again, each pile a linked stack of disks.
 import std;
 import os;
 
-// The disks of a run live in one grow-only array, each linked to the disk
-// below it.
-struct TowersDisk { size: i64, next: TowersDisk? }
+struct Disk { size: i64, below: Disk? }
 
-struct Towers { disks: TowersDisk[>..]&, piles: (TowersDisk?)[3], moves_done: i64 }
+// A run's disks live in an array of their own, freed when the run ends.
+struct Towers { disks: Disk[>..]&, piles: (Disk?)[3], moves: i64 }
 
-fn push_disk(t: Towers&, disk: TowersDisk&, pile: i64) {
+fn put(t: Towers&, pile: i64, disk: Disk&) {
     let top = t.piles[pile];
     if top {
-        if disk.size >= top.size { write_stderr("Cannot put a big disk on a smaller one\n"); exit(1); }
+        if disk.size > top.size { abort("a larger disk on a smaller one"); }
     }
-    disk.next .= top;
+    disk.below .= top;
     t.piles[pile] .= disk;
 }
 
-fn pop_disk_from(t: Towers&, pile: i64) -> TowersDisk& {
-    let top = t.piles[pile];
-    guard top else { write_stderr("Attempting to remove a disk from an empty pile\n"); exit(1); }
-    t.piles[pile] .= top.next;
-    top.next .= null;
-    return top;
+fn take(t: Towers&, pile: i64) -> Disk? {
+    let disk = t.piles[pile];
+    guard disk else { return null; }
+    t.piles[pile] .= disk.below;
+    return disk;
 }
 
-fn move_top_disk(t: Towers&, from_pile: i64, to_pile: i64) {
-    push_disk(t, pop_disk_from(t, from_pile), to_pile);
-    t.moves_done++;
-}
-
-fn build_tower_at(t: Towers&, pile: i64, disks: i64, run: i64) {
-    var i = disks;
-    while i >= 0 {
-        push_disk(t, t.disks.push(TowersDisk { size: run + i, next: null }), pile);
-        i--;
-    }
-}
-
-recursive fn move_disks(t: Towers&, disks: i64, from_pile: i64, to_pile: i64) {
-    if disks == 1 {
-        move_top_disk(t, from_pile, to_pile);
-    } else {
-        let other_pile = (3 - from_pile) - to_pile;
-        move_disks(t, disks - 1, from_pile, other_pile);
-        move_top_disk(t, from_pile, to_pile);
-        move_disks(t, disks - 1, other_pile, to_pile);
-    }
-}
-
-fn benchmark(run: i64) -> i64 {
-    var disks: TowersDisk[>..] = [];
-    var t = Towers { disks: disks, piles: [null, null, null], moves_done: 0 };
-    build_tower_at(t, 0, 13, run);
-    move_disks(t, 13, 0, 1);
-    return t.moves_done;
+recursive fn move(t: Towers&, disks: i64, from: i64, to: i64) {
+    if disks == 0 { return; }
+    let via = 3 - from - to;
+    move(t, disks - 1, from, via);
+    let disk = take(t, from);
+    guard disk else { abort("an empty pile"); }
+    put(t, to, disk);
+    t.moves++;
+    move(t, disks - 1, via, to);
 }
 
 fn main() {
-    let iterations, ok = parse_int(args()[1]);
-    guard ok else { abort("usage: towers ITERATIONS"); }
-    var total = 0;
-    for run in iterations {
-        let result = benchmark(run);
-        guard result == 8191 else { print("Benchmark failed with incorrect result"); exit(1); }
-        total += result;
+    let runs, ok = parse_int(args()[1]);
+    guard ok else { abort("usage: towers RUNS"); }
+    var moves = 0;
+    var sizes = 0;
+    for run in runs {
+        var disks: Disk[>..] = [];
+        var t = Towers { disks: disks, piles: [null, null, null], moves: 0 };
+        var size = run + 12;
+        while size >= run {
+            put(t, 0, t.disks.push(Disk { size: size, below: null }));
+            size--;
+        }
+        move(t, 13, 0, 1);
+        while true {
+            let disk = take(t, 1);
+            guard disk else { break; }
+            sizes += disk.size;
+        }
+        moves += t.moves;
     }
-    print("ok\n", total);
+    print(moves, " ", sizes);
 }

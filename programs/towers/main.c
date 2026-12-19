@@ -1,98 +1,54 @@
-// Towers: solve the towers of Hanoi for 13 disks, each disk a linked node, as many times as asked.
-// A C translation of Are We Fast Yet's benchmarks/C++/src/towers.h (MIT), changed to take its number of iterations as an argument and to increase the disk sizes with each run.
-#include <stdbool.h>
-#include <stdint.h>
+// Towers: solve the towers of Hanoi again and again, each pile a linked stack of disks.
 #include <stdio.h>
 #include <stdlib.h>
 
-typedef struct TowersDisk {
-    int64_t size;
-    struct TowersDisk *next;
-} TowersDisk;
+typedef struct Disk {
+    long size;
+    struct Disk *below;
+} Disk;
 
-typedef struct {
-    TowersDisk *piles[3];
-    int32_t moves_done;
-} Towers;
+static Disk *piles[3];
+static long moves;
 
-static TowersDisk *new_disk(int64_t size) {
-    TowersDisk *disk = malloc(sizeof *disk);
-    *disk = (TowersDisk){.size = size};
+static void put(int pile, Disk *disk) {
+    if (piles[pile] && disk->size > piles[pile]->size) {
+        fputs("a larger disk on a smaller one\n", stderr);
+        exit(1);
+    }
+    disk->below = piles[pile];
+    piles[pile] = disk;
+}
+
+static Disk *take(int pile) {
+    Disk *disk = piles[pile];
+    piles[pile] = disk->below;
     return disk;
 }
 
-static void delete_disks(TowersDisk *disk) {
-    while (disk) {
-        TowersDisk *next = disk->next;
-        free(disk);
-        disk = next;
-    }
+static void move(int disks, int from, int to) {
+    if (disks == 0) return;
+    int via = 3 - from - to;
+    move(disks - 1, from, via);
+    put(to, take(from));
+    moves++;
+    move(disks - 1, via, to);
 }
-
-static void push_disk(Towers *t, TowersDisk *disk, int32_t pile) {
-    TowersDisk *top = t->piles[pile];
-    if (top != NULL && disk->size >= top->size) {
-        fprintf(stderr, "Cannot put a big disk on a smaller one\n");
-        exit(1);
-    }
-    disk->next = top;
-    t->piles[pile] = disk;
-}
-
-static TowersDisk *pop_disk_from(Towers *t, int32_t pile) {
-    TowersDisk *top = t->piles[pile];
-    if (top == NULL) {
-        fprintf(stderr, "Attempting to remove a disk from an empty pile\n");
-        exit(1);
-    }
-    t->piles[pile] = top->next;
-    top->next = NULL;
-    return top;
-}
-
-static void move_top_disk(Towers *t, int32_t from_pile, int32_t to_pile) {
-    push_disk(t, pop_disk_from(t, from_pile), to_pile);
-    t->moves_done += 1;
-}
-
-static void build_tower_at(Towers *t, int32_t pile, int32_t disks, int64_t run) {
-    for (int32_t i = disks; i >= 0; i -= 1) push_disk(t, new_disk(run + i), pile);
-}
-
-static void move_disks(Towers *t, int32_t disks, int32_t from_pile, int32_t to_pile) {
-    if (disks == 1) {
-        move_top_disk(t, from_pile, to_pile);
-    } else {
-        int32_t other_pile = (3 - from_pile) - to_pile;
-        move_disks(t, disks - 1, from_pile, other_pile);
-        move_top_disk(t, from_pile, to_pile);
-        move_disks(t, disks - 1, other_pile, to_pile);
-    }
-}
-
-static int32_t benchmark(Towers *t, int64_t run) {
-    *t = (Towers){0};
-    build_tower_at(t, 0, 13, run);
-    t->moves_done = 0;
-    move_disks(t, 13, 0, 1);
-    for (int32_t pile = 0; pile < 3; pile += 1) delete_disks(t->piles[pile]);
-    return t->moves_done;
-}
-
-static bool verify_result(int32_t result) { return result == 8191; }
 
 int main(int argc, char **argv) {
-    int64_t iterations = strtoll(argv[1], NULL, 10);
-    Towers towers;
-    int64_t total = 0;
-    for (int64_t run = 0; run < iterations; run += 1) {
-        int32_t result = benchmark(&towers, run);
-        if (!verify_result(result)) {
-            printf("Benchmark failed with incorrect result\n");
-            return 1;
+    long runs = argc > 1 ? atol(argv[1]) : 1;
+    long sizes = 0;
+    for (long run = 0; run < runs; run++) {
+        for (long size = run + 12; size >= run; size--) {
+            Disk *disk = malloc(sizeof *disk);
+            disk->size = size;
+            put(0, disk);
         }
-        total += result;
+        move(13, 0, 1);
+        while (piles[1]) {
+            Disk *disk = take(1);
+            sizes += disk->size;
+            free(disk);
+        }
     }
-    printf("ok\n%lld\n", (long long)total);
-    return 0;
+    printf("%ld %ld\n", moves, sizes);
 }
