@@ -4,7 +4,6 @@
 
 | Benchmark | What it stresses                             |
 | --------- | -------------------------------------------- |
-| [bedcov]  | an array of records read as an interval tree |
 | [matmul]  | a tight floating-point loop over arrays      |
 
 C, Rust and Go are plb2's own programs, as rustfmt and gofmt lay them out, and so is Zig's matmul, plb2's only Zig program of these two. Zig's bedcov is this repo's, after plb2's C. Goose's are the ports in Goose's own repository, `bench/plb2/goose`, as their author wrote them; they read their size from their argument already. What differs from plb2's own suite:
@@ -22,5 +21,4 @@ C, Rust and Go are plb2's own programs, as rustfmt and gofmt lay them out, and s
 
 plb2's programs, and those that follow them, are under [CC0](LICENSE). Goose's ports are under Goose's [Apache license](../goose-bench/LICENSE).
 
-[bedcov]: ../../programs/bedcov
 [matmul]: ../../programs/matmul

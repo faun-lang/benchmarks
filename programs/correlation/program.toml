@@ -1,5 +1,0 @@
-origin = "polybench"
-patterns = ["floats", "arrays"]
-check = 20
-quick = 300
-full = 800

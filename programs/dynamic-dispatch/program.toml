@@ -1,6 +1,0 @@
-origin = "everyday"
-patterns = ["dispatch", "io"]
-file = "stages.txt"
-check = 1000
-quick = 2_000_000
-full = 200_000_000

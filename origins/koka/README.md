@@ -5,9 +5,7 @@
 | Benchmark   | What it stresses                                |
 | ----------- | ----------------------------------------------- |
 | [rbtree]    | inserting into a red-black tree                 |
-| [rbtree-ck] | a persistent red-black tree, old versions kept  |
 | [deriv]     | symbolic derivatives, trees sharing their parts |
-| [cfold]     | rebuilding an expression tree to fold constants |
 | [nqueens]   | many short lists that share their tails         |
 
 What differs from Koka's own suite:
@@ -21,7 +19,7 @@ What differs from Koka's own suite:
 - `deriv`'s and `nqueens`' C frees nothing, as upstream's C++ does not, and their Zig takes its nodes from an arena freed only at the end; `cfold`'s C and Zig count references, since it works n trees where upstream works one.
 - Goose has no heap: its trees and lists live in growing arrays, linked by offsets or named by their places, each freed whole when the scope that owns it ends, so nothing is freed a node at a time.
 - In `nqueens`, Faun's placements are lists, each copied when it is extended, where the others share tails.
-- Koka's `deriv`, `cfold` and `rbtree-ck` are adapted from Lean's `deriv`, `const_fold` and `rbmap_checkpoint`. Koka's `nqueens` stands for plb2's `nqueen`, and the binary trees are left out, as [bintrees](../../programs/bintrees) and the benchmarks game's [binary-trees](../../programs/binary-trees) have them.
+- Koka's `deriv`, `cfold` and `rbtree-ck` are adapted from Lean's `deriv`, `const_fold` and `rbmap_checkpoint`. Koka's `nqueens` stands for plb2's `nqueen`, and the binary trees are left out, as bintrees and the benchmarks game's [binary-trees](../../programs/binary-trees) have them.
 
 ## In-place benchmarks
 
@@ -29,9 +27,6 @@ What differs from Koka's own suite:
 
 | Benchmark | What it stresses                               |
 | --------- | ---------------------------------------------- |
-| [msort]   | merge sort of a list: runs built and merged    |
-| [qsort]   | quicksort of a list: parts built and joined    |
-| [tmap]    | a shared tree copied with every number changed |
 
 What differs from Koka's suite:
 
@@ -48,10 +43,5 @@ What differs from Koka's suite:
 Koka's programs, and those that follow them, are under its [Apache license](LICENSE).
 
 [rbtree]: ../../programs/rbtree
-[rbtree-ck]: ../../programs/rbtree-ck
 [deriv]: ../../programs/deriv
-[cfold]: ../../programs/cfold
 [nqueens]: ../../programs/nqueens
-[msort]: ../../programs/msort
-[qsort]: ../../programs/qsort
-[tmap]: ../../programs/tmap

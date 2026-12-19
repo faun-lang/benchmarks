@@ -1,5 +1,0 @@
-origin = "koka"
-patterns = ["allocation", "recursion"]
-check = 3
-quick = 5
-full = 50

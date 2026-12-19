@@ -1,6 +1,5 @@
-origin = "everyday"
-patterns = ["allocation", "recursion"]
-input = "numbers"
-check = 300
-quick = 200_000
-full = 3_000_000
+origin = "hbench"
+patterns = ["arrays", "integers"]
+check = 1000
+quick = 1_000_000
+full = 10_000_000

@@ -1,8 +1,0 @@
-add 7
-multiply 31
-xor 2989
-remainder 1000003
-multiply 17
-add 12345
-xor 81
-remainder 65521

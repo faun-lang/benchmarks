@@ -1,46 +1,120 @@
-// Quicksort: sort numbers, and print the smallest, the middle and the largest.
+// Quicksort: sort random 64-bit numbers in place by Hoare's partition, small ranges by insertion.
+// hbench's benchmarks/05_quicksort/bench.go (BSD-3-Clause), changed only to take its size as its argument.
 package main
 
 import (
-	"bufio"
-	"cmp"
 	"fmt"
-	"log"
 	"os"
 	"strconv"
 )
 
-func sort[T cmp.Ordered](items []T) {
-	if len(items) < 2 {
+func insertionSort(a []uint64, lo, hi int) {
+	for i := lo + 1; i <= hi; i++ {
+		key := a[i]
+		j := i
+		for j > lo && a[j-1] > key {
+			a[j] = a[j-1]
+			j--
+		}
+		a[j] = key
+	}
+}
+
+func quicksort(a []uint64) {
+	n := len(a)
+	if n <= 1 {
 		return
 	}
-	middle := 0
-	for i := 1; i < len(items); i++ {
-		if items[i] < items[0] {
-			middle++
-			items[i], items[middle] = items[middle], items[i]
+	var stackLo [128]int
+	var stackHi [128]int
+	sp := 0
+	stackLo[sp] = 0
+	stackHi[sp] = n - 1
+	sp++
+
+	for sp > 0 {
+		sp--
+		lo := stackLo[sp]
+		hi := stackHi[sp]
+
+		for hi > lo {
+			if hi-lo <= 16 {
+				insertionSort(a, lo, hi)
+				break
+			}
+			mid := lo + ((hi - lo) >> 1)
+			if a[mid] < a[lo] {
+				a[lo], a[mid] = a[mid], a[lo]
+			}
+			if a[hi] < a[lo] {
+				a[lo], a[hi] = a[hi], a[lo]
+			}
+			if a[hi] < a[mid] {
+				a[mid], a[hi] = a[hi], a[mid]
+			}
+			pivot := a[mid]
+
+			i := lo
+			j := hi
+			for {
+				for a[i] < pivot {
+					i++
+				}
+				for a[j] > pivot {
+					j--
+				}
+				if i >= j {
+					break
+				}
+				a[i], a[j] = a[j], a[i]
+				i++
+				j--
+			}
+
+			if j-lo < hi-(j+1) {
+				if j+1 < hi {
+					stackLo[sp] = j + 1
+					stackHi[sp] = hi
+					sp++
+				}
+				hi = j
+			} else {
+				if lo < j {
+					stackLo[sp] = lo
+					stackHi[sp] = j
+					sp++
+				}
+				lo = j + 1
+			}
 		}
 	}
-	items[0], items[middle] = items[middle], items[0]
-	sort(items[:middle])
-	sort(items[middle+1:])
 }
 
 func main() {
-	var numbers []uint64
-	lines := bufio.NewScanner(os.Stdin)
-	for lines.Scan() {
-		number, err := strconv.ParseUint(lines.Text(), 10, 64)
-		if err != nil {
-			log.Fatal(err)
+	n := 2000000
+	if len(os.Args) > 1 {
+		n, _ = strconv.Atoi(os.Args[1])
+	}
+	a := make([]uint64, n)
+
+	var s uint64 = 0x123456789ABCDEF0
+	for i := 0; i < n; i++ {
+		s += 0x9E3779B97F4A7C15
+		z := s
+		z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9
+		z = (z ^ (z >> 27)) * 0x94D049BB133111EB
+		a[i] = z ^ (z >> 31)
+	}
+
+	quicksort(a)
+
+	ok := 1
+	for i := 1; i < n; i++ {
+		if a[i-1] > a[i] {
+			ok = 0
+			break
 		}
-		numbers = append(numbers, number)
 	}
-	if err := lines.Err(); err != nil {
-		log.Fatal(err)
-	}
-	sort(numbers)
-	for _, at := range []int{0, len(numbers) / 2, len(numbers) - 1} {
-		fmt.Println(numbers[at])
-	}
+
+	fmt.Printf("RESULT=%d:%d:%d:%d\n", ok, a[0], a[n>>1], a[n-1])
 }

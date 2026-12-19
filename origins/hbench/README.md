@@ -4,16 +4,12 @@
 
 | Benchmark                    | What it stresses                          |
 | ---------------------------- | ----------------------------------------- |
-| [sieve]                      | shifts and masks over a bit array         |
-| [quicksort][quicksort-array] | unpredictable branches, swaps in an array |
 | [sha256]                     | 32-bit rotations and additions            |
 | [hashmap]                    | random reads and writes, linear probing   |
-| [json-parse]                 | scanning bytes, recursive descent         |
 | [dijkstra]                   | a binary heap, reads that jump around     |
 | [fft]                        | floating-point butterflies, bit reversal  |
 | [raytrace]                   | floats in small records, branches on hits |
 | [lz77]                       | comparing and copying bytes, a hash table |
-| [blake3]                     | 32-bit additions, rotations and xors      |
 | [regex-nfa]                  | a small state machine stepped over bytes  |
 
 C, Rust, Go and Zig are hbench's own programs, `benchmarks/NN_name/bench.c` and the others, at its commit `5dae7ac` of 2026-12-18. Faun's are this repo's, since hbench has no Faun, written plainly with the same algorithm, constants and output. What differs from hbench's own suite:
@@ -26,20 +22,16 @@ C, Rust, Go and Zig are hbench's own programs, `benchmarks/NN_name/bench.c` and 
 - H, D, V, C# and Alien are left out, since this repo builds none of them. hbench's harness, its steady-state mode and its `hlbench` programs are not used.
 - blake3 prints the chaining value hbench's program leaves at the root, which is not BLAKE3's digest of the bytes: hbench's test for the root compares the count of chunks after it has been halved, so it never passes. Every language keeps it as hbench wrote it, since the work is the same.
 
-hbench's n-body, binary-trees, mandelbrot and matmul are left out, since the benchmarks game's [n-body](../../programs/n-body), [binary-trees](../../programs/binary-trees) and [mandelbrot](../../programs/mandelbrot) and plb2's [matmul](../../programs/matmul) do the same work. Its [quicksort](../../programs/quicksort-array) sorts an array in place, where [everyday's](../../programs/quicksort) builds new lists, and its [sieve](../../programs/sieve) packs its flags into bits, where Are We Fast Yet's, now left out, kept a byte for each.
+hbench's n-body, binary-trees, mandelbrot and matmul are left out, since the benchmarks game's [n-body](../../programs/n-body), [binary-trees](../../programs/binary-trees) and [mandelbrot](../../programs/mandelbrot) and plb2's [matmul](../../programs/matmul) do the same work. Its quicksort sorts an array in place, where [everyday's](../../programs/quicksort) builds new lists, and its sieve packs its flags into bits, where Are We Fast Yet's, now left out, kept a byte for each.
 
 ## License
 
 hbench's programs are under its [BSD 3-Clause license](LICENSE), and so are the Faun programs that follow them.
 
-[sieve]: ../../programs/sieve
-[quicksort-array]: ../../programs/quicksort-array
 [sha256]: ../../programs/sha256
 [hashmap]: ../../programs/hashmap
-[json-parse]: ../../programs/json-parse
 [dijkstra]: ../../programs/dijkstra
 [fft]: ../../programs/fft
 [raytrace]: ../../programs/raytrace
 [lz77]: ../../programs/lz77
-[blake3]: ../../programs/blake3
 [regex-nfa]: ../../programs/regex-nfa

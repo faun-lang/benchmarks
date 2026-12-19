@@ -1,7 +1,0 @@
-# Invert tree
-
-Builds a perfect binary tree, inverts a copy of it twice, swapping the children of every node, and checks that it is the original again. It shows a recursive type, copying it and comparing it, and it allocates every node.
-
-The size is the tree's depth. The program prints how many nodes the tree has, counting each leaf as one, and whether inverting it twice gave it back. Each node holds a number, as a heap numbers its nodes, so no two subtrees are equal and none can be shared. A leaf is no allocation: a null pointer in C, C++, Go, Zig and Goose, Rust's `Leaf` beside a `Box` of the node, and in Faun one static value. C calls `malloc` for each node, C++ makes each with `std::make_unique`, Rust boxes each, Go leaves them to the garbage collector, Zig takes each from its default allocator, and Goose pushes each onto one growing array of its own for each tree. C, C++, Rust, Go, Zig and Goose copy the tree node by node and invert the copy twice in place. Faun's tree never changes: its first inversion builds a new tree, and its second, of a tree nothing else holds, is done where that tree lies, so it too makes the tree's nodes twice.
-
-A perfect tree that held no numbers, counted once, would measure no tree in Faun: its compiler builds one subtree where the two are equal and counts the nodes without building them, so it adds up the count in as many steps as the tree is deep.

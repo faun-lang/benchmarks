@@ -33,12 +33,6 @@ name = "plb2"
 description = "Attractive Chaos's programming language benchmark v2: small programs written as alike as can be in every language."
 upstream = "https://github.com/attractivechaos/plb2"
 
-[origins.kernels]
-name = "Kernels"
-description = "Halide's image pipelines as plain loops over arrays of floats and bytes: stencils, separable filters, recurrences, histograms and grids."
-upstream = "https://github.com/halide/Halide/tree/main/apps"
-website = "https://halide-lang.org"
-
 [origins.polybench]
 name = "PolyBench"
 description = "PolyBench/C's loop nests over arrays of doubles: stencils, a factorisation and statistics, each as its loops are written."

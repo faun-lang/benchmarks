@@ -1,5 +1,0 @@
-origin = "goose-bench"
-patterns = ["allocation"]
-check = 8
-quick = 15
-full = 19

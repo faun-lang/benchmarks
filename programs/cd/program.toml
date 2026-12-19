@@ -1,5 +1,0 @@
-origin = "are-we-fast-yet"
-patterns = ["floats", "dispatch"]
-check = 100
-quick = 2000
-full = 20_000

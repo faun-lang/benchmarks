@@ -1,5 +1,0 @@
-origin = "kernels"
-patterns = ["floats", "arrays"]
-check = 64
-quick = 300
-full = 1500
