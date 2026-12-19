@@ -1,4 +1,4 @@
-// Word frequency: count the words of a text, and print the most frequent.
+// Word frequency: count the words of a text, and print the twenty most frequent.
 package main
 
 import (
@@ -9,12 +9,12 @@ import (
 	"log"
 	"os"
 	"slices"
-	"strings"
 	"unicode/utf8"
 )
 
+// A word is a run of letters, and any character past ASCII is one.
 func notInWord(r rune) bool {
-	return r < utf8.RuneSelf && (r < 'a' || r > 'z') && (r < 'A' || r > 'Z')
+	return r < utf8.RuneSelf && (r < 'a' || r > 'z')
 }
 
 func lower(r rune) rune {
@@ -30,23 +30,23 @@ func main() {
 		log.Fatal(err)
 	}
 
-	counts := make(map[string]uint32)
-	for word := range bytes.FieldsFuncSeq(text, notInWord) {
-		counts[strings.Map(lower, string(word))]++
+	counts := make(map[string]int)
+	for word := range bytes.FieldsFuncSeq(bytes.Map(lower, text), notInWord) {
+		counts[string(word)]++
 	}
 
 	type entry struct {
 		word  string
-		count uint32
+		count int
 	}
-	entries := make([]entry, 0, len(counts))
+	var entries []entry
 	for word, count := range counts {
 		entries = append(entries, entry{word, count})
 	}
 	slices.SortFunc(entries, func(a, b entry) int {
 		return cmp.Or(cmp.Compare(b.count, a.count), cmp.Compare(a.word, b.word))
 	})
-	fmt.Printf("%d words\n", len(entries))
+	fmt.Println(len(entries), "words")
 	for _, e := range entries[:min(20, len(entries))] {
 		fmt.Printf("%d\t%s\n", e.count, e.word)
 	}

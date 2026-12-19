@@ -1,10 +1,11 @@
-// Word frequency: count the words of a text, and print the most frequent.
+// Word frequency: count the words of a text, and print the twenty most frequent.
 import std;
 import os;
 import dictionary;
 
 struct Entry { word: u8[:], count: i64 }
 
+// A word is a run of letters, and any character past ASCII is one.
 fn in_word(c: u8) -> bool { ascii::is_alpha(c) || c >= 128 }
 
 fn main() {
@@ -12,7 +13,7 @@ fn main() {
     read_stdin(text);
     to_lower(text);
 
-    // Each key is a slice of the text, so no word is copied.
+    // Each word is a slice of the text, so none is copied.
     var counts = dictionary<u8[:], i64> {};
     var i = 0;
     while i < text.len {
