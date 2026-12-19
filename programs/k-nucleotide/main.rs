@@ -1,149 +1,67 @@
-// The Computer Language Benchmarks Game
-// https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
-//
-// contributed by Renat Galimov
-
+// K-nucleotide: count every run of k bases of a DNA sequence in a hash map.
 use std::collections::HashMap;
-use std::string::String;
-use std::vec::Vec;
+use std::io::{self, BufRead};
 
-fn count_nucleotides(input: &Vec<u8>, length: usize) -> HashMap<Vec<u8>, usize> {
-    let mut nucleotides = HashMap::<Vec<u8>, usize>::new();
-
-    if input.len() < length {
-        return nucleotides;
-    }
-
-    let mut position = 0;
-    let end = input.len() - length;
-
-    while position <= end {
-        *nucleotides
-            .entry(input[position..position + length].to_vec())
-            .or_insert(0) += 1;
-        position += 1;
-    }
-
-    nucleotides
-}
-
-fn read_input() -> Vec<u8> {
-    let stdin = std::io::stdin();
-
-    let mut input = String::new();
-
-    while stdin.read_line(&mut input).unwrap() > 0 {
-        if input.contains("THREE") {
-            input.clear();
-            break;
-        }
-        input.clear();
-    }
-
-    let mut data = Vec::<u8>::new();
-
-    loop {
-        let mut input = String::new();
-        let bytes_read = stdin.read_line(&mut input).unwrap();
-
-        if bytes_read == 0 {
-            break;
-        }
-
-        let mut input_bytes = input.to_uppercase().into_bytes();
-
-        loop {
-            match input_bytes.last() {
-                Some(&b'\r') | Some(&b'\n') => {
-                    input_bytes.pop();
-                }
-                _ => break,
-            }
-        }
-
-        data.append(&mut input_bytes);
-    }
-
-    data
-}
-
-fn print_percents(mut items: HashMap<Vec<u8>, usize>) {
-    let mut sorted_items = Vec::<(Vec<u8>, usize)>::new();
-
-    let mut total_count = 0;
-
-    for (key, value) in items.drain() {
-        total_count += value;
-        sorted_items.push((key, value));
-    }
-
-    sorted_items.sort_by_key(|item| item.1);
-
-    for item in sorted_items.iter().rev() {
-        let count = (item.1 * 100) as f64 / total_count as f64;
-        println!("{} {:.3}", std::str::from_utf8(&item.0).unwrap(), count);
+fn code(base: u8) -> u64 {
+    match base {
+        b'A' | b'a' => 0,
+        b'C' | b'c' => 1,
+        b'G' | b'g' => 2,
+        _ => 3,
     }
 }
 
-fn print_count(pattern: &str, items: HashMap<Vec<u8>, usize>) {
-    let count = match items.get(pattern.as_bytes()) {
-        Some(count) => *count,
-        _ => 0,
-    };
+// Each run of k bases is keyed by its bases, two bits each.
+fn count(sequence: &[u64], k: usize) -> HashMap<u64, u32> {
+    let mask = (1 << (2 * k)) - 1;
+    let mut counts = HashMap::new();
+    let mut key = 0;
+    for (i, &base) in sequence.iter().enumerate() {
+        key = (key << 2 | base) & mask;
+        if i + 1 >= k {
+            *counts.entry(key).or_insert(0) += 1;
+        }
+    }
+    counts
+}
 
-    println!("{}\t{}", count, pattern);
+fn print_frequencies(sequence: &[u64], k: usize) {
+    let mut counts: Vec<(u64, u32)> = count(sequence, k).into_iter().collect();
+    counts.sort_by_key(|&(key, count)| (std::cmp::Reverse(count), key));
+    let total = (sequence.len() - k + 1) as f64;
+    for (key, count) in counts {
+        let run: String = (0..k)
+            .map(|j| b"ACGT"[(key >> (2 * (k - 1 - j)) & 3) as usize] as char)
+            .collect();
+        println!("{run} {:.3}", 100.0 * count as f64 / total);
+    }
+    println!();
+}
+
+fn print_count(sequence: &[u64], run: &str) {
+    let key = run.bytes().fold(0, |key, base| key << 2 | code(base));
+    let count = count(sequence, run.len()).get(&key).copied().unwrap_or(0);
+    println!("{count}\t{run}");
 }
 
 fn main() {
-    let data = read_input();
+    let mut lines = io::stdin().lock().lines().map(Result::unwrap);
+    lines.by_ref().find(|line| line.starts_with(">THREE"));
+    let sequence: Vec<u64> = lines
+        .take_while(|line| !line.starts_with('>'))
+        .flat_map(|line| line.into_bytes())
+        .map(code)
+        .collect();
 
-    let mut results = HashMap::<usize, HashMap<Vec<u8>, usize>>::new();
-
-    for k in vec![1, 2, 3, 4, 6, 12, 18] {
-        results.insert(k, count_nucleotides(&data, k));
-    }
-
-    print_percents(
-        results
-            .remove(&1)
-            .unwrap_or_else(|| HashMap::<Vec<u8>, usize>::new()),
-    );
-    println!("");
-    print_percents(
-        results
-            .remove(&2)
-            .unwrap_or_else(|| HashMap::<Vec<u8>, usize>::new()),
-    );
-    println!("");
-
-    print_count(
+    print_frequencies(&sequence, 1);
+    print_frequencies(&sequence, 2);
+    for run in [
         "GGT",
-        results
-            .remove(&3)
-            .unwrap_or_else(|| HashMap::<Vec<u8>, usize>::new()),
-    );
-    print_count(
         "GGTA",
-        results
-            .remove(&4)
-            .unwrap_or_else(|| HashMap::<Vec<u8>, usize>::new()),
-    );
-    print_count(
         "GGTATT",
-        results
-            .remove(&6)
-            .unwrap_or_else(|| HashMap::<Vec<u8>, usize>::new()),
-    );
-    print_count(
         "GGTATTTTAATT",
-        results
-            .remove(&12)
-            .unwrap_or_else(|| HashMap::<Vec<u8>, usize>::new()),
-    );
-    print_count(
         "GGTATTTTAATTTATAGT",
-        results
-            .remove(&18)
-            .unwrap_or_else(|| HashMap::<Vec<u8>, usize>::new()),
-    );
+    ] {
+        print_count(&sequence, run);
+    }
 }
