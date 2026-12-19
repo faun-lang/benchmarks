@@ -152,11 +152,7 @@ static void free_expr(Expr *expr) {
 }
 
 int main(int argc, char **argv) {
-    if (argc < 2) {
-        fprintf(stderr, "usage: interpreter N < PROGRAM\n");
-        return 2;
-    }
-    uint64_t n = strtoull(argv[1], NULL, 10);
+    uint64_t n = argc > 1 ? strtoull(argv[1], NULL, 10) : 1;
     advance();
     while (token[0]) parse_definition();
     if (functions.length == 0) fail("no functions");
@@ -165,5 +161,4 @@ int main(int argc, char **argv) {
         free(functions.names[i]);
         free_expr(bodies[i]);
     }
-    return 0;
 }
