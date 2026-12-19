@@ -12,7 +12,7 @@ sieve(prime, n) if prime.get(n) == Ok(True) then sieve(strike(prime, n * n, n), 
 sieve(prime, n) -> sieve(prime, n + 1)
 
 main!(host) -> (
-  limit = host.args!().get(1).and_then(Str.from_ascii).and_then(Nat.from_str).ok_or(0)
+  limit = host.args!().get(1).and_then(Nat.from_utf8).ok_or(0)
   prime = sieve(List.repeat(True, limit).set(0, False).set(1, False), 2)
   host.println!("${prime.count(|is_prime| is_prime)} primes below ${limit}")
   host.exit!(0)
