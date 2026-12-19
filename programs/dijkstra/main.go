@@ -1,143 +1,81 @@
-// Dijkstra: shortest paths from three sources over a random sparse directed graph, with a binary min-heap.
-// hbench's benchmarks/10_dijkstra/bench.go (BSD-3-Clause), changed only to take its size as its argument.
+// Dijkstra: shortest paths from one node through a random graph, by a binary heap.
 package main
 
 import (
+	"container/heap"
 	"fmt"
+	"math"
 	"os"
 	"strconv"
 )
 
-const (
-	deg     = 6
-	infDist = uint64(0x3fffffffffffffff)
-)
+const degree = 6
 
-func splitmix64(state *uint64) uint64 {
-	*state += 0x9e3779b97f4a7c15
-	z := *state
-	z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
-	z = (z ^ (z >> 27)) * 0x94d049bb133111eb
-	return z ^ (z >> 31)
+type edge struct {
+	to, weight uint32
 }
 
-type HeapItem struct {
-	dist uint64
-	node uint32
+type entry struct {
+	distance uint64
+	node     uint32
 }
 
-type MinHeap struct {
-	items []HeapItem
-}
+// A min-heap of entries by distance, for container/heap.
+type entries []entry
 
-func (h *MinHeap) push(dist uint64, node uint32) {
-	h.items = append(h.items, HeapItem{})
-	i := len(h.items) - 1
-	items := h.items
-	for i > 0 {
-		p := (i - 1) >> 1
-		if items[p].dist <= dist {
-			break
-		}
-		items[i] = items[p]
-		i = p
-	}
-	items[i] = HeapItem{dist: dist, node: node}
-}
-
-func (h *MinHeap) pop() HeapItem {
-	items := h.items
-	top := items[0]
-	n := len(items) - 1
-	if n > 0 {
-		last := items[n]
-		i := 0
-		for {
-			l := (i << 1) + 1
-			if l >= n {
-				break
-			}
-			r := l + 1
-			c := l
-			if r < n && items[r].dist < items[l].dist {
-				c = r
-			}
-			if last.dist <= items[c].dist {
-				break
-			}
-			items[i] = items[c]
-			i = c
-		}
-		items[i] = last
-	}
-	h.items = items[:n]
-	return top
+func (h entries) Len() int           { return len(h) }
+func (h entries) Less(i, j int) bool { return h[i].distance < h[j].distance }
+func (h entries) Swap(i, j int)      { h[i], h[j] = h[j], h[i] }
+func (h *entries) Push(x any)        { *h = append(*h, x.(entry)) }
+func (h *entries) Pop() any {
+	last := (*h)[len(*h)-1]
+	*h = (*h)[:len(*h)-1]
+	return last
 }
 
 func main() {
-	numNodes := uint32(200000)
-	if len(os.Args) > 1 {
-		n, _ := strconv.ParseUint(os.Args[1], 10, 32)
-		numNodes = uint32(n)
+	n, _ := strconv.Atoi(os.Args[1])
+	var seed uint64
+	random := func() uint32 {
+		seed = seed*6364136223846793005 + 1442695040888963407
+		return uint32(seed >> 32)
 	}
-	numEdges := int(numNodes) * deg
-	to := make([]uint32, numEdges)
-	wt := make([]uint32, numEdges)
-	dist := make([]uint64, numNodes)
-
-	var rng uint64 = 0x123456789abcdef0
-	for u := uint32(0); u < numNodes; u++ {
-		base := int(u) * deg
-		if u+1 < numNodes {
-			to[base] = u + 1
-		} else {
-			to[base] = 0
-		}
-		wt[base] = uint32((splitmix64(&rng) % 997) + 1)
-		for k := 1; k < deg; k++ {
-			r1 := splitmix64(&rng)
-			r2 := splitmix64(&rng)
-			to[base+k] = uint32(r1 % uint64(numNodes))
-			wt[base+k] = uint32((r2 % 997) + 1)
+	edges := make([]edge, 0, n*degree)
+	for u := range n {
+		for k := range degree {
+			to := uint32((u + 1) % n)
+			if k > 0 {
+				to = random() % uint32(n)
+			}
+			edges = append(edges, edge{to, random()%1000 + 1})
 		}
 	}
 
-	heap := MinHeap{items: make([]HeapItem, 0, 1024)}
-	var checksum uint64
-	var maxDist uint64
-
-	for src := uint32(0); src < 3; src++ {
-		for i := uint32(0); i < numNodes; i++ {
-			dist[i] = infDist
+	distances := make([]uint64, n)
+	for u := range distances {
+		distances[u] = math.MaxUint64
+	}
+	distances[0] = 0
+	h := &entries{{0, 0}}
+	for h.Len() > 0 {
+		nearest := heap.Pop(h).(entry)
+		// A node is pushed again each time a shorter way to it is found.
+		if nearest.distance > distances[nearest.node] {
+			continue
 		}
-		heap.items = heap.items[:0]
-		dist[src] = 0
-		heap.push(0, src)
-
-		for len(heap.items) > 0 {
-			cur := heap.pop()
-			if cur.dist > dist[cur.node] {
-				continue
-			}
-			base := int(cur.node) * deg
-			for k := 0; k < deg; k++ {
-				v := to[base+k]
-				nd := cur.dist + uint64(wt[base+k])
-				if nd < dist[v] {
-					dist[v] = nd
-					heap.push(nd, v)
-				}
-			}
-		}
-
-		for i := uint32(0); i < numNodes; i++ {
-			d := dist[i]
-			checksum += d
-			if d > maxDist {
-				maxDist = d
+		for _, e := range edges[nearest.node*degree : (nearest.node+1)*degree] {
+			distance := nearest.distance + uint64(e.weight)
+			if distance < distances[e.to] {
+				distances[e.to] = distance
+				heap.Push(h, entry{distance, e.to})
 			}
 		}
 	}
 
-	fmt.Printf("RESULT=%d %d\n", checksum, maxDist)
+	var sum, largest uint64
+	for _, distance := range distances {
+		sum += distance
+		largest = max(largest, distance)
+	}
+	fmt.Println(sum, largest)
 }
