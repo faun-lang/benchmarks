@@ -12,9 +12,9 @@ import (
 // fits says whether digit is in no cell of the row, the column or the box of at.
 func fits(board []byte, at int, digit byte) bool {
 	row, column := at/9*9, at%9
-	box := at/27*27 + column/3*3
+	corner := at/27*27 + column/3*3
 	for i := range 9 {
-		if board[row+i] == digit || board[column+i*9] == digit || board[box+i/3*9+i%3] == digit {
+		if board[row+i] == digit || board[column+i*9] == digit || board[corner+i/3*9+i%3] == digit {
 			return false
 		}
 	}
