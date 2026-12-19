@@ -6,7 +6,7 @@ Benchmarks of compiled languages: the same programs in each language of [`langua
 
 [The site](https://faun-lang.github.io/benchmarks/) has every suite's measurements, and each program's code. [RESULTS.md](RESULTS.md) has the numbers as tables, and [`results`](results) every published run's samples.
 
-Every language is compiled ahead of time to a native program, so the times are of each language and its compiler doing the work, starting up included. A program uses a library only where that language's people would, a common one such as GMP for big integers, and its README names it. [METHODOLOGY.md](METHODOLOGY.md) says why, and what is measured.
+Every language is compiled ahead of time to a native program, so the times are of each language and its compiler doing the work, starting up included. A program uses its language and standard library alone. [METHODOLOGY.md](METHODOLOGY.md) says why, and what is measured.
 
 ## Suites
 

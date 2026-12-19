@@ -97,8 +97,6 @@
             zig
             gooseCompiler
             faunCompiler
-            # Libraries programs use, as METHODOLOGY.md allows.
-            gmp
           ];
           CARGO_VENDOR = cargoVendor;
           # Nixpkgs' gcc turns on fortified calls, stack protectors and the like,

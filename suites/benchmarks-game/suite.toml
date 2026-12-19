@@ -54,12 +54,3 @@ focus = "compute"
 check = 200
 quick = 400
 full = 4000
-
-[programs.pidigits]
-tags = ["big integers", "arithmetic", "digits"]
-focus = "compute"
-check = 27
-# GMP, as the game's C uses.
-link = { c = ["-lgmp"] }
-quick = 500
-full = 4000

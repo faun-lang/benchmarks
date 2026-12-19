@@ -1,4 +1,3 @@
-import gzip
 import itertools
 import json
 import os
@@ -87,12 +86,6 @@ class Stripped(unittest.TestCase):
         later = "main = 1\npackage {uses: {}}\n"
         self.assertEqual(lines_of_code(later, "#", "package"), 2)
         self.assertEqual(LANGUAGES["faun"]["preamble"], "package")
-        md5 = source_bytes("formats/md5", "faun")
-        text = (ROOT / "suites/formats/md5/main.fn").read_text()
-        self.assertNotIn("https", stripped(text, "#", "package"))
-        self.assertLess(
-            md5, len(gzip.compress(stripped(text, "#").encode(), 1, mtime=0))
-        )
 
     def test_fauns_expect_tests_are_not_counted_as_source(self):
         source = (
