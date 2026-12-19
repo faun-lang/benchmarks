@@ -1,61 +1,57 @@
-// The Computer Language Benchmarks Game
-// https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
-//
-// Zig after the straightforward C program by Drake Diedrich: all
-// computation, no caching, one thread, a character at a time.
-
+// Fasta: write a repeated DNA sequence and two random ones, sixty bases to a line.
 const std = @import("std");
 const Writer = std.Io.Writer;
 
-const im = 139968;
-const ia = 3877;
-const ic = 29573;
+const alu = "GGCCGGGCGCGGTGGCTCACGCCTGTAATCCCAGCACTTTGGGAGGCCGAGGCGGGCGGATCACCTGAGGTCAGGAGTTCGAGACCAGCCTGGCCAACATGGTGAAACCCCGTCTCTACTAAAAATACAAAAATTAGCCGGGCGTGGTGGCGCGCGCCTGTAATCCCAGCTACTCGGGAGGCTGAGGCAGGAGAATCGCTTGAACCCGGGAGGCGGAGGTTGCAGTGAGCCGAGATCGCGCCACTGCACTCCAGCCTGGGCGACAGAGCGAGACTCCGTCTCAAAAA";
+
+const Weight = struct { base: u8, probability: f64 };
+
+const iub = [_]Weight{
+    .{ .base = 'a', .probability = 0.27 }, .{ .base = 'c', .probability = 0.12 },
+    .{ .base = 'g', .probability = 0.12 }, .{ .base = 't', .probability = 0.27 },
+    .{ .base = 'B', .probability = 0.02 }, .{ .base = 'D', .probability = 0.02 },
+    .{ .base = 'H', .probability = 0.02 }, .{ .base = 'K', .probability = 0.02 },
+    .{ .base = 'M', .probability = 0.02 }, .{ .base = 'N', .probability = 0.02 },
+    .{ .base = 'R', .probability = 0.02 }, .{ .base = 'S', .probability = 0.02 },
+    .{ .base = 'V', .probability = 0.02 }, .{ .base = 'W', .probability = 0.02 },
+    .{ .base = 'Y', .probability = 0.02 },
+};
+
+const homo_sapiens = [_]Weight{
+    .{ .base = 'a', .probability = 0.3029549426680 }, .{ .base = 'c', .probability = 0.1979883004921 },
+    .{ .base = 'g', .probability = 0.1975473066391 }, .{ .base = 't', .probability = 0.3015094502008 },
+};
+
 var seed: u32 = 42;
 
-fn fastaRand(max: f32) f32 {
-    seed = (seed * ia + ic) % im;
-    return max * @as(f32, @floatFromInt(seed)) / im;
+fn randomFraction() f64 {
+    seed = (seed * 3877 + 29573) % 139968;
+    return @as(f64, @floatFromInt(seed)) / 139968;
 }
 
-const alu =
-    "GGCCGGGCGCGGTGGCTCACGCCTGTAATCCCAGCACTTTGG" ++
-    "GAGGCCGAGGCGGGCGGATCACCTGAGGTCAGGAGTTCGAGA" ++
-    "CCAGCCTGGCCAACATGGTGAAACCCCGTCTCTACTAAAAAT" ++
-    "ACAAAAATTAGCCGGGCGTGGTGGCGCGCGCCTGTAATCCCA" ++
-    "GCTACTCGGGAGGCTGAGGCAGGAGAATCGCTTGAACCCGGG" ++
-    "AGGCGGAGGTTGCAGTGAGCCGAGATCGCGCCACTGCACTCC" ++
-    "AGCCTGGGCGACAGAGCGAGACTCCGTCTCAAAAA";
-
-const iub = "acgtBDHKMNRSVWY";
-const iub_p = [_]f64{ 0.27, 0.12, 0.12, 0.27, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02 };
-
-const homosapiens = "acgt";
-const homosapiens_p = [_]f64{ 0.3029549426680, 0.1979883004921, 0.1975473066391, 0.3015094502008 };
-
-const line_len = 60;
-
-fn repeatFasta(out: *Writer, seq: []const u8, n: usize) !void {
-    var i: usize = 0;
-    while (i < n) : (i += 1) {
-        try out.writeByte(seq[i % seq.len]);
-        if (i % line_len == line_len - 1) try out.writeByte('\n');
+fn pick(table: []const Weight, start: f64) u8 {
+    var fraction = start;
+    for (table) |weight| {
+        fraction -= weight.probability;
+        if (fraction < 0) return weight.base;
     }
-    if (i % line_len != 0) try out.writeByte('\n');
+    return table[table.len - 1].base;
 }
 
-fn randomFasta(out: *Writer, symb: []const u8, probability: []const f64, n: usize) !void {
-    var i: usize = 0;
-    while (i < n) : (i += 1) {
-        var v: f64 = fastaRand(1.0);
-        var j: usize = 0;
-        while (j < symb.len - 1) : (j += 1) {
-            v -= probability[j];
-            if (v < 0) break;
-        }
-        try out.writeByte(symb[j]);
-        if (i % line_len == line_len - 1) try out.writeByte('\n');
+fn repeat(out: *Writer, sequence: []const u8, n: usize) !void {
+    for (0..n) |i| {
+        try out.writeByte(sequence[i % sequence.len]);
+        if (i % 60 == 59) try out.writeByte('\n');
     }
-    if (i % line_len != 0) try out.writeByte('\n');
+    if (n % 60 != 0) try out.writeByte('\n');
+}
+
+fn randomBases(out: *Writer, table: []const Weight, n: usize) !void {
+    for (0..n) |i| {
+        try out.writeByte(pick(table, randomFraction()));
+        if (i % 60 == 59) try out.writeByte('\n');
+    }
+    if (n % 60 != 0) try out.writeByte('\n');
 }
 
 pub fn main(init: std.process.Init) !void {
@@ -66,12 +62,11 @@ pub fn main(init: std.process.Init) !void {
     var buffer: [4096]u8 = undefined;
     var stdout = std.Io.File.stdout().writer(init.io, &buffer);
     const out = &stdout.interface;
-
     try out.writeAll(">ONE Homo sapiens alu\n");
-    try repeatFasta(out, alu, n * 2);
+    try repeat(out, alu, 2 * n);
     try out.writeAll(">TWO IUB ambiguity codes\n");
-    try randomFasta(out, iub, &iub_p, n * 3);
+    try randomBases(out, &iub, 3 * n);
     try out.writeAll(">THREE Homo sapiens frequency\n");
-    try randomFasta(out, homosapiens, &homosapiens_p, n * 5);
+    try randomBases(out, &homo_sapiens, 5 * n);
     try out.flush();
 }

@@ -1,118 +1,78 @@
-/* The Computer Language Benchmarks Game
-   https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
-
-   Naive transliteration from Drake Diedrich's C program
-   contributed by Isaac Gouy
-*/
-
+// Fasta: write a repeated DNA sequence and two random ones, sixty bases to a line.
 package main
 
 import (
 	"bufio"
-	"flag"
 	"os"
 	"strconv"
-	"strings"
 )
 
-const IM = 139968
-const IA = 3877
-const IC = 29573
-const SEED = 42
+const alu = "GGCCGGGCGCGGTGGCTCACGCCTGTAATCCCAGCACTTTGGGAGGCCGAGGCGGGCGGATCACCTGAGGTCAGGAGTTCGAGACCAGCCTGGCCAACATGGTGAAACCCCGTCTCTACTAAAAATACAAAAATTAGCCGGGCGTGGTGGCGCGCGCCTGTAATCCCAGCTACTCGGGAGGCTGAGGCAGGAGAATCGCTTGAACCCGGGAGGCGGAGGTTGCAGTGAGCCGAGATCGCGCCACTGCACTCCAGCCTGGGCGACAGAGCGAGACTCCGTCTCAAAAA"
 
-var seed = SEED
-
-func fastaRand(max float64) float64 {
-	seed = (seed*IA + IC) % IM
-	return max * float64(seed) / IM
+type weight struct {
+	base        byte
+	probability float64
 }
 
-var ALU = "GGCCGGGCGCGGTGGCTCACGCCTGTAATCCCAGCACTTTGG" +
-	"GAGGCCGAGGCGGGCGGATCACCTGAGGTCAGGAGTTCGAGA" +
-	"CCAGCCTGGCCAACATGGTGAAACCCCGTCTCTACTAAAAAT" +
-	"ACAAAAATTAGCCGGGCGTGGTGGCGCGCGCCTGTAATCCCA" +
-	"GCTACTCGGGAGGCTGAGGCAGGAGAATCGCTTGAACCCGGG" +
-	"AGGCGGAGGTTGCAGTGAGCCGAGATCGCGCCACTGCACTCC" +
-	"AGCCTGGGCGACAGAGCGAGACTCCGTCTCAAAAA"
-
-var iub = "acgtBDHKMNRSVWY"
-var iubP = []float64{
-	0.27, 0.12, 0.12, 0.27,
-	0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02,
+var iub = []weight{
+	{'a', 0.27}, {'c', 0.12}, {'g', 0.12}, {'t', 0.27},
+	{'B', 0.02}, {'D', 0.02}, {'H', 0.02}, {'K', 0.02}, {'M', 0.02}, {'N', 0.02},
+	{'R', 0.02}, {'S', 0.02}, {'V', 0.02}, {'W', 0.02}, {'Y', 0.02},
 }
 
-var homosapiens = "acgt"
-var homosapiensP = []float64{
-	0.3029549426680,
-	0.1979883004921,
-	0.1975473066391,
-	0.3015094502008,
+var homoSapiens = []weight{
+	{'a', 0.3029549426680}, {'c', 0.1979883004921}, {'g', 0.1975473066391}, {'t', 0.3015094502008},
 }
 
-const LINELEN = 60
+var seed = 42
 
-// slowest character-at-a-time output
-func repeatFasta(seq string, n int) {
-	_len := len(seq)
-	i := 0
-	var b strings.Builder
-	for i = 0; i < n; i++ {
-		b.WriteString(string(seq[i%_len]))
-		if i%LINELEN == LINELEN-1 {
-			b.WriteString("\n")
-			out.WriteString(b.String())
-			b.Reset()
+func randomFraction() float64 {
+	seed = (seed*3877 + 29573) % 139968
+	return float64(seed) / 139968
+}
+
+func pick(table []weight, fraction float64) byte {
+	for _, w := range table {
+		fraction -= w.probability
+		if fraction < 0 {
+			return w.base
 		}
 	}
-	if i%LINELEN != 0 {
-		b.WriteString("\n")
-		out.WriteString(b.String())
+	return table[len(table)-1].base
+}
+
+func repeat(out *bufio.Writer, sequence string, n int) {
+	for i := range n {
+		out.WriteByte(sequence[i%len(sequence)])
+		if i%60 == 59 {
+			out.WriteByte('\n')
+		}
+	}
+	if n%60 != 0 {
+		out.WriteByte('\n')
 	}
 }
 
-func randomFasta(seq string, probability []float64, n int) {
-	_len := len(seq)
-	i, j := 0, 0
-	var b strings.Builder
-	for i = 0; i < n; i++ {
-		v := fastaRand(1.0)
-		/* slowest idiomatic linear lookup.  Fast if len is short though. */
-		for j = 0; j < _len-1; j++ {
-			v -= probability[j]
-			if v < 0 {
-				break
-			}
-		}
-		b.WriteString(string(seq[j]))
-		if i%LINELEN == LINELEN-1 {
-			b.WriteString("\n")
-			out.WriteString(b.String())
-			b.Reset()
+func randomBases(out *bufio.Writer, table []weight, n int) {
+	for i := range n {
+		out.WriteByte(pick(table, randomFraction()))
+		if i%60 == 59 {
+			out.WriteByte('\n')
 		}
 	}
-	if i%LINELEN != 0 {
-		b.WriteString("\n")
-		out.WriteString(b.String())
+	if n%60 != 0 {
+		out.WriteByte('\n')
 	}
 }
-
-var out = bufio.NewWriter(os.Stdout)
 
 func main() {
-	flag.Parse()
-	n := 1000
-	if flag.NArg() > 0 {
-		n, _ = strconv.Atoi(flag.Arg(0))
-	}
-
+	n, _ := strconv.Atoi(os.Args[1])
+	out := bufio.NewWriter(os.Stdout)
+	defer out.Flush()
 	out.WriteString(">ONE Homo sapiens alu\n")
-	repeatFasta(ALU, n*2)
-
+	repeat(out, alu, 2*n)
 	out.WriteString(">TWO IUB ambiguity codes\n")
-	randomFasta(iub, iubP, n*3)
-
+	randomBases(out, iub, 3*n)
 	out.WriteString(">THREE Homo sapiens frequency\n")
-	randomFasta(homosapiens, homosapiensP, n*5)
-
-	out.Flush()
+	randomBases(out, homoSapiens, 5*n)
 }

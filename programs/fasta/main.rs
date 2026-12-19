@@ -1,145 +1,97 @@
-// The Computer Language Benchmarks Game
-// https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
-//
-// contributed by the Rust Project Developers
-// contributed by TeXitoi
+// Fasta: write a repeated DNA sequence and two random ones, sixty bases to a line.
+use std::io::{self, BufWriter, Write};
 
-use std::cmp::min;
-use std::io;
+const ALU: &[u8] = b"GGCCGGGCGCGGTGGCTCACGCCTGTAATCCCAGCACTTTGGGAGGCCGAGGCGGGCGGATCACCTGAGGTCAGGAGTTCGAGACCAGCCTGGCCAACATGGTGAAACCCCGTCTCTACTAAAAATACAAAAATTAGCCGGGCGTGGTGGCGCGCGCCTGTAATCCCAGCTACTCGGGAGGCTGAGGCAGGAGAATCGCTTGAACCCGGGAGGCGGAGGTTGCAGTGAGCCGAGATCGCGCCACTGCACTCCAGCCTGGGCGACAGAGCGAGACTCCGTCTCAAAAA";
 
-const LINE_LENGTH: usize = 60;
-const IM: u32 = 139968;
+const IUB: [(u8, f64); 15] = [
+    (b'a', 0.27),
+    (b'c', 0.12),
+    (b'g', 0.12),
+    (b't', 0.27),
+    (b'B', 0.02),
+    (b'D', 0.02),
+    (b'H', 0.02),
+    (b'K', 0.02),
+    (b'M', 0.02),
+    (b'N', 0.02),
+    (b'R', 0.02),
+    (b'S', 0.02),
+    (b'V', 0.02),
+    (b'W', 0.02),
+    (b'Y', 0.02),
+];
 
-struct MyRandom {
-    last: u32,
+const HOMO_SAPIENS: [(u8, f64); 4] = [
+    (b'a', 0.3029549426680),
+    (b'c', 0.1979883004921),
+    (b'g', 0.1975473066391),
+    (b't', 0.3015094502008),
+];
+
+struct Random {
+    seed: u32,
 }
-impl MyRandom {
-    fn new() -> MyRandom {
-        MyRandom { last: 42 }
-    }
-    fn normalize(p: f32) -> u32 {
-        (p * IM as f32).floor() as u32
-    }
-    fn r#gen(&mut self) -> u32 {
-        self.last = (self.last * 3877 + 29573) % IM;
-        self.last
+
+impl Random {
+    fn fraction(&mut self) -> f64 {
+        self.seed = (self.seed * 3877 + 29573) % 139968;
+        self.seed as f64 / 139968.0
     }
 }
 
-struct AAGen<'a> {
-    rng: &'a mut MyRandom,
-    data: Vec<(u32, u8)>,
-}
-impl<'a> AAGen<'a> {
-    fn new<'b>(rng: &'b mut MyRandom, aa: &[(char, f32)]) -> AAGen<'b> {
-        let mut cum = 0.;
-        let data = aa
-            .iter()
-            .map(|&(ch, p)| {
-                cum += p;
-                (MyRandom::normalize(cum), ch as u8)
-            })
-            .collect();
-        AAGen {
-            rng: rng,
-            data: data,
+fn pick(table: &[(u8, f64)], mut fraction: f64) -> u8 {
+    for &(base, probability) in table {
+        fraction -= probability;
+        if fraction < 0.0 {
+            return base;
         }
     }
-}
-impl<'a> Iterator for AAGen<'a> {
-    type Item = u8;
-
-    fn next(&mut self) -> Option<u8> {
-        let r = self.rng.r#gen();
-        self.data
-            .iter()
-            .skip_while(|pc| pc.0 < r)
-            .map(|&(_, c)| c)
-            .next()
-    }
+    table[table.len() - 1].0
 }
 
-fn make_fasta<W: io::Write, I: Iterator<Item = u8>>(
-    wr: &mut W,
-    header: &str,
-    mut it: I,
-    mut n: usize,
-) -> io::Result<()> {
-    wr.write_all(header.as_bytes())?;
-    let mut line = [0u8; LINE_LENGTH + 1];
-    while n > 0 {
-        let nb = min(LINE_LENGTH, n);
-        for i in (0..nb) {
-            line[i] = it.next().unwrap();
+fn repeat(out: &mut impl Write, sequence: &[u8], n: usize) -> io::Result<()> {
+    for i in 0..n {
+        out.write_all(&[sequence[i % sequence.len()]])?;
+        if i % 60 == 59 {
+            out.write_all(b"\n")?;
         }
-        n -= nb;
-        line[nb] = '\n' as u8;
-        wr.write_all(&line[..(nb + 1)])?;
+    }
+    if n % 60 != 0 {
+        out.write_all(b"\n")?;
     }
     Ok(())
 }
 
-fn run<W: io::Write>(writer: &mut W) -> io::Result<()> {
-    let n = std::env::args_os()
-        .nth(1)
-        .and_then(|s| s.into_string().ok())
-        .and_then(|n| n.parse().ok())
-        .unwrap_or(1000);
-
-    let rng = &mut MyRandom::new();
-    let alu = "GGCCGGGCGCGGTGGCTCACGCCTGTAATCCCAGCACTTTGG\
-        GAGGCCGAGGCGGGCGGATCACCTGAGGTCAGGAGTTCGAGA\
-        CCAGCCTGGCCAACATGGTGAAACCCCGTCTCTACTAAAAAT\
-        ACAAAAATTAGCCGGGCGTGGTGGCGCGCGCCTGTAATCCCA\
-        GCTACTCGGGAGGCTGAGGCAGGAGAATCGCTTGAACCCGGG\
-        AGGCGGAGGTTGCAGTGAGCCGAGATCGCGCCACTGCACTCC\
-        AGCCTGGGCGACAGAGCGAGACTCCGTCTCAAAAA";
-    let iub = &[
-        ('a', 0.27),
-        ('c', 0.12),
-        ('g', 0.12),
-        ('t', 0.27),
-        ('B', 0.02),
-        ('D', 0.02),
-        ('H', 0.02),
-        ('K', 0.02),
-        ('M', 0.02),
-        ('N', 0.02),
-        ('R', 0.02),
-        ('S', 0.02),
-        ('V', 0.02),
-        ('W', 0.02),
-        ('Y', 0.02),
-    ];
-    let homosapiens = &[
-        ('a', 0.3029549426680),
-        ('c', 0.1979883004921),
-        ('g', 0.1975473066391),
-        ('t', 0.3015094502008),
-    ];
-
-    make_fasta(
-        writer,
-        ">ONE Homo sapiens alu\n",
-        alu.as_bytes().iter().cycle().map(|c| *c),
-        n * 2,
-    )?;
-    make_fasta(
-        writer,
-        ">TWO IUB ambiguity codes\n",
-        AAGen::new(rng, iub),
-        n * 3,
-    )?;
-    make_fasta(
-        writer,
-        ">THREE Homo sapiens frequency\n",
-        AAGen::new(rng, homosapiens),
-        n * 5,
-    )?;
-
-    writer.flush()
+fn random_bases(
+    out: &mut impl Write,
+    table: &[(u8, f64)],
+    n: usize,
+    random: &mut Random,
+) -> io::Result<()> {
+    for i in 0..n {
+        out.write_all(&[pick(table, random.fraction())])?;
+        if i % 60 == 59 {
+            out.write_all(b"\n")?;
+        }
+    }
+    if n % 60 != 0 {
+        out.write_all(b"\n")?;
+    }
+    Ok(())
 }
 
-fn main() {
-    run(&mut io::stdout()).unwrap()
+fn main() -> io::Result<()> {
+    let n: usize = std::env::args()
+        .nth(1)
+        .and_then(|arg| arg.parse().ok())
+        .unwrap_or(1000);
+    let mut out = BufWriter::new(io::stdout().lock());
+    let mut random = Random { seed: 42 };
+    writeln!(out, ">ONE Homo sapiens alu")?;
+    repeat(&mut out, ALU, 2 * n)?;
+    writeln!(out, ">TWO IUB ambiguity codes")?;
+    random_bases(&mut out, &IUB, 3 * n, &mut random)?;
+    writeln!(out, ">THREE Homo sapiens frequency")?;
+    random_bases(&mut out, &HOMO_SAPIENS, 5 * n, &mut random)?;
+    out.flush()
 }
