@@ -2,5 +2,5 @@ origin = "everyday"
 patterns = ["dispatch", "maps"]
 input = "tickets"
 check = 300
-quick = 200_000
-full = 3_000_000
+quick = 100_000
+full = 2_000_000

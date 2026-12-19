@@ -1,81 +1,61 @@
-// Support tickets: follow tickets, and turn down what shouldn't happen to one.
-
+// Support tickets: follow tickets, and turn down what should not happen to one.
 const std = @import("std");
-const Allocator = std.mem.Allocator;
 
-// Each state holds only what it needs: an open ticket has no owner.
 const Ticket = union(enum) {
     open,
     assigned: []const u8,
-    closed: []const u8,
+    closed,
 
-    fn assign(ticket: Ticket, who: []const u8) error{AlreadyClosed}!Ticket {
+    fn assign(ticket: Ticket, who: []const u8) error{ AlreadyClosed, AlreadyAssigned }!Ticket {
         return switch (ticket) {
             .closed => error.AlreadyClosed,
-            .open, .assigned => .{ .assigned = who },
+            .assigned => |owner| if (std.mem.eql(u8, owner, who)) error.AlreadyAssigned else .{ .assigned = who },
+            .open => .{ .assigned = who },
         };
     }
 
     fn close(ticket: Ticket) error{ AlreadyClosed, NotAssigned }!Ticket {
         return switch (ticket) {
             .open => error.NotAssigned,
-            .assigned => |who| .{ .closed = who },
+            .assigned => .closed,
             .closed => error.AlreadyClosed,
-        };
-    }
-
-    fn owner(ticket: Ticket) ?[]const u8 {
-        return switch (ticket) {
-            .open => null,
-            .assigned, .closed => |who| who,
         };
     }
 };
 
 pub fn main(init: std.process.Init) !void {
     const gpa = init.gpa;
-    var tickets: std.StringHashMap(Ticket) = .init(gpa);
-    defer {
-        var it = tickets.iterator();
-        while (it.next()) |entry| {
-            gpa.free(entry.key_ptr.*);
-            if (entry.value_ptr.owner()) |who| gpa.free(who);
-        }
-        tickets.deinit();
-    }
-    var already_closed: u64 = 0;
-    var not_assigned: u64 = 0;
-
     var in_buffer: [4096]u8 = undefined;
     var stdin = std.Io.File.stdin().reader(init.io, &in_buffer);
-    while (try stdin.interface.takeDelimiter('\n')) |event| {
+    // The tickets' ids and owners are slices of the input, read whole.
+    const input = try stdin.interface.allocRemaining(gpa, .unlimited);
+    defer gpa.free(input);
+
+    var tickets: std.StringHashMap(Ticket) = .init(gpa);
+    defer tickets.deinit();
+    var already_closed: usize = 0;
+    var not_assigned: usize = 0;
+    var already_assigned: usize = 0;
+    var events = std.mem.tokenizeScalar(u8, input, '\n');
+    while (events.next()) |event| {
         var words = std.mem.splitScalar(u8, event, ' ');
-        const Kind = enum { assign, close };
-        const kind = std.meta.stringToEnum(Kind, words.first()) orelse continue;
+        const action = words.first();
         const id = words.next() orelse continue;
         // A ticket is open until something happens to it.
         const ticket = tickets.get(id) orelse .open;
-        const moved = switch (kind) {
-            .assign => ticket.assign(words.next() orelse continue),
-            .close => ticket.close(),
-        } catch |err| {
-            switch (err) {
-                error.AlreadyClosed => already_closed += 1,
-                error.NotAssigned => not_assigned += 1,
-            }
+        const next = if (std.mem.eql(u8, action, "assign"))
+            ticket.assign(words.next() orelse continue)
+        else if (std.mem.eql(u8, action, "close"))
+            ticket.close()
+        else
             continue;
-        };
-
-        const entry = try tickets.getOrPut(id);
-        if (!entry.found_existing) entry.key_ptr.* = try gpa.dupe(u8, id);
-        // Closing keeps the owner's name, and assigning brings a new one.
-        entry.value_ptr.* = switch (moved) {
-            .assigned => |who| assigned: {
-                if (ticket.owner()) |old| gpa.free(old);
-                break :assigned .{ .assigned = try gpa.dupe(u8, who) };
-            },
-            .open, .closed => moved,
-        };
+        if (next) |moved| {
+            try tickets.put(id, moved);
+        } else |err| switch (err) {
+            error.AlreadyClosed => already_closed += 1,
+            error.NotAssigned => not_assigned += 1,
+            error.AlreadyAssigned => already_assigned += 1,
+        }
     }
 
     var closed: usize = 0;
@@ -86,7 +66,7 @@ pub fn main(init: std.process.Init) !void {
     var buffer: [256]u8 = undefined;
     var stdout = std.Io.File.stdout().writer(init.io, &buffer);
     const out = &stdout.interface;
-    try out.print("{d} assigned, {d} closed\n", .{ tickets.count() - closed, closed });
-    try out.print("turned down: {d} already closed, {d} not assigned\n", .{ already_closed, not_assigned });
+    try out.print("{} assigned, {} closed\n", .{ tickets.count() - closed, closed });
+    try out.print("turned down: {} already closed, {} not assigned, {} already assigned\n", .{ already_closed, not_assigned, already_assigned });
     try out.flush();
 }

@@ -1,4 +1,4 @@
-// Support tickets: follow tickets, and turn down what shouldn't happen to one.
+// Support tickets: follow tickets, and turn down what should not happen to one.
 package main
 
 import (
@@ -20,17 +20,21 @@ const (
 
 type Ticket struct {
 	state State
-	who   string // whoever it is assigned to or was closed by, unless open
+	who   string // whom it is assigned to, if it is
 }
 
 var (
-	errAlreadyClosed = errors.New("already closed")
-	errNotAssigned   = errors.New("not assigned")
+	errAlreadyClosed   = errors.New("already closed")
+	errNotAssigned     = errors.New("not assigned")
+	errAlreadyAssigned = errors.New("already assigned")
 )
 
 func (t Ticket) assign(who string) (Ticket, error) {
-	if t.state == Closed {
+	switch {
+	case t.state == Closed:
 		return t, errAlreadyClosed
+	case t.state == Assigned && t.who == who:
+		return t, errAlreadyAssigned
 	}
 	return Ticket{Assigned, who}, nil
 }
@@ -42,13 +46,13 @@ func (t Ticket) close() (Ticket, error) {
 	case Closed:
 		return t, errAlreadyClosed
 	}
-	return Ticket{Closed, t.who}, nil
+	return Ticket{state: Closed}, nil
 }
 
 func main() {
 	// A ticket is open until something happens to it, as a zero Ticket is.
 	tickets := make(map[string]Ticket)
-	var alreadyClosed, notAssigned, closed int
+	refusals := make(map[error]int)
 	events := bufio.NewScanner(os.Stdin)
 	for events.Scan() {
 		words := strings.Split(events.Text(), " ")
@@ -62,23 +66,22 @@ func main() {
 		default:
 			continue
 		}
-		switch {
-		case errors.Is(err, errAlreadyClosed):
-			alreadyClosed++
-		case errors.Is(err, errNotAssigned):
-			notAssigned++
-		default:
+		if err != nil {
+			refusals[err]++
+		} else {
 			tickets[words[1]] = ticket
 		}
 	}
 	if err := events.Err(); err != nil {
 		log.Fatal(err)
 	}
+	closed := 0
 	for _, ticket := range tickets {
 		if ticket.state == Closed {
 			closed++
 		}
 	}
 	fmt.Printf("%d assigned, %d closed\n", len(tickets)-closed, closed)
-	fmt.Printf("turned down: %d already closed, %d not assigned\n", alreadyClosed, notAssigned)
+	fmt.Printf("turned down: %d already closed, %d not assigned, %d already assigned\n",
+		refusals[errAlreadyClosed], refusals[errNotAssigned], refusals[errAlreadyAssigned])
 }
