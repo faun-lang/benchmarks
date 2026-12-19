@@ -1,7 +1,6 @@
 origin = "everyday"
-topic = "Data structures"
+patterns = ["allocation", "recursion"]
 tags = ["sorting", "recursion", "lists", "pattern matching", "generics"]
-focus = "memory"
 input = "numbers"
 check = 300
 quick = 200_000

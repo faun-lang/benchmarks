@@ -1,6 +1,6 @@
 origin = "are-we-fast-yet"
+patterns = ["allocation", "recursion"]
 tags = ["lists", "in place"]
-focus = "memory"
 check = 10
 quick = 10_000
 full = 100_000

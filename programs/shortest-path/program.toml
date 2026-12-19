@@ -1,7 +1,6 @@
 origin = "everyday"
-topic = "Data structures"
+patterns = ["arrays"]
 tags = ["maze", "graph", "breadth-first search", "grid"]
-focus = "compute"
 input = "maze"
 check = 20
 quick = 400

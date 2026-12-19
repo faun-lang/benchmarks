@@ -1,6 +1,6 @@
 origin = "kernels"
+patterns = ["arrays", "floats"]
 tags = ["bytes", "floats", "arrays"]
-focus = "compute"
 check = 64
 quick = 400
 full = 2000

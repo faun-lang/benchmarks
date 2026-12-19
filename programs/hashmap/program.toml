@@ -1,6 +1,6 @@
 origin = "hbench"
+patterns = ["maps", "integers"]
 tags = ["hash map", "arrays", "in place"]
-focus = "memory"
 check = 1000
 quick = 1_000_000
 full = 8_000_000

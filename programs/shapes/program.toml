@@ -1,7 +1,6 @@
 origin = "everyday"
-topic = "Ideas"
+patterns = ["dispatch", "io"]
 tags = ["tagged unions", "enums", "pattern matching", "error handling"]
-focus = "abstraction"
 input = "shapes"
 check = 300
 quick = 300_000

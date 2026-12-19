@@ -1,7 +1,6 @@
 origin = "everyday"
-topic = "Data structures"
+patterns = ["allocation", "recursion"]
 tags = ["trees", "recursion", "recursive types", "copying", "equality"]
-focus = "memory"
 check = 10
 quick = 16
 full = 22

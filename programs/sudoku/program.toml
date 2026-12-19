@@ -1,7 +1,6 @@
 origin = "everyday"
-topic = "Numbers and simulation"
+patterns = ["recursion", "arrays"]
 tags = ["backtracking", "search", "puzzle", "recursion"]
-focus = "compute"
 input = "puzzles"
 check = 10
 quick = 200

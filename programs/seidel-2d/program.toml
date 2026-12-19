@@ -1,6 +1,6 @@
 origin = "polybench"
+patterns = ["floats", "arrays"]
 tags = ["floats", "arrays", "stencils", "in place"]
-focus = "compute"
 check = 20
 quick = 300
 full = 1000

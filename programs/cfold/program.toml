@@ -1,6 +1,6 @@
 origin = "koka"
+patterns = ["allocation", "recursion"]
 tags = ["trees", "in place", "allocation"]
-focus = "memory"
 check = 3
 quick = 5
 full = 50

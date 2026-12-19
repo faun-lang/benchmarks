@@ -1,0 +1,39 @@
+# The kinds of work a program does, by which the programs are grouped and
+# measured. A program names one or more of these as its `patterns`, the one
+# it mostly spends its time on first, and is in the group of each.
+
+[patterns.integers]
+name = "Integers"
+description = "Integer arithmetic and bit operations in loops: hashes, sieves and permutations."
+
+[patterns.floats]
+name = "Floats"
+description = "Floating-point arithmetic: simulations, image filters and matrices."
+
+[patterns.arrays]
+name = "Arrays"
+description = "Arrays and grids, indexed and changed in place."
+
+[patterns.allocation]
+name = "Allocation"
+description = "Many small values built and let go: trees, lists and nodes, freed, collected or counted."
+
+[patterns.strings]
+name = "Strings"
+description = "Text split, built, parsed and compared."
+
+[patterns.maps]
+name = "Maps"
+description = "Hash maps, keyed by strings or numbers, grown and looked up."
+
+[patterns.recursion]
+name = "Recursion"
+description = "Deep recursion, search and backtracking."
+
+[patterns.dispatch]
+name = "Dispatch"
+description = "Records, tagged unions, interfaces and dynamic dispatch: what a language's ways of modelling data cost."
+
+[patterns.io]
+name = "I/O"
+description = "Reading and writing a lot: input read line by line, and output written in bulk."

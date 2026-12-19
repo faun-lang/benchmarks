@@ -1,7 +1,6 @@
 origin = "everyday"
-topic = "Ideas"
+patterns = ["dispatch", "maps"]
 tags = ["generics", "polymorphism", "higher-order functions", "hash map", "dictionary", "records"]
-focus = "abstraction"
 input = "purchases"
 check = 300
 quick = 10_000

@@ -1,6 +1,6 @@
 origin = "benchmarks-game"
+patterns = ["floats"]
 tags = ["floats", "matrices", "lists", "higher-order functions"]
-focus = "compute"
 check = 100
 quick = 1000
 full = 5500

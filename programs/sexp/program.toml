@@ -1,6 +1,6 @@
 origin = "goose-bench"
+patterns = ["strings", "allocation"]
 tags = ["parser", "trees", "strings", "allocation"]
-focus = "text"
 check = 300
 quick = 20_000
 full = 100_000

@@ -1,7 +1,6 @@
 origin = "everyday"
-topic = "Text and parsing"
+patterns = ["io", "strings", "maps"]
 tags = ["parser", "logs", "strings", "records", "hash map", "dictionary", "sorting", "error handling"]
-focus = "text"
 input = "access"
 check = 300
 quick = 100_000

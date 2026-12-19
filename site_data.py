@@ -4,7 +4,7 @@
     site_data.py RESULTS    the results given
 
 Writes site/data.json, and a page in site/content for the overall results,
-each suite, playlist and program, and the methodology. None of it is committed."""
+each pattern, origin and program, and the methodology. None of it is committed."""
 
 import json
 import math
@@ -19,33 +19,30 @@ from bench import (
     BASELINE,
     BUILD_WARM_UP_SECONDS,
     COUNT,
-    FOCUSES,
     LANGUAGES,
     LEFT_OUT_NOTE,
     LONG_SAMPLES,
     MARK,
-    PLAYLISTS,
     PROGRAMS,
     RATIO,
     ROOT,
     SAMPLES,
     SIZE,
     ORIGINS,
+    PATTERNS,
     TIME,
     WARM_UP_SECONDS,
     Column,
     does_work,
     folder_of,
+    having,
     latest,
     left_out,
     lines_of_code,
-    mean_of_means,
     measured_on,
-    members,
-    only_suite,
     plain,
+    programs_mean,
     published,
-    suite_mean,
     speedups,
     origin_of,
     written_in,
@@ -336,12 +333,6 @@ def ratios_of(metric, entries):
     )
 
 
-def in_one_suite(language):
-    """Whether a language is in one suite alone, so that its mean across
-    suites is that suite's, and its name is starred."""
-    return only_suite(language) is not None
-
-
 def table(columns, groups, corner="", heading=1.0, tip="", note=""):
     """A table as every page draws it: a heading for each column, and groups
     of rows, each group with a heading row of its own where it has a name.
@@ -441,32 +432,18 @@ def column(label, note="", tip=""):
 VERSIONS = {}
 
 
-def alone_note(language):
-    """What the star on a language in one suite alone says, or nothing."""
-    suite = only_suite(language)
-    if not suite:
-        return ""
-    return (
-        f"{LANGUAGES[language]['name']} is in {ORIGINS[suite]['name']} only, so its "
-        "figure across suites is that suite's."
-    )
-
-
-def language_columns(languages, across):
+def language_columns(languages):
     """A column a language, its name's bracketed part, as in "C (expert)", on
     a line of its own below the rest, so that a narrow column breaks it there
     and nowhere else."""
     found = []
     for language in languages:
         name, _, rest = LANGUAGES[language]["name"].partition(" (")
-        found.append(
-            column(name, rest.removesuffix(")"), VERSIONS.get(language, ""))
-            | {"star": alone_note(language) if across else ""}
-        )
+        found.append(column(name, rest.removesuffix(")"), VERSIONS.get(language, "")))
     return found
 
 
-def multiples_table(shown, languages, programs, across, corner="Suite"):
+def multiples_table(shown, languages, programs, corner="Pattern"):
     """An overview's groups as a table, a column a language: with `programs`
     a group's mean heads a row for each of its programs, and without, a row
     is a group's mean."""
@@ -506,7 +483,7 @@ def multiples_table(shown, languages, programs, across, corner="Suite"):
         for cell in row["cells"]
     )
     return table(
-        language_columns(languages, across),
+        language_columns(languages),
         groups,
         corner,
         note=LEFT_OUT_NOTE if marked else "",
@@ -798,14 +775,14 @@ def tuned_of(language):
 
 
 def language_table(language, entries):
-    """A language's programs, suite by suite, with every measure. A column's
+    """A language's programs, origin by origin, with every measure. A column's
     best is its least across the programs, which says little, so none is
     bold."""
     groups, marked = [], False
-    for suite, config in ORIGINS.items():
+    for origin, config in ORIGINS.items():
         rows_shown = []
-        for program in PROGRAMS:
-            if origin_of(program) != suite or not does_work(program):
+        for program in config["programs"]:
+            if not does_work(program):
                 continue
             got = medians(entries[program].get(language, {}))
             if "time" not in got:
@@ -836,7 +813,7 @@ def language_table(language, entries):
             groups.append(
                 {
                     "name": config["name"],
-                    "page": f"{suite}/_index.md",
+                    "page": f"origins/{origin}.md",
                     "rows": rows_shown,
                 }
             )
@@ -848,7 +825,7 @@ def language_table(language, entries):
 def spread(time, entries, languages):
     """Run time program by program, as a strip on a log scale: a row a
     language, in the summary's order, a dot for each program's multiple of
-    the baseline's, and a tick at the language's mean across suites."""
+    the baseline's, and a tick at the language's mean across programs."""
     found = {language: [] for language in time["overall"]}
     programs = []
     for program in PROGRAMS:
@@ -862,7 +839,7 @@ def spread(time, entries, languages):
             [
                 title_of(program),
                 ORIGINS[origin_of(program)]["name"],
-                f"{origin_of(program)}/{program}/",
+                f"programs/{program}/",
             ]
         )
         for language, ratio in ratios.items():
@@ -904,7 +881,6 @@ def spread(time, entries, languages):
                 "language": row["language"],
                 "name": row["name"],
                 "page": f"languages/{row['language']}.md",
-                "star": alone_note(row["language"]),
                 "value": times(mean),
                 "mean": at(mean),
                 "dots": [
@@ -947,7 +923,7 @@ def bar_rows(found, reach):
             {
                 "name": title_of(program),
                 "page": page_of(program),
-                "suite": ORIGINS[origin_of(program)]["name"],
+                "origin": ORIGINS[origin_of(program)]["name"],
                 "text": times(ratio),
                 "left": round(min(at, 50), 2),
                 "width": round(max(abs(at - 50), 0.5), 2),
@@ -1010,29 +986,13 @@ def tuned_view(entries):
     return shown
 
 
-def focus_mean(ratios):
-    """A focus's mean of its programs' ratios: the mean of each suite's mean
-    of those programs, so that a suite with many programs of one focus counts
-    for no more than one with few, as across suites."""
-    groups = {}
-    for program, ratio in ratios.items():
-        if does_work(program):
-            groups.setdefault(origin_of(program), []).append(ratio)
-    return mean_of_means(groups.values())
-
-
-def overview(
-    metric, entries, groups, languages, across=False, mean=suite_mean, corner="Suite"
-):
+def overview(metric, entries, groups, languages, corner="Pattern"):
     """One metric of some programs: a row each, in groups, each group's mean,
-    and over them all the mean of the groups' means, so that a group with many
-    programs counts for no more than one with few. A group is a suite, or a
-    topic of one, and its mean is the suite's mean of its programs. Where the
-    groups are suites, `across`, a language in one suite alone is marked,
-    since its mean is that suite's. `mean` gives a group's mean of its
-    programs' ratios, and `corner` names what a row of the groups' table is."""
+    and the mean of every program, each counted once however many groups it
+    is in. A group is a pattern or an origin, and `corner` names what a row of
+    the groups' table is."""
     name, label, meaning, _, _ = metric
-    shown, means = [], []
+    shown, every = [], {}
     for group, programs in groups:
         rows_shown, found = [], {}
         for program in programs:
@@ -1043,6 +1003,7 @@ def overview(
             for language, ratio in ratios.items():
                 if language not in gone:
                     found.setdefault(language, {})[program] = ratio
+                    every.setdefault(language, {})[program] = ratio
             rows_shown.append(
                 {
                     "program": program,
@@ -1052,20 +1013,18 @@ def overview(
                 }
             )
         if rows_shown:
-            got = {language: mean(by) for language, by in found.items()}
-            means.append(got)
+            got = {language: programs_mean(by) for language, by in found.items()}
             shown.append(group | {"cells": cells(got, languages), "rows": rows_shown})
     overall = {
-        language: mean_of_means([[got[language]] for got in means if language in got])
+        language: programs_mean(every[language])
         for language in languages
-        if any(language in got for got in means)
+        if language in every
     }
     _, summary_log = scale(overall.values())
     summary = rows(overall)
     for row in summary:
         # Its value is a multiple already.
         row["value"], row["times"] = times(overall[row["language"]]), ""
-        row["alone"] = across and in_one_suite(row["language"])
     return {
         "id": name,
         "label": label,
@@ -1076,12 +1035,11 @@ def overview(
         "meaning": meaning,
         "overall": overall,
         "baseline": LANGUAGES[BASELINE]["name"],
-        "marked": across and any(in_one_suite(language) for language in overall),
         "summary": summary,
         "summary_log": summary_log,
         "groups": shown,
-        "table": multiples_table(shown, languages, True, across),
-        "suites": multiples_table(shown, languages, False, across, corner),
+        "table": multiples_table(shown, languages, True),
+        "groups_table": multiples_table(shown, languages, False, corner),
     }
 
 
@@ -1090,13 +1048,13 @@ def summary_tip(name):
     base = LANGUAGES[BASELINE]["name"]
     return (
         f"{BY_ID[name][2]} Each program as a multiple of {base}'s, then the "
-        "geometric mean within each suite, then across suites."
+        "geometric mean of every program, each counted once."
     )
 
 
 def summary(overall, languages):
     """A row for each language, the fastest to run first, and a column for
-    each measure of SUMMARY: the language's mean across suites, as a multiple
+    each measure of SUMMARY: the language's mean across programs, as a multiple
     of the baseline's, the best in each column marked."""
     found = {metric["id"]: metric for metric in overall if metric["id"] in SUMMARY}
     columns = [found[name] for name in SUMMARY if name in found]
@@ -1106,21 +1064,11 @@ def summary(overall, languages):
     }
     measured = [language for language in languages if language in columns[0]["overall"]]
     measured.sort(key=lambda language: columns[0]["overall"][language])
-    alone = {
-        suite: [
-            LANGUAGES[language]["name"]
-            for language in measured
-            if only_suite(language) == suite
-        ]
-        for suite in {only_suite(language) for language in measured} - {None}
-    }
     rows_shown = [
         {
             "language": language,
             "name": LANGUAGES[language]["name"],
             "page": f"languages/{language}.md",
-            "alone": in_one_suite(language),
-            "star": alone_note(language),
             "cells": [
                 {
                     "text": "-"
@@ -1138,10 +1086,6 @@ def summary(overall, languages):
     return {
         "columns": [SUMMARY[metric["id"]] for metric in columns],
         "baseline": LANGUAGES[BASELINE]["name"],
-        "alone": [
-            {"suite": ORIGINS[suite]["name"], "languages": names}
-            for suite, names in alone.items()
-        ],
         "rows": rows_shown,
         "table": table(
             [
@@ -1162,8 +1106,8 @@ def title_of(program):
 
 
 def page_of(program):
-    """The program's page, as Zola names it: under its origin's."""
-    return f"{origin_of(program)}/{program}.md"
+    """The program's page, as Zola names it."""
+    return f"programs/{program}.md"
 
 
 # What marks a comment as a license or copyright notice.
@@ -1316,11 +1260,11 @@ def hardware(results):
 
 
 def by_run_time(languages, entries, groups):
-    """Languages in the summary's order, the fastest to run across suites
+    """Languages in the summary's order, the fastest to run across programs
     first, so that every table's columns read as its rows do; a language yet
     to be run comes last."""
     time = next(metric for metric in METRICS if metric[0] == "time")
-    overall = overview(time, entries, groups, languages, across=True)["overall"]
+    overall = overview(time, entries, groups, languages)["overall"]
     return sorted(
         languages,
         key=lambda language: (language not in overall, overall.get(language, 0)),
@@ -1341,95 +1285,59 @@ def data(results):
         for language in LANGUAGES
         if language in results["versions"] and plain(language)
     ]
-    # Every suite's programs as one group each, for the front page.
+    # Each pattern's programs as a group, for the front page: a program is in
+    # the group of each pattern it does.
     front = [
         (
-            {"name": ORIGINS[suite]["name"], "page": f"{suite}/_index.md"},
-            [p for p in PROGRAMS if origin_of(p) == suite],
+            {
+                "name": config["name"],
+                "page": f"patterns/{pattern}.md",
+                "tip": config["description"],
+            },
+            having(pattern),
         )
-        for suite in ORIGINS
+        for pattern, config in PATTERNS.items()
     ]
     languages = by_run_time(languages, entries, front)
-    suites = {}
-    for suite, config in ORIGINS.items():
-        programs = [program for program in PROGRAMS if origin_of(program) == suite]
-        topics = {}
-        for program in programs:
-            topics.setdefault(PROGRAMS[program].get("topic"), []).append(program)
-        found = [entry for program in programs for entry in entries[program].values()]
-        shown = [language for language in languages if language in config["languages"]]
-        suites[suite] = {
-            "id": suite,
+    overall = [overview(metric, entries, front, languages) for metric in METRICS]
+    patterns = [
+        {
+            "id": pattern,
             "name": config["name"],
             "description": config["description"],
-            "upstream": config.get("upstream"),
-            "website": config.get("website"),
-            # Where its code is: upstream's, or this repository's own folder.
-            "source": config.get("upstream")
-            or f"{REPOSITORY}/tree/main/origins/{suite}",
-            "count": sum(1 for program in programs if does_work(program)),
-            "languages": [
-                {"id": language, "name": LANGUAGES[language]["name"]}
-                for language in shown
-            ],
-            "runs": measured_on(found, results["versions"]),
-            "topics": [
-                {"name": topic, "id": slug(topic), "programs": found}
-                for topic, found in topics.items()
-                if topic
-            ],
+            "count": sum(1 for program in having(pattern) if does_work(program)),
             "metrics": [
                 overview(
                     metric,
                     entries,
-                    [
-                        ({"name": topic or config["name"]}, found)
-                        for topic, found in topics.items()
-                    ],
-                    shown,
+                    [({"name": config["name"]}, having(pattern))],
+                    languages,
                 )
                 for metric in METRICS
             ],
         }
-    playlists = {}
-    for playlist, config in PLAYLISTS.items():
-        found = members(config)
-        groups = [
-            (
-                {"name": suites[suite]["name"], "page": f"{suite}/_index.md"},
-                [p for p in found if origin_of(p) == suite],
-            )
-            for suite in ORIGINS
-        ]
-        playlists[playlist] = {
-            "id": playlist,
+        for pattern, config in PATTERNS.items()
+    ]
+    origins = {}
+    for origin, config in ORIGINS.items():
+        programs = config["programs"]
+        found = [entry for program in programs for entry in entries[program].values()]
+        shown = [language for language in languages if language in config["languages"]]
+        origins[origin] = {
+            "id": origin,
             "name": config["name"],
             "description": config["description"],
+            "upstream": config.get("upstream"),
+            "website": config.get("website"),
+            # Where its code is: upstream's, or this repository's own.
+            "source": config.get("upstream") or f"{REPOSITORY}/tree/main/programs",
+            "count": sum(1 for program in programs if does_work(program)),
+            "runs": measured_on(found, results["versions"]),
             "metrics": [
-                overview(metric, entries, groups, languages, across=True)
+                overview(metric, entries, [({"name": config["name"]}, programs)], shown)
                 for metric in METRICS
             ],
         }
-    overall = [
-        overview(metric, entries, front, languages, across=True) for metric in METRICS
-    ]
-    # The same, a row a focus, for the front page's other grouping.
-    by_focus = [
-        (
-            {"name": config["name"], "tip": config["description"]},
-            [p for p, spec in PROGRAMS.items() if spec["focus"] == focus],
-        )
-        for focus, config in FOCUSES.items()
-    ]
-    kinds = overview(
-        BY_ID["time"],
-        entries,
-        by_focus,
-        languages,
-        across=True,
-        mean=focus_mean,
-        corner="Focus",
-    )["suites"]
     versions = results["versions"]
     tuned = tuned_view(entries)
     language_pages = {
@@ -1461,9 +1369,6 @@ def data(results):
                 ]
             ),
             "tuned": [view for view in tuned if view["language"] == language],
-            "alone": ORIGINS[only_suite(language)]["name"]
-            if only_suite(language)
-            else None,
             "table": language_table(language, entries),
         }
         for language in languages
@@ -1482,19 +1387,26 @@ def data(results):
             for language in languages
         ],
         "hardware": hardware(results),
-        "suites": list(suites.values()),
-        "playlists": list(playlists.values()),
+        "patterns": patterns,
+        "origins": list(origins.values()),
         "metrics": overall,
         "summary": summary(overall, languages),
-        "kinds": kinds,
+        "by_pattern": next(m for m in overall if m["id"] == "time")["groups_table"],
         "spread": spread(overall[0], entries, languages),
         "language_pages": language_pages,
         "tuned": tuned,
         "programs": {
             program: {
                 "title": title_of(program),
-                "suite": suites[origin_of(program)]["name"],
-                "suite_page": f"{origin_of(program)}/_index.md",
+                "origin": origins[origin_of(program)]["name"],
+                "origin_page": f"origins/{origin_of(program)}.md",
+                "patterns": [
+                    {
+                        "name": PATTERNS[pattern]["name"],
+                        "page": f"patterns/{pattern}.md",
+                    }
+                    for pattern in PROGRAMS[program]["patterns"]
+                ],
                 "size": PROGRAMS[program].get(results["sizes"]),
                 "tuned": any(
                     not plain(language) for language in written_in(program, LANGUAGES)
@@ -1521,10 +1433,10 @@ def page(markdown, output, template, weight=0, extra=None):
     heading, _, body = markdown.read_text().partition("\n")
     at = markdown.parent.relative_to(ROOT).as_posix()
     base = f"{REPOSITORY}/blob/main/" + ("" if at == "." else f"{at}/")
-    # The methodology, and the list of suites, are pages of the site; other
+    # The methodology, and the list of programs, are pages of the site; other
     # files are on GitHub.
     body = body.replace("](METHODOLOGY.md", "](@/methodology.md")
-    body = body.replace("](origins)", "](@/suites.md)")
+    body = body.replace("](programs)", "](@/programs/_index.md)")
 
     def target(link):
         """Where a relative link leads: a program's page, or the repository."""
@@ -1532,6 +1444,8 @@ def page(markdown, output, template, weight=0, extra=None):
         found = (markdown.parent / path).resolve()
         if found.parent == ROOT / "programs" and found.name in PROGRAMS:
             return f"@/{page_of(found.name)}{hash_}{anchor}"
+        if found.parent == ROOT / "origins" and found.name in ORIGINS:
+            return f"@/origins/{found.name}.md{hash_}{anchor}"
         return f"{base}{link}"
 
     body = re.sub(
@@ -1571,17 +1485,12 @@ def main():
     (content / "tuned.md").write_text(
         '+++\ntitle = "Plain and tuned"\ntemplate = "tuned.html"\nweight = 1002\n+++\n'
     )
-    (content / "suites.md").write_text(
-        '+++\ntitle = "Suites"\ntemplate = "suites.html"\nweight = 1003\n+++\n'
+    # The programs' index, and each program's README as its page below it.
+    programs = content / "programs"
+    programs.mkdir()
+    (programs / "_index.md").write_text(
+        '+++\ntitle = "Programs"\ntemplate = "programs.html"\nweight = 1003\n+++\n'
     )
-    for weight, suite in enumerate(ORIGINS):
-        # A suite's README is its page, and each program's README is one below it.
-        readme = ROOT / "origins" / suite / "README.md"
-        index = content / suite / "_index.md"
-        page(readme, index, "suite.html", weight, {"suite": suite})
-        index.write_text(
-            index.read_text().replace("weight =", 'sort_by = "weight"\nweight =', 1)
-        )
     for weight, program in enumerate(PROGRAMS):
         readme = folder_of(program) / "README.md"
         page(
@@ -1591,6 +1500,18 @@ def main():
             weight,
             {"program": program},
         )
+    # An origin's README is its page.
+    (content / "origins").mkdir()
+    (content / "origins" / "_index.md").write_text("+++\nrender = false\n+++\n")
+    for weight, origin in enumerate(ORIGINS):
+        readme = ROOT / "origins" / origin / "README.md"
+        page(
+            readme,
+            content / "origins" / f"{origin}.md",
+            "origin.html",
+            weight,
+            {"origin": origin},
+        )
     (content / "languages").mkdir()
     (content / "languages" / "_index.md").write_text("+++\nrender = false\n+++\n")
     for weight, language in enumerate(shown["language_pages"].values()):
@@ -1598,13 +1519,13 @@ def main():
             f'+++\ntitle = {json.dumps(language["name"])}\ntemplate = "language.html"\n'
             f'weight = {weight}\n[extra]\nlanguage = "{language["id"]}"\n+++\n'
         )
-    (content / "playlists").mkdir()
-    (content / "playlists" / "_index.md").write_text("+++\nrender = false\n+++\n")
-    for weight, playlist in enumerate(shown["playlists"]):
-        (content / "playlists" / f"{playlist['id']}.md").write_text(
-            f'+++\ntitle = {json.dumps(playlist["name"])}\ntemplate = "playlist.html"\n'
-            f"weight = {weight}\n[extra]\nplaylist = {weight}\n+++\n"
-            f"{playlist['description']}\n"
+    (content / "patterns").mkdir()
+    (content / "patterns" / "_index.md").write_text("+++\nrender = false\n+++\n")
+    for weight, pattern in enumerate(shown["patterns"]):
+        (content / "patterns" / f"{pattern['id']}.md").write_text(
+            f'+++\ntitle = {json.dumps(pattern["name"])}\ntemplate = "pattern.html"\n'
+            f"weight = {weight}\n[extra]\npattern = {weight}\n+++\n"
+            f"{pattern['description']}\n"
         )
 
 

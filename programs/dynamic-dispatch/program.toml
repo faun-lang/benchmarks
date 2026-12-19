@@ -1,7 +1,6 @@
 origin = "everyday"
-topic = "Ideas"
+patterns = ["dispatch", "io"]
 tags = ["interfaces", "traits", "polymorphism", "virtual methods", "function pointers", "tagged unions"]
-focus = "abstraction"
 file = "stages.txt"
 check = 1000
 quick = 2_000_000

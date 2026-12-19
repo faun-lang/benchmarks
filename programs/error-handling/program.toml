@@ -1,7 +1,6 @@
 origin = "everyday"
-topic = "Ideas"
+patterns = ["dispatch", "io"]
 tags = ["errors", "results", "files", "exceptions", "tagged unions", "open unions"]
-focus = "abstraction"
 input = "orders"
 by_name = true
 check = 300
