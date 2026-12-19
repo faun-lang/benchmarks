@@ -1,81 +1,62 @@
-# Deriv: differentiate x^x n times, simplifying as it goes, and count the leaves
-# of each derivative.
-# After Koka's test/bench/koka/deriv.kk (Apache-2.0), changed to take the number of derivatives as an argument.
+# Deriv: differentiate x^x again and again, simplifying as it goes.
 
 import std.host {Host}
 
-Expr : [Val(Int), Var(Str), Add(Expr, Expr), Mul(Expr, Expr), Pow(Expr, Expr), Ln(Expr)].(
-  # The sum, simplified.
+Expr : [Num(Int), X, Add(Expr, Expr), Mul(Expr, Expr), Pow(Expr, Expr), Ln(Expr)].(
   add : (Expr, Expr) -> Expr
-  add(Val(n), Val(m)) -> Val(n + m)
-  add(Val(0), f) -> f
-  add(f, Val(0)) -> f
-  add(f, Val(n)) -> add(Val(n), f)
-  add(Val(n), Add(Val(m), f)) -> add(Val(n + m), f)
-  add(f, Add(Val(n), g)) -> add(Val(n), add(f, g))
+  add(Num(a), Num(b)) -> Num(a + b)
+  add(Num(0), g) -> g
+  add(f, Num(0)) -> f
+  add(f, Num(b)) -> add(Num(b), f)
+  add(Num(a), Add(Num(b), g)) -> add(Num(a + b), g)
+  add(f, Add(Num(b), g)) -> add(Num(b), add(f, g))
   add(Add(f, g), h) -> add(f, add(g, h))
   add(f, g) -> Add(f, g)
 
-  # The product, simplified.
   mul : (Expr, Expr) -> Expr
-  mul(Val(n), Val(m)) -> Val(n * m)
-  mul(Val(0), _) -> Val(0)
-  mul(_, Val(0)) -> Val(0)
-  mul(Val(1), f) -> f
-  mul(f, Val(1)) -> f
-  mul(f, Val(n)) -> mul(Val(n), f)
-  mul(Val(n), Mul(Val(m), f)) -> mul(Val(n * m), f)
-  mul(f, Mul(Val(n), g)) -> mul(Val(n), mul(f, g))
+  mul(Num(a), Num(b)) -> Num(a * b)
+  mul(Num(0), _) -> Num(0)
+  mul(_, Num(0)) -> Num(0)
+  mul(Num(1), g) -> g
+  mul(f, Num(1)) -> f
+  mul(f, Num(b)) -> mul(Num(b), f)
+  mul(Num(a), Mul(Num(b), g)) -> mul(Num(a * b), g)
+  mul(f, Mul(Num(b), g)) -> mul(Num(b), mul(f, g))
   mul(Mul(f, g), h) -> mul(f, mul(g, h))
   mul(f, g) -> Mul(f, g)
 
-  # The power, simplified. A power of two numbers never arises here; a
-  # negative one would give 0.
   pow : (Expr, Expr) -> Expr
-  pow(Val(_), Val(n)) if n.is_negative() then Val(0)
-  pow(Val(m), Val(n)) -> Val(m.pow(n.abs()))
-  pow(_, Val(0)) -> Val(1)
-  pow(f, Val(1)) -> f
-  pow(Val(0), _) -> Val(0)
+  pow(_, Num(0)) -> Num(1)
+  pow(f, Num(1)) -> f
   pow(f, g) -> Pow(f, g)
 
-  ln : Expr -> Expr
-  ln(Val(1)) -> Val(0)
-  ln(f) -> Ln(f)
+  derivative : Expr -> Expr
+  derivative(Num(_)) -> Num(0)
+  derivative(X) -> Num(1)
+  derivative(Add(f, g)) -> add(f.derivative(), g.derivative())
+  derivative(Mul(f, g)) -> add(mul(f, g.derivative()), mul(g, f.derivative()))
+  derivative(e is Pow(f, g)) -> mul(e, add(mul(mul(g, f.derivative()), pow(f, Num(-1))), mul(Ln(f), g.derivative())))
+  derivative(Ln(f)) -> mul(f.derivative(), pow(f, Num(-1)))
 
-  # The derivative by the variable `x`.
-  derivative : (Expr, Str) -> Expr
-  derivative(Val(_), _) -> Val(0)
-  derivative(Var(y), x) -> if x == y then Val(1) else Val(0)
-  derivative(Add(f, g), x) -> add(f.derivative(x), g.derivative(x))
-  derivative(Mul(f, g), x) -> add(mul(f, g.derivative(x)), mul(g, f.derivative(x)))
-  derivative(Pow(f, g), x) -> mul(pow(f, g), add(mul(mul(g, f.derivative(x)), pow(f, Val(-1))), mul(ln(f), g.derivative(x))))
-  derivative(Ln(f), x) -> mul(f.derivative(x), pow(f, Val(-1)))
-
-  # The number of leaves.
-  count : Expr -> Nat
-  count(Val(_)) -> 1
-  count(Var(_)) -> 1
-  count(Add(f, g)) -> f.count() + g.count()
-  count(Mul(f, g)) -> f.count() + g.count()
-  count(Pow(f, g)) -> f.count() + g.count()
-  count(Ln(f)) -> f.count()
+  leaves : Expr -> Nat
+  leaves(Num(_)) -> 1
+  leaves(X) -> 1
+  leaves(Add(f, g)) -> f.leaves() + g.leaves()
+  leaves(Mul(f, g)) -> f.leaves() + g.leaves()
+  leaves(Pow(f, g)) -> f.leaves() + g.leaves()
+  leaves(Ln(f)) -> f.leaves()
 )
 
-# A line for each of the `n` derivatives of `e`, the `i`th counted from 1.
-lines : (Nat, Nat, Expr) -> List(Str)
-lines(n, i, _) if i == n then []
-lines(n, i, e) -> (
-  next = e.derivative("x")
-  ["${i + 1} count: ${next.count()}", *lines(n, i + 1, next)]
+derivatives : (Expr, Nat) -> List(Expr)
+derivatives(_, 0) -> []
+derivatives(e, n) -> (
+  next = e.derivative()
+  [next, *derivatives(next, n - 1)]
 )
-
-expect Expr.pow(Var("x"), Var("x")).derivative("x").count() == 6
 
 main! : Host => []
 main!(host) -> (
-  n = host.args!().get(1).and_then(Str.from_ascii).and_then(Nat.from_str).ok_or(0)
-  x = Var("x")
-  host.print_lines!(lines(n, 0, Expr.pow(x, x)).append("done"))
+  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(5)
+  host.print_lines!(derivatives(Expr.pow(X, X), n).map(|e| "${e.leaves()}"))
   host.exit!(0)
 )
