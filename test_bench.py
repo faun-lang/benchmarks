@@ -558,24 +558,16 @@ class Highlighting(unittest.TestCase):
 
 
 class Site(unittest.TestCase):
-    def test_a_license_notice_at_the_top_is_left_out_of_the_code_shown(self):
-        def shown(path):
-            return site_data.shown_source((ROOT / path).read_text(), "//")
-
-        notice = (
-            "// Sudoku: solve puzzles.\n// After someone's.\n\n"
-            "// Copyright (c) 2026 Someone\n"
-            "// Permission is hereby granted, free of charge, to any person\n\n"
-            "const std = 1;\n"
+    def test_the_heading_comment_is_left_out_of_the_code_shown(self):
+        text = site_data.shown_source(
+            "// Sudoku: solve puzzles.\n// After someone's.\n\nconst std = 1;\n", "//"
         )
-        text, found = site_data.shown_source(notice, "//")
         self.assertEqual(text, "const std = 1;\n")
-        self.assertEqual(found, {"lines": (4, 5), "name": "MIT license"})
-        # A credit and a description that names a license are no notices.
-        text, found = shown("programs/n-body/main.c")
+        # A credit stays.
+        text = site_data.shown_source(
+            (ROOT / "programs/n-body/main.c").read_text(), "//"
+        )
         self.assertTrue(text.startswith("/* The Computer Language Benchmarks Game"))
-        self.assertIsNone(found)
-        self.assertIsNone(shown("programs/richards/main.c")[1])
 
     def test_there_are_no_questions_and_the_methodology_links_the_programs(self):
         self.assertFalse((ROOT / "FAQ.md").exists())

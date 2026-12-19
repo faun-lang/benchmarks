@@ -1110,79 +1110,24 @@ def page_of(program):
     return f"programs/{program}.md"
 
 
-# What marks a comment as a license or copyright notice.
-NOTICE = re.compile(
-    r"copyright|permission is hereby granted|spdx-license-identifier"
-    r"|redistribution and use|licensed under|^\W*the [\w ]{1,30} licen[cs]e\s*$",
-    re.I | re.M,
-)
-# A notice's license, by words it uses, as the site names it.
-LICENSES = [
-    (r"SPDX-License-Identifier:\s*(\S+)", None),
-    (r"MIT License|Permission is hereby granted, free of charge", "MIT license"),
-    (r"Apache License", "Apache license"),
-    (r"Redistribution and use", "BSD license"),
-    (r"GNU (Lesser |Library )?General Public License", "GPL"),
-]
-
-
-def opening_comment(lines, comment):
-    """How many of `lines` the comment at the very top of a file takes: a
-    block from `/*` to `*/`, or a run of lines that each start a comment."""
-    if lines and lines[0].lstrip().startswith("/*"):
-        for at, line in enumerate(lines):
-            if "*/" in line:
-                return at + 1
-        return 0
-    count = 0
-    while count < len(lines) and lines[count].startswith(comment):
-        count += 1
-    return count
-
-
-def license_of(block):
-    """The name of the license a notice gives, or "License"."""
-    for pattern, name in LICENSES:
-        if found := re.search(pattern, block, re.I):
-            return name or f"{found[1]} license"
-    return "License"
-
-
 def shown_source(text, comment):
-    """What the site shows of a source, and the lines and name of any license
-    notice left out: the file without the comment it opens with, which says
-    what the page has already said, and without a license or copyright
-    notice at its top, just after that comment. A comment that credits an
-    author, as the benchmarks game's do, stays, and so does one that is no
-    notice. The file itself is unchanged."""
+    """What the site shows of a source: the file without the run of line
+    comments it opens with, which says what the page has already said. A
+    comment that credits an author, as the benchmarks game's do, stays. The
+    file itself is unchanged."""
     lines = text.splitlines(keepends=True)
-    at = 0 if "Benchmarks Game" in text else opening_comment(lines, comment)
-    if at and lines[0].lstrip().startswith("/*"):
-        # Only a run of line comments is the heading.
-        at = 0
-    found = None
-    if at and NOTICE.search("".join(lines[:at])):
-        found = (1, at)
-    start = at
-    while start < len(lines) and not lines[start].strip():
-        start += 1
-    count = opening_comment(lines[start:], comment)
-    block = "".join(lines[start : start + count])
-    if count and NOTICE.search(block):
-        found = (found[0] if found else start + 1, start + count)
-        at = start + count
-    shown = "".join(lines[at:]).lstrip("\n")
-    if not found:
-        return shown, None
-    block = "".join(lines[found[0] - 1 : found[1]])
-    return shown, {"lines": found, "name": license_of(block)}
+    at = 0
+    if "Benchmarks Game" not in text:
+        while at < len(lines) and lines[at].startswith(comment):
+            at += 1
+    return "".join(lines[at:]).lstrip("\n")
 
 
 def source(program, language):
     spec = LANGUAGES[language]
     path = folder_of(program) / spec["source"]
     whole = path.read_text()
-    text, found = shown_source(whole, spec["comment"])
+    text = shown_source(whole, spec["comment"])
     grammar = spec.get("grammar")
     url = f"{REPOSITORY}/blob/main/{path.relative_to(ROOT).as_posix()}"
     return {
@@ -1192,11 +1137,6 @@ def source(program, language):
         # As the measure counts them, of the whole file.
         "lines": lines_of_code(whole, spec["comment"], spec.get("checks")),
         "url": url,
-        "license": found
-        and {
-            "name": found["name"],
-            "url": f"{url}#L{found['lines'][0]}-L{found['lines'][1]}",
-        },
         "html": highlighted(text, grammar) if grammar else escape(text, quote=False),
     }
 
