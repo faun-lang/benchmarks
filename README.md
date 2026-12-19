@@ -2,7 +2,7 @@
 
 Benchmarks of compiled languages: the same programs in each language of [`languages.toml`](languages.toml), each measured: how long it takes to run and to compile, how much memory, and how large it is.
 
-[METHODOLOGY.md](METHODOLOGY.md) says how the comparison is kept fair: programs taken from elsewhere stay as their authors wrote them, and every language does the same work by the same algorithm, on one thread, on a quiet machine.
+[METHODOLOGY.md](METHODOLOGY.md) says how the comparison is kept fair: each program is written plainly in every language, and every language does the same work by the same algorithm, on one thread, on a quiet machine.
 
 [The site](https://faun-lang.github.io/benchmarks/) has every program's measurements, and each program's code. [RESULTS.md](RESULTS.md) has the numbers as tables, and [`results`](results) every published run's samples.
 
