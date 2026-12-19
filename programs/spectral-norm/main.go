@@ -1,72 +1,59 @@
-/* The Computer Language Benchmarks Game
-   https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
-
-   Naive transliteration from Sebastien Loisel's C program
-   contributed by Isaac Gouy
-*/
-
-// A product added to another value is rounded with float64(…), which keeps
-// Go from fusing the two into one instruction, as no other language does.
+// Spectral norm: estimate the largest singular value of an infinite matrix by the power method.
 package main
 
 import (
-	"flag"
 	"fmt"
 	"math"
+	"os"
 	"strconv"
 )
 
-func eval_A(i, j int) float64 { return 1.0 / float64(((i+j)*(i+j+1)/2 + i + 1)) }
+// A product added to another value is rounded with float64(…), which keeps
+// Go from fusing the two into one instruction, as no other language does.
 
-type Vec []float64
+func entry(i, j int) float64 {
+	return 1 / float64((i+j)*(i+j+1)/2+i+1)
+}
 
-func eval_A_times_u(N int, u Vec, Au Vec) {
-	for i := 0; i < N; i++ {
-		Au[i] = 0
-		for j := 0; j < N; j++ {
-			Au[i] += float64(eval_A(i, j) * u[j])
+func times(u, out []float64) {
+	for i := range out {
+		out[i] = 0
+		for j := range u {
+			out[i] += float64(entry(i, j) * u[j])
 		}
 	}
 }
 
-func eval_At_times_u(N int, u Vec, Au Vec) {
-	for i := 0; i < N; i++ {
-		Au[i] = 0
-		for j := 0; j < N; j++ {
-			Au[i] += float64(eval_A(j, i) * u[j])
+func timesTransposed(u, out []float64) {
+	for i := range out {
+		out[i] = 0
+		for j := range u {
+			out[i] += float64(entry(j, i) * u[j])
 		}
 	}
 }
 
-func eval_AtA_times_u(N int, u, AtAu Vec) {
-	v := make(Vec, N)
-	eval_A_times_u(N, u, v)
-	eval_At_times_u(N, v, AtAu)
+func timesBoth(u, out []float64) {
+	v := make([]float64, len(u))
+	times(u, v)
+	timesTransposed(v, out)
 }
 
 func main() {
-	N := 100
-	flag.Parse()
-	if flag.NArg() > 0 {
-		N, _ = strconv.Atoi(flag.Arg(0))
-	}
-
-	u := make(Vec, N)
-	for i := 0; i < N; i++ {
+	n, _ := strconv.Atoi(os.Args[1])
+	u := make([]float64, n)
+	for i := range u {
 		u[i] = 1
 	}
-	v := make(Vec, N)
-	var vBv, vv float64
-	for i := 0; i < 10; i++ {
-		eval_AtA_times_u(N, u, v)
-		eval_AtA_times_u(N, v, u)
+	v := make([]float64, n)
+	for range 10 {
+		timesBoth(u, v)
+		timesBoth(v, u)
 	}
-
-	vBv = 0
-	vv = 0
-	for i := 0; i < N; i++ {
-		vBv += float64(u[i] * v[i])
+	var uv, vv float64
+	for i := range n {
+		uv += float64(u[i] * v[i])
 		vv += float64(v[i] * v[i])
 	}
-	fmt.Printf("%0.9f\n", math.Sqrt(vBv/vv))
+	fmt.Printf("%.9f\n", math.Sqrt(uv/vv))
 }

@@ -1,52 +1,44 @@
-/* The Computer Language Benchmarks Game
- * https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
- *
- * Contributed by Sebastien Loisel
- */
-
-#include <stdio.h> 
-#include <stdlib.h>
+// Spectral norm: estimate the largest singular value of an infinite matrix by the power method.
 #include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
 
-double eval_A(int i, int j) { return 1.0/((i+j)*(i+j+1)/2+i+1); }
+static double entry(int i, int j) {
+    return 1.0 / ((i + j) * (i + j + 1) / 2 + i + 1);
+}
 
-void eval_A_times_u(int N, const double u[], double Au[])
-{
-  int i,j;
-  for(i=0;i<N;i++)
-    {
-      Au[i]=0;
-      for(j=0;j<N;j++) Au[i]+=eval_A(i,j)*u[j];
+static void times(const double *u, double *out, int n) {
+    for (int i = 0; i < n; i++) {
+        out[i] = 0;
+        for (int j = 0; j < n; j++) out[i] += entry(i, j) * u[j];
     }
 }
 
-void eval_At_times_u(int N, const double u[], double Au[])
-{
-  int i,j;
-  for(i=0;i<N;i++)
-    {
-      Au[i]=0;
-      for(j=0;j<N;j++) Au[i]+=eval_A(j,i)*u[j];
+static void times_transposed(const double *u, double *out, int n) {
+    for (int i = 0; i < n; i++) {
+        out[i] = 0;
+        for (int j = 0; j < n; j++) out[i] += entry(j, i) * u[j];
     }
 }
 
-void eval_AtA_times_u(int N, const double u[], double AtAu[])
-{ double v[N]; eval_A_times_u(N,u,v); eval_At_times_u(N,v,AtAu); }
-
-int main(int argc, char *argv[])
-{
-  int i;
-  const int N = ((argc == 2) ? atoi(argv[1]) : 100);
-  double u[N],v[N],vBv,vv;
-  for(i=0;i<N;i++) u[i]=1;
-  for(i=0;i<10;i++)
-    {
-      eval_AtA_times_u(N,u,v);
-      eval_AtA_times_u(N,v,u);
-    }
-  vBv=vv=0;
-  for(i=0;i<N;i++) { vBv+=u[i]*v[i]; vv+=v[i]*v[i]; }
-  printf("%0.9f\n",sqrt(vBv/vv));
-  return 0;
+static void times_both(const double *u, double *out, int n) {
+    double v[n];
+    times(u, v, n);
+    times_transposed(v, out, n);
 }
 
+int main(int argc, char **argv) {
+    int n = argc > 1 ? atoi(argv[1]) : 100;
+    double u[n], v[n];
+    for (int i = 0; i < n; i++) u[i] = 1;
+    for (int i = 0; i < 10; i++) {
+        times_both(u, v, n);
+        times_both(v, u, n);
+    }
+    double uv = 0, vv = 0;
+    for (int i = 0; i < n; i++) {
+        uv += u[i] * v[i];
+        vv += v[i] * v[i];
+    }
+    printf("%.9f\n", sqrt(uv / vv));
+}
