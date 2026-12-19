@@ -1,0 +1,6 @@
+origin = "goose-bench"
+tags = ["arrays", "in place"]
+focus = "compute"
+check = 64
+quick = 1024
+full = 4096

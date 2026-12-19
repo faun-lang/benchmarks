@@ -1,0 +1,6 @@
+origin = "goose-bench"
+tags = ["trees", "floats", "in place"]
+focus = "compute"
+check = 5
+quick = 12
+full = 14

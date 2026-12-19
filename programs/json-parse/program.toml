@@ -1,0 +1,6 @@
+origin = "hbench"
+tags = ["parser", "json", "bytes", "recursion"]
+focus = "text"
+check = 100
+quick = 400_000
+full = 4_000_000

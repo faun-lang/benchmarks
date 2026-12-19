@@ -1,0 +1,8 @@
+origin = "everyday"
+topic = "Text and parsing"
+tags = ["strings", "hash map", "dictionary", "sorting"]
+focus = "text"
+input = "words"
+check = 2000
+quick = 500_000
+full = 10_000_000

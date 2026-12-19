@@ -1,0 +1,6 @@
+origin = "benchmarks-game"
+tags = ["random numbers", "DNA", "output", "bytes"]
+focus = "text"
+check = 1000
+quick = 25_000
+full = 2_500_000

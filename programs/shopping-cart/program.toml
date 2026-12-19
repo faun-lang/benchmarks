@@ -1,0 +1,8 @@
+origin = "everyday"
+topic = "Ideas"
+tags = ["immutability", "copying", "aliasing", "undo", "records", "methods"]
+focus = "abstraction"
+input = "changes"
+check = 300
+quick = 200_000
+full = 5_000_000

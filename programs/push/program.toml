@@ -1,0 +1,6 @@
+origin = "goose-bench"
+tags = ["lists", "records", "allocation"]
+focus = "memory"
+check = 1000
+quick = 1_000_000
+full = 16_000_000

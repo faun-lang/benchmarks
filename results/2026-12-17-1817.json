@@ -21,7 +21,7 @@
   "guarded": true,
   "programs": [
     {
-      "program": "everyday/shapes",
+      "program": "shapes",
       "language": "faun",
       "fingerprint": "e3641ef3ffdf4e5ea0ad29ebb772e847b5771bc592181d601c9156287e1e389e",
       "build_fingerprint": "db09934b765c341e94ca0453e98cd1fbe2041bfca8162270e023500d67da0cbd",
@@ -163,7 +163,7 @@
       ]
     },
     {
-      "program": "everyday/quicksort",
+      "program": "quicksort",
       "language": "faun",
       "fingerprint": "f42681e454cf81f4fb75e7e19ee39d2a402b3087ab14ffbc7cf321d41b380f3b",
       "build_fingerprint": "45c443fbd4aec118bd7246a4d50e103997435ef896a8a81e33a7358b51888665",
@@ -305,7 +305,7 @@
       ]
     },
     {
-      "program": "everyday/error-handling",
+      "program": "error-handling",
       "language": "faun",
       "fingerprint": "06cb44cc8b30088e4deace16d9dfae3438d74db6ceb49dba3264500e155fe614",
       "build_fingerprint": "302203d759e1632e77271607a4b4073db912c5ddb59523bd8f580135c69bf6fe",
@@ -447,7 +447,7 @@
       ]
     },
     {
-      "program": "everyday/shopping-cart",
+      "program": "shopping-cart",
       "language": "faun",
       "fingerprint": "42967765e6af2883e98944d2e9bd3c4c6039c9fe94af504ea70623b487a98736",
       "build_fingerprint": "27590fdb39a4c9ba22ed64042457628c9dee2b619f935240b59b5457a7735659",
@@ -589,7 +589,7 @@
       ]
     },
     {
-      "program": "everyday/support-ticket",
+      "program": "support-ticket",
       "language": "faun",
       "fingerprint": "166ad1256ba477d220ea666affe012ad14aee640117567ac3a72ab7546273f0e",
       "build_fingerprint": "1217a6b185b31bafd8f78477140b89525ea7e9da740a8bd5f65adba4f9351eb8",
@@ -731,7 +731,7 @@
       ]
     },
     {
-      "program": "everyday/group-by",
+      "program": "group-by",
       "language": "faun",
       "fingerprint": "6d3ac3bdef8dd0a7a77fac43121a20ba1bcb83c4c6c8efc43b91db2ac55ed7ab",
       "build_fingerprint": "7dca6157dcc4edac48e3701fc4d04f64491681bbb44e7f58b10cfcc0327fca63",
@@ -873,7 +873,7 @@
       ]
     },
     {
-      "program": "everyday/dynamic-dispatch",
+      "program": "dynamic-dispatch",
       "language": "faun",
       "fingerprint": "160013bb50e96cbace11d53f5bc07684e8c3a673d870f66d18bc6b6421dd8c6a",
       "build_fingerprint": "d0363d26c5c5107c8643189d6d287a1d90278e6e2bd05917a3adad96b99da3ef",
@@ -1015,7 +1015,7 @@
       ]
     },
     {
-      "program": "everyday/expression-problem",
+      "program": "expression-problem",
       "language": "faun",
       "fingerprint": "0255e95da661e5981b876e243b5278c965a7fcfa235fbf0ecec16d8805b85013",
       "build_fingerprint": "55cbe056e93103233c2d45eba6e38cb63a81aef92c25178f1b19858e16eb3303",
@@ -1157,7 +1157,7 @@
       ]
     },
     {
-      "program": "everyday/binary-search-tree",
+      "program": "binary-search-tree",
       "language": "faun",
       "fingerprint": "123670f28bafcf973831e3cbe9a8d983bd134f25c698979076a7dc8cf6dab043",
       "build_fingerprint": "d74f9f956fe5393f35f65dda934c88320665cd56a94422af8ef961b200302006",
@@ -1299,7 +1299,7 @@
       ]
     },
     {
-      "program": "everyday/shortest-path",
+      "program": "shortest-path",
       "language": "faun",
       "fingerprint": "39ce30e704e43cfc9a40793050219f610bb0beee9a367e23713bbac7a7774782",
       "build_fingerprint": "86517db135aedc0701c3d97e16e6b480d7deda0b21ebd61b16ed786575c6b9a6",
@@ -1441,7 +1441,7 @@
       ]
     },
     {
-      "program": "everyday/run-length",
+      "program": "run-length",
       "language": "faun",
       "fingerprint": "b1817a22cddc33f5f2802ef25593f3ab1382c7cc6591e6e43cb89cf74a9472f4",
       "build_fingerprint": "fa4d11c59d56a1d7c1b301096a502861f89375ed460ffe3a804e35a19833f771",
@@ -1583,7 +1583,7 @@
       ]
     },
     {
-      "program": "everyday/edit-distance",
+      "program": "edit-distance",
       "language": "faun",
       "fingerprint": "2bac5857f6322991e2a2d32bdeea3ab5f29c5cf71d1dc0d26ec81dd11adfccce",
       "build_fingerprint": "476bcf7b3d48ac89ec7af6e5cff1b9ca7b32e96b5fb39c1e2e58592b64bc8375",
@@ -1725,7 +1725,7 @@
       ]
     },
     {
-      "program": "everyday/word-frequency",
+      "program": "word-frequency",
       "language": "faun",
       "fingerprint": "e4edc405834b43df6ec042e2260c8d7bacc92bc3a4437daad74a40df33b02dff",
       "build_fingerprint": "c6748bb252f0a013a47eb5d637df44e113f6a231688056aa5e890a423f7d7c5f",
@@ -1867,7 +1867,7 @@
       ]
     },
     {
-      "program": "everyday/calculator",
+      "program": "calculator",
       "language": "faun",
       "fingerprint": "13f3355c03fe918999d8520381786827ea9d78b9a95989aa4fc086983ef218a5",
       "build_fingerprint": "9c665bc2756e06fffb016861e3b487e6441532cc089821ea013c238b1c960575",
@@ -1977,7 +1977,7 @@
       ]
     },
     {
-      "program": "everyday/access-log",
+      "program": "access-log",
       "language": "faun",
       "fingerprint": "52ffcaa02774bd9ca66a29a5ed8730cd047cb3c8feb3df67e1fe9f9aa066be07",
       "build_fingerprint": "15a0812d7cf5bb955b3fcfcf2f2ab7091588b3d430f1571c4fa88495b513d24e",
@@ -2119,7 +2119,7 @@
       ]
     },
     {
-      "program": "everyday/interpreter",
+      "program": "interpreter",
       "language": "faun",
       "fingerprint": "7444499c3ba9655568c18258f335bac60fefbee3c14f1347b64254fb6df6ab42",
       "build_fingerprint": "2e508aaf83279e22adb38a13e42a7bba5e725582841e88ce6ad87ec63f62ae52",
@@ -2229,7 +2229,7 @@
       ]
     },
     {
-      "program": "everyday/primes",
+      "program": "primes",
       "language": "faun",
       "fingerprint": "6287046bf732f2c39f0b080d3ae0e93699fee7e9e5e2f4ffd4282d0b38cec9c3",
       "build_fingerprint": "32399d45a9e23e4213e324f71328f87fbd9d226c7e7be72c777dc9d0a9cd34bc",
@@ -2371,7 +2371,7 @@
       ]
     },
     {
-      "program": "everyday/sudoku",
+      "program": "sudoku",
       "language": "faun",
       "fingerprint": "1b732207c437d0b2f960bff8a48f450452b91df654c5a7d83d773ec35462f4fd",
       "build_fingerprint": "0b5579d6056fa27d0e0ad9109a4ad9f5050a5dda47ca93a20a54c1c7af1a310a",
@@ -2513,7 +2513,7 @@
       ]
     },
     {
-      "program": "everyday/game-of-life",
+      "program": "game-of-life",
       "language": "faun",
       "fingerprint": "9be5745effbfdf392d53061508e2198507d8464822d918314dca1bc237bb3012",
       "build_fingerprint": "5e59fb6234ad7f44df91a3339c0c73c18ea1beac320b8b1cbd61ee96838305cf",
@@ -2655,7 +2655,7 @@
       ]
     },
     {
-      "program": "benchmarks-game/binary-trees",
+      "program": "binary-trees",
       "language": "faun",
       "fingerprint": "6dc73abf9ba814576f3ef62a0b35abf4786d595d0257ed8cf3b4efa054c8e6eb",
       "build_fingerprint": "79b85723e7c1e3b7735ad32e923bf792aa54bb3d05611f9813c1ce055810827d",
@@ -2797,7 +2797,7 @@
       ]
     },
     {
-      "program": "benchmarks-game/k-nucleotide",
+      "program": "k-nucleotide",
       "language": "faun",
       "fingerprint": "eea5e825ea2685386c0047596aab4b92e4c01479ef0d48b847bd3cf0ed2a78d0",
       "build_fingerprint": "aa2f35b2590c282709b11e6600848ed1f20462ec7a27748fa23d1265d44e99e0",
@@ -2939,7 +2939,7 @@
       ]
     },
     {
-      "program": "benchmarks-game/fannkuch-redux",
+      "program": "fannkuch-redux",
       "language": "faun",
       "fingerprint": "754e79e0cad196b096873e34f67a2c8957a305bc65f034beb86fe772bf62c210",
       "build_fingerprint": "03664ffe98b3c5b6c801679fb6d2c5db0697ebcaba699a85cb2ffaebf41d33ed",
@@ -3049,7 +3049,7 @@
       ]
     },
     {
-      "program": "benchmarks-game/n-body",
+      "program": "n-body",
       "language": "faun",
       "fingerprint": "417997a74da0f8ffb0a78705de314514c0e051479a3cf75d325baadbdbca83b7",
       "build_fingerprint": "c34ab442120d120343ee83b8d87d531cf9418da7efe3081617122cb8afc2c5ad",
@@ -3159,7 +3159,7 @@
       ]
     },
     {
-      "program": "benchmarks-game/spectral-norm",
+      "program": "spectral-norm",
       "language": "faun",
       "fingerprint": "8ab8429cd834a57a47446bdc18188bac636e25f41b8c05ef8798f5929df1485e",
       "build_fingerprint": "8aed20160b4872110dc7306d11f14ad134876376415a191b5f074d70a982eeab",
@@ -3301,7 +3301,7 @@
       ]
     },
     {
-      "program": "benchmarks-game/fasta",
+      "program": "fasta",
       "language": "faun",
       "fingerprint": "00c6817beb11ae12417ad0253148a42463a7f82138c09e079783fcce36420d2c",
       "build_fingerprint": "0dd828e0df331ccf315bc757dd0d62c38bda900caa2ef0e3f300106c94075bee",
@@ -3443,7 +3443,7 @@
       ]
     },
     {
-      "program": "benchmarks-game/mandelbrot",
+      "program": "mandelbrot",
       "language": "faun",
       "fingerprint": "9aeced3021e7d2b1824446ee363fa6e4e3086e100411bad8b95c33eb75011333",
       "build_fingerprint": "5a3785aeda24368add1431456fa041fb7d9256498c2efd4580f260c39d99c8a6",
@@ -3727,7 +3727,7 @@
       ]
     },
     {
-      "program": "goose-bench/sum",
+      "program": "sum",
       "language": "faun",
       "fingerprint": "80af91b70ee3f9dd4e9600fb0b0c28332a122ee9e4ac51c3a725df0c8fcb06fc",
       "build_fingerprint": "7afd0bfe7b16e3a38535220afe8b202c289f8a2afddedde131c910994d26dd73",
@@ -3869,7 +3869,7 @@
       ]
     },
     {
-      "program": "goose-bench/push",
+      "program": "push",
       "language": "faun",
       "fingerprint": "d0d2c6cb74a9ff4f563b4d5fe4e2d7e563ff8bb2ad7db7d2e1aa16efb92679ce",
       "build_fingerprint": "477d16d5b0a879177d267d29ec4a55cec72fba6aa0ef9bdc056752f762b0b636",
@@ -4011,7 +4011,7 @@
       ]
     },
     {
-      "program": "goose-bench/strlist",
+      "program": "strlist",
       "language": "faun",
       "fingerprint": "1df595ff0e30b66b5e23179007e245abe4395a984e92351ee312bfbf84688098",
       "build_fingerprint": "2224f84c17d983504647d4437ddf91e0bc3e31c2e5f004c2e78bb9f258351f97",
@@ -4153,7 +4153,7 @@
       ]
     },
     {
-      "program": "goose-bench/records",
+      "program": "records",
       "language": "faun",
       "fingerprint": "948b0c588970277304d92c89548dfbac5e6060c6547ad3fdcaaac02b14c5de7f",
       "build_fingerprint": "982558636aaa1c83036f91d708d65f62f0da969d9d6065d5c92c32a4323532f4",
@@ -4295,7 +4295,7 @@
       ]
     },
     {
-      "program": "goose-bench/tree",
+      "program": "tree",
       "language": "faun",
       "fingerprint": "33c03c9d8a9a41c5a49d4ed0dcbfda6f1f0a948dd89f24e925446b515335acc3",
       "build_fingerprint": "6ceacd4b56e99bd741592c43c617047ba42e8de8430c64961073cd7a2443d52d",
@@ -4437,7 +4437,7 @@
       ]
     },
     {
-      "program": "goose-bench/interp",
+      "program": "interp",
       "language": "faun",
       "fingerprint": "b475219766fcef723f6988acfa710cefff9a5e027280ab65f5b1e08c3823233a",
       "build_fingerprint": "a747eb9fc2143f06192023b49a8ee622817b96d5808963417b24e41b29151ce2",
@@ -4579,7 +4579,7 @@
       ]
     },
     {
-      "program": "goose-bench/graph",
+      "program": "graph",
       "language": "faun",
       "fingerprint": "01fa29b3c324f6e28278f40a33329224c7e790f35441987912b421b6c66b6348",
       "build_fingerprint": "4282406bfce71a4a239565f393bc1cdf6e058d670ab4358e4b4c05d2314a25e7",
@@ -4721,7 +4721,7 @@
       ]
     },
     {
-      "program": "goose-bench/words",
+      "program": "words",
       "language": "faun",
       "fingerprint": "776913b2b9f282be0556a2bcac1838f18203e503a26f946f3b036cf48af40e89",
       "build_fingerprint": "4dc1fb587b9f9cb8cf845954dcf84b2331142235bc04ee0b61241c7db2e02419",
@@ -4863,7 +4863,7 @@
       ]
     },
     {
-      "program": "goose-bench/particles",
+      "program": "particles",
       "language": "faun",
       "fingerprint": "d745e7ce8c28317235b2cb2789c251e4d7f9ce84796021bdf06b8608dc391fe5",
       "build_fingerprint": "f0ba998f96874bd52af5fffc70e45aba0cf8a8fbc3e01be3d68b44173f3d71f2",
@@ -5005,7 +5005,7 @@
       ]
     },
     {
-      "program": "goose-bench/sexp",
+      "program": "sexp",
       "language": "faun",
       "fingerprint": "7823e18115d2f5496be7b50f9cea253b6efec84688777d2d82edffde716eb33a",
       "build_fingerprint": "24a3b4bc00ca029b5eac8cc4506112762486cd81ea97668a4c3b7df7aa7f611b",
@@ -5147,7 +5147,7 @@
       ]
     },
     {
-      "program": "goose-bench/scene",
+      "program": "scene",
       "language": "faun",
       "fingerprint": "2030050736fe32398e83a29c1599dc1c9d80e5b6673ceda66442b976b5d8df1b",
       "build_fingerprint": "a50649dbd71ad9301050d7afef932956c4bf68bef4e3d3170ce43a6520b6689f",
@@ -5289,7 +5289,7 @@
       ]
     },
     {
-      "program": "goose-bench/calc",
+      "program": "calc",
       "language": "faun",
       "fingerprint": "3dfd4e887f4fdabbe6786249939a9aca1ee9e4e130ba251f5c39b5f772080ecf",
       "build_fingerprint": "56a86e8e8115fb140cc8bbe5a8f04bc93121868bb3bb1677b675e781b9606fa9",
@@ -5431,7 +5431,7 @@
       ]
     },
     {
-      "program": "goose-bench/bintrees",
+      "program": "bintrees",
       "language": "faun",
       "fingerprint": "33e8e4b62f014ac5e07ca82f085deca07b789d21ff7e042c38b7d784908f9172",
       "build_fingerprint": "857bfd1c0d8d373f4777d3fd6b948d80524aa2c985b2e436ba453d12eadc16b7",
@@ -5573,7 +5573,7 @@
       ]
     },
     {
-      "program": "goose-bench/respond",
+      "program": "respond",
       "language": "faun",
       "fingerprint": "1541f5edd4b45e92f3b1a2c0d4f1b8188d997eb8c39bbdbfff4e5c173c2001c2",
       "build_fingerprint": "5067b2b37bec04ee42cc9193b8e533cf62918d92ad996b6a73514ceb1f557e30",
@@ -5715,7 +5715,7 @@
       ]
     },
     {
-      "program": "goose-bench/blur",
+      "program": "blur",
       "language": "faun",
       "fingerprint": "9c58c2b7bcd80c5c188bcf0e214f54c00794080de36e6531efe367d27f36fd44",
       "build_fingerprint": "874f1475cea2fba45e0ca2a9b0d98555823a4dee7b052b37f6059e6b91bcbfe3",
@@ -5857,7 +5857,7 @@
       ]
     },
     {
-      "program": "koka/rbtree",
+      "program": "rbtree",
       "language": "faun",
       "fingerprint": "9e6cff71ff8160f190f85f5f391430ff4c9f391dc0ad2b98322068828a11cd65",
       "build_fingerprint": "8eb8cf827ce384514183260530a98c5c632859c3f5bed2b1c1d3d4c33ee1400f",
@@ -5999,7 +5999,7 @@
       ]
     },
     {
-      "program": "koka/rbtree-ck",
+      "program": "rbtree-ck",
       "language": "faun",
       "fingerprint": "e182fe2c4a9f390c33bf4e75a18c604560013d62f451e6115fb63af6119e9e0f",
       "build_fingerprint": "49213f7c0795d552017b80e680dce2750d0e3acc3fa06f57522e5734792617e3",
@@ -6141,7 +6141,7 @@
       ]
     },
     {
-      "program": "koka/deriv",
+      "program": "deriv",
       "language": "faun",
       "fingerprint": "317b244123331edb1baab17fa6f9543a5b88d7efa00e9251f9eef55659785432",
       "build_fingerprint": "5042bae17b6bc71089f9d12f5ab044dff6c9fc2aa142e5c1808c1b3d70ab80af",
@@ -6283,7 +6283,7 @@
       ]
     },
     {
-      "program": "koka/cfold",
+      "program": "cfold",
       "language": "faun",
       "fingerprint": "675ce5c759762b1c5e80be67e3d1fd13c2971e5348f1ce07f8b864758189ae26",
       "build_fingerprint": "99c3069afa4ece80d006fb74c2214d9031e2aaf36eab500bb2e537dbb459341a",
@@ -6425,7 +6425,7 @@
       ]
     },
     {
-      "program": "koka/nqueens",
+      "program": "nqueens",
       "language": "faun",
       "fingerprint": "d326438cc1216b0f53f52c167b2ff9ab4bc3a1f1e9d1e4cfe9704f32d4c00057",
       "build_fingerprint": "1350b9b316d19c5ac790c585e9168c89fcebdd68dab498994b0b7f08a1221a36",
@@ -6567,7 +6567,7 @@
       ]
     },
     {
-      "program": "koka/msort",
+      "program": "msort",
       "language": "faun",
       "fingerprint": "d3eb9a06933176905c1ef13976331723c0d28fd829c43b75663f250e10e8b01d",
       "build_fingerprint": "0ab4844d30113a92120794c1850b728784e79c666e25969a2f45685b49002e89",
@@ -6709,7 +6709,7 @@
       ]
     },
     {
-      "program": "koka/qsort",
+      "program": "qsort",
       "language": "faun",
       "fingerprint": "8aa3921db5bf854e1a4652adc7c6429870785fd23e9a6e6294ef10fff3fabaa7",
       "build_fingerprint": "e51929b2262aed901ca34ec3bd268df8cd1dc6dd71ba7db81836e57584b12b6d",
@@ -6851,7 +6851,7 @@
       ]
     },
     {
-      "program": "koka/tmap",
+      "program": "tmap",
       "language": "faun",
       "fingerprint": "afeeb0450ecb2b164916ce188bf0d7e1a0006d22e886d5d29831785ec396aa5a",
       "build_fingerprint": "e768e7735bf024eace523be159f8d3669b9ada6014ae0aa0550d7d882e636a4f",
@@ -6993,7 +6993,7 @@
       ]
     },
     {
-      "program": "are-we-fast-yet/richards",
+      "program": "richards",
       "language": "faun",
       "fingerprint": "7c56df5fba09df35f5618707ff9ae715f9299fbe3e2509f7055f18f75f81f546",
       "build_fingerprint": "f9ee42e1e7b96f672281e7ce450854e9065e721dddd27ccd6561a6e88ef29443",
@@ -7103,7 +7103,7 @@
       ]
     },
     {
-      "program": "are-we-fast-yet/deltablue",
+      "program": "deltablue",
       "language": "faun",
       "fingerprint": "e0c6a39291c9de1e993007137c0e1a5caeadd3b576ed112d9c049f7aaf63f01b",
       "build_fingerprint": "7cd8263ffa5bc6ae29e468d0a5f2a41ec635b02debaab91fb6259a6234278e91",
@@ -7213,7 +7213,7 @@
       ]
     },
     {
-      "program": "are-we-fast-yet/havlak",
+      "program": "havlak",
       "language": "faun",
       "fingerprint": "0ba38c248d0f532875be6c38961b6ea30027192dcd3f030f5904f3760ed01317",
       "build_fingerprint": "b5b2647f51bda900c142ccb18c2e1b91f120a2d1ad8257b30b90c3922f70f98e",
@@ -7323,7 +7323,7 @@
       ]
     },
     {
-      "program": "are-we-fast-yet/json",
+      "program": "json",
       "language": "faun",
       "fingerprint": "3b0538e3a2a8ce73e53bf3de2fd06c8faec4e62ec3da3c31249e722802ef196a",
       "build_fingerprint": "fc61bd4ea4a68867894e1ef375e1c08ae29a79d09419db755b87d74d64ec3800",
@@ -7465,7 +7465,7 @@
       ]
     },
     {
-      "program": "are-we-fast-yet/cd",
+      "program": "cd",
       "language": "faun",
       "fingerprint": "39b39b8daf455bb987f633e36b0d631b43f3326588a367bd3d09c6fc7cc46562",
       "build_fingerprint": "04c790c0ba9feaed9d1da7aa2a68e3a61c97c0a69d9d954992837a120d3affb1",
@@ -7717,7 +7717,7 @@
       ]
     },
     {
-      "program": "are-we-fast-yet/towers",
+      "program": "towers",
       "language": "faun",
       "fingerprint": "5a8c8b661e35c242df9c91b56868a6e1e8ddef570484a37f0a4ba2f891b59ed2",
       "build_fingerprint": "6a82909ff7199a9322af498fa87c4b2b818cec1ca590c22b98786b4857ae80b5",
@@ -7827,7 +7827,7 @@
       ]
     },
     {
-      "program": "are-we-fast-yet/permute",
+      "program": "permute",
       "language": "faun",
       "fingerprint": "8405d8e057b294385c39ac11faa0d887a8a78be5ae5b7baa26c35fc02c2748e4",
       "build_fingerprint": "5198c36ef0efe9688caacf7153f487097a12e259fb35d02a70abbf5f353eecb2",
@@ -8111,7 +8111,7 @@
       ]
     },
     {
-      "program": "plb2/bedcov",
+      "program": "bedcov",
       "language": "faun",
       "fingerprint": "2299967179c31796dadbd3a5a536905f4e5497395f349018e2433a83988f404f",
       "build_fingerprint": "35f590925e4efd7641fc307de71ca411c186bf243371564bc659b27f99392161",
@@ -8253,7 +8253,7 @@
       ]
     },
     {
-      "program": "plb2/matmul",
+      "program": "matmul",
       "language": "faun",
       "fingerprint": "5c0fa65bdbb74006c04aba68f172244e29cba9c0b47cf13f8fda71cecded050b",
       "build_fingerprint": "882f6989d348d20080f730a7bc2879aafc7db5e70fc3a4a987a78df1194671a6",
@@ -8363,7 +8363,7 @@
       ]
     },
     {
-      "program": "kernels/unsharp",
+      "program": "unsharp",
       "language": "faun",
       "fingerprint": "1ddf2b54c0a1ba3766422a83f1f5e7c82af1cef2459e026929fa1be236f9dc1c",
       "build_fingerprint": "d7b8268e614cd8e8adf83bb53f972877810ea05208e0505fca440ca2ea5830fe",
@@ -8473,7 +8473,7 @@
       ]
     },
     {
-      "program": "kernels/harris",
+      "program": "harris",
       "language": "faun",
       "fingerprint": "20f1d940b466a88b8c574fd350c2acdd9546eafb020ba9f38082bfbe90092364",
       "build_fingerprint": "08b5e52b1539f6cdb0292bd88b84d1d000a44a6c1890be5270fbbeb49e4b5b85",
@@ -8583,7 +8583,7 @@
       ]
     },
     {
-      "program": "kernels/max-filter",
+      "program": "max-filter",
       "language": "faun",
       "fingerprint": "c009e64bc9f7ba6574f386bf2afba830c1a4343774bf485401c35a1bb7c33244",
       "build_fingerprint": "75e9d31c0f124760406b65c8cea9da95fd89e19b22fadd4be53ff88f2565cc06",
@@ -8693,7 +8693,7 @@
       ]
     },
     {
-      "program": "kernels/histogram",
+      "program": "histogram",
       "language": "faun",
       "fingerprint": "20e1a38c1bd8fc91153f3d991926aaa0e01a3bf4915cba16cfe3992950043add",
       "build_fingerprint": "4cbb21658c0c00c7573c8005538d18477d9613d6711920e7e016dff501ef35fc",
@@ -8803,7 +8803,7 @@
       ]
     },
     {
-      "program": "kernels/iir-blur",
+      "program": "iir-blur",
       "language": "faun",
       "fingerprint": "2aee6dc187a5275e136780ced9de5a96489ec7a51c82e6cc827bacea84b32866",
       "build_fingerprint": "a2cbf786d32cf3f85170d93a69477da13c63eb71db8b8537cf5747b4b71c6378",
@@ -8945,7 +8945,7 @@
       ]
     },
     {
-      "program": "kernels/bilateral-grid",
+      "program": "bilateral-grid",
       "language": "faun",
       "fingerprint": "d66944f7e51a2911620621a51544b90cd6a4b36d7cf9d8e29a2a0d6a2141e385",
       "build_fingerprint": "7ebbeea0abfadb2e6ae5b46043ffa09d389df5ac60cd8f6b9c87b4ee8e44a823",
@@ -9055,7 +9055,7 @@
       ]
     },
     {
-      "program": "polybench/jacobi-2d",
+      "program": "jacobi-2d",
       "language": "faun",
       "fingerprint": "9459002b53df90ce304bd0bc3ef87309dc4a0db548d4c0d93d368aaed45f5c6c",
       "build_fingerprint": "71b75b1d44f8350447bad482f3e61c08b3015f3d290cdc05900d74abb872d596",
@@ -9197,7 +9197,7 @@
       ]
     },
     {
-      "program": "polybench/seidel-2d",
+      "program": "seidel-2d",
       "language": "faun",
       "fingerprint": "1862e310ec71e690eb7bdd06c67691a3c4ec17cc9d56ac703c04351f7f90ee52",
       "build_fingerprint": "0fab2c59147b065355042aae582655e134ae7a114c8f42e03e26007a3da2f1e0",
@@ -9339,7 +9339,7 @@
       ]
     },
     {
-      "program": "polybench/lu",
+      "program": "lu",
       "language": "faun",
       "fingerprint": "891c9b285082629838ddee55333e534d1038380615dfe116118e274a74ccc8a3",
       "build_fingerprint": "ca35b6c407013bca22bb135c7617abca5c330b8557e4a764fb71818be676db89",
@@ -9481,7 +9481,7 @@
       ]
     },
     {
-      "program": "polybench/correlation",
+      "program": "correlation",
       "language": "faun",
       "fingerprint": "ee72e2b2380852168dcdc35fffb036356fdaa00a1fe5e9e2fdaa9d5f7d73fa68",
       "build_fingerprint": "de91022f95bc820a62c79d97e130763d63289762f14bbc08598f769a08ae6f24",

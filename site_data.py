@@ -30,7 +30,7 @@ from bench import (
     ROOT,
     SAMPLES,
     SIZE,
-    SUITES,
+    ORIGINS,
     TIME,
     WARM_UP_SECONDS,
     Column,
@@ -47,7 +47,7 @@ from bench import (
     published,
     suite_mean,
     speedups,
-    suite_of,
+    origin_of,
     written_in,
 )
 from highlight import highlighted
@@ -447,7 +447,7 @@ def alone_note(language):
     if not suite:
         return ""
     return (
-        f"{LANGUAGES[language]['name']} is in {SUITES[suite]['name']} only, so its "
+        f"{LANGUAGES[language]['name']} is in {ORIGINS[suite]['name']} only, so its "
         "figure across suites is that suite's."
     )
 
@@ -802,10 +802,10 @@ def language_table(language, entries):
     best is its least across the programs, which says little, so none is
     bold."""
     groups, marked = [], False
-    for suite, config in SUITES.items():
+    for suite, config in ORIGINS.items():
         rows_shown = []
         for program in PROGRAMS:
-            if suite_of(program) != suite or not does_work(program):
+            if origin_of(program) != suite or not does_work(program):
                 continue
             got = medians(entries[program].get(language, {}))
             if "time" not in got:
@@ -859,7 +859,11 @@ def spread(time, entries, languages):
             continue
         index = len(programs)
         programs.append(
-            [title_of(program), SUITES[suite_of(program)]["name"], program + "/"]
+            [
+                title_of(program),
+                ORIGINS[origin_of(program)]["name"],
+                f"{origin_of(program)}/{program}/",
+            ]
         )
         for language, ratio in ratios.items():
             if language in found:
@@ -943,7 +947,7 @@ def bar_rows(found, reach):
             {
                 "name": title_of(program),
                 "page": page_of(program),
-                "suite": SUITES[suite_of(program)]["name"],
+                "suite": ORIGINS[origin_of(program)]["name"],
                 "text": times(ratio),
                 "left": round(min(at, 50), 2),
                 "width": round(max(abs(at - 50), 0.5), 2),
@@ -1013,7 +1017,7 @@ def focus_mean(ratios):
     groups = {}
     for program, ratio in ratios.items():
         if does_work(program):
-            groups.setdefault(suite_of(program), []).append(ratio)
+            groups.setdefault(origin_of(program), []).append(ratio)
     return mean_of_means(groups.values())
 
 
@@ -1135,7 +1139,7 @@ def summary(overall, languages):
         "columns": [SUMMARY[metric["id"]] for metric in columns],
         "baseline": LANGUAGES[BASELINE]["name"],
         "alone": [
-            {"suite": SUITES[suite]["name"], "languages": names}
+            {"suite": ORIGINS[suite]["name"], "languages": names}
             for suite, names in alone.items()
         ],
         "rows": rows_shown,
@@ -1158,8 +1162,8 @@ def title_of(program):
 
 
 def page_of(program):
-    """The program's page, as Zola names it."""
-    return f"{program}.md"
+    """The program's page, as Zola names it: under its origin's."""
+    return f"{origin_of(program)}/{program}.md"
 
 
 # What marks a comment as a license or copyright notice.
@@ -1340,15 +1344,15 @@ def data(results):
     # Every suite's programs as one group each, for the front page.
     front = [
         (
-            {"name": SUITES[suite]["name"], "page": f"{suite}/_index.md"},
-            [p for p in PROGRAMS if suite_of(p) == suite],
+            {"name": ORIGINS[suite]["name"], "page": f"{suite}/_index.md"},
+            [p for p in PROGRAMS if origin_of(p) == suite],
         )
-        for suite in SUITES
+        for suite in ORIGINS
     ]
     languages = by_run_time(languages, entries, front)
     suites = {}
-    for suite, config in SUITES.items():
-        programs = [program for program in PROGRAMS if suite_of(program) == suite]
+    for suite, config in ORIGINS.items():
+        programs = [program for program in PROGRAMS if origin_of(program) == suite]
         topics = {}
         for program in programs:
             topics.setdefault(PROGRAMS[program].get("topic"), []).append(program)
@@ -1362,7 +1366,7 @@ def data(results):
             "website": config.get("website"),
             # Where its code is: upstream's, or this repository's own folder.
             "source": config.get("upstream")
-            or f"{REPOSITORY}/tree/main/suites/{suite}",
+            or f"{REPOSITORY}/tree/main/origins/{suite}",
             "count": sum(1 for program in programs if does_work(program)),
             "languages": [
                 {"id": language, "name": LANGUAGES[language]["name"]}
@@ -1393,9 +1397,9 @@ def data(results):
         groups = [
             (
                 {"name": suites[suite]["name"], "page": f"{suite}/_index.md"},
-                [p for p in found if suite_of(p) == suite],
+                [p for p in found if origin_of(p) == suite],
             )
-            for suite in SUITES
+            for suite in ORIGINS
         ]
         playlists[playlist] = {
             "id": playlist,
@@ -1457,7 +1461,7 @@ def data(results):
                 ]
             ),
             "tuned": [view for view in tuned if view["language"] == language],
-            "alone": SUITES[only_suite(language)]["name"]
+            "alone": ORIGINS[only_suite(language)]["name"]
             if only_suite(language)
             else None,
             "table": language_table(language, entries),
@@ -1489,8 +1493,8 @@ def data(results):
         "programs": {
             program: {
                 "title": title_of(program),
-                "suite": suites[suite_of(program)]["name"],
-                "suite_page": f"{suite_of(program)}/_index.md",
+                "suite": suites[origin_of(program)]["name"],
+                "suite_page": f"{origin_of(program)}/_index.md",
                 "size": PROGRAMS[program].get(results["sizes"]),
                 "tuned": any(
                     not plain(language) for language in written_in(program, LANGUAGES)
@@ -1520,8 +1524,25 @@ def page(markdown, output, template, weight=0, extra=None):
     # The methodology, and the list of suites, are pages of the site; other
     # files are on GitHub.
     body = body.replace("](METHODOLOGY.md", "](@/methodology.md")
-    body = body.replace("](suites)", "](@/suites.md)")
-    body = re.sub(r"\]\((?!https?:|#|@/)([^)]+)\)", rf"]({base}\1)", body)
+    body = body.replace("](origins)", "](@/suites.md)")
+
+    def target(link):
+        """Where a relative link leads: a program's page, or the repository."""
+        path, hash_, anchor = link.partition("#")
+        found = (markdown.parent / path).resolve()
+        if found.parent == ROOT / "programs" and found.name in PROGRAMS:
+            return f"@/{page_of(found.name)}{hash_}{anchor}"
+        return f"{base}{link}"
+
+    body = re.sub(
+        r"\]\((?!https?:|#|@/)([^)]+)\)", lambda m: f"]({target(m[1])})", body
+    )
+    body = re.sub(
+        r"^(\[[^\]]+\]:\s*)(?!https?:|#|@/)(\S+)",
+        lambda m: m[1] + target(m[2]),
+        body,
+        flags=re.M,
+    )
     front = f"title = {json.dumps(heading.removeprefix('# '))}\n"
     front += f"template = {json.dumps(template)}\nweight = {weight}\n"
     front += "[extra]\n" + "".join(
@@ -1553,9 +1574,9 @@ def main():
     (content / "suites.md").write_text(
         '+++\ntitle = "Suites"\ntemplate = "suites.html"\nweight = 1003\n+++\n'
     )
-    for weight, suite in enumerate(SUITES):
+    for weight, suite in enumerate(ORIGINS):
         # A suite's README is its page, and each program's README is one below it.
-        readme = ROOT / "suites" / suite / "README.md"
+        readme = ROOT / "origins" / suite / "README.md"
         index = content / suite / "_index.md"
         page(readme, index, "suite.html", weight, {"suite": suite})
         index.write_text(

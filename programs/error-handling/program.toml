@@ -1,0 +1,9 @@
+origin = "everyday"
+topic = "Ideas"
+tags = ["errors", "results", "files", "exceptions", "tagged unions", "open unions"]
+focus = "abstraction"
+input = "orders"
+by_name = true
+check = 300
+quick = 200_000
+full = 5_000_000

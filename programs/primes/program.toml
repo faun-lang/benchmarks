@@ -1,0 +1,7 @@
+origin = "everyday"
+topic = "Numbers and simulation"
+tags = ["sieve", "eratosthenes", "arrays", "lists", "in place"]
+focus = "compute"
+check = 1000
+quick = 1_000_000
+full = 100_000_000

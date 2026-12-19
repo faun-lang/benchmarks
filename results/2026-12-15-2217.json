@@ -26,7 +26,7 @@
   "guarded": true,
   "programs": [
     {
-      "program": "kernels/unsharp",
+      "program": "unsharp",
       "language": "c",
       "fingerprint": "64c2218fc77e7aa67dcc61a6551e7c8c80d5ba73f497ccb63f9379615357674a",
       "size": 2000,
@@ -199,7 +199,7 @@
       ]
     },
     {
-      "program": "kernels/unsharp",
+      "program": "unsharp",
       "language": "rust",
       "fingerprint": "46cc7f6f7282ada63a29c6d0134b0be7e3ca57eb528506b3a5ac01c0cd3c392a",
       "size": 2000,
@@ -372,7 +372,7 @@
       ]
     },
     {
-      "program": "kernels/unsharp",
+      "program": "unsharp",
       "language": "go",
       "fingerprint": "14c5fa0b2a7334d28d5af6e6333c87a704da0b6bb86a25b70b48a8aa65d11774",
       "size": 2000,
@@ -545,7 +545,7 @@
       ]
     },
     {
-      "program": "kernels/unsharp",
+      "program": "unsharp",
       "language": "zig",
       "fingerprint": "464447af74062ac4121535b2272026a056b7ff30d826b4c241986717267dbacf",
       "size": 2000,
@@ -686,7 +686,7 @@
       ]
     },
     {
-      "program": "kernels/unsharp",
+      "program": "unsharp",
       "language": "goose",
       "fingerprint": "ed4399af73c808a0aeca895dd66e713dc50028b226ada615f72f18efb91e7319",
       "size": 2000,
@@ -859,7 +859,7 @@
       ]
     },
     {
-      "program": "kernels/unsharp",
+      "program": "unsharp",
       "language": "faun",
       "fingerprint": "3a667f182d290fa83778e071e3b43e12ab6e25b742751992a73d32f3ddea7eef",
       "size": 2000,
@@ -1000,7 +1000,7 @@
       ]
     },
     {
-      "program": "kernels/harris",
+      "program": "harris",
       "language": "c",
       "fingerprint": "60685f417f64284c0515f5df18bdac6ee9d6d18f1f5ff11ee6eb72cb26255ddf",
       "size": 2000,
@@ -1173,7 +1173,7 @@
       ]
     },
     {
-      "program": "kernels/harris",
+      "program": "harris",
       "language": "rust",
       "fingerprint": "74694589f4074fabbc11ecbdc56fac054fb61d94a85e7fe6700aa3c3c1851665",
       "size": 2000,
@@ -1346,7 +1346,7 @@
       ]
     },
     {
-      "program": "kernels/harris",
+      "program": "harris",
       "language": "go",
       "fingerprint": "24ee5ff910bce66cf25195b22866dda7e3e40b65f861904f635cf9087abe8f2b",
       "size": 2000,
@@ -1519,7 +1519,7 @@
       ]
     },
     {
-      "program": "kernels/harris",
+      "program": "harris",
       "language": "zig",
       "fingerprint": "1d165b144a4424d9f2b15abbf81bd51f3f1515bfd41f203a5e1f1c4005463c34",
       "size": 2000,
@@ -1660,7 +1660,7 @@
       ]
     },
     {
-      "program": "kernels/harris",
+      "program": "harris",
       "language": "goose",
       "fingerprint": "79fea918c785dfd85e8f597aba0c46119398801752fad2bd18cc87c77a9b485d",
       "size": 2000,
@@ -1833,7 +1833,7 @@
       ]
     },
     {
-      "program": "kernels/harris",
+      "program": "harris",
       "language": "faun",
       "fingerprint": "985d244f268cd9c388ecfee66a0c1b447cb19eaa273e1179eb463ced431fd8b5",
       "size": 2000,
@@ -1974,7 +1974,7 @@
       ]
     },
     {
-      "program": "kernels/max-filter",
+      "program": "max-filter",
       "language": "c",
       "fingerprint": "e34cccd25d3c50f06eb0c715e606b92c10f71d6f048727cf4d69760bef53852a",
       "size": 1500,
@@ -2147,7 +2147,7 @@
       ]
     },
     {
-      "program": "kernels/max-filter",
+      "program": "max-filter",
       "language": "rust",
       "fingerprint": "63ffb92ce8c3972dd91a187bb05402f81edeaf87430a0be552cba1218c666cd7",
       "size": 1500,
@@ -2320,7 +2320,7 @@
       ]
     },
     {
-      "program": "kernels/max-filter",
+      "program": "max-filter",
       "language": "go",
       "fingerprint": "7015d288f93eb98769e35562d557c32c83f0632a46b5e9976badf72d8e5372ba",
       "size": 1500,
@@ -2461,7 +2461,7 @@
       ]
     },
     {
-      "program": "kernels/max-filter",
+      "program": "max-filter",
       "language": "zig",
       "fingerprint": "079fd5578fa648fbeeba2e66cd3e044925fc8134ccbacba63143b921a215f704",
       "size": 1500,
@@ -2602,7 +2602,7 @@
       ]
     },
     {
-      "program": "kernels/max-filter",
+      "program": "max-filter",
       "language": "goose",
       "fingerprint": "7dc7670b3bd34a567527336a508b0f8f1d6c2eb129bf54d7002ba313ef9df87a",
       "size": 1500,
@@ -2775,7 +2775,7 @@
       ]
     },
     {
-      "program": "kernels/max-filter",
+      "program": "max-filter",
       "language": "faun",
       "fingerprint": "5d575a448b1a7c222d7144bf6c6c6fac7d647cb1eaaea924398bc355db010c51",
       "size": 1500,
@@ -2916,7 +2916,7 @@
       ]
     },
     {
-      "program": "kernels/histogram",
+      "program": "histogram",
       "language": "c",
       "fingerprint": "919dd65b20738724150406271b3b0cb4ac076e544515e56f480bcdb74fcd29e9",
       "size": 2000,
@@ -3089,7 +3089,7 @@
       ]
     },
     {
-      "program": "kernels/histogram",
+      "program": "histogram",
       "language": "rust",
       "fingerprint": "a4b8a916a0564e95618d70f9df736b6d9b29ec2c061c2cfd86392036c9eb5737",
       "size": 2000,
@@ -3262,7 +3262,7 @@
       ]
     },
     {
-      "program": "kernels/histogram",
+      "program": "histogram",
       "language": "go",
       "fingerprint": "534decb1721b81ba997e9e8d9697ed9960528fad99577c284e59a133665829e0",
       "size": 2000,
@@ -3435,7 +3435,7 @@
       ]
     },
     {
-      "program": "kernels/histogram",
+      "program": "histogram",
       "language": "zig",
       "fingerprint": "315ba68f72b64e64a9178f53cb167f0dccea89dcb430c7274d7a352810ed73d4",
       "size": 2000,
@@ -3576,7 +3576,7 @@
       ]
     },
     {
-      "program": "kernels/histogram",
+      "program": "histogram",
       "language": "goose",
       "fingerprint": "23bb990f7b4c6bb585a4fbb53a05d1277191d7f9f0ad0da176eb355ee38497e7",
       "size": 2000,
@@ -3749,7 +3749,7 @@
       ]
     },
     {
-      "program": "kernels/histogram",
+      "program": "histogram",
       "language": "faun",
       "fingerprint": "af29a4b112ad413df19ced0a4db86a90814006047c7895869527aa6632c74563",
       "size": 2000,
@@ -3890,7 +3890,7 @@
       ]
     },
     {
-      "program": "kernels/iir-blur",
+      "program": "iir-blur",
       "language": "c",
       "fingerprint": "0174a95708c1aa67bdd23407b1674b8f71190bfa144aa08d695aa468a8a94ce7",
       "size": 2000,
@@ -4063,7 +4063,7 @@
       ]
     },
     {
-      "program": "kernels/iir-blur",
+      "program": "iir-blur",
       "language": "rust",
       "fingerprint": "c17b83f8d19b0de41e3941c3d61181249677523628d59b2d9ce4d7fd6d3f8939",
       "size": 2000,
@@ -4236,7 +4236,7 @@
       ]
     },
     {
-      "program": "kernels/iir-blur",
+      "program": "iir-blur",
       "language": "go",
       "fingerprint": "fe42ef9d21886f5774af69a3f977947656c6c19a5c53f2082aea527a474724cb",
       "size": 2000,
@@ -4409,7 +4409,7 @@
       ]
     },
     {
-      "program": "kernels/iir-blur",
+      "program": "iir-blur",
       "language": "zig",
       "fingerprint": "f427627f92911fdaf6e44b1946cd7af9545b9260fcfb38ba18575d1341ded854",
       "size": 2000,
@@ -4550,7 +4550,7 @@
       ]
     },
     {
-      "program": "kernels/iir-blur",
+      "program": "iir-blur",
       "language": "goose",
       "fingerprint": "1a28774f96cd93dd6880c94953d6791b5658678d5ea6e3536c35e2b2ec3dde12",
       "size": 2000,
@@ -4723,7 +4723,7 @@
       ]
     },
     {
-      "program": "kernels/iir-blur",
+      "program": "iir-blur",
       "language": "faun",
       "fingerprint": "7eafe9da074854dc436410ccbaf528a88d2383f134cb2cd2b786062ef39d8814",
       "size": 2000,
@@ -4864,7 +4864,7 @@
       ]
     },
     {
-      "program": "kernels/bilateral-grid",
+      "program": "bilateral-grid",
       "language": "c",
       "fingerprint": "fb30fa231e97a7abb49c30b3528b1845561f7d35c05068899b0e3b66ff123d6f",
       "size": 2000,
@@ -5037,7 +5037,7 @@
       ]
     },
     {
-      "program": "kernels/bilateral-grid",
+      "program": "bilateral-grid",
       "language": "rust",
       "fingerprint": "5a261486462de3ab6186ae04c3ac11019718e8b9f70a89c0cdf9e1bbbb0524d2",
       "size": 2000,
@@ -5210,7 +5210,7 @@
       ]
     },
     {
-      "program": "kernels/bilateral-grid",
+      "program": "bilateral-grid",
       "language": "go",
       "fingerprint": "318d995e2461166a93fe380c743f9f622a1e321e57bb0c78e3f1d005720546fc",
       "size": 2000,
@@ -5351,7 +5351,7 @@
       ]
     },
     {
-      "program": "kernels/bilateral-grid",
+      "program": "bilateral-grid",
       "language": "zig",
       "fingerprint": "2d0fc9c643f564b8d73c6f098c42bb8d690832710a6af8a1fde110a402ec5fe5",
       "size": 2000,
@@ -5492,7 +5492,7 @@
       ]
     },
     {
-      "program": "kernels/bilateral-grid",
+      "program": "bilateral-grid",
       "language": "goose",
       "fingerprint": "8c529cf5c2bb49e4dfb5e02811632205850fa325aca28d7fc342927f90f75cce",
       "size": 2000,
@@ -5665,7 +5665,7 @@
       ]
     },
     {
-      "program": "kernels/bilateral-grid",
+      "program": "bilateral-grid",
       "language": "faun",
       "fingerprint": "9f7670dcdbb1a5ef9b1411a9b256fcbd069aa9e64a9144a254d8db9005dbffe9",
       "size": 2000,

@@ -6,8 +6,7 @@ the program built takes to run.
     bench.py run [NAME...]     measure, and add the run to results/
     bench.py report [RESULTS]  the results as Markdown, by default the newest
 
-A name is a program as `suite/program`, or by its name where only one suite
-has it, a suite, a playlist or a language. README.md says what is measured
+A name is a program, an origin, a playlist or a language. README.md says what is measured
 and how."""
 
 import argparse
@@ -58,7 +57,7 @@ def tuned_versions(languages):
         suffix = spec["source"].rpartition(".")[2]
         names = {
             path.name
-            for path in (ROOT / "suites").glob(f"*/*/tuned*.{suffix}")
+            for path in (ROOT / "programs").glob(f"*/tuned*.{suffix}")
             if re.fullmatch(rf"{TUNED}\.{suffix}", path.name)
         }
         for name in sorted(names):
@@ -83,33 +82,34 @@ def plain(language):
     return "tuned" not in LANGUAGES[language]
 
 
-# A folder for each source of programs, and in it one for each program.
-SUITES = dict(
+# Where the programs come from, each with a folder in `origins` for its README
+# and license.
+ORIGINS = tomllib.loads((ROOT / "origins.toml").read_text())["origins"]
+# Every program, a folder in `programs` with its program.toml, by origin and
+# then by name.
+PROGRAMS = dict(
     sorted(
         (
             (path.parent.name, tomllib.loads(path.read_text()))
-            for path in (ROOT / "suites").glob("*/suite.toml")
+            for path in (ROOT / "programs").glob("*/program.toml")
         ),
-        key=lambda item: item[1]["order"],
+        key=lambda item: (list(ORIGINS).index(item[1]["origin"]), item[0]),
     )
 )
-# A suite's languages are those any of its programs is written in, in the
-# order of languages.toml.
-for suite, config in SUITES.items():
+# An origin's programs, and its languages: those any of them is written in,
+# in the order of languages.toml.
+for origin, config in ORIGINS.items():
+    config["programs"] = [
+        program for program, spec in PROGRAMS.items() if spec["origin"] == origin
+    ]
     config["languages"] = [
         language
         for language, spec in LANGUAGES.items()
         if any(
-            (ROOT / "suites" / suite / name / spec["source"]).exists()
-            for name in config["programs"]
+            (ROOT / "programs" / program / spec["source"]).exists()
+            for program in config["programs"]
         )
     ]
-# Every program by its `suite/program`, in the suites' order.
-PROGRAMS = {
-    f"{suite}/{name}": spec
-    for suite, config in SUITES.items()
-    for name, spec in config["programs"].items()
-}
 # The language the figures across programs are multiples of.
 BASELINE = next(name for name, spec in LANGUAGES.items() if spec.get("baseline"))
 PLAYLISTS = tomllib.loads((ROOT / "playlists.toml").read_text())["playlists"]
@@ -117,7 +117,7 @@ PLAYLISTS = tomllib.loads((ROOT / "playlists.toml").read_text())["playlists"]
 # `focus`: a second way to group the programs, beside their suites.
 FOCUSES = tomllib.loads((ROOT / "focus.toml").read_text())["focus"]
 # What makes the `fasta` input: the benchmarks game's fasta, in C.
-FASTA = ROOT / "suites/benchmarks-game/fasta/main.c"
+FASTA = ROOT / "programs/fasta/main.c"
 TIMEOUT = 600
 # How many samples of a program's runs and of its builds are taken, fewer
 # where the first took over LONG_NS, and how long a run waits for quiet in all
@@ -189,19 +189,19 @@ def measured(command, cwd=None, stdin=None, alone=False, environment=None):
 
 
 def folder_of(program):
-    return ROOT / "suites" / program
+    return ROOT / "programs" / program
 
 
-def suite_of(program):
-    return program.partition("/")[0]
+def origin_of(program):
+    return PROGRAMS[program]["origin"]
 
 
 def written_in(program, languages):
-    """Those of `languages` a program is written in: its suite's, in their
+    """Those of `languages` a program is written in: its origin's, in their
     order, that its folder has a source for."""
     return [
         language
-        for language in SUITES[suite_of(program)]["languages"]
+        for language in ORIGINS[origin_of(program)]["languages"]
         if language in languages
         and (folder_of(program) / LANGUAGES[language]["source"]).exists()
     ]
@@ -219,31 +219,24 @@ def members(playlist):
 
 
 def named(name):
-    """What `name` is, and the programs or languages it picks: a program as
-    `suite/program` or by its name where only one suite has it, a suite, a
-    playlist or a language. No two kinds share a name."""
-    if name in SUITES:
-        return "suite", [program for program in PROGRAMS if suite_of(program) == name]
+    """What `name` is, and the programs or languages it picks: a program, an
+    origin, a playlist or a language. No two kinds share a name."""
+    if name in ORIGINS:
+        return "origin", ORIGINS[name]["programs"]
     if name in PLAYLISTS:
         return "playlist", members(PLAYLISTS[name])
     if name in LANGUAGES:
         return "language", [name]
     if name in PROGRAMS:
         return "program", [name]
-    found = [program for program in PROGRAMS if program.endswith(f"/{name}")]
-    if len(found) > 1:
-        raise SystemExit(f"{name} is in several suites: {', '.join(found)}")
-    if found:
-        return "program", found
-    every = [*SUITES, *PLAYLISTS, *LANGUAGES, *PROGRAMS]
-    every += [program.partition("/")[2] for program in PROGRAMS]
-    near = difflib.get_close_matches(name, dict.fromkeys(every), n=6, cutoff=0.6)
+    every = [*ORIGINS, *PLAYLISTS, *LANGUAGES, *PROGRAMS]
+    near = difflib.get_close_matches(name, every, n=6, cutoff=0.6)
     raise SystemExit(
-        f"{name} names no program, suite, playlist or language"
+        f"{name} names no program, origin, playlist or language"
         + (
             f"; nearby: {', '.join(near)}"
             if near
-            else f". Suites: {', '.join(SUITES)}; playlists: {', '.join(PLAYLISTS)}; "
+            else f". Origins: {', '.join(ORIGINS)}; playlists: {', '.join(PLAYLISTS)}; "
             f"languages: {', '.join(LANGUAGES)}"
         )
     )
@@ -642,7 +635,9 @@ def build_parts(program, language, which):
     others = {other["source"] for other in LANGUAGES.values()} - {spec["source"]}
     folder = sorted(folder_of(program).iterdir())
     files = [
-        file for file in folder if file.suffix != ".md" and file.name not in others
+        file
+        for file in folder
+        if file.suffix not in (".md", ".toml") and file.name not in others
     ]
     # The code that measures, but of quiet.py only its limits, in `quiet`.
     files.append(ROOT / "tools/measure.c")
@@ -1070,7 +1065,7 @@ def only_suite(language):
     """The one suite a language is in, or None where it is in several. Such a
     language's mean across suites is its one suite's, which the tables mark."""
     found = [
-        suite for suite, config in SUITES.items() if language in config["languages"]
+        suite for suite, config in ORIGINS.items() if language in config["languages"]
     ]
     return found[0] if len(found) == 1 and plain(language) else None
 
@@ -1261,7 +1256,7 @@ def across(by_program):
         ratios = plain_only(to_baseline(by_program, metric))
         rows = [
             (
-                program.partition("/")[2],
+                program,
                 {
                     language: found[program]
                     for language, found in ratios.items()
@@ -1275,7 +1270,7 @@ def across(by_program):
             for language, found in kept(ratios, by_program).items()
         }
         marked = {
-            (program.partition("/")[2], language)
+            (program, language)
             for program, entries in by_program.items()
             for language in left_out(entries)
             if language in ratios
@@ -1318,13 +1313,13 @@ def across_suites(by_program):
     for label, metric in ACROSS:
         ratios = kept(plain_only(to_baseline(by_program, metric)), by_program)
         rows = []
-        for suite, config in SUITES.items():
+        for suite, config in ORIGINS.items():
             means = {
                 language: mean
                 for language, found in ratios.items()
                 if (
                     mean := suite_mean(
-                        {p: r for p, r in found.items() if suite_of(p) == suite}
+                        {p: r for p, r in found.items() if origin_of(p) == suite}
                     )
                 )
             }
@@ -1345,7 +1340,7 @@ def across_suites(by_program):
                     f"{LANGUAGES[language]['name']} {overall[language]:.2f}"
                 )
         out += [
-            f"In {SUITES[suite]['name']} alone: {', '.join(found)}."
+            f"In {ORIGINS[suite]['name']} alone: {', '.join(found)}."
             for suite, found in by_suite.items()
         ]
     return out
@@ -1361,7 +1356,7 @@ def report(results):
     by_program = {
         program: {
             language: by_program[program][language]
-            for language in SUITES[suite_of(program)]["languages"]
+            for language in ORIGINS[origin_of(program)]["languages"]
             if language in by_program[program]
         }
         for program in PROGRAMS
@@ -1394,11 +1389,11 @@ def report(results):
     )
     out += across_suites(by_program)
     out += plain_and_tuned(by_program)
-    for suite, config in SUITES.items():
+    for suite, config in ORIGINS.items():
         mine = {
             program: entries
             for program, entries in by_program.items()
-            if suite_of(program) == suite
+            if origin_of(program) == suite
         }
         if not mine:
             continue
@@ -1408,7 +1403,7 @@ def report(results):
         )
         out += [
             f"## {config['name']}",
-            f"[{config['name']}](suites/{suite}), as its README says."
+            f"[{config['name']}](origins/{suite}), as its README says."
             + (f" Measured {' and '.join(runs)}." if runs else "")
             + f" Each language's figures as a multiple of {LANGUAGES[BASELINE]['name']}'s"
             " on each program:",

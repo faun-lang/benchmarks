@@ -1,0 +1,6 @@
+origin = "kernels"
+tags = ["floats", "arrays"]
+focus = "compute"
+check = 64
+quick = 300
+full = 1500

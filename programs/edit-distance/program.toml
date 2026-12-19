@@ -1,0 +1,8 @@
+origin = "everyday"
+topic = "Text and parsing"
+tags = ["levenshtein", "dynamic programming", "spelling", "strings"]
+focus = "text"
+input = "pairs"
+check = 300
+quick = 50_000
+full = 2_000_000

@@ -1,0 +1,8 @@
+origin = "everyday"
+topic = "Text and parsing"
+tags = ["parser", "lisp", "syntax trees", "pattern matching", "recursive types"]
+focus = "text"
+file = "program.lisp"
+check = 100
+quick = 500
+full = 4000

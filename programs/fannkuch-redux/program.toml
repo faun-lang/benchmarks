@@ -1,0 +1,6 @@
+origin = "benchmarks-game"
+tags = ["arrays", "lists", "permutations", "in place"]
+focus = "compute"
+check = 7
+quick = 9
+full = 11

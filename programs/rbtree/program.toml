@@ -1,0 +1,6 @@
+origin = "koka"
+tags = ["trees", "in place", "allocation"]
+focus = "memory"
+check = 1000
+quick = 420_000
+full = 4_200_000

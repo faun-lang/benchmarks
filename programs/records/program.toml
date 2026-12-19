@@ -1,0 +1,6 @@
+origin = "goose-bench"
+tags = ["tagged unions", "strings", "allocation"]
+focus = "memory"
+check = 1000
+quick = 500_000
+full = 4_000_000

@@ -1,0 +1,6 @@
+origin = "plb2"
+tags = ["arrays", "records", "trees"]
+focus = "compute"
+check = 1000
+quick = 200_000
+full = 1_000_000

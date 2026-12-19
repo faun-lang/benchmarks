@@ -1,0 +1,6 @@
+origin = "hbench"
+tags = ["floats", "records"]
+focus = "compute"
+check = 64
+quick = 512
+full = 4096

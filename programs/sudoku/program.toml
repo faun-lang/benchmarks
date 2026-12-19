@@ -1,0 +1,8 @@
+origin = "everyday"
+topic = "Numbers and simulation"
+tags = ["backtracking", "search", "puzzle", "recursion"]
+focus = "compute"
+input = "puzzles"
+check = 10
+quick = 200
+full = 10_000
