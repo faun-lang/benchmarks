@@ -1,0 +1,110 @@
+name = "hbench"
+description = "H's synthetic benchmarks: sieves, hashes, a hash table, a ray tracer, a JSON parser and a regex VM, each the same algorithm in every language."
+upstream = "https://github.com/hlangdev/hbench"
+license = "LICENSE"
+order = 10
+
+[programs.sieve]
+tags = ["bits", "arrays", "in place"]
+focus = "compute"
+check = 1000
+quick = 50_000_000
+full = 500_000_000
+
+[programs.five-body]
+tags = ["floats", "records", "simulation"]
+focus = "compute"
+check = 1000
+quick = 2_000_000
+full = 20_000_000
+
+[programs.matmul]
+tags = ["floats", "arrays", "matrices"]
+focus = "compute"
+check = 16
+quick = 1024
+full = 2048
+
+[programs.mandelbrot]
+tags = ["floats", "bits"]
+focus = "compute"
+check = 64
+quick = 1024
+full = 2048
+
+[programs.quicksort]
+tags = ["sorting", "arrays", "in place"]
+focus = "compute"
+check = 1000
+quick = 1_000_000
+full = 10_000_000
+
+[programs.sha256]
+tags = ["bits", "bytes"]
+focus = "compute"
+check = 1
+quick = 32
+full = 256
+
+[programs.hashmap]
+tags = ["hash map", "arrays", "in place"]
+focus = "memory"
+check = 1000
+quick = 1_000_000
+full = 8_000_000
+
+[programs.binary-trees]
+tags = ["trees", "allocation", "recursion"]
+focus = "memory"
+check = 6
+quick = 16
+full = 19
+
+[programs.json-parse]
+tags = ["parser", "json", "bytes", "recursion"]
+focus = "text"
+check = 100
+quick = 400_000
+full = 4_000_000
+
+[programs.dijkstra]
+tags = ["graph", "arrays"]
+focus = "memory"
+check = 1000
+quick = 100_000
+full = 1_000_000
+
+[programs.fft]
+tags = ["floats", "arrays", "in place"]
+focus = "compute"
+check = 1
+quick = 12
+full = 120
+
+[programs.raytrace]
+tags = ["floats", "records"]
+focus = "compute"
+check = 64
+quick = 512
+full = 4096
+
+[programs.lz77]
+tags = ["compression", "bytes"]
+focus = "compute"
+check = 1
+quick = 16
+full = 256
+
+[programs.blake3]
+tags = ["bits", "bytes"]
+focus = "compute"
+check = 1
+quick = 64
+full = 512
+
+[programs.regex-nfa]
+tags = ["state machine", "bytes"]
+focus = "text"
+check = 1000
+quick = 100_000
+full = 1_000_000
