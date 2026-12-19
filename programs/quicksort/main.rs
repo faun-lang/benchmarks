@@ -1,110 +1,49 @@
-// Quicksort: sort random 64-bit numbers in place by Hoare's partition, small ranges by insertion.
-// hbench's benchmarks/05_quicksort/bench.rs (BSD-3-Clause), changed only to take its size as its argument.
-fn insertion_sort(a: &mut [u64], lo: usize, hi: usize) {
-    for i in (lo + 1)..=hi {
-        let key = a[i];
-        let mut j = i;
-        while j > lo && a[j - 1] > key {
-            a[j] = a[j - 1];
-            j -= 1;
-        }
-        a[j] = key;
-    }
-}
+// Quicksort: sort random numbers in place by recursive quicksort.
 
-fn quicksort(a: &mut [u64]) {
-    let n = a.len();
-    if n <= 1 {
+// Hoare's partition around the middle number, then each part sorted.
+fn quicksort(numbers: &mut [u64]) {
+    if numbers.len() < 2 {
         return;
     }
-    let mut stack_lo = [0usize; 128];
-    let mut stack_hi = [0usize; 128];
-    let mut sp = 0usize;
-    stack_lo[sp] = 0;
-    stack_hi[sp] = n - 1;
-    sp += 1;
-
-    while sp > 0 {
-        sp -= 1;
-        let mut lo = stack_lo[sp];
-        let mut hi = stack_hi[sp];
-
-        while hi > lo {
-            if hi - lo <= 16 {
-                insertion_sort(a, lo, hi);
-                break;
-            }
-            let mid = lo + ((hi - lo) >> 1);
-            if a[mid] < a[lo] {
-                a.swap(lo, mid);
-            }
-            if a[hi] < a[lo] {
-                a.swap(lo, hi);
-            }
-            if a[hi] < a[mid] {
-                a.swap(mid, hi);
-            }
-            let pivot = a[mid];
-
-            let mut i = lo;
-            let mut j = hi;
-            loop {
-                while a[i] < pivot {
-                    i += 1;
-                }
-                while a[j] > pivot {
-                    j -= 1;
-                }
-                if i >= j {
-                    break;
-                }
-                a.swap(i, j);
-                i += 1;
-                j -= 1;
-            }
-
-            if j - lo < hi - (j + 1) {
-                if j + 1 < hi {
-                    stack_lo[sp] = j + 1;
-                    stack_hi[sp] = hi;
-                    sp += 1;
-                }
-                hi = j;
-            } else {
-                if lo < j {
-                    stack_lo[sp] = lo;
-                    stack_hi[sp] = j;
-                    sp += 1;
-                }
-                lo = j + 1;
-            }
+    let pivot = numbers[(numbers.len() - 1) / 2];
+    let (mut i, mut j) = (0, numbers.len() - 1);
+    loop {
+        while numbers[i] < pivot {
+            i += 1;
         }
+        while numbers[j] > pivot {
+            j -= 1;
+        }
+        if i >= j {
+            break;
+        }
+        numbers.swap(i, j);
+        i += 1;
+        j -= 1;
     }
+    quicksort(&mut numbers[..=j]);
+    quicksort(&mut numbers[j + 1..]);
 }
 
 fn main() {
     let n: usize = std::env::args()
         .nth(1)
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(2_000_000);
-    let mut a = vec![0u64; n];
-    let mut s: u64 = 0x123456789ABCDEF0;
-    for slot in a.iter_mut() {
-        s = s.wrapping_add(0x9E3779B97F4A7C15);
-        let mut z = s;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58476D1CE4E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D049BB133111EB);
-        *slot = z ^ (z >> 31);
-    }
+        .and_then(|arg| arg.parse().ok())
+        .unwrap_or(1000);
+    let mut x = 0u64;
+    let mut numbers: Vec<u64> = (0..n)
+        .map(|_| {
+            x = x
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            x
+        })
+        .collect();
 
-    quicksort(&mut a);
-
-    let mut ok = 1;
-    for i in 1..n {
-        if a[i - 1] > a[i] {
-            ok = 0;
-            break;
-        }
+    quicksort(&mut numbers);
+    if !numbers.is_sorted() {
+        println!("not sorted");
+        std::process::exit(1);
     }
-    println!("RESULT={}:{}:{}:{}", ok, a[0], a[n >> 1], a[n - 1]);
+    println!("{} {} {}", numbers[0], numbers[n / 2], numbers[n - 1]);
 }
