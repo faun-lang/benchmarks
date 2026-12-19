@@ -47,16 +47,6 @@
           cp -r ../stdlib $out/share/goose/stdlib
         '';
       };
-      # The crates of every Rust program with a Cargo.lock, in one folder that
-      # Cargo reads in place of crates.io, so builds need no network.
-      cargoVendor = pkgs.symlinkJoin {
-        name = "cargo-vendor";
-        paths = map (lockFile: pkgs.rustPlatform.importCargoLock { inherit lockFile; }) (
-          builtins.filter (path: baseNameOf path == "Cargo.lock") (
-            pkgs.lib.filesystem.listFilesRecursive ./suites
-          )
-        );
-      };
       # The page is coloured by tree-sitter, each language by the grammar its
       # entry in languages.toml names.
       python = pkgs.python3.withPackages (python: [ python.tree-sitter ]);
@@ -92,13 +82,11 @@
             # The languages compared. C and C++ are the shell's own gcc.
             rustc
             rustfmt
-            cargo
             go
             zig
             gooseCompiler
             faunCompiler
           ];
-          CARGO_VENDOR = cargoVendor;
           # Nixpkgs' gcc turns on fortified calls, stack protectors and the like,
           # which a C compiler elsewhere would not, and which C alone would pay for.
           hardeningDisable = [ "all" ];

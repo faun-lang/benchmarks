@@ -8,7 +8,7 @@ Consolidate and simplify. Prefer fewer commands, scripts and recipes. When two p
 
 ## Every language alike
 
-A language is defined once, in [`languages.toml`](languages.toml), with its compiler from the flake's default shell. No script, recipe, test or page names one: what a language needs, such as a build's variables or a manifest, goes in its entry, and the code reads it from there. Docs speak of each language as of the others, and a program's README says how each language's program differs.
+A language is defined once, in [`languages.toml`](languages.toml), with its compiler from the flake's default shell. No script, recipe, test or page names one: what a language needs, such as a build's variables, goes in its entry, and the code reads it from there. Docs speak of each language as of the others, and a program's README says how each language's program differs.
 
 ## Layout
 
