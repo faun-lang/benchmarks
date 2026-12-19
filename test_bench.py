@@ -364,7 +364,7 @@ class Suites(unittest.TestCase):
         self.assertEqual(selected(["bedcov"])[0], ["plb2/bedcov"])
         self.assertEqual(
             selected(["plb2", "goose-bench/sum"])[0],
-            ["goose-bench/sum", "plb2/sudoku", "plb2/bedcov", "plb2/matmul"],
+            ["goose-bench/sum", "plb2/bedcov", "plb2/matmul"],
         )
         self.assertEqual(selected(["allocation"])[0], members(PLAYLISTS["allocation"]))
         self.assertEqual(selected([]), (list(PROGRAMS), list(LANGUAGES)))
@@ -399,8 +399,8 @@ class Suites(unittest.TestCase):
             selected(["everyday", "c-tuned"])
 
     def test_an_ambiguous_or_unknown_name_is_refused_with_nearby_names(self):
-        with self.assertRaisesRegex(SystemExit, "everyday/sudoku, plb2/sudoku"):
-            named("sudoku")
+        with self.assertRaisesRegex(SystemExit, "everyday/quicksort, hbench/quicksort"):
+            named("quicksort")
         with self.assertRaisesRegex(SystemExit, "nearby: .*n-body"):
             named("nbody")
         with self.assertRaisesRegex(SystemExit, "Suites: "):
@@ -599,13 +599,15 @@ class Site(unittest.TestCase):
         def shown(path):
             return site_data.shown_source((ROOT / path).read_text(), "//")
 
-        text, found = shown("suites/plb2/sudoku/main.c")
-        self.assertTrue(text.startswith("// This file implements"))
-        self.assertNotIn("Permission is hereby granted", text)
-        self.assertEqual(found, {"lines": (3, 26), "name": "MIT license"})
-        text, found = shown("suites/plb2/sudoku/main.zig")
-        self.assertTrue(text.startswith("const std"))
-        self.assertEqual(found["name"], "MIT license")
+        notice = (
+            "// Sudoku: solve puzzles.\n// After someone's.\n\n"
+            "// Copyright (c) 2026 Someone\n"
+            "// Permission is hereby granted, free of charge, to any person\n\n"
+            "const std = 1;\n"
+        )
+        text, found = site_data.shown_source(notice, "//")
+        self.assertEqual(text, "const std = 1;\n")
+        self.assertEqual(found, {"lines": (4, 5), "name": "MIT license"})
         # A credit and a description that names a license are no notices.
         text, found = shown("suites/benchmarks-game/n-body/main.c")
         self.assertTrue(text.startswith("/* The Computer Language Benchmarks Game"))

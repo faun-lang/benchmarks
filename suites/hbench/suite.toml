@@ -11,27 +11,6 @@ check = 1000
 quick = 50_000_000
 full = 500_000_000
 
-[programs.five-body]
-tags = ["floats", "records", "simulation"]
-focus = "compute"
-check = 1000
-quick = 2_000_000
-full = 20_000_000
-
-[programs.matmul]
-tags = ["floats", "arrays", "matrices"]
-focus = "compute"
-check = 16
-quick = 1024
-full = 2048
-
-[programs.mandelbrot]
-tags = ["floats", "bits"]
-focus = "compute"
-check = 64
-quick = 1024
-full = 2048
-
 [programs.quicksort]
 tags = ["sorting", "arrays", "in place"]
 focus = "compute"
@@ -52,13 +31,6 @@ focus = "memory"
 check = 1000
 quick = 1_000_000
 full = 8_000_000
-
-[programs.binary-trees]
-tags = ["trees", "allocation", "recursion"]
-focus = "memory"
-check = 6
-quick = 16
-full = 19
 
 [programs.json-parse]
 tags = ["parser", "json", "bytes", "recursion"]

@@ -9,7 +9,6 @@
 | [havlak](havlak)       | loop finding: graph walks, small sets, a map      |
 | [json](json)           | a byte-at-a-time parser building a tree           |
 | [cd](cd)               | balanced trees keyed by points, records of floats |
-| [sieve](sieve)         | an array of flags, read and written               |
 | [towers](towers)       | linked nodes, unlinked and relinked               |
 | [permute](permute)     | recursion, and swaps in a small array             |
 

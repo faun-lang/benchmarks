@@ -4,13 +4,6 @@ upstream = "https://github.com/attractivechaos/plb2"
 license = "LICENSE"
 order = 6
 
-[programs.sudoku]
-tags = ["backtracking", "arrays", "in place"]
-focus = "compute"
-check = 1
-quick = 20
-full = 200
-
 [programs.bedcov]
 tags = ["arrays", "records", "trees"]
 focus = "compute"
