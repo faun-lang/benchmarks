@@ -1,46 +1,25 @@
-// The Computer Language Benchmarks Game
-// https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
-//
-// Zig after the C program converted by Joseph Piché
-// from the Java version by Oleg Mazurov and Isaac Gouy.
-
+// Fannkuch-redux: count the flips of every permutation's front until 0 comes first.
 const std = @import("std");
 
-const Result = struct { checksum: i64, max_flips: usize };
-
-fn fannkuchRedux(perm: []usize, perm1: []usize, count: []usize) Result {
-    const n = perm.len;
-    var max_flips: usize = 0;
-    var perm_count: usize = 0;
-    var checksum: i64 = 0;
-
-    for (perm1, 0..) |*p, i| p.* = i;
-    var r = n;
-
-    while (true) {
-        while (r != 1) : (r -= 1) count[r - 1] = r;
-
-        @memcpy(perm, perm1);
-        var flips: usize = 0;
-        while (perm[0] != 0) : (flips += 1) {
-            const k = perm[0];
-            std.mem.reverse(usize, perm[0 .. k + 1]);
-        }
-
-        max_flips = @max(max_flips, flips);
-        if (perm_count % 2 == 0) checksum += @intCast(flips) else checksum -= @intCast(flips);
-
-        // Use incremental change to generate another permutation.
-        while (true) : (r += 1) {
-            if (r == n) return .{ .checksum = checksum, .max_flips = max_flips };
-            const perm0 = perm1[0];
-            for (0..r) |i| perm1[i] = perm1[i + 1];
-            perm1[r] = perm0;
-            count[r] -= 1;
-            if (count[r] > 0) break;
-        }
-        perm_count += 1;
+fn flips(perm: []usize, order: []const usize) i64 {
+    @memcpy(perm, order);
+    var count: i64 = 0;
+    while (perm[0] != 0) : (count += 1) {
+        std.mem.reverse(usize, perm[0 .. perm[0] + 1]);
     }
+    return count;
+}
+
+// Turn the first i + 1 elements left by one, for the shortest prefix that
+// has not yet been turned i + 1 times. Returns false after the last permutation.
+fn nextPermutation(order: []usize, turns: []usize) bool {
+    for (1..order.len) |i| {
+        std.mem.rotate(usize, order[0 .. i + 1], 1);
+        turns[i] += 1;
+        if (turns[i] <= i) return true;
+        turns[i] = 0;
+    }
+    return false;
 }
 
 pub fn main(init: std.process.Init) !void {
@@ -49,17 +28,29 @@ pub fn main(init: std.process.Init) !void {
     _ = args.skip();
     const n = try std.fmt.parseInt(usize, args.next() orelse "7", 10);
 
+    const order = try gpa.alloc(usize, n);
+    defer gpa.free(order);
+    const turns = try gpa.alloc(usize, n);
+    defer gpa.free(turns);
     const perm = try gpa.alloc(usize, n);
     defer gpa.free(perm);
-    const perm1 = try gpa.alloc(usize, n);
-    defer gpa.free(perm1);
-    const count = try gpa.alloc(usize, n);
-    defer gpa.free(count);
-    const result = fannkuchRedux(perm, perm1, count);
+    for (order, turns, 0..) |*o, *t, i| {
+        o.* = i;
+        t.* = 0;
+    }
+
+    var checksum: i64 = 0;
+    var max_flips: i64 = 0;
+    var index: usize = 0;
+    while (true) : (index += 1) {
+        const count = flips(perm, order);
+        checksum += if (index % 2 == 0) count else -count;
+        max_flips = @max(max_flips, count);
+        if (!nextPermutation(order, turns)) break;
+    }
 
     var buffer: [256]u8 = undefined;
     var stdout = std.Io.File.stdout().writer(init.io, &buffer);
-    const out = &stdout.interface;
-    try out.print("{d}\nPfannkuchen({d}) = {d}\n", .{ result.checksum, n, result.max_flips });
-    try out.flush();
+    try stdout.interface.print("{}\nPfannkuchen({}) = {}\n", .{ checksum, n, max_flips });
+    try stdout.interface.flush();
 }
