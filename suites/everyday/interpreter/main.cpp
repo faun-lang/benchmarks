@@ -115,6 +115,7 @@ std::uint64_t evaluate(const Expr& expr, const std::vector<std::uint64_t>& argum
 }
 
 int main(int argc, char** argv) {
+    std::ios::sync_with_stdio(false);
     if (argc < 2) {
         std::println(stderr, "usage: interpreter N < PROGRAM");
         return 2;

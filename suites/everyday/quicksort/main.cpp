@@ -18,6 +18,7 @@ void sort(std::span<T> items) {
 }
 
 int main() {
+    std::ios::sync_with_stdio(false);
     std::vector<std::uint64_t> numbers;
     for (std::uint64_t number; std::cin >> number;) numbers.push_back(number);
     if (numbers.empty()) return 1;

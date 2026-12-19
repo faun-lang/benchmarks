@@ -27,5 +27,6 @@ bool solve(std::string& board) {
 }
 
 int main() {
+    std::ios::sync_with_stdio(false);
     for (std::string board; std::cin >> board;) std::println("{}", solve(board) ? board : "no solution");
 }

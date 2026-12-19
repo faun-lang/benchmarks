@@ -92,6 +92,7 @@ public:
 };
 
 int main() {
+    std::ios::sync_with_stdio(false);
     for (std::string line; std::getline(std::cin, line);) {
         if (auto value = Parser(line).line()) std::println("{}", *value);
         else std::println("error");

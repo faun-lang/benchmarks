@@ -36,6 +36,7 @@ public:
 };
 
 int main() {
+    std::ios::sync_with_stdio(false);
     Cart cart;
     std::vector<Cart> saved;
     std::string command, name;

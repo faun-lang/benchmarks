@@ -32,6 +32,7 @@ std::optional<unsigned> walk(std::string& maze, std::size_t stride, std::size_t 
 }
 
 int main() {
+    std::ios::sync_with_stdio(false);
     std::ostringstream text;
     text << std::cin.rdbuf();
     std::string maze = std::move(text).str();
