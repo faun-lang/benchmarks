@@ -24,6 +24,7 @@ struct Purchase {
 };
 
 int main() {
+    std::ios::sync_with_stdio(false);
     std::vector<Purchase> purchases;
     Purchase purchase;
     while (std::cin >> purchase.customer >> purchase.item >> purchase.cents)
