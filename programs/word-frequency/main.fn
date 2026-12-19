@@ -1,8 +1,8 @@
-# Word frequency: count the words of a text, and print the most frequent.
+# Word frequency: count the words of a text, and print the twenty most frequent.
 
 import std {Reverse}
 
-# Part of a word: a letter, or any of a character that takes several bytes.
+# Part of a word: a letter, or any byte of a character past ASCII.
 in_word : U8 -> Bool
 in_word(byte) -> byte.is_ascii_letter() | byte >= 128
 
@@ -16,11 +16,12 @@ words(text, found) -> (
   else words(rest, found.append(Str.from_utf8(word.map(.to_ascii_lower())).ok_or("")))
 )
 
-# The number of words, and the 20 most frequent, words as frequent in order.
+# The number of different words, and the twenty most frequent, words as
+# frequent in order.
 report : Map(Str, Nat) -> List(Str)
 report(counts) -> (
-  entries = counts.to_list().sort_on(|(word, n)| (Reverse(n), word))
-  ["${entries.len()} words", *entries.take(20).map(|(word, n)| "${n}\t${word}")]
+  entries = counts.to_list().sort_on(|(word, count)| (Reverse(count), word))
+  ["${entries.len()} words", *entries.take(20).map(|(word, count)| "${count}\t${word}")]
 )
 
 main!(host) -> host.run_stdin!(|{stdin, *}| report(Map.counted(words(stdin, []))).join("\n"))
