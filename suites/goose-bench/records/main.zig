@@ -1,11 +1,43 @@
 // Records: log events of four kinds and sizes, and add the log up four times.
 // This repo's Zig, after Goose's bench/goose/records_var.goose (Apache-2.0): the
-// log is a list of tagged unions, and a word is an allocation of its own. Uses
-// ../../../lib/rng/rng.zig.
+// log is a list of tagged unions, and a word is an allocation of its own.
 
 const std = @import("std");
 const Allocator = std.mem.Allocator;
-const rng = @import("rng");
+
+/// The xorshift64 state after `x`.
+fn next(x: u64) u64 {
+    var v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    return v;
+}
+
+/// The states after a seed, each the next of the one before.
+const Stream = struct {
+    state: u64,
+
+    fn init(seed: u64) Stream {
+        return .{ .state = seed };
+    }
+
+    /// The next state.
+    fn take(stream: *Stream) u64 {
+        stream.state = next(stream.state);
+        return stream.state;
+    }
+
+    /// The next state, reduced into [0, k).
+    fn below(stream: *Stream, k: u64) u64 {
+        return stream.take() % k;
+    }
+};
+
+/// The lowercase letter a state picks.
+fn letter(state: u64) u8 {
+    return 'a' + @as(u8, @intCast(state % 26));
+}
 
 const passes = 4;
 
@@ -17,9 +49,9 @@ const Event = union(enum) {
 };
 
 fn word(gpa: Allocator, seed: u64) ![]u8 {
-    var r: rng.Stream = .init(seed);
+    var r: Stream = .init(seed);
     const w = try gpa.alloc(u8, 4 + r.below(12));
-    for (w) |*c| c.* = rng.letter(r.take());
+    for (w) |*c| c.* = letter(r.take());
     return w;
 }
 
@@ -34,7 +66,7 @@ pub fn main(init: std.process.Init) !void {
         for (log.items) |e| if (e == .say) gpa.free(e.say.text);
         log.deinit(gpa);
     }
-    var r: rng.Stream = .init(12345);
+    var r: Stream = .init(12345);
     for (0..n) |_| {
         const s = r.take();
         const k = s % 8;

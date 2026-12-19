@@ -1,11 +1,19 @@
 // Calc: write small expressions, damage a quarter, parse each into a tree and work it out.
 // This repo's Zig, after Goose's bench/goose/calc.goose (Apache-2.0): each node
 // is an allocation of its own, an error is one of Zig's errors, and the tree
-// is freed after each expression, however it ends. Uses ../../../lib/rng/rng.zig.
+// is freed after each expression, however it ends.
 
 const std = @import("std");
 const Allocator = std.mem.Allocator;
-const rng = @import("rng");
+
+/// The xorshift64 state after `x`.
+fn next(x: u64) u64 {
+    var v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    return v;
+}
 
 const CalcError = error{ Eof, Paren, Token, DivideByZero } || Allocator.Error;
 
@@ -15,7 +23,7 @@ fn emitNum(gpa: Allocator, text: *std.ArrayList(u8), v: u64) !void {
 }
 
 fn generate(gpa: Allocator, text: *std.ArrayList(u8), depth: u64, seed: u64) !u64 {
-    var r = rng.next(seed);
+    var r = next(seed);
     const k = r % 8;
     if (depth == 0 or k == 0) {
         try emitNum(gpa, text, 1 + (r >> 8) % 99);
@@ -33,7 +41,7 @@ fn generate(gpa: Allocator, text: *std.ArrayList(u8), depth: u64, seed: u64) !u6
     }
     r = try generate(gpa, text, depth - 1, r);
     try text.appendSlice(gpa, &.{ ' ', "+-*/"[(r >> 16) % 4], ' ' });
-    return generate(gpa, text, depth - 1, rng.next(r));
+    return generate(gpa, text, depth - 1, next(r));
 }
 
 fn corrupt(gpa: Allocator, text: *std.ArrayList(u8), seed: u64) !void {
@@ -183,7 +191,7 @@ pub fn main(init: std.process.Init) !void {
     var sum: u64 = 0;
     var chars: usize = 0;
     for (0..n) |_| {
-        seed = rng.next(seed);
+        seed = next(seed);
         text.clearRetainingCapacity();
         const s = try generate(gpa, &text, 3 + seed % 4, seed >> 8);
         try corrupt(gpa, &text, s);

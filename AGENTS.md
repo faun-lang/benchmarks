@@ -18,7 +18,7 @@ Other repositories read this one from a read-only copy, as a flake input. faun-l
 
 ## Writing a program
 
-- Use the language's standard library before writing a helper. Code that several programs share goes in [`lib`](lib).
+- Use the language's standard library before writing a helper. A program is one file in each language: code that several programs share is written out in each.
 - Write the program plainly, as its language's own people would. Where it is slow, let it be slow rather than work around the language or its compiler.
 - Handle a missing or malformed argument however reads simplest: a default, exiting 0, or exiting with an error. Programs need not agree, since the harness always passes one.
 - Keep the header comment to a few lines. The README has the detail.

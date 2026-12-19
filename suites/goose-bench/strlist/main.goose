@@ -6,7 +6,18 @@
 // the elements are 32 bytes of pointer/size/capacity before any characters.
 // Word lengths here run 3..20, straddling the SSO boundary on purpose.
 
-import rng;
+// xorshift64, from Goose's bench/goose/rng.goose, which every Goose
+// benchmark shares, so that every language generates the same input.
+fn xs_next(x: u64) -> u64 {
+    var v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    v
+}
+
+// Reduction into [0, k), as C's uint64_t modulo; the result fits an i64.
+fn xs_mod(x: u64, k: i64) -> i64 { (x % k as u64) as! i64 }
 import std;
 
 let N = 400000;                          // BENCH_N

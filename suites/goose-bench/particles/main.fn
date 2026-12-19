@@ -1,8 +1,16 @@
 # Particles: drop particles under gravity for 200 steps, bouncing off the floor.
 
-package {uses: {rng: "../../../lib/rng/rng"}}
+# The xorshift64 state after `x`.
+next : U64 -> U64
+next(x) -> (
+  x = x ^ (x << 13)
+  x = x ^ (x >> 7)
+  x ^ (x << 17)
+)
 
-import rng {seeds}
+# The `count` states after `seed`, each the next of the one before.
+seeds : (U64, Nat) -> List(U64)
+seeds(seed, count) -> List.range(count).trail(seed, |seed, _| next(seed))
 
 Vec3 : {x: F32, y: F32, z: F32}.(
   of : (F32, F32, F32) -> Vec3

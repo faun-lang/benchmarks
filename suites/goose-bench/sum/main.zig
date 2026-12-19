@@ -1,9 +1,37 @@
 // Sum: build a flat array of numbers, and scan it eight times.
 // This repo's Zig, after Goose's bench/goose/sum.goose (Apache-2.0): the
-// control, whose data is flat in every language. Uses ../../../lib/rng/rng.zig.
+// control, whose data is flat in every language.
 
 const std = @import("std");
-const rng = @import("rng");
+
+/// The xorshift64 state after `x`.
+fn next(x: u64) u64 {
+    var v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    return v;
+}
+
+/// The states after a seed, each the next of the one before.
+const Stream = struct {
+    state: u64,
+
+    fn init(seed: u64) Stream {
+        return .{ .state = seed };
+    }
+
+    /// The next state.
+    fn take(stream: *Stream) u64 {
+        stream.state = next(stream.state);
+        return stream.state;
+    }
+
+    /// The next state, reduced into [0, k).
+    fn below(stream: *Stream, k: u64) u64 {
+        return stream.take() % k;
+    }
+};
 
 const passes = 8;
 
@@ -13,7 +41,7 @@ pub fn main(init: std.process.Init) !void {
     _ = args.skip();
     const n = try std.fmt.parseInt(usize, args.next() orelse return error.Usage, 10);
 
-    var r: rng.Stream = .init(12345);
+    var r: Stream = .init(12345);
     const data = try gpa.alloc(i32, n);
     defer gpa.free(data);
     for (data) |*x| x.* = @intCast(r.below(1000));

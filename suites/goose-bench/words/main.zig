@@ -1,10 +1,43 @@
 // Words: count how often each word of a text appears, in a hash map.
 // This repo's Zig, after Goose's bench/goose/words_dictionary.goose
 // (Apache-2.0): the standard string map, its keys being parts of the text.
-// Uses ../../../lib/rng/rng.zig.
+//
 
 const std = @import("std");
-const rng = @import("rng");
+
+/// The xorshift64 state after `x`.
+fn next(x: u64) u64 {
+    var v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    return v;
+}
+
+/// The states after a seed, each the next of the one before.
+const Stream = struct {
+    state: u64,
+
+    fn init(seed: u64) Stream {
+        return .{ .state = seed };
+    }
+
+    /// The next state.
+    fn take(stream: *Stream) u64 {
+        stream.state = next(stream.state);
+        return stream.state;
+    }
+
+    /// The next state, reduced into [0, k).
+    fn below(stream: *Stream, k: u64) u64 {
+        return stream.take() % k;
+    }
+};
+
+/// The lowercase letter a state picks.
+fn letter(state: u64) u8 {
+    return 'a' + @as(u8, @intCast(state % 26));
+}
 
 pub fn main(init: std.process.Init) !void {
     const gpa = init.gpa;
@@ -14,7 +47,7 @@ pub fn main(init: std.process.Init) !void {
     const vocab = n / 10 + 16;
 
     // A vocabulary of words, indexed randomly to build the text.
-    var r: rng.Stream = .init(12345);
+    var r: Stream = .init(12345);
     const dict = try gpa.alloc([]u8, vocab);
     defer {
         for (dict) |w| gpa.free(w);
@@ -22,7 +55,7 @@ pub fn main(init: std.process.Init) !void {
     }
     for (dict) |*w| {
         w.* = try gpa.alloc(u8, 3 + r.below(12));
-        for (w.*) |*c| c.* = rng.letter(r.take());
+        for (w.*) |*c| c.* = letter(r.take());
     }
     // A text of n words drawn with a skew towards the front of the vocabulary.
     var text: std.ArrayList(u8) = .empty;

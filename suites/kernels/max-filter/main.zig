@@ -1,10 +1,37 @@
 // Max filter: the brightest value within a circle of radius 26 around each
 // pixel of a colour image, after Halide's apps/max_filter (MIT), over a
-// window of a taller image that moves down a row each round. Uses
-// ../../../lib/rng/rng.zig.
+// window of a taller image that moves down a row each round.
 
 const std = @import("std");
-const rng = @import("rng");
+
+/// The xorshift64 state after `x`.
+fn next(x: u64) u64 {
+    var v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    return v;
+}
+
+/// The states after a seed, each the next of the one before.
+const Stream = struct {
+    state: u64,
+
+    fn init(seed: u64) Stream {
+        return .{ .state = seed };
+    }
+
+    /// The next state.
+    fn take(stream: *Stream) u64 {
+        stream.state = next(stream.state);
+        return stream.state;
+    }
+
+    /// The next state, reduced into [0, k).
+    fn below(stream: *Stream, k: u64) u64 {
+        return stream.take() % k;
+    }
+};
 
 const rounds = 2;
 const radius = 26;
@@ -76,7 +103,7 @@ pub fn main(init: std.process.Init) !void {
     const n = w * h;
     const input = try gpa.alloc(f32, 3 * stride);
     defer gpa.free(input);
-    var stream = rng.Stream.init(12345);
+    var stream = Stream.init(12345);
     for (input) |*v| v.* = @as(f32, @floatFromInt(stream.below(65535) + 1)) / 65535.0;
     var levels: [slices][]f32 = undefined;
     for (&levels) |*level| level.* = try gpa.alloc(f32, (top + h) * w);

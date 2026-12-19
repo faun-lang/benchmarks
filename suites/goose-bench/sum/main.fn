@@ -1,8 +1,20 @@
 # Sum: fill a list with numbers, and add them up eight times.
 
-package {uses: {rng: "../../../lib/rng/rng"}}
+# The xorshift64 state after `x`.
+next : U64 -> U64
+next(x) -> (
+  x = x ^ (x << 13)
+  x = x ^ (x >> 7)
+  x ^ (x << 17)
+)
 
-import rng {seeds, below}
+# The `count` states after `seed`, each the next of the one before.
+seeds : (U64, Nat) -> List(U64)
+seeds(seed, count) -> List.range(count).trail(seed, |seed, _| next(seed))
+
+# The number below `n` a state picks.
+below : (U64, Nat) -> Nat
+below(seed, n) -> (seed % U64.wrap(n)).to_nat()
 
 numbers : Nat -> List(Nat)
 numbers(count) -> seeds(12345, count).map(|seed| below(seed, 1000))

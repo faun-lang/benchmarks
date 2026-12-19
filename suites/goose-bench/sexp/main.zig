@@ -1,11 +1,24 @@
 // Sexp: write a text of nested lists, parse it into trees, and walk them four times.
 // This repo's Zig, after Goose's bench/goose/sexp.goose (Apache-2.0): each node
 // is an allocation of its own, a list naming its last item and each item the
-// one before, and each symbol is copied. Uses ../../../lib/rng/rng.zig.
+// one before, and each symbol is copied.
 
 const std = @import("std");
 const Allocator = std.mem.Allocator;
-const rng = @import("rng");
+
+/// The xorshift64 state after `x`.
+fn next(x: u64) u64 {
+    var v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    return v;
+}
+
+/// The lowercase letter a state picks.
+fn letter(state: u64) u8 {
+    return 'a' + @as(u8, @intCast(state % 26));
+}
 
 const depth = 4;
 const passes = 4;
@@ -13,13 +26,13 @@ const passes = 4;
 fn emitSym(gpa: Allocator, text: *std.ArrayList(u8), seed: u64) !void {
     var r = seed;
     for (0..3 + r % 12) |_| {
-        r = rng.next(r);
-        try text.append(gpa, rng.letter(r));
+        r = next(r);
+        try text.append(gpa, letter(r));
     }
 }
 
 fn generate(gpa: Allocator, text: *std.ArrayList(u8), level: u32, seed: u64) !u64 {
-    var r = rng.next(seed);
+    var r = next(seed);
     if (level == 0 or r % 4 == 0) {
         if ((r >> 8) % 2 == 0) {
             try emitSym(gpa, text, r);

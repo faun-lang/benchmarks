@@ -2,10 +2,18 @@
 // eight around it, working out each pixel's index.
 // This repo's Zig, after Goose's bench/goose/blur.goose (Apache-2.0): slices
 // are bounds-checked in ReleaseSafe only, so this ReleaseFast build checks
-// none. Uses ../../../lib/rng/rng.zig.
+// none.
 
 const std = @import("std");
-const rng = @import("rng");
+
+/// The xorshift64 state after `x`.
+fn next(x: u64) u64 {
+    var v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    return v;
+}
 
 const passes = 16;
 
@@ -41,7 +49,7 @@ pub fn main(init: std.process.Init) !void {
     @memset(b, 0);
     var r: u64 = 12345;
     for (a) |*v| {
-        r = rng.next(r);
+        r = next(r);
         v.* = @intCast(r % 256);
     }
     for (0..passes / 2) |_| {
