@@ -1,0 +1,8 @@
+origin = "everyday"
+topic = "Text and parsing"
+tags = ["parser", "expressions", "recursion", "error handling"]
+focus = "text"
+input = "sums"
+check = 300
+quick = 200_000
+full = 5_000_000

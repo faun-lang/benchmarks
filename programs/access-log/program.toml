@@ -1,0 +1,8 @@
+origin = "everyday"
+topic = "Text and parsing"
+tags = ["parser", "logs", "strings", "records", "hash map", "dictionary", "sorting", "error handling"]
+focus = "text"
+input = "access"
+check = 300
+quick = 100_000
+full = 3_000_000

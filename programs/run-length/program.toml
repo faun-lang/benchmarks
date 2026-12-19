@@ -1,0 +1,8 @@
+origin = "everyday"
+topic = "Text and parsing"
+tags = ["strings", "compression", "recursion"]
+focus = "text"
+input = "runs"
+check = 30
+quick = 50_000
+full = 2_000_000

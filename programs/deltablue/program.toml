@@ -1,0 +1,6 @@
+origin = "are-we-fast-yet"
+tags = ["records", "tagged unions", "graph"]
+focus = "abstraction"
+check = 100
+quick = 60_000
+full = 600_000

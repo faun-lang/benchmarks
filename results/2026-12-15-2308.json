@@ -26,7 +26,7 @@
   "guarded": true,
   "programs": [
     {
-      "program": "polybench/jacobi-2d",
+      "program": "jacobi-2d",
       "language": "c",
       "fingerprint": "7b443d61b858caa5553e9663be6ee7c2f4768bce3830cbbeb0087e5e05fcec5b",
       "size": 1000,
@@ -199,7 +199,7 @@
       ]
     },
     {
-      "program": "polybench/jacobi-2d",
+      "program": "jacobi-2d",
       "language": "rust",
       "fingerprint": "fb85771eddf7ff975d07a54ffb48b3159f0f30d4bbceeff7de0b869dd9c23df2",
       "size": 1000,
@@ -372,7 +372,7 @@
       ]
     },
     {
-      "program": "polybench/jacobi-2d",
+      "program": "jacobi-2d",
       "language": "go",
       "fingerprint": "24a1c48ebae314bbd831e3b7c46af8e4704b558f5ebd0a9effb1ae2cfa141cd8",
       "size": 1000,
@@ -545,7 +545,7 @@
       ]
     },
     {
-      "program": "polybench/jacobi-2d",
+      "program": "jacobi-2d",
       "language": "zig",
       "fingerprint": "3351b9cba063e59ef966fcc4757dbb46ed06e01fa8f7820d5f010efefbc78a78",
       "size": 1000,
@@ -686,7 +686,7 @@
       ]
     },
     {
-      "program": "polybench/jacobi-2d",
+      "program": "jacobi-2d",
       "language": "goose",
       "fingerprint": "dd65366e012340e1ae324b10f3ba5604a4fa1d138e83cac89c30b28daf9c6710",
       "size": 1000,
@@ -859,7 +859,7 @@
       ]
     },
     {
-      "program": "polybench/jacobi-2d",
+      "program": "jacobi-2d",
       "language": "faun",
       "fingerprint": "bce69547b9a3c8996db31062c46df8c1964961859101c11242561e8276a53908",
       "size": 1000,
@@ -1000,7 +1000,7 @@
       ]
     },
     {
-      "program": "polybench/seidel-2d",
+      "program": "seidel-2d",
       "language": "c",
       "fingerprint": "074cc32099e161d3303ffe0faf0804625fb8d6514f4c74eba90e4b16bd506263",
       "size": 1000,
@@ -1173,7 +1173,7 @@
       ]
     },
     {
-      "program": "polybench/seidel-2d",
+      "program": "seidel-2d",
       "language": "rust",
       "fingerprint": "143e11fccf6b0ad83a3d9abbf4a206c3af59f394a56e86fd0c5be87ca8ca2b11",
       "size": 1000,
@@ -1346,7 +1346,7 @@
       ]
     },
     {
-      "program": "polybench/seidel-2d",
+      "program": "seidel-2d",
       "language": "go",
       "fingerprint": "e34cd4ba715dc2fa2b495be328fbd3552663b72058069772c4c74f3fe2264557",
       "size": 1000,
@@ -1519,7 +1519,7 @@
       ]
     },
     {
-      "program": "polybench/seidel-2d",
+      "program": "seidel-2d",
       "language": "zig",
       "fingerprint": "985c84faa5eab661204e8fe043a3943483ee728da3b6170f3061fdb6dd66681c",
       "size": 1000,
@@ -1660,7 +1660,7 @@
       ]
     },
     {
-      "program": "polybench/seidel-2d",
+      "program": "seidel-2d",
       "language": "goose",
       "fingerprint": "a21d2993ade5cd69e5996560e724015c07e156d91576146cedbf13409488e9e1",
       "size": 1000,
@@ -1833,7 +1833,7 @@
       ]
     },
     {
-      "program": "polybench/seidel-2d",
+      "program": "seidel-2d",
       "language": "faun",
       "fingerprint": "a362b30fb7e43b76c3397a8ba8fb1731431ed7471db037ff891d27a31118e7a9",
       "size": 1000,
@@ -2006,7 +2006,7 @@
       ]
     },
     {
-      "program": "polybench/lu",
+      "program": "lu",
       "language": "c",
       "fingerprint": "3e884206024549a8d74f0b2733eedd290e13155c67902ac25d452d8750bec5dc",
       "size": 1000,
@@ -2179,7 +2179,7 @@
       ]
     },
     {
-      "program": "polybench/lu",
+      "program": "lu",
       "language": "rust",
       "fingerprint": "2d81e346a1901a68256b5e74e0d3d1755051c5ff7db8a7dbc35718f20269ac20",
       "size": 1000,
@@ -2320,7 +2320,7 @@
       ]
     },
     {
-      "program": "polybench/lu",
+      "program": "lu",
       "language": "go",
       "fingerprint": "6d826c64a698ebefc15dc2b289e55c30d12825f3b55d01b04dc85f8f9e40347d",
       "size": 1000,
@@ -2461,7 +2461,7 @@
       ]
     },
     {
-      "program": "polybench/lu",
+      "program": "lu",
       "language": "zig",
       "fingerprint": "5eca2ef0eba2194075825f3f1351ca94425b6c11929be73ee776e09477e5ffd5",
       "size": 1000,
@@ -2602,7 +2602,7 @@
       ]
     },
     {
-      "program": "polybench/lu",
+      "program": "lu",
       "language": "goose",
       "fingerprint": "ec20c017e4f114566dee9cfef987f09290960e7ef5026fe283c5fb576f746712",
       "size": 1000,
@@ -2775,7 +2775,7 @@
       ]
     },
     {
-      "program": "polybench/lu",
+      "program": "lu",
       "language": "faun",
       "fingerprint": "6aa48d48a4650927ec59dfbd3d4218fe54c793ceabc8ea91647d719ad1c958c4",
       "size": 1000,
@@ -2948,7 +2948,7 @@
       ]
     },
     {
-      "program": "polybench/correlation",
+      "program": "correlation",
       "language": "c",
       "fingerprint": "b4f5f6ceeddcfa77b72644bdccc6855f7d2868f08205555b2c485d54378ce609",
       "size": 800,
@@ -3121,7 +3121,7 @@
       ]
     },
     {
-      "program": "polybench/correlation",
+      "program": "correlation",
       "language": "rust",
       "fingerprint": "75047bf0b6d2613fc28cb4ecc9043f0fb4c812900e608db4feab381d65c9fdc1",
       "size": 800,
@@ -3294,7 +3294,7 @@
       ]
     },
     {
-      "program": "polybench/correlation",
+      "program": "correlation",
       "language": "go",
       "fingerprint": "e0a962238077910d17e2ded9136464d6df620e1e6ce569b4c07a3918292b77c0",
       "size": 800,
@@ -3435,7 +3435,7 @@
       ]
     },
     {
-      "program": "polybench/correlation",
+      "program": "correlation",
       "language": "zig",
       "fingerprint": "dd65fcf268cda45b13c811ae137f6187f2522f60d99161f9b0f98e1af83659fa",
       "size": 800,
@@ -3576,7 +3576,7 @@
       ]
     },
     {
-      "program": "polybench/correlation",
+      "program": "correlation",
       "language": "goose",
       "fingerprint": "a538af5c736ed2f8f9abb2e22f91cbcf205dbf122ca8564334f05085c406c593",
       "size": 800,
@@ -3749,7 +3749,7 @@
       ]
     },
     {
-      "program": "polybench/correlation",
+      "program": "correlation",
       "language": "faun",
       "fingerprint": "40ad6365af70a7c55a3aa4a3745e865a99c137ff00c23ef2e42765e133c86875",
       "size": 800,

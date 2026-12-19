@@ -1,0 +1,8 @@
+origin = "everyday"
+topic = "Ideas"
+tags = ["interfaces", "traits", "polymorphism", "virtual methods", "function pointers", "tagged unions"]
+focus = "abstraction"
+file = "stages.txt"
+check = 1000
+quick = 2_000_000
+full = 200_000_000

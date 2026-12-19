@@ -1,0 +1,6 @@
+origin = "goose-bench"
+tags = ["trees", "allocation"]
+focus = "memory"
+check = 8
+quick = 15
+full = 19

@@ -1,0 +1,6 @@
+origin = "are-we-fast-yet"
+tags = ["graph", "hash map", "sets"]
+focus = "memory"
+check = 2
+quick = 200
+full = 2000

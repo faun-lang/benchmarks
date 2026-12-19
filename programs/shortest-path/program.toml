@@ -1,0 +1,8 @@
+origin = "everyday"
+topic = "Data structures"
+tags = ["maze", "graph", "breadth-first search", "grid"]
+focus = "compute"
+input = "maze"
+check = 20
+quick = 400
+full = 5000

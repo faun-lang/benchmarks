@@ -1,0 +1,6 @@
+origin = "hbench"
+tags = ["bits", "bytes"]
+focus = "compute"
+check = 1
+quick = 64
+full = 512

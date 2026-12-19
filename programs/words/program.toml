@@ -1,0 +1,6 @@
+origin = "goose-bench"
+tags = ["hash map", "strings"]
+focus = "text"
+check = 1000
+quick = 500_000
+full = 4_000_000

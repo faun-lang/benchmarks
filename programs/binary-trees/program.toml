@@ -1,0 +1,6 @@
+origin = "benchmarks-game"
+tags = ["trees", "allocation", "recursion", "allocation"]
+focus = "memory"
+check = 10
+quick = 16
+full = 21

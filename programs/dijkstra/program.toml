@@ -1,0 +1,6 @@
+origin = "hbench"
+tags = ["graph", "arrays"]
+focus = "memory"
+check = 1000
+quick = 100_000
+full = 1_000_000

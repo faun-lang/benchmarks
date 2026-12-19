@@ -1,0 +1,6 @@
+origin = "goose-bench"
+tags = ["parser", "trees", "errors", "allocation"]
+focus = "text"
+check = 1000
+quick = 100_000
+full = 400_000

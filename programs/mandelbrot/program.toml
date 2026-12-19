@@ -1,0 +1,6 @@
+origin = "benchmarks-game"
+tags = ["floats", "bitmaps", "loops", "bits"]
+focus = "compute"
+check = 200
+quick = 400
+full = 4000

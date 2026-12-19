@@ -1,0 +1,6 @@
+origin = "koka"
+tags = ["lists", "sharing", "allocation"]
+focus = "memory"
+check = 8
+quick = 12
+full = 13
