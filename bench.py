@@ -285,11 +285,11 @@ def sized(language):
 def build_command(program, language):
     """How a program is built in a language, before `{output}` and `{size}`
     are filled in: by its `manifest_build` where its folder has the
-    language's manifest, and with any libraries its suite.toml links."""
+    language's manifest."""
     spec = LANGUAGES[language]
     manifest = "manifest" in spec and (folder_of(program) / spec["manifest"]).exists()
     command = spec["manifest_build"] if manifest else spec["build"]
-    return command + PROGRAMS[program].get("link", {}).get(language, [])
+    return command
 
 
 def build_environment(language):
