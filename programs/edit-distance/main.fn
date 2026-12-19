@@ -20,14 +20,14 @@ along(corner, left, [up, *above], letter, [other, *to]) -> (
 )
 along(_, _, _, _, _) -> []
 
-answer : Str -> Str
-answer(line) -> line.split(" ") is (
+compared : Str -> Str
+compared(line) -> line.split(" ") is (
   [from, to] then "${from} ${to} ${distance(from.to_utf8(), to.to_utf8())}"
   _ then "not two words"
 )
 
 main!(host) -> (
   host.stdin.lines!() is Ok(lines) else return host.exit!(1)
-  host.print_lines!(lines.map(answer))
+  host.print_lines!(lines.map(compared))
   host.exit!(0)
 )
