@@ -1242,9 +1242,7 @@ def source(program, language):
         "name": spec["name"],
         "tuned": not plain(language),
         # As the measure counts them, of the whole file.
-        "lines": lines_of_code(
-            whole, spec["comment"], spec.get("preamble"), spec.get("checks")
-        ),
+        "lines": lines_of_code(whole, spec["comment"], spec.get("checks")),
         "url": url,
         "license": found
         and {

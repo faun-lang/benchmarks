@@ -64,11 +64,7 @@ def tuned_versions(languages):
         for name in sorted(names):
             label = name.removesuffix(f".{suffix}")
             rest = label.removeprefix("tuned")
-            tuned = {
-                key: value
-                for key, value in spec.items()
-                if key not in ("baseline", "manifest", "manifest_build")
-            }
+            tuned = {key: value for key, value in spec.items() if key != "baseline"}
             found[f"{language}-{label}"] = tuned | {
                 "name": f"{spec['name']} tuned" + (f" {rest}" if rest else ""),
                 "source": name,
@@ -280,16 +276,6 @@ def sized(language):
     return any("{size}" in part for part in LANGUAGES[language]["build"])
 
 
-def build_command(program, language):
-    """How a program is built in a language, before `{output}` and `{size}`
-    are filled in: by its `manifest_build` where its folder has the
-    language's manifest."""
-    spec = LANGUAGES[language]
-    manifest = "manifest" in spec and (folder_of(program) / spec["manifest"]).exists()
-    command = spec["manifest_build"] if manifest else spec["build"]
-    return command
-
-
 def build_environment(language):
     """The variables a language's build is run with."""
     return {
@@ -314,7 +300,7 @@ def build(program, language, nonce, which="check"):
         size = str(PROGRAMS[program].get(which, ""))
         command = [
             part.replace("{output}", str(output)).replace("{size}", size)
-            for part in build_command(program, language)
+            for part in LANGUAGES[language]["build"]
         ]
         return measured(
             command, cwd=folder, alone=True, environment=build_environment(language)
@@ -469,34 +455,6 @@ def uncommented(source, comment):
     return source
 
 
-def without_preamble(source, keyword):
-    """`source`, its comments gone already, without a leading block that
-    starts with `keyword` and runs to its brace's match, as Faun's
-    `package {...}`, on one line or several. Braces in strings are passed
-    over."""
-    found = keyword and re.match(rf"\s*{re.escape(keyword)}\s*{{", source)
-    if not found:
-        return source
-    depth, at, quote = 0, found.end() - 1, None
-    while at < len(source):
-        char = source[at]
-        if quote:
-            if char == "\\":
-                at += 1
-            elif char == quote:
-                quote = None
-        elif char in "'\"":
-            quote = char
-        elif char == "{":
-            depth += 1
-        elif char == "}":
-            depth -= 1
-            if depth == 0:
-                return source[at + 1 :]
-        at += 1
-    return source
-
-
 def without_checks(source, keyword):
     """`source`, its comments gone already, without its statements that start
     with `keyword`, as Faun's `expect`, at the top level or in a block: each
@@ -546,16 +504,15 @@ def bracket_depth(line):
     return depth
 
 
-def counted(source, comment, preamble=None, checks=None):
-    """What of `source` counts as its code: neither its comments, nor a
-    preamble that only names its packages, nor its checks."""
-    found = without_preamble(uncommented(source, comment), preamble)
-    return without_checks(found, checks)
+def counted(source, comment, checks=None):
+    """What of `source` counts as its code: neither its comments nor its
+    checks."""
+    return without_checks(uncommented(source, comment), checks)
 
 
-def stripped(source, comment, preamble=None, checks=None):
+def stripped(source, comment, checks=None):
     """`source` as it counts, each run of white space one space."""
-    found = counted(source, comment, preamble, checks)
+    found = counted(source, comment, checks)
     return re.sub(r"\s+", " ", found).strip()
 
 
@@ -594,23 +551,21 @@ def source_bytes(program, language):
     spec = LANGUAGES[language]
     source = (folder_of(program) / spec["source"]).read_text()
     # Level 1, as the benchmarks game compresses them.
-    found = stripped(source, spec["comment"], spec.get("preamble"), spec.get("checks"))
+    found = stripped(source, spec["comment"], spec.get("checks"))
     return len(gzip.compress(found.encode(), 1, mtime=0))
 
 
-def lines_of_code(source, comment, preamble=None, checks=None):
-    """How many lines of `source` hold something besides comments, a
-    preamble and checks."""
-    found = counted(source, comment, preamble, checks)
+def lines_of_code(source, comment, checks=None):
+    """How many lines of `source` hold something besides comments and
+    checks."""
+    found = counted(source, comment, checks)
     return sum(1 for line in found.splitlines() if line.strip())
 
 
 def source_lines(program, language):
     spec = LANGUAGES[language]
     source = (folder_of(program) / spec["source"]).read_text()
-    return lines_of_code(
-        source, spec["comment"], spec.get("preamble"), spec.get("checks")
-    )
+    return lines_of_code(source, spec["comment"], spec.get("checks"))
 
 
 def first_line(path):
@@ -693,7 +648,7 @@ def build_parts(program, language, which):
     files.append(ROOT / "tools/measure.c")
     return {
         "machine": machine(),
-        "build": build_command(program, language),
+        "build": LANGUAGES[language]["build"],
         # A path in the Nix store names the exact compiler where the build runs
         # it directly. Where a script runs it, the path is the shell's, so the
         # compiler's version, which names its revision, is kept too.

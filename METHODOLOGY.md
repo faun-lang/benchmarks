@@ -54,7 +54,7 @@ Faster programs are welcome as tuned versions: a tuned version that beats the ot
 
   Cycles, instructions and branch misses are counted together, and the cache misses together, so each group covers the same span. A processor has only a few counters, and another program, such as one watching the machine, may hold some; a group that could not be counted for the whole run is left out rather than estimated.
 - **Binary:** the stripped program's size. C, C++ and Rust link the C library dynamically, and C++ its own standard library too, so neither is counted; a program that links no library dynamically, as Go's and Zig's do, counts all of its code.
-- **Source**, two ways, leaving out Faun's `package {...}` block, which only names the packages a program uses, as Go's `go.mod` and Rust's `Cargo.toml` are not counted, and its `expect` tests, as Go's and Rust's tests in files of their own are not:
+- **Source**, two ways, leaving out Faun's `expect` tests, as Go's and Rust's tests in files of their own are not:
   - **Lines:** those that are neither blank nor only a comment. It is the count most people mean, but it rewards long lines.
   - **Gzip:** comments removed, white space collapsed, and the rest compressed by gzip at its lowest level, as the benchmarks game scores it. It stands for how long and intricate a program is, since long names and repeated lines compress to little.
 
@@ -65,7 +65,7 @@ A program's `full` size is large enough that its data outgrows the machine's cac
 - **Time**, **CPU time** and **instructions:** of the compiler and every process it starts, the assembler and linker among them.
 - **Memory:** the peak of all those processes together, from a cgroup of their own. It leaves out files already in the page cache, so a compiler's own code is mostly not counted. It is kept in the results files but not shown on the site.
 
-Every build starts from a fresh copy of the source that no cache has seen. Standard libraries are compiled already where a language's compiler keeps them compiled: C's and Rust's come that way, and Go's is built once before anything is measured. A compiler that keeps none compiles what a program uses of its standard library each time, as Zig's does, though its runtime, compiler_rt, is built once into its cache before anything is measured, as Go's library is. Rust's crates are built with the program, as Cargo would for anyone building it fresh.
+Every build starts from a fresh copy of the source that no cache has seen. Standard libraries are compiled already where a language's compiler keeps them compiled: C's and Rust's come that way, and Go's is built once before anything is measured. A compiler that keeps none compiles what a program uses of its standard library each time, as Zig's does, though its runtime, compiler_rt, is built once into its cache before anything is measured, as Go's library is.
 
 Every compiler builds for x86-64-v3 at its usual release setting: the instructions of processors from 2013 on, AVX2, FMA and BMI2 among them, which any x86-64 machine of the last decade runs. A library that comes compiled, as C's glibc, C++'s libstdc++ and Rust's standard library do, stays as built for baseline x86-64; only what is compiled with the program is built for x86-64-v3. Nixpkgs' hardening flags are turned off, since C alone would pay for them.
 

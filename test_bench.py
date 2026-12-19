@@ -74,19 +74,6 @@ class Stripped(unittest.TestCase):
             stripped(source, "#"), 'a = "# kept ${f({x: "}#"})} #" b = \'#\''
         )
 
-    def test_fauns_package_block_is_not_counted_as_source(self):
-        source = (
-            '# A program.\npackage {uses: {\n  md5: "https://x/{}.tar",\n'
-            '  rng: "../rng"}}\n\nimport md5 {Md5}\nmain = 1\n'
-        )
-        self.assertEqual(lines_of_code(source, "#", "package"), 2)
-        self.assertEqual(lines_of_code(source, "#"), 5)
-        self.assertEqual(stripped(source, "#", "package"), "import md5 {Md5} main = 1")
-        # Only a block at the top: a later one is code.
-        later = "main = 1\npackage {uses: {}}\n"
-        self.assertEqual(lines_of_code(later, "#", "package"), 2)
-        self.assertEqual(LANGUAGES["faun"]["preamble"], "package")
-
     def test_fauns_expect_tests_are_not_counted_as_source(self):
         source = (
             "f(x) -> x + 1\n"
@@ -96,14 +83,14 @@ class Stripped(unittest.TestCase):
             "g(x) -> (\n  expect x > 0\n  x * 2\n)\n"
             'expected = "expect ("\n'
         )
-        found = counted(source, "#", "package", "expect")
+        found = counted(source, "#", "expect")
         self.assertEqual(
             found, 'f(x) -> x + 1\ng(x) -> (\n  x * 2\n)\nexpected = "expect ("\n'
         )
-        self.assertEqual(lines_of_code(source, "#", "package", "expect"), 5)
+        self.assertEqual(lines_of_code(source, "#", "expect"), 5)
         self.assertEqual(LANGUAGES["faun"]["checks"], "expect")
         text = (ROOT / "suites/koka/cfold/main.fn").read_text()
-        self.assertNotIn("expect", stripped(text, "#", "package", "expect"))
+        self.assertNotIn("expect", stripped(text, "#", "expect"))
 
     def test_lines_leave_out_blanks_and_comments(self):
         c = '/* a header\n   comment */\n\nint a; // gone\n  // gone\nchar *b = "//";\n'
