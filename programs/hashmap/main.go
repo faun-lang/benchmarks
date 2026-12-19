@@ -1,5 +1,4 @@
-// Hashmap: insert, delete, insert again and look up 64-bit keys in an open-addressing table with linear probing and tombstones.
-// hbench's benchmarks/07_hashmap/bench.go (BSD-3-Clause), changed only to take its size as its argument.
+// Hashmap: put, delete and look up keys in a hash table of its own, open addressing with linear probing.
 package main
 
 import (
@@ -8,139 +7,86 @@ import (
 	"strconv"
 )
 
-type HashMap struct {
-	keys   []uint64
-	vals   []uint64
-	states []byte
-	cap    int
-	count  int
-	used   int
+const (
+	empty = iota
+	full
+	deleted
+)
+
+type slot struct {
+	key, value uint64
+	state      int
 }
 
-func mix64(x uint64) uint64 {
-	x += 0x9E3779B97F4A7C15
-	x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9
-	x = (x ^ (x >> 27)) * 0x94D049BB133111EB
-	return x ^ (x >> 31)
+type table struct {
+	slots []slot
+	used  int
 }
 
-func (m *HashMap) alloc(cap int) {
-	m.keys = make([]uint64, cap)
-	m.vals = make([]uint64, cap)
-	m.states = make([]byte, cap)
-	m.cap = cap
-	m.count = 0
-	m.used = 0
+// SplitMix64's finalizer.
+func mix(key uint64) uint64 {
+	key = (key ^ key>>30) * 0xbf58476d1ce4e5b9
+	key = (key ^ key>>27) * 0x94d049bb133111eb
+	return key ^ key>>31
 }
 
-func (m *HashMap) rehash(newCap int) {
-	ok := m.keys
-	ov := m.vals
-	os := m.states
-	ocap := m.cap
-	m.alloc(newCap)
-	for i := 0; i < ocap; i++ {
-		if os[i] == 1 {
-			m.put(ok[i], ov[i])
+// The slot that holds key, or else the empty slot where it would go.
+func (t *table) probe(key uint64) *slot {
+	mask := uint64(len(t.slots) - 1)
+	for i := mix(key) & mask; ; i = (i + 1) & mask {
+		s := &t.slots[i]
+		if s.state == empty || s.state == full && s.key == key {
+			return s
 		}
 	}
 }
 
-func (m *HashMap) put(key, val uint64) {
-	if (m.used+1)*10 >= m.cap*7 {
-		nextCap := m.cap * 2
-		if m.count*2 < m.cap {
-			nextCap = m.cap
-		}
-		m.rehash(nextCap)
+func (t *table) put(key, value uint64) {
+	if t.used*10 >= len(t.slots)*7 {
+		t.grow()
 	}
-	mask := uint64(m.cap - 1)
-	idx := int(mix64(key) & mask)
-	firstTomb := -1
-	for {
-		st := m.states[idx]
-		if st == 0 {
-			target := idx
-			if firstTomb != -1 {
-				target = firstTomb
-			} else {
-				m.used++
-			}
-			m.keys[target] = key
-			m.vals[target] = val
-			m.states[target] = 1
-			m.count++
-			return
+	s := t.probe(key)
+	if s.state == empty {
+		t.used++
+	}
+	*s = slot{key, value, full}
+}
+
+func (t *table) grow() {
+	old := t.slots
+	*t = table{slots: make([]slot, 2*len(old))}
+	for _, s := range old {
+		if s.state == full {
+			t.put(s.key, s.value)
 		}
-		if st == 1 && m.keys[idx] == key {
-			m.vals[idx] = val
-			return
-		}
-		if st == 2 && firstTomb == -1 {
-			firstTomb = idx
-		}
-		idx = int((uint64(idx) + 1) & mask)
 	}
 }
 
-func (m *HashMap) get(key uint64) (uint64, bool) {
-	mask := uint64(m.cap - 1)
-	idx := int(mix64(key) & mask)
-	for {
-		st := m.states[idx]
-		if st == 0 {
-			return 0, false
-		}
-		if st == 1 && m.keys[idx] == key {
-			return m.vals[idx], true
-		}
-		idx = int((uint64(idx) + 1) & mask)
-	}
-}
-
-func (m *HashMap) del(key uint64) bool {
-	mask := uint64(m.cap - 1)
-	idx := int(mix64(key) & mask)
-	for {
-		st := m.states[idx]
-		if st == 0 {
-			return false
-		}
-		if st == 1 && m.keys[idx] == key {
-			m.states[idx] = 2
-			m.count--
-			return true
-		}
-		idx = int((uint64(idx) + 1) & mask)
+func (t *table) delete(key uint64) {
+	if s := t.probe(key); s.state == full {
+		s.state = deleted
 	}
 }
 
 func main() {
-	n := uint64(2000000)
-	if len(os.Args) > 1 {
-		n, _ = strconv.ParseUint(os.Args[1], 10, 64)
+	n, _ := strconv.ParseUint(os.Args[1], 10, 64)
+	t := table{slots: make([]slot, 16)}
+	for key := range n {
+		t.put(key, 2*key)
 	}
-	var m HashMap
-	m.alloc(16)
-
-	for i := uint64(0); i < n/4*3; i++ {
-		m.put(mix64(i+1), i*3+7)
+	for key := uint64(0); key < n; key += 2 {
+		t.delete(key)
 	}
-	for i := uint64(0); i < n/4; i++ {
-		m.del(mix64(i + 1))
-	}
-	for i := n / 4 * 3; i < n; i++ {
-		m.put(mix64(i+1), i*3+7)
+	for key := n; key < n+n/2; key++ {
+		t.put(key, 2*key)
 	}
 
-	var found uint64
-	var vsum uint64
-	for i := uint64(0); i < n; i++ {
-		if v, ok := m.get(mix64(i + 1)); ok {
+	var found, sum uint64
+	for key := range n + n/2 {
+		if s := t.probe(key); s.state == full {
 			found++
-			vsum += v
+			sum += s.value
 		}
 	}
-
-	fmt.Printf("RESULT=%d:%d:%d\n", m.count, found, vsum)
+	fmt.Println(found, sum)
 }

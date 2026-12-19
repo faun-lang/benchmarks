@@ -1,104 +1,70 @@
-# Hashmap: insert, delete, insert again and look up 64-bit keys in an open-addressing table with linear probing and tombstones.
-# This repo's Faun, after hbench's benchmarks/07_hashmap (BSD-3-Clause), which has no Faun.
+# Hashmap: put, delete and look up keys in a hash table of its own, open addressing with linear probing.
 
 import std.host {Host}
 
-mix64 : U64 -> U64
-mix64(x) -> (
-  x = x + 0x9E3779B97F4A7C15
-  x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9
-  x = (x ^ (x >> 27)) * 0x94D049BB133111EB
-  x ^ (x >> 31)
-)
+Slot : [Empty, Full(U64, U64), Deleted]
 
-# A slot's state: never used, holding a key, or a tombstone where a key was deleted.
-empty_slot = 0
-full_slot = 1
-tombstone = 2
-
-# `cap` slots, a power of two; `count` of them hold keys, and `used` have ever held one.
-Table = {keys: List(U64), vals: List(U64), states: List(U8), cap: Nat, count: Nat, used: Nat}
+# `used` counts the slots that are not empty, deleted ones included.
+Table = {slots: List(Slot), used: Nat}
 
 table : Nat -> Table
-table(cap) -> {keys: List.repeat(0, cap), vals: List.repeat(0, cap), states: List.repeat(0, cap), cap, count: 0, used: 0}
+table(capacity) -> {slots: List.repeat(Empty, capacity), used: 0}
 
-home : (Table, U64) -> Nat
-home(t, key) -> (mix64(key) & U64.wrap(t.cap - 1)).to_nat()
-
-after : (Table, Nat) -> Nat
-after(t, i) -> (i + 1) & (t.cap - 1)
-
-state : (Table, Nat) -> U8
-state(t, i) -> t.states.get(i).ok_or(0)
-
-holds : (Table, Nat, U64) -> Bool
-holds(t, i, key) -> state(t, i) == full_slot & t.keys.get(i).ok_or(0) == key
-
-# Where a probe from `i` for `key` ends: at the key, or at the first slot it
-# could go in, the first tombstone passed or else the empty slot that ends it.
-Slot : [Holding(Nat), Fresh(Nat), Reused(Nat)]
-
-slot : (Table, U64, Nat, Result(Nat, [None])) -> Slot
-slot(t, key, i, tomb) -> (
-  s = state(t, i)
-  if s == empty_slot then (if tomb is Ok(at) then Reused(at) else Fresh(i))
-  if holds(t, i, key) then Holding(i)
-  if s == tombstone & tomb.is_err() then slot(t, key, after(t, i), Ok(i))
-  else slot(t, key, after(t, i), tomb)
+# SplitMix64's finalizer.
+mix : U64 -> U64
+mix(key) -> (
+  key = (key ^ (key >> 30)) * 0xbf58476d1ce4e5b9
+  key = (key ^ (key >> 27)) * 0x94d049bb133111eb
+  key ^ (key >> 31)
 )
 
-filled : (Table, Nat, U64, U64) -> Table
-filled(t, at, key, val) -> {keys: t.keys.set(at, key), vals: t.vals.set(at, val), states: t.states.set(at, full_slot), count: t.count + 1, *t}
-
-# The table grown, or cleared of tombstones, once seven tenths of it has been used.
-roomy : Table -> Table
-roomy(t) if (t.used + 1) * 10 < t.cap * 7 then t
-roomy(t) -> (
-  cap = if t.count * 2 < t.cap then t.cap else t.cap * 2
-  List.range(t.cap).fold(table(cap), |next, i| if state(t, i) == full_slot then put(next, t.keys.get(i).ok_or(0), t.vals.get(i).ok_or(0)) else next)
+# The slot from `i` on that holds `key`, or else the empty slot where it would go.
+probe : (List(Slot), U64, Nat) -> Nat
+probe(slots, key, i) -> slots.get(i).ok_or(Empty) is (
+  Empty then i
+  Full(held, _) if held == key then i
+  _ then probe(slots, key, (i + 1) & (slots.len() - 1))
 )
+
+find : (Table, U64) -> Nat
+find({slots, *}, key) -> probe(slots, key, (mix(key) & U64.wrap(slots.len() - 1)).to_nat())
+
+grow : Table -> Table
+grow({slots, *}) -> slots.fold(table(2 * slots.len()), |grown, slot| slot is (
+  Full(key, value) then put(grown, key, value)
+  _ then grown
+))
 
 put : (Table, U64, U64) -> Table
-put(t, key, val) -> (
-  t = roomy(t)
-  slot(t, key, home(t, key), Err(None)) is (
-    Holding(at) then {vals: t.vals.set(at, val), *t}
-    Fresh(at) then filled({used: t.used + 1, *t}, at, key, val)
-    Reused(at) then filled(t, at, key, val)
-  )
+put(t, key, value) -> (
+  t = if t.used * 10 >= t.slots.len() * 7 then grow(t) else t
+  i = find(t, key)
+  used = if t.slots.get(i) is Ok(Empty) then t.used + 1 else t.used
+  {slots: t.slots.set(i, Full(key, value)), used}
 )
-
-# Where `key` is, if it is in the table.
-find : (Table, U64, Nat) -> Result(Nat, [Missing])
-find(t, key, i) if state(t, i) == empty_slot then Err(Missing)
-find(t, key, i) if holds(t, i, key) then Ok(i)
-find(t, key, i) -> find(t, key, after(t, i))
-
-get : (Table, U64) -> Result(U64, [Missing])
-get(t, key) -> find(t, key, home(t, key)).map_ok(|at| t.vals.get(at).ok_or(0))
 
 delete : (Table, U64) -> Table
-delete(t, key) -> find(t, key, home(t, key)) is (
-  Ok(at) then {states: t.states.set(at, tombstone), count: t.count - 1, *t}
-  Err(Missing) then t
+delete(t, key) -> (
+  i = find(t, key)
+  if t.slots.get(i) is Ok(Full(_, _)) then {slots: t.slots.set(i, Deleted), *t} else t
 )
 
-key : Nat -> U64
-key(i) -> mix64(U64.wrap(i + 1))
+get : (Table, U64) -> Result(U64, [Missing])
+get(t, key) -> t.slots.get(find(t, key)) is (
+  Ok(Full(_, value)) then Ok(value)
+  _ then Err(Missing)
+)
 
 main! : Host => []
 main!(host) -> (
-  n = host.args!().get(1).and_then(Str.from_ascii).and_then(Nat.from_str).ok_or(0)
-  t = List.range(n / 4 * 3).fold(table(16), |t, i| put(t, key(i), U64.wrap(i * 3 + 7)))
-  t = List.range(n / 4).fold(t, |t, i| delete(t, key(i)))
-  t = List.range(n - n / 4 * 3).fold(t, |t, j| (
-    i = n / 4 * 3 + j
-    put(t, key(i), U64.wrap(i * 3 + 7))
+  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
+  t = List.range(n).fold(table(16), |t, key| put(t, U64.wrap(key), U64.wrap(2 * key)))
+  t = List.range(n).step_by(2).fold(t, |t, key| delete(t, U64.wrap(key)))
+  t = List.range(n / 2).fold(t, |t, i| put(t, U64.wrap(n + i), U64.wrap(2 * (n + i))))
+  (found, sum) = List.range(n + n / 2).fold((0, U64.wrap(0)), |(found, sum), key| get(t, U64.wrap(key)) is (
+    Ok(value) then (found + 1, sum + value)
+    Err(Missing) then (found, sum)
   ))
-  (found, vsum) = List.range(n).fold((0, U64.wrap(0)), |(found, vsum), i| get(t, key(i)) is (
-    Ok(v) then (found + 1, vsum + v)
-    Err(Missing) then (found, vsum)
-  ))
-  host.println!("RESULT=${t.count}:${found}:${vsum}")
+  host.println!("${found} ${sum}")
   host.exit!(0)
 )

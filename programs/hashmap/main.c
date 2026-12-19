@@ -1,144 +1,74 @@
-// Hashmap: insert, delete, insert again and look up 64-bit keys in an open-addressing table with linear probing and tombstones.
-// hbench's benchmarks/07_hashmap/bench.c (BSD-3-Clause), changed only to take its size as its argument.
+// Hashmap: put, delete and look up keys in a hash table of its own, open addressing with linear probing.
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 typedef struct {
-    uint64_t *keys;
-    uint64_t *vals;
-    uint8_t *states;
-    size_t cap;
-    size_t count;
-    size_t used;
-} HashMap;
+    uint64_t key, value;
+    enum { EMPTY, FULL, DELETED } state;
+} Slot;
 
-static inline uint64_t mix64(uint64_t x) {
-    x += 0x9E3779B97F4A7C15ULL;
-    x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ULL;
-    x = (x ^ (x >> 27)) * 0x94D049BB133111EBULL;
-    return x ^ (x >> 31);
+typedef struct {
+    Slot *slots;
+    size_t capacity, used;
+} Table;
+
+// SplitMix64's finalizer.
+static uint64_t mix(uint64_t key) {
+    key = (key ^ key >> 30) * 0xbf58476d1ce4e5b9;
+    key = (key ^ key >> 27) * 0x94d049bb133111eb;
+    return key ^ key >> 31;
 }
 
-static void hm_alloc(HashMap *m, size_t cap) {
-    m->keys = (uint64_t *)malloc(cap * sizeof(uint64_t));
-    m->vals = (uint64_t *)malloc(cap * sizeof(uint64_t));
-    m->states = (uint8_t *)calloc(cap, 1);
-    if (!m->keys || !m->vals || !m->states) abort();
-    m->cap = cap;
-    m->count = 0;
-    m->used = 0;
-}
-
-static void hm_put(HashMap *m, uint64_t key, uint64_t val);
-
-static void hm_rehash(HashMap *m, size_t new_cap) {
-    uint64_t *ok = m->keys;
-    uint64_t *ov = m->vals;
-    uint8_t *os = m->states;
-    size_t ocap = m->cap;
-    hm_alloc(m, new_cap);
-    for (size_t i = 0; i < ocap; i++) {
-        if (os[i] == 1) {
-            hm_put(m, ok[i], ov[i]);
-        }
-    }
-    free(ok);
-    free(ov);
-    free(os);
-}
-
-static void hm_put(HashMap *m, uint64_t key, uint64_t val) {
-    if ((m->used + 1) * 10 >= m->cap * 7) {
-        size_t next_cap = (m->count * 2 < m->cap) ? m->cap : (m->cap * 2);
-        hm_rehash(m, next_cap);
-    }
-    size_t mask = m->cap - 1;
-    size_t idx = (size_t)(mix64(key) & mask);
-    size_t first_tomb = (size_t)-1;
-    for (;;) {
-        uint8_t st = m->states[idx];
-        if (st == 0) {
-            size_t target = (first_tomb != (size_t)-1) ? first_tomb : idx;
-            if (first_tomb == (size_t)-1) m->used++;
-            m->keys[target] = key;
-            m->vals[target] = val;
-            m->states[target] = 1;
-            m->count++;
-            return;
-        }
-        if (st == 1 && m->keys[idx] == key) {
-            m->vals[idx] = val;
-            return;
-        }
-        if (st == 2 && first_tomb == (size_t)-1) {
-            first_tomb = idx;
-        }
-        idx = (idx + 1) & mask;
+// The slot that holds `key`, or else the empty slot where it would go.
+static Slot *probe(const Table *t, uint64_t key) {
+    size_t mask = t->capacity - 1;
+    for (size_t i = mix(key) & mask;; i = (i + 1) & mask) {
+        Slot *slot = &t->slots[i];
+        if (slot->state == EMPTY || (slot->state == FULL && slot->key == key)) return slot;
     }
 }
 
-static int hm_get(const HashMap *m, uint64_t key, uint64_t *out) {
-    size_t mask = m->cap - 1;
-    size_t idx = (size_t)(mix64(key) & mask);
-    for (;;) {
-        uint8_t st = m->states[idx];
-        if (st == 0) return 0;
-        if (st == 1 && m->keys[idx] == key) {
-            *out = m->vals[idx];
-            return 1;
-        }
-        idx = (idx + 1) & mask;
+static void put(Table *t, uint64_t key, uint64_t value);
+
+static void grow(Table *t) {
+    Table old = *t;
+    t->capacity *= 2;
+    t->slots = calloc(t->capacity, sizeof(Slot));
+    t->used = 0;
+    for (size_t i = 0; i < old.capacity; i++) {
+        if (old.slots[i].state == FULL) put(t, old.slots[i].key, old.slots[i].value);
     }
+    free(old.slots);
 }
 
-static int hm_del(HashMap *m, uint64_t key) {
-    size_t mask = m->cap - 1;
-    size_t idx = (size_t)(mix64(key) & mask);
-    for (;;) {
-        uint8_t st = m->states[idx];
-        if (st == 0) return 0;
-        if (st == 1 && m->keys[idx] == key) {
-            m->states[idx] = 2;
-            m->count--;
-            return 1;
-        }
-        idx = (idx + 1) & mask;
-    }
+static void put(Table *t, uint64_t key, uint64_t value) {
+    if (t->used * 10 >= t->capacity * 7) grow(t);
+    Slot *slot = probe(t, key);
+    if (slot->state == EMPTY) t->used++;
+    *slot = (Slot){key, value, FULL};
+}
+
+static void delete(Table *t, uint64_t key) {
+    Slot *slot = probe(t, key);
+    if (slot->state == FULL) slot->state = DELETED;
 }
 
 int main(int argc, char **argv) {
-    uint64_t n = argc > 1 ? strtoull(argv[1], NULL, 10) : 2000000ULL;
-    HashMap m;
-    hm_alloc(&m, 16);
+    uint64_t n = argc > 1 ? strtoull(argv[1], NULL, 10) : 1000;
+    Table t = {calloc(16, sizeof(Slot)), 16, 0};
+    for (uint64_t key = 0; key < n; key++) put(&t, key, 2 * key);
+    for (uint64_t key = 0; key < n; key += 2) delete(&t, key);
+    for (uint64_t key = n; key < n + n / 2; key++) put(&t, key, 2 * key);
 
-    for (uint64_t i = 0; i < n / 4 * 3; i++) {
-        hm_put(&m, mix64(i + 1ULL), i * 3ULL + 7ULL);
-    }
-    for (uint64_t i = 0; i < n / 4; i++) {
-        hm_del(&m, mix64(i + 1ULL));
-    }
-    for (uint64_t i = n / 4 * 3; i < n; i++) {
-        hm_put(&m, mix64(i + 1ULL), i * 3ULL + 7ULL);
-    }
-
-    uint64_t found = 0;
-    uint64_t vsum = 0;
-    for (uint64_t i = 0; i < n; i++) {
-        uint64_t v = 0;
-        if (hm_get(&m, mix64(i + 1ULL), &v)) {
+    uint64_t found = 0, sum = 0;
+    for (uint64_t key = 0; key < n + n / 2; key++) {
+        Slot *slot = probe(&t, key);
+        if (slot->state == FULL) {
             found++;
-            vsum += v;
+            sum += slot->value;
         }
     }
-
-    printf("RESULT=%llu:%llu:%llu\n",
-           (unsigned long long)m.count,
-           (unsigned long long)found,
-           (unsigned long long)vsum);
-    free(m.keys);
-    free(m.vals);
-    free(m.states);
-    return 0;
+    printf("%llu %llu\n", (unsigned long long)found, (unsigned long long)sum);
+    free(t.slots);
 }
