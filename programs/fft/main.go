@@ -1,5 +1,4 @@
-// FFT: in-place radix-2 Cooley-Tukey transforms of 262,144 complex doubles, one for each pass, and a sum of samples of each.
-// hbench's benchmarks/11_fft/bench.go (BSD-3-Clause), changed to take its size as its argument and to round each product with float64(…), which keeps Go from fusing it with an addition, as no other language does.
+// FFT: transform 262,144 complex numbers by a radix-2 fast Fourier transform, again and again.
 package main
 
 import (
@@ -9,88 +8,55 @@ import (
 	"strconv"
 )
 
-const (
-	fftN = 262144
-	pi   = 3.14159265358979323846
-)
+const n = 262144
 
-func fftInplace(re, im []float64) {
-	n := len(re)
-	j := 0
-	for i := 1; i < n; i++ {
-		bit := n >> 1
-		for (j & bit) != 0 {
+type complex struct{ re, im float64 }
+
+// Each product is rounded on its own, with float64(…), so that Go does not fuse it with the addition, as no other language does.
+func (a complex) mul(b complex) complex {
+	return complex{float64(a.re*b.re) - float64(a.im*b.im), float64(a.re*b.im) + float64(a.im*b.re)}
+}
+
+func fft(x []complex) {
+	for i, j := 1, 0; i < len(x); i++ {
+		bit := len(x) >> 1
+		for ; j&bit != 0; bit >>= 1 {
 			j ^= bit
-			bit >>= 1
 		}
 		j ^= bit
 		if i < j {
-			re[i], re[j] = re[j], re[i]
-			im[i], im[j] = im[j], im[i]
+			x[i], x[j] = x[j], x[i]
 		}
 	}
-
-	for length := 2; length <= n; length <<= 1 {
-		half := length >> 1
-		ang := -2.0 * pi / float64(length)
-		wlenR := math.Cos(ang)
-		wlenI := math.Sin(ang)
-		for i := 0; i < n; i += length {
-			wr := 1.0
-			wi := 0.0
-			for k := 0; k < half; k++ {
-				u := i + k
-				v := u + half
-				vr := float64(re[v]*wr) - float64(im[v]*wi)
-				vi := float64(re[v]*wi) + float64(im[v]*wr)
-				ur := re[u]
-				ui := im[u]
-				re[u] = ur + vr
-				im[u] = ui + vi
-				re[v] = ur - vr
-				im[v] = ui - vi
-				nwr := float64(wr*wlenR) - float64(wi*wlenI)
-				nwi := float64(wr*wlenI) + float64(wi*wlenR)
-				wr = nwr
-				wi = nwi
+	for size := 2; size <= len(x); size <<= 1 {
+		angle := -2 * math.Pi / float64(size)
+		turn := complex{math.Cos(angle), math.Sin(angle)}
+		for start := 0; start < len(x); start += size {
+			w := complex{1, 0}
+			for k := start; k < start+size/2; k++ {
+				u, v := x[k], x[k+size/2].mul(w)
+				x[k] = complex{u.re + v.re, u.im + v.im}
+				x[k+size/2] = complex{u.re - v.re, u.im - v.im}
+				w = w.mul(turn)
 			}
 		}
 	}
 }
 
 func main() {
-	passes := 12
-	if len(os.Args) > 1 {
-		passes, _ = strconv.Atoi(os.Args[1])
-	}
-	re := make([]float64, fftN)
-	im := make([]float64, fftN)
-
-	sumR := 0.0
-	sumI := 0.0
-	for p := 0; p < passes; p++ {
-		for i := 0; i < fftN; i++ {
-			v1 := (i*73 + p*31 + 19) & 1023
-			v2 := (i*19 + p*97 + 7) & 1023
-			re[i] = (float64(v1) - 512.0) / 512.0
-			im[i] = (float64(v2) - 512.0) / 1024.0
+	passes, _ := strconv.Atoi(os.Args[1])
+	x := make([]complex, n)
+	var sum complex
+	for pass := range passes {
+		for i := range x {
+			x[i].re = (float64((i*73+pass*31+19)&1023) - 512) / 512
+			x[i].im = (float64((i*19+pass*97+7)&1023) - 512) / 1024
 		}
-		fftInplace(re, im)
-		for i := 0; i < fftN; i += 17 {
-			sumR += re[i]
-			sumI += im[i]
+		fft(x)
+		for i := 0; i < n; i += 17 {
+			sum.re += x[i].re
+			sum.im += x[i].im
 		}
 	}
-
-	adjR := 0.5
-	if sumR < 0.0 {
-		adjR = -0.5
-	}
-	adjI := 0.5
-	if sumI < 0.0 {
-		adjI = -0.5
-	}
-	qr := int64(float64(sumR*100.0) + adjR)
-	qi := int64(float64(sumI*100.0) + adjI)
-	fmt.Printf("RESULT=%d:%d\n", qr, qi)
+	fmt.Printf("%.6f %.6f\n", sum.re, sum.im)
 }

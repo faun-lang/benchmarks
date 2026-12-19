@@ -1,51 +1,30 @@
-// FFT: in-place radix-2 Cooley-Tukey transforms of 262,144 complex doubles, one for each pass, and a sum of samples of each.
-// hbench's benchmarks/11_fft/bench.zig (BSD-3-Clause), changed only to take its size as its argument.
+// FFT: transform 262,144 complex numbers by a radix-2 fast Fourier transform, again and again.
 const std = @import("std");
+const Complex = std.math.Complex(f64);
 
-const FFT_N: usize = 262_144;
-const PI: f64 = 3.14159265358979323846;
+const n = 262144;
 
-fn fftInplace(re: []f64, im: []f64) void {
-    const n = re.len;
+fn fft(x: []Complex) void {
     var j: usize = 0;
-    for (1..n) |i| {
-        var bit = n >> 1;
-        while ((j & bit) != 0) {
-            j ^= bit;
-            bit >>= 1;
-        }
+    for (1..x.len) |i| {
+        var bit = x.len >> 1;
+        while (j & bit != 0) : (bit >>= 1) j ^= bit;
         j ^= bit;
-        if (i < j) {
-            std.mem.swap(f64, &re[i], &re[j]);
-            std.mem.swap(f64, &im[i], &im[j]);
-        }
+        if (i < j) std.mem.swap(Complex, &x[i], &x[j]);
     }
-
     var len: usize = 2;
-    while (len <= n) : (len <<= 1) {
-        const half = len >> 1;
-        const ang = -2.0 * PI / @as(f64, @floatFromInt(len));
-        const wlen_r = @cos(ang);
-        const wlen_i = @sin(ang);
-        var i: usize = 0;
-        while (i < n) : (i += len) {
-            var wr: f64 = 1.0;
-            var wi: f64 = 0.0;
-            for (0..half) |k| {
-                const u = i + k;
-                const v = u + half;
-                const vr = re[v] * wr - im[v] * wi;
-                const vi = re[v] * wi + im[v] * wr;
-                const ur = re[u];
-                const ui = im[u];
-                re[u] = ur + vr;
-                im[u] = ui + vi;
-                re[v] = ur - vr;
-                im[v] = ui - vi;
-                const nwr = wr * wlen_r - wi * wlen_i;
-                const nwi = wr * wlen_i + wi * wlen_r;
-                wr = nwr;
-                wi = nwi;
+    while (len <= x.len) : (len <<= 1) {
+        const angle = -2 * std.math.pi / @as(f64, @floatFromInt(len));
+        const turn = Complex.init(@cos(angle), @sin(angle));
+        var start: usize = 0;
+        while (start < x.len) : (start += len) {
+            var w = Complex.init(1, 0);
+            for (start..start + len / 2) |k| {
+                const u = x[k];
+                const v = x[k + len / 2].mul(w);
+                x[k] = u.add(v);
+                x[k + len / 2] = u.sub(v);
+                w = w.mul(turn);
             }
         }
     }
@@ -55,32 +34,23 @@ pub fn main(init: std.process.Init) !void {
     var args = init.minimal.args.iterate();
     _ = args.skip();
     const passes = try std.fmt.parseInt(usize, args.next() orelse "12", 10);
-    const alloc = std.heap.smp_allocator;
-    const re = try alloc.alloc(f64, FFT_N);
-    defer alloc.free(re);
-    const im = try alloc.alloc(f64, FFT_N);
-    defer alloc.free(im);
 
-    var sum_r: f64 = 0.0;
-    var sum_i: f64 = 0.0;
-    for (0..passes) |p| {
-        for (0..FFT_N) |i| {
-            const v1: f64 = @floatFromInt((i * 73 + p * 31 + 19) & 1023);
-            const v2: f64 = @floatFromInt((i * 19 + p * 97 + 7) & 1023);
-            re[i] = (v1 - 512.0) / 512.0;
-            im[i] = (v2 - 512.0) / 1024.0;
+    const x = try init.gpa.alloc(Complex, n);
+    defer init.gpa.free(x);
+    var sum = Complex.init(0, 0);
+    for (0..passes) |pass| {
+        for (x, 0..) |*c, i| {
+            const re: f64 = @floatFromInt((i * 73 + pass * 31 + 19) & 1023);
+            const im: f64 = @floatFromInt((i * 19 + pass * 97 + 7) & 1023);
+            c.* = Complex.init((re - 512) / 512, (im - 512) / 1024);
         }
-        fftInplace(re, im);
+        fft(x);
         var i: usize = 0;
-        while (i < FFT_N) : (i += 17) {
-            sum_r += re[i];
-            sum_i += im[i];
-        }
+        while (i < n) : (i += 17) sum = sum.add(x[i]);
     }
 
-    const qr: i64 = @intFromFloat(sum_r * 100.0 + (if (sum_r < 0.0) @as(f64, -0.5) else @as(f64, 0.5)));
-    const qi: i64 = @intFromFloat(sum_i * 100.0 + (if (sum_i < 0.0) @as(f64, -0.5) else @as(f64, 0.5)));
-    var buf: [128]u8 = undefined;
-    const line = try std.fmt.bufPrint(&buf, "RESULT={d}:{d}\n", .{ qr, qi });
-    try std.Io.File.stdout().writeStreamingAll(std.Io.Threaded.global_single_threaded.io(), line);
+    var buffer: [64]u8 = undefined;
+    var stdout = std.Io.File.stdout().writer(init.io, &buffer);
+    try stdout.interface.print("{d:.6} {d:.6}\n", .{ sum.re, sum.im });
+    try stdout.interface.flush();
 }

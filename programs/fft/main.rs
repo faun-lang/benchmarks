@@ -1,82 +1,96 @@
-// FFT: in-place radix-2 Cooley-Tukey transforms of 262,144 complex doubles, one for each pass, and a sum of samples of each.
-// hbench's benchmarks/11_fft/bench.rs (BSD-3-Clause), changed only to take its size as its argument.
-const FFT_N: usize = 262_144;
-const PI: f64 = 3.14159265358979323846;
+// FFT: transform 262,144 complex numbers by a radix-2 fast Fourier transform, again and again.
+use std::f64::consts::PI;
+use std::ops::{Add, Mul, Sub};
 
-fn fft_inplace(re: &mut [f64], im: &mut [f64], n: usize) {
-    let mut j: usize = 0;
+const N: usize = 262144;
+
+#[derive(Clone, Copy)]
+struct Complex {
+    re: f64,
+    im: f64,
+}
+
+impl Add for Complex {
+    type Output = Complex;
+    fn add(self, b: Complex) -> Complex {
+        Complex {
+            re: self.re + b.re,
+            im: self.im + b.im,
+        }
+    }
+}
+
+impl Sub for Complex {
+    type Output = Complex;
+    fn sub(self, b: Complex) -> Complex {
+        Complex {
+            re: self.re - b.re,
+            im: self.im - b.im,
+        }
+    }
+}
+
+impl Mul for Complex {
+    type Output = Complex;
+    fn mul(self, b: Complex) -> Complex {
+        Complex {
+            re: self.re * b.re - self.im * b.im,
+            im: self.re * b.im + self.im * b.re,
+        }
+    }
+}
+
+fn fft(x: &mut [Complex]) {
+    let n = x.len();
+    let mut j = 0;
     for i in 1..n {
         let mut bit = n >> 1;
-        while (j & bit) != 0 {
+        while j & bit != 0 {
             j ^= bit;
             bit >>= 1;
         }
         j ^= bit;
         if i < j {
-            re.swap(i, j);
-            im.swap(i, j);
+            x.swap(i, j);
         }
     }
-
-    let mut len: usize = 2;
+    let mut len = 2;
     while len <= n {
-        let half = len >> 1;
-        let ang = -2.0 * PI / (len as f64);
-        let wlen_r = ang.cos();
-        let wlen_i = ang.sin();
-        let mut i: usize = 0;
-        while i < n {
-            let mut wr = 1.0f64;
-            let mut wi = 0.0f64;
-            for k in 0..half {
-                let u = i + k;
-                let v = u + half;
-                let vr = re[v] * wr - im[v] * wi;
-                let vi = re[v] * wi + im[v] * wr;
-                let ur = re[u];
-                let ui = im[u];
-                re[u] = ur + vr;
-                im[u] = ui + vi;
-                re[v] = ur - vr;
-                im[v] = ui - vi;
-                let nwr = wr * wlen_r - wi * wlen_i;
-                let nwi = wr * wlen_i + wi * wlen_r;
-                wr = nwr;
-                wi = nwi;
+        let angle = -2.0 * PI / len as f64;
+        let turn = Complex {
+            re: angle.cos(),
+            im: angle.sin(),
+        };
+        for block in x.chunks_mut(len) {
+            let (low, high) = block.split_at_mut(len / 2);
+            let mut w = Complex { re: 1.0, im: 0.0 };
+            for (u, v) in low.iter_mut().zip(high) {
+                let t = *v * w;
+                *v = *u - t;
+                *u = *u + t;
+                w = w * turn;
             }
-            i += len;
         }
         len <<= 1;
     }
 }
 
 fn main() {
-    let passes = std::env::args()
+    let passes: usize = std::env::args()
         .nth(1)
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(12usize);
-    let mut re = vec![0.0f64; FFT_N];
-    let mut im = vec![0.0f64; FFT_N];
-
-    let mut sum_r = 0.0f64;
-    let mut sum_i = 0.0f64;
-    for p in 0..passes {
-        for i in 0..FFT_N {
-            let v1 = (i * 73 + p * 31 + 19) & 1023;
-            let v2 = (i * 19 + p * 97 + 7) & 1023;
-            re[i] = ((v1 as f64) - 512.0) / 512.0;
-            im[i] = ((v2 as f64) - 512.0) / 1024.0;
+        .and_then(|arg| arg.parse().ok())
+        .unwrap_or(12);
+    let mut x = vec![Complex { re: 0.0, im: 0.0 }; N];
+    let mut sum = Complex { re: 0.0, im: 0.0 };
+    for pass in 0..passes {
+        for (i, c) in x.iter_mut().enumerate() {
+            c.re = (((i * 73 + pass * 31 + 19) & 1023) as f64 - 512.0) / 512.0;
+            c.im = (((i * 19 + pass * 97 + 7) & 1023) as f64 - 512.0) / 1024.0;
         }
-        fft_inplace(&mut re, &mut im, FFT_N);
-        let mut i = 0;
-        while i < FFT_N {
-            sum_r += re[i];
-            sum_i += im[i];
-            i += 17;
+        fft(&mut x);
+        for c in x.iter().step_by(17) {
+            sum = sum + *c;
         }
     }
-
-    let qr = (sum_r * 100.0 + if sum_r < 0.0 { -0.5 } else { 0.5 }) as i64;
-    let qi = (sum_i * 100.0 + if sum_i < 0.0 { -0.5 } else { 0.5 }) as i64;
-    println!("RESULT={}:{}", qr, qi);
+    println!("{:.6} {:.6}", sum.re, sum.im);
 }

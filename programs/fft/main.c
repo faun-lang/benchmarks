@@ -1,82 +1,59 @@
-// FFT: in-place radix-2 Cooley-Tukey transforms of 262,144 complex doubles, one for each pass, and a sum of samples of each.
-// hbench's benchmarks/11_fft/bench.c (BSD-3-Clause), changed only to take its size as its argument.
+// FFT: transform 262,144 complex numbers by a radix-2 fast Fourier transform, again and again.
 #include <math.h>
-#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-#define FFT_N 262144u
-#define PI 3.14159265358979323846
+#define N 262144
 
-static void fft_inplace(double *re, double *im, size_t n) {
-    size_t j = 0;
-    for (size_t i = 1; i < n; i++) {
-        size_t bit = n >> 1;
-        while ((j & bit) != 0) {
-            j ^= bit;
-            bit >>= 1;
-        }
+typedef struct {
+    double re, im;
+} Complex;
+
+static Complex mul(Complex a, Complex b) {
+    return (Complex){a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re};
+}
+
+static void fft(Complex *x, int n) {
+    for (int i = 1, j = 0; i < n; i++) {
+        int bit = n >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
         j ^= bit;
         if (i < j) {
-            double tr = re[i]; re[i] = re[j]; re[j] = tr;
-            double ti = im[i]; im[i] = im[j]; im[j] = ti;
+            Complex t = x[i];
+            x[i] = x[j];
+            x[j] = t;
         }
     }
-
-    for (size_t len = 2; len <= n; len <<= 1) {
-        size_t half = len >> 1;
-        double ang = -2.0 * PI / (double)len;
-        double wlen_r = cos(ang);
-        double wlen_i = sin(ang);
-        for (size_t i = 0; i < n; i += len) {
-            double wr = 1.0;
-            double wi = 0.0;
-            for (size_t k = 0; k < half; k++) {
-                size_t u = i + k;
-                size_t v = u + half;
-                double vr = re[v] * wr - im[v] * wi;
-                double vi = re[v] * wi + im[v] * wr;
-                double ur = re[u];
-                double ui = im[u];
-                re[u] = ur + vr;
-                im[u] = ui + vi;
-                re[v] = ur - vr;
-                im[v] = ui - vi;
-                double nwr = wr * wlen_r - wi * wlen_i;
-                double nwi = wr * wlen_i + wi * wlen_r;
-                wr = nwr;
-                wi = nwi;
+    for (int len = 2; len <= n; len <<= 1) {
+        double angle = -2 * M_PI / len;
+        Complex turn = {cos(angle), sin(angle)};
+        for (int start = 0; start < n; start += len) {
+            Complex w = {1, 0};
+            for (int k = start; k < start + len / 2; k++) {
+                Complex u = x[k], v = mul(x[k + len / 2], w);
+                x[k] = (Complex){u.re + v.re, u.im + v.im};
+                x[k + len / 2] = (Complex){u.re - v.re, u.im - v.im};
+                w = mul(w, turn);
             }
         }
     }
 }
 
 int main(int argc, char **argv) {
-    size_t passes = argc > 1 ? strtoull(argv[1], NULL, 10) : 12;
-    double *re = (double *)malloc(FFT_N * sizeof(double));
-    double *im = (double *)malloc(FFT_N * sizeof(double));
-    if (!re || !im) abort();
-
-    double sum_r = 0.0;
-    double sum_i = 0.0;
-    for (size_t p = 0; p < passes; p++) {
-        for (size_t i = 0; i < FFT_N; i++) {
-            size_t v1 = (i * 73u + p * 31u + 19u) & 1023u;
-            size_t v2 = (i * 19u + p * 97u + 7u) & 1023u;
-            re[i] = ((double)v1 - 512.0) / 512.0;
-            im[i] = ((double)v2 - 512.0) / 1024.0;
+    int passes = argc > 1 ? atoi(argv[1]) : 12;
+    Complex *x = malloc(N * sizeof *x);
+    Complex sum = {0, 0};
+    for (int pass = 0; pass < passes; pass++) {
+        for (int i = 0; i < N; i++) {
+            x[i].re = (((i * 73 + pass * 31 + 19) & 1023) - 512) / 512.0;
+            x[i].im = (((i * 19 + pass * 97 + 7) & 1023) - 512) / 1024.0;
         }
-        fft_inplace(re, im, FFT_N);
-        for (size_t i = 0; i < FFT_N; i += 17u) {
-            sum_r += re[i];
-            sum_i += im[i];
+        fft(x, N);
+        for (int i = 0; i < N; i += 17) {
+            sum.re += x[i].re;
+            sum.im += x[i].im;
         }
     }
-
-    int64_t qr = (int64_t)(sum_r * 100.0 + (sum_r < 0.0 ? -0.5 : 0.5));
-    int64_t qi = (int64_t)(sum_i * 100.0 + (sum_i < 0.0 ? -0.5 : 0.5));
-    printf("RESULT=%lld:%lld\n", (long long)qr, (long long)qi);
-    free(re);
-    free(im);
-    return 0;
+    printf("%.6f %.6f\n", sum.re, sum.im);
+    free(x);
 }
