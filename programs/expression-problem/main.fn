@@ -1,11 +1,12 @@
 # The expression problem: three kinds of expression, three operations on them.
 
+import std.host {Host}
+
 Expr : [Number(U64), Add(Expr, Expr), Multiply(Expr, Expr)].(
-  # How many parts the expression has, numbers and operations.
-  len : Expr -> Nat
-  len(Number(_)) -> 1
-  len(Add(a, b)) -> 1 + a.len() + b.len()
-  len(Multiply(a, b)) -> 1 + a.len() + b.len()
+  count : Expr -> Nat
+  count(Number(_)) -> 1
+  count(Add(a, b)) -> 1 + a.count() + b.count()
+  count(Multiply(a, b)) -> 1 + a.count() + b.count()
 
   evaluate : Expr -> U64
   evaluate(Number(n)) -> n
@@ -28,23 +29,23 @@ Expr : [Number(U64), Add(Expr, Expr), Multiply(Expr, Expr)].(
   )
 )
 
-# An expression `depth` deep, its shape and numbers picked by `seed`.
-build : (Nat, U64) -> Expr
-build(0, seed) -> Number((seed >> 33) % 4)
-build(depth, seed) -> (
-  left = build(depth - 1, next(seed))
-  right = build(depth - 1, next(seed + 1))
-  if (seed >> 40) % 2 == 0 then Add(left, right) else Multiply(left, right)
-)
-
 next : U64 -> U64
 next(seed) -> seed * 6364136223846793005 + 1442695040888963407
 
+build : (Nat, U64) -> Expr
+build(0, seed) -> Number((seed >> 33) % 4)
+build(depth, seed) -> (
+  a = build(depth - 1, next(seed))
+  b = build(depth - 1, next(seed + 1))
+  if (seed >> 40) % 2 == 0 then Add(a, b) else Multiply(a, b)
+)
+
+main! : Host => []
 main!(host) -> (
-  depth = host.args!().get(1).and_then(Str.from_ascii).and_then(Nat.from_str).ok_or(0)
+  depth = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1)
   expr = build(depth, 1)
   simple = expr.simplify()
-  host.println!("${expr.len()} parts make ${expr.evaluate()}")
-  host.println!("${simple.len()} parts make ${simple.evaluate()}")
+  host.println!("${expr.count()} parts make ${expr.evaluate()}")
+  host.println!("${simple.count()} parts make ${simple.evaluate()}")
   host.exit!(0)
 )
