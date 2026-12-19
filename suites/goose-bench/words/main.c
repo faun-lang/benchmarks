@@ -4,15 +4,56 @@
 // Word frequency counting: see bench/goose/words.goose.
 //   unordered_map<string,int> -- the idiomatic one; every distinct key is
 //   copied into a separately allocated node.
-// C has no hash map, so this uses klib's khash.h.
+// C has no hash map, so this has one of its own: open addressing with linear
+// probing, by FNV-1a, doubled when half full.
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include <khash.h>
+typedef struct {
+    char *first; // NULL in an empty slot
+    int32_t second;
+} Slot;
 
-KHASH_MAP_INIT_STR(map, int32_t)
+typedef struct {
+    Slot *slots;
+    size_t capacity, size;
+} Map;
+
+static uint64_t hash(const char *key) {
+    uint64_t h = 14695981039346656037u;
+    for (; *key; key++) h = (h ^ (unsigned char)*key) * 1099511628211u;
+    return h;
+}
+
+// The slot that holds `key`, or the empty one where it would go.
+static Slot *slot(Slot *slots, size_t capacity, const char *key) {
+    size_t at = hash(key) & (capacity - 1);
+    while (slots[at].first && strcmp(slots[at].first, key)) at = (at + 1) & (capacity - 1);
+    return &slots[at];
+}
+
+static void grow(Map *map) {
+    size_t capacity = map->capacity ? map->capacity * 2 : 64;
+    Slot *slots = calloc(capacity, sizeof *slots);
+    for (size_t i = 0; i < map->capacity; i++)
+        if (map->slots[i].first) *slot(slots, capacity, map->slots[i].first) = map->slots[i];
+    free(map->slots);
+    map->slots = slots;
+    map->capacity = capacity;
+}
+
+// map[key]: the count of `key`, which a key not yet there starts at 0.
+static int32_t *at(Map *map, const char *key) {
+    if (2 * (map->size + 1) > map->capacity) grow(map);
+    Slot *found = slot(map->slots, map->capacity, key);
+    if (!found->first) {
+        found->first = strdup(key);
+        map->size++;
+    }
+    return &found->second;
+}
 
 static inline uint64_t xs_next(uint64_t x) {
     x ^= x << 13;
@@ -91,31 +132,26 @@ int main(int argc, char **argv) {
     }
 
     long long distinct = 0, total = 0;
-    khash_t(map) *map = kh_init(map);
+    Map map = {0};
     String key = {0};
     for (size_t i = 0; i < words_size; i++) {
         // std::string(w): the word, ended as C ends a string, to look up.
         key.size = 0;
         string_append(&key, words[i].data, words[i].size);
         string_push(&key, '\0');
-        int absent;
-        khiter_t it = kh_put(map, map, key.data, &absent);
-        if (absent) {
-            kh_key(map, it) = strdup(key.data);
-            kh_value(map, it) = 0;
-        }
-        kh_value(map, it)++;
+        (*at(&map, key.data))++;
     }
-    distinct = (long long)kh_size(map);
-    const char *first;
-    int32_t second;
-    kh_foreach(map, first, second,
-               total += (long long)second * ((long long)strlen(first) + (unsigned char)first[0]));
+    distinct = (long long)map.size;
+    for (size_t i = 0; i < map.capacity; i++) {
+        const Slot *s = &map.slots[i];
+        if (s->first)
+            total += (long long)s->second * ((long long)strlen(s->first) + (unsigned char)s->first[0]);
+    }
     emit((long long)words_size);
     emit(distinct);
     emit(total);
-    kh_foreach(map, first, second, free((char *)first));
-    kh_destroy(map, map);
+    for (size_t i = 0; i < map.capacity; i++) free(map.slots[i].first);
+    free(map.slots);
     free(key.data);
     free(words);
     free(text.data);

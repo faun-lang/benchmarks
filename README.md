@@ -64,4 +64,4 @@ To measure a new compiler, move its flake input, or nixpkgs for the compilers th
 
 ## Licenses
 
-Each suite's programs are under the license in its folder, and `khash.h` under the MIT license it carries. The rest is under [this one](LICENSE).
+Each suite's programs are under the license in its folder. The rest is under [this one](LICENSE).

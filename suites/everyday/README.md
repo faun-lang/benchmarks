@@ -8,4 +8,4 @@ Each C++ program that reads its input from `std::cin` first calls `std::ios::syn
 
 ## License
 
-These programs are under [this repo's license](../../LICENSE). `khash.h` is under the MIT license it carries.
+These programs are under [this repo's license](../../LICENSE).

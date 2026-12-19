@@ -5,14 +5,17 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <khash.h>
-
 typedef struct {
-    const char *path;
+    char *path; // NULL in an empty slot
     uint64_t requests, bytes;
 } Page;
 
-KHASH_MAP_INIT_STR(pages, Page)
+// C has no hash map, so the pages are kept in one of the program's own: open
+// addressing with linear probing, by FNV-1a, doubled when half full.
+typedef struct {
+    Page *slots;
+    size_t capacity, size;
+} Pages;
 
 typedef struct {
     char path[256];
@@ -31,16 +34,38 @@ static bool parse(const char *line, Request *request) {
     return !strcmp(bytes, "-") || (end != bytes && !*end);
 }
 
-static void add(khash_t(pages) *pages, const Request *request) {
-    int absent;
-    khiter_t at = kh_put(pages, pages, request->path, &absent);
-    if (absent) {
-        char *path = strdup(request->path);
-        kh_key(pages, at) = path;
-        kh_value(pages, at) = (Page){.path = path};
+static uint64_t hash(const char *key) {
+    uint64_t h = 14695981039346656037u;
+    for (; *key; key++) h = (h ^ (unsigned char)*key) * 1099511628211u;
+    return h;
+}
+
+// The slot that holds `path`, or the empty one where it would go.
+static Page *slot(Page *slots, size_t capacity, const char *path) {
+    size_t at = hash(path) & (capacity - 1);
+    while (slots[at].path && strcmp(slots[at].path, path)) at = (at + 1) & (capacity - 1);
+    return &slots[at];
+}
+
+static void grow(Pages *pages) {
+    size_t capacity = pages->capacity ? pages->capacity * 2 : 64;
+    Page *slots = calloc(capacity, sizeof *slots);
+    for (size_t i = 0; i < pages->capacity; i++)
+        if (pages->slots[i].path) *slot(slots, capacity, pages->slots[i].path) = pages->slots[i];
+    free(pages->slots);
+    pages->slots = slots;
+    pages->capacity = capacity;
+}
+
+static void add(Pages *pages, const Request *request) {
+    if (2 * (pages->size + 1) > pages->capacity) grow(pages);
+    Page *page = slot(pages->slots, pages->capacity, request->path);
+    if (!page->path) {
+        page->path = strdup(request->path);
+        pages->size++;
     }
-    kh_value(pages, at).requests++;
-    kh_value(pages, at).bytes += request->bytes;
+    page->requests++;
+    page->bytes += request->bytes;
 }
 
 static int compare(const void *left, const void *right) {
@@ -50,7 +75,7 @@ static int compare(const void *left, const void *right) {
 }
 
 int main(void) {
-    khash_t(pages) *pages = kh_init(pages);
+    Pages pages = {0};
     size_t errors = 0, unreadable = 0, capacity = 0;
     char *line = NULL;
     while (getline(&line, &capacity, stdin) != -1) {
@@ -60,20 +85,21 @@ int main(void) {
             continue;
         }
         if (request.status >= 500) errors++;
-        add(pages, &request);
+        add(&pages, &request);
     }
     free(line);
 
-    size_t length = kh_size(pages), filled = 0;
-    Page *busiest = malloc(length * sizeof *busiest), page;
-    kh_foreach_value(pages, page, busiest[filled++] = page);
+    // The pages, moved to the front of the slots, in order.
+    size_t length = pages.size, filled = 0;
+    Page *busiest = pages.slots;
+    for (size_t i = 0; i < pages.capacity; i++)
+        if (busiest[i].path) busiest[filled++] = busiest[i];
     qsort(busiest, length, sizeof *busiest, compare);
     printf("%zu pages, %zu errors, %zu unreadable lines\n", length, errors, unreadable);
     for (size_t i = 0; i < length && i < 10; i++)
         printf("%" PRIu64 "\t%" PRIu64 "\t%s\n", busiest[i].bytes, busiest[i].requests, busiest[i].path);
 
-    for (size_t i = 0; i < length; i++) free((char *)busiest[i].path);
+    for (size_t i = 0; i < length; i++) free(busiest[i].path);
     free(busiest);
-    kh_destroy(pages, pages);
     return 0;
 }
