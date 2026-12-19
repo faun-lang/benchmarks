@@ -6,7 +6,7 @@ the program built takes to run.
     bench.py run [NAME...]     measure, and add the run to results/
     bench.py report [RESULTS]  the results as Markdown, by default the newest
 
-A name is a program, an origin, a playlist or a language. README.md says what is measured
+A name is a program, a pattern, an origin or a language. README.md says what is measured
 and how."""
 
 import argparse
@@ -112,10 +112,9 @@ for origin, config in ORIGINS.items():
     ]
 # The language the figures across programs are multiples of.
 BASELINE = next(name for name, spec in LANGUAGES.items() if spec.get("baseline"))
-PLAYLISTS = tomllib.loads((ROOT / "playlists.toml").read_text())["playlists"]
-# What a program mostly spends its time on, which each program names as its
-# `focus`: a second way to group the programs, beside their suites.
-FOCUSES = tomllib.loads((ROOT / "focus.toml").read_text())["focus"]
+# The kinds of work a program does, which each program names as its
+# `patterns`, the one it mostly does first.
+PATTERNS = tomllib.loads((ROOT / "patterns.toml").read_text())["patterns"]
 # What makes the `fasta` input: the benchmarks game's fasta, in C.
 FASTA = ROOT / "programs/fasta/main.c"
 TIMEOUT = 600
@@ -207,36 +206,32 @@ def written_in(program, languages):
     ]
 
 
-def members(playlist):
-    """The programs of a playlist, in the suites' order: those it names, and
-    those with any of its tags."""
-    named, tags = set(playlist.get("programs", [])), set(playlist.get("tags", []))
+def having(pattern):
+    """The programs that do a pattern, whether first or among others."""
     return [
-        program
-        for program, spec in PROGRAMS.items()
-        if program in named or tags & set(spec.get("tags", []))
+        program for program, spec in PROGRAMS.items() if pattern in spec["patterns"]
     ]
 
 
 def named(name):
-    """What `name` is, and the programs or languages it picks: a program, an
-    origin, a playlist or a language. No two kinds share a name."""
+    """What `name` is, and the programs or languages it picks: a program, a
+    pattern, an origin or a language. No two kinds share a name."""
+    if name in PATTERNS:
+        return "pattern", having(name)
     if name in ORIGINS:
         return "origin", ORIGINS[name]["programs"]
-    if name in PLAYLISTS:
-        return "playlist", members(PLAYLISTS[name])
     if name in LANGUAGES:
         return "language", [name]
     if name in PROGRAMS:
         return "program", [name]
-    every = [*ORIGINS, *PLAYLISTS, *LANGUAGES, *PROGRAMS]
+    every = [*PATTERNS, *ORIGINS, *LANGUAGES, *PROGRAMS]
     near = difflib.get_close_matches(name, every, n=6, cutoff=0.6)
     raise SystemExit(
-        f"{name} names no program, origin, playlist or language"
+        f"{name} names no program, pattern, origin or language"
         + (
             f"; nearby: {', '.join(near)}"
             if near
-            else f". Origins: {', '.join(ORIGINS)}; playlists: {', '.join(PLAYLISTS)}; "
+            else f". Patterns: {', '.join(PATTERNS)}; origins: {', '.join(ORIGINS)}; "
             f"languages: {', '.join(LANGUAGES)}"
         )
     )
@@ -244,7 +239,7 @@ def named(name):
 
 def selected(names):
     """The programs and languages `names` pick, each in its usual order.
-    Programs, suites and playlists add up, as languages do, and each narrows
+    Programs, patterns and origins add up, as languages do, and each narrows
     the other: `n-body faun` is Faun's n-body. Naming none of one leaves all."""
     picked = {}
     for name in names:
@@ -725,7 +720,7 @@ def computers(runs):
 def latest(runs, keep=current, on=None):
     """The newest of each program's measures in each language in `runs`, each
     from the newest run to have it, with that run's date and its language's
-    compiler. A run may measure only a suite, a program or a language, so the
+    compiler. A run may measure only an origin, a program or a language, so the
     newest alone may not have them all. Only runs on the newest run's kind of
     machine are taken, since times from two machines can't be set side by
     side, and only measures that `keep` keeps: by default those of programs
@@ -1055,21 +1050,6 @@ def geometric(values):
     return math.prod(values) ** (1 / len(values)) if values else None
 
 
-def mean_of_means(groups):
-    """The geometric mean of each group's geometric mean, so that a group of
-    many counts for no more than a group of few."""
-    return geometric(geometric(group) for group in groups if group)
-
-
-def only_suite(language):
-    """The one suite a language is in, or None where it is in several. Such a
-    language's mean across suites is its one suite's, which the tables mark."""
-    found = [
-        suite for suite, config in ORIGINS.items() if language in config["languages"]
-    ]
-    return found[0] if len(found) == 1 and plain(language) else None
-
-
 def does_work(program):
     """Whether a program has a size to work at. One without says nothing of how
     a language runs a program, so the means leave it out."""
@@ -1124,18 +1104,13 @@ def kept(ratios, by_program):
     }
 
 
-def suite_mean(ratios):
-    """The mean of a suite's programs' ratios, `{program: ratio}`: the mean
-    of its topics' means where it has topics, so that a topic of many
-    programs counts for no more than one of few."""
-    groups = {}
-    for program, ratio in ratios.items():
-        if does_work(program):
-            groups.setdefault(PROGRAMS[program].get("topic"), []).append(ratio)
-    return mean_of_means(groups.values())
+def programs_mean(ratios):
+    """The geometric mean of programs' ratios, `{program: ratio}`, of those
+    that do work, each program counting once."""
+    return geometric(ratio for program, ratio in ratios.items() if does_work(program))
 
 
-# The measures the tables across programs and suites compare.
+# The measures the tables across programs and patterns compare.
 ACROSS = (
     ("Time", "wall_ns"),
     ("Instructions", "instructions"),
@@ -1250,7 +1225,7 @@ def ratio_table(rows, languages, marked=()):
 
 def across(by_program):
     """Each measure in a table: each language's figure as a multiple of the
-    baseline's, a row a program, and the suite's mean."""
+    baseline's, a row a program, and their mean."""
     out = []
     for label, metric in ACROSS:
         ratios = plain_only(to_baseline(by_program, metric))
@@ -1266,7 +1241,7 @@ def across(by_program):
             for program in by_program
         ]
         means = {
-            language: suite_mean(found)
+            language: programs_mean(found)
             for language, found in kept(ratios, by_program).items()
         }
         marked = {
@@ -1284,65 +1259,46 @@ def across(by_program):
     return out
 
 
-def across_suites(by_program):
+def across_patterns(by_program):
     """Each measure in a table: each language's figure as a multiple of the
-    baseline's, a row a suite, and the mean of the suites' means."""
-    alone = [
-        LANGUAGES[language]["name"] for language in LANGUAGES if only_suite(language)
-    ]
+    baseline's, a row a pattern, and the mean of every program."""
     base = LANGUAGES[BASELINE]["name"]
     out = [
-        "## Across suites",
+        "## Across patterns",
         f"Each language's time, instructions and peak memory as a multiple of {base}'s "
-        f"on each program, so {base} is 1.00 and less is better. A suite's row is the "
-        "geometric mean of its programs, and the last row the mean of the suites' "
-        "means, so that a large suite counts for no more than a small one. Only "
-        "plain versions are in these tables; tuned ones are under Plain and tuned. "
+        f"on each program, so {base} is 1.00 and less is better. A pattern's row is "
+        "the geometric mean of the programs that do it, and the last row that of "
+        "every program, each counted once. Only plain versions are in these tables; "
+        "tuned ones are under Plain and tuned. "
         f"A program a language runs at least {LEFT_OUT} times faster than every other "
-        f"is left out of that language's means, and marked {MARK} in its suite's "
-        "tables."
-        + (
-            f" {', '.join(alone)} {'is' if len(alone) == 1 else 'are'} in one suite "
-            f"alone, so {'its' if len(alone) == 1 else 'their'} mean is that suite's, "
-            "given under each table rather than in a column that would be empty but "
-            "for one row."
-            if alone
-            else ""
-        ),
+        f"is left out of that language's means, and marked {MARK} in its origin's "
+        "tables.",
     ]
     for label, metric in ACROSS:
         ratios = kept(plain_only(to_baseline(by_program, metric)), by_program)
         rows = []
-        for suite, config in ORIGINS.items():
+        for pattern, config in PATTERNS.items():
             means = {
                 language: mean
                 for language, found in ratios.items()
                 if (
-                    mean := suite_mean(
-                        {p: r for p, r in found.items() if origin_of(p) == suite}
+                    mean := programs_mean(
+                        {
+                            p: r
+                            for p, r in found.items()
+                            if pattern in PROGRAMS[p]["patterns"]
+                        }
                     )
                 )
             }
             if means:
                 rows.append((config["name"], means))
         overall = {
-            language: mean_of_means(
-                [[found[language]] for _, found in rows if language in found]
-            )
-            for language in ratios
+            language: mean
+            for language, found in ratios.items()
+            if (mean := programs_mean(found))
         }
-        everywhere = [language for language in ratios if not only_suite(language)]
-        out += [f"{label}:", ratio_table([*rows, ("mean", overall)], everywhere)]
-        by_suite = {}
-        for language in ratios:
-            if (suite := only_suite(language)) and language in overall:
-                by_suite.setdefault(suite, []).append(
-                    f"{LANGUAGES[language]['name']} {overall[language]:.2f}"
-                )
-        out += [
-            f"In {ORIGINS[suite]['name']} alone: {', '.join(found)}."
-            for suite, found in by_suite.items()
-        ]
+        out += [f"{label}:", ratio_table([*rows, ("mean", overall)], list(ratios))]
     return out
 
 
@@ -1352,7 +1308,7 @@ def report(results):
         # Results can be older than the last program or source taken out.
         if current(entry):
             by_program.setdefault(entry["program"], {})[entry["language"]] = entry
-    # In the programs' order, and each program's languages in its suite's.
+    # In the programs' order, and each program's languages in its origin's.
     by_program = {
         program: {
             language: by_program[program][language]
@@ -1387,13 +1343,13 @@ def report(results):
             f"- {version}" for version in dict.fromkeys(results["versions"].values())
         )
     )
-    out += across_suites(by_program)
+    out += across_patterns(by_program)
     out += plain_and_tuned(by_program)
-    for suite, config in ORIGINS.items():
+    for origin, config in ORIGINS.items():
         mine = {
             program: entries
             for program, entries in by_program.items()
-            if origin_of(program) == suite
+            if origin_of(program) == origin
         }
         if not mine:
             continue
@@ -1403,7 +1359,7 @@ def report(results):
         )
         out += [
             f"## {config['name']}",
-            f"[{config['name']}](origins/{suite}), as its README says."
+            f"[{config['name']}](origins/{origin}), as its README says."
             + (f" Measured {' and '.join(runs)}." if runs else "")
             + f" Each language's figures as a multiple of {LANGUAGES[BASELINE]['name']}'s"
             " on each program:",

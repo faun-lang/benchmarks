@@ -1,6 +1,6 @@
 origin = "goose-bench"
+patterns = ["allocation", "recursion"]
 tags = ["trees", "allocation"]
-focus = "memory"
 check = 9
 quick = 16
 full = 20

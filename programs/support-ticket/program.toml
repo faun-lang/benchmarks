@@ -1,7 +1,6 @@
 origin = "everyday"
-topic = "Ideas"
+patterns = ["dispatch", "maps"]
 tags = ["state machine", "tagged unions", "enums", "invariants", "pattern matching", "methods"]
-focus = "abstraction"
 input = "tickets"
 check = 300
 quick = 200_000

@@ -1,7 +1,6 @@
 origin = "everyday"
-topic = "Ideas"
+patterns = ["dispatch", "recursion", "allocation"]
 tags = ["interfaces", "tagged unions", "pattern matching", "recursive types", "visitor pattern", "polymorphism"]
-focus = "abstraction"
 check = 8
 quick = 17
 full = 22

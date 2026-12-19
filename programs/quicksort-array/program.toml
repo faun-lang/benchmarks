@@ -1,6 +1,6 @@
 origin = "hbench"
+patterns = ["arrays", "integers"]
 tags = ["sorting", "arrays", "in place"]
-focus = "compute"
 check = 1000
 quick = 1_000_000
 full = 10_000_000

@@ -1,6 +1,6 @@
 origin = "koka"
+patterns = ["allocation"]
 tags = ["lists", "sorting", "in place"]
-focus = "memory"
 check = 1000
 quick = 20_000
 full = 100_000

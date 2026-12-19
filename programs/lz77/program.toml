@@ -1,6 +1,6 @@
 origin = "hbench"
+patterns = ["integers", "maps"]
 tags = ["compression", "bytes"]
-focus = "compute"
 check = 1
 quick = 16
 full = 256

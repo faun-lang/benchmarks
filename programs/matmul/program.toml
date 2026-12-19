@@ -1,6 +1,6 @@
 origin = "plb2"
+patterns = ["floats", "arrays"]
 tags = ["floats", "arrays"]
-focus = "compute"
 check = 100
 quick = 1000
 full = 2000

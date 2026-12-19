@@ -4,9 +4,10 @@
 {% block content %}
 {% set program = data.programs[page.extra.program] %}
 <main>
-<p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / <a href="{{ get_url(path='@/' ~ program.suite_page) }}">{{ program.suite }}</a></p>
+<p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / <a href="{{ get_url(path='@/programs/_index.md') }}">Programs</a></p>
 <h1>{{ page.title }}</h1>
 {{ page.content | safe }}
+<p class="muted note">{% for pattern in program.patterns %}<a href="{{ get_url(path='@/' ~ pattern.page) }}">{{ pattern.name }}</a>{% if not loop.last %} · {% endif %}{% endfor %} · from <a href="{{ get_url(path='@/' ~ program.origin_page) }}">{{ program.origin }}</a></p>
 {{ macros::preview(shown=data.preview) }}
 
 {% if not program.ran %}<p class="muted">Not measured yet.</p>{% else %}

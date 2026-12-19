@@ -1,6 +1,6 @@
 origin = "benchmarks-game"
+patterns = ["maps", "io"]
 tags = ["hash map", "dictionary", "DNA", "bits", "strings"]
-focus = "text"
 input = "fasta"
 check = 1000
 quick = 50_000

@@ -1,7 +1,6 @@
 origin = "everyday"
-topic = "Text and parsing"
+patterns = ["strings", "arrays"]
 tags = ["levenshtein", "dynamic programming", "spelling", "strings"]
-focus = "text"
 input = "pairs"
 check = 300
 quick = 50_000

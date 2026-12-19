@@ -1,6 +1,6 @@
 origin = "goose-bench"
+patterns = ["strings", "allocation"]
 tags = ["strings", "records", "json"]
-focus = "text"
 check = 1000
 quick = 100_000
 full = 400_000

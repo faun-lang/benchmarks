@@ -1,7 +1,6 @@
 origin = "everyday"
-topic = "Text and parsing"
+patterns = ["strings", "io"]
 tags = ["strings", "compression", "recursion"]
-focus = "text"
 input = "runs"
 check = 30
 quick = 50_000

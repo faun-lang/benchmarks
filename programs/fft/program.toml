@@ -1,6 +1,6 @@
 origin = "hbench"
+patterns = ["floats", "arrays"]
 tags = ["floats", "arrays", "in place"]
-focus = "compute"
 check = 1
 quick = 12
 full = 120

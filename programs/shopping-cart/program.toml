@@ -1,7 +1,6 @@
 origin = "everyday"
-topic = "Ideas"
+patterns = ["dispatch", "allocation"]
 tags = ["immutability", "copying", "aliasing", "undo", "records", "methods"]
-focus = "abstraction"
 input = "changes"
 check = 300
 quick = 200_000
