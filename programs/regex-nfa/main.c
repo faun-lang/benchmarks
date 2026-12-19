@@ -1,186 +1,90 @@
-// Regex NFA: match generated log lines against `.*(err|warn)[0-9]+:[a-z]+(dx|vk)[0-9a-f]+` by stepping a Thompson NFA's set of states over each byte, and count the lines that match.
-// hbench's benchmarks/15_regex_nfa/bench.c (BSD-3-Clause), changed only to take its size as its argument.
+// Regex NFA: match generated log lines against a regular expression by stepping a Thompson NFA's set of states over each byte.
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
-
-enum {
-    OP_CHAR  = 0,
-    OP_RANGE = 1,
-    OP_ANY   = 2,
-    OP_SPLIT = 3,
-    OP_JMP   = 4,
-    OP_MATCH = 5
-};
+#include <string.h>
 
 typedef struct {
-    uint8_t op;
-    uint8_t c1;
-    uint8_t c2;
-    uint8_t pad;
-    uint16_t x;
-    uint16_t y;
+    enum { RANGE, SPLIT, JUMP, MATCH } op;
+    int a, b;
 } Inst;
 
-// Pattern: .*(err|warn)[0-9]+:[a-z]+(dx|vk)[0-9a-f]+
-static const Inst PROG[] = {
-    // 0..2: .*
-    {OP_SPLIT, 0, 0, 0, 3, 1},
-    {OP_ANY,   0, 0, 0, 0, 0},
-    {OP_JMP,   0, 0, 0, 0, 0},
-    // 3..12: (err|warn)
-    {OP_SPLIT, 0, 0, 0, 4, 8},
-    {OP_CHAR,  'e', 0, 0, 0, 0},
-    {OP_CHAR,  'r', 0, 0, 0, 0},
-    {OP_CHAR,  'r', 0, 0, 0, 0},
-    {OP_JMP,   0, 0, 0, 12, 0},
-    {OP_CHAR,  'w', 0, 0, 0, 0},
-    {OP_CHAR,  'a', 0, 0, 0, 0},
-    {OP_CHAR,  'r', 0, 0, 0, 0},
-    {OP_CHAR,  'n', 0, 0, 0, 0},
-    // 12..13: [0-9]+
-    {OP_RANGE, '0', '9', 0, 0, 0},
-    {OP_SPLIT, 0, 0, 0, 12, 14},
-    // 14: ':'
-    {OP_CHAR,  ':', 0, 0, 0, 0},
-    // 15..16: [a-z]+
-    {OP_RANGE, 'a', 'z', 0, 0, 0},
-    {OP_SPLIT, 0, 0, 0, 15, 17},
-    // 17..22: (dx|vk)
-    {OP_SPLIT, 0, 0, 0, 18, 21},
-    {OP_CHAR,  'd', 0, 0, 0, 0},
-    {OP_CHAR,  'x', 0, 0, 0, 0},
-    {OP_JMP,   0, 0, 0, 23, 0},
-    {OP_CHAR,  'v', 0, 0, 0, 0},
-    {OP_CHAR,  'k', 0, 0, 0, 0},
-    // 23..26: ([0-9]|[a-f])+
-    {OP_SPLIT, 0, 0, 0, 24, 26},
-    {OP_RANGE, '0', '9', 0, 0, 0},
-    {OP_JMP,   0, 0, 0, 27, 0},
-    {OP_RANGE, 'a', 'f', 0, 0, 0},
-    {OP_SPLIT, 0, 0, 0, 23, 28},
-    // 28: MATCH
-    {OP_MATCH, 0, 0, 0, 0, 0}
+// .*(err|warn)[0-9]+:[a-z]+(dx|vk)[0-9a-f]+
+static const Inst program[] = {
+    {SPLIT, 1, 3}, {RANGE, 0, 255}, {JUMP, 0},
+    {SPLIT, 4, 8}, {RANGE, 'e', 'e'}, {RANGE, 'r', 'r'}, {RANGE, 'r', 'r'}, {JUMP, 12},
+    {RANGE, 'w', 'w'}, {RANGE, 'a', 'a'}, {RANGE, 'r', 'r'}, {RANGE, 'n', 'n'},
+    {RANGE, '0', '9'}, {SPLIT, 12, 14},
+    {RANGE, ':', ':'},
+    {RANGE, 'a', 'z'}, {SPLIT, 15, 17},
+    {SPLIT, 18, 21}, {RANGE, 'd', 'd'}, {RANGE, 'x', 'x'}, {JUMP, 23}, {RANGE, 'v', 'v'}, {RANGE, 'k', 'k'},
+    {SPLIT, 24, 26}, {RANGE, '0', '9'}, {JUMP, 27}, {RANGE, 'a', 'f'}, {SPLIT, 23, 28},
+    {MATCH},
 };
 
-#define NUM_STATES 29u
-#define LINE_LEN 64u
+enum { STATES = sizeof program / sizeof *program };
 
-static inline void add_state(
-    uint16_t *list, uint32_t *len,
-    uint32_t *visited, uint32_t gen,
-    uint16_t pc
-) {
-    uint16_t stack[64];
-    uint32_t sp = 0;
-    stack[sp++] = pc;
-    while (sp > 0) {
-        uint16_t s = stack[--sp];
-        if (visited[s] == gen) continue;
-        visited[s] = gen;
-        uint8_t op = PROG[s].op;
-        if (op == OP_SPLIT) {
-            stack[sp++] = PROG[s].y;
-            stack[sp++] = PROG[s].x;
-        } else if (op == OP_JMP) {
-            stack[sp++] = PROG[s].x;
-        } else {
-            list[(*len)++] = s;
+static const char *entries[] = {
+    "err42:shddx3f", "warn7:qvk0a", "err:shddx3f", "note42:shddx3f",
+    "warn13_shddx3f", "err5:shdgl3f", "warn99:vk", "err1:abvkf",
+};
+
+// Adds state `s` to the set, following splits and jumps.
+static void add(int *set, int *count, int s) {
+    Inst inst = program[s];
+    if (inst.op == SPLIT) {
+        add(set, count, inst.a);
+        add(set, count, inst.b);
+    } else if (inst.op == JUMP) {
+        add(set, count, inst.a);
+    } else {
+        for (int i = 0; i < *count; i++) {
+            if (set[i] == s) return;
         }
+        set[(*count)++] = s;
     }
 }
 
-static int nfa_match(const uint8_t *line, size_t len, uint32_t *visited, uint32_t *gen_io) {
-    uint16_t cur[NUM_STATES];
-    uint16_t nxt[NUM_STATES];
-    uint32_t cur_len = 0;
-    uint32_t gen = ++(*gen_io);
-    add_state(cur, &cur_len, visited, gen, 0);
-
-    for (size_t i = 0; i < len; i++) {
-        uint8_t ch = line[i];
-        uint32_t nxt_len = 0;
-        gen = ++(*gen_io);
-        for (uint32_t k = 0; k < cur_len; k++) {
-            uint16_t s = cur[k];
-            uint8_t op = PROG[s].op;
-            if (op == OP_MATCH) {
-                return 1;
-            } else if (op == OP_CHAR) {
-                if (ch == PROG[s].c1) add_state(nxt, &nxt_len, visited, gen, (uint16_t)(s + 1));
-            } else if (op == OP_RANGE) {
-                if (ch >= PROG[s].c1 && ch <= PROG[s].c2) add_state(nxt, &nxt_len, visited, gen, (uint16_t)(s + 1));
-            } else if (op == OP_ANY) {
-                add_state(nxt, &nxt_len, visited, gen, (uint16_t)(s + 1));
-            }
+static bool matches(const uint8_t *line, size_t length) {
+    int current[STATES], next[STATES], count = 0;
+    add(current, &count, 0);
+    for (size_t i = 0; i < length; i++) {
+        int next_count = 0;
+        for (int k = 0; k < count; k++) {
+            Inst inst = program[current[k]];
+            if (inst.op == MATCH) return true;
+            if (line[i] >= inst.a && line[i] <= inst.b) add(next, &next_count, current[k] + 1);
         }
-        cur_len = nxt_len;
-        for (uint32_t k = 0; k < cur_len; k++) cur[k] = nxt[k];
-        if (cur_len == 0) return 0;
+        memcpy(current, next, sizeof next);
+        count = next_count;
     }
-
-    for (uint32_t k = 0; k < cur_len; k++) {
-        if (PROG[cur[k]].op == OP_MATCH) return 1;
+    for (int k = 0; k < count; k++) {
+        if (program[current[k]].op == MATCH) return true;
     }
-    return 0;
+    return false;
 }
 
-static inline uint64_t splitmix64(uint64_t *st) {
-    uint64_t s = (*st += 0x9E3779B97F4A7C15ULL);
-    uint64_t z = s;
-    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
-    z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
-    return z ^ (z >> 31);
+static uint64_t next_random(uint64_t *state) {
+    uint64_t z = *state += 0x9e3779b97f4a7c15;
+    z = (z ^ z >> 30) * 0xbf58476d1ce4e5b9;
+    z = (z ^ z >> 27) * 0x94d049bb133111eb;
+    return z ^ z >> 31;
 }
 
 int main(int argc, char **argv) {
-    uint32_t num_lines = argc > 1 ? (uint32_t)strtoul(argv[1], NULL, 10) : 400000u;
-    uint8_t line[LINE_LEN];
-    uint32_t visited[NUM_STATES];
-    for (uint32_t i = 0; i < NUM_STATES; i++) visited[i] = 0;
-    uint32_t gen = 0;
-    uint64_t rng = 0xCAFEBABE12345678ULL;
-    uint64_t matches = 0;
-    uint64_t checksum = 14695981039346656037ULL;
-
-    static const char hex[] = "0123456789abcdef";
-
-    for (uint32_t idx = 0; idx < num_lines; idx++) {
-        uint64_t r0 = splitmix64(&rng);
-        uint64_t r1 = splitmix64(&rng);
-        for (uint32_t i = 0; i < LINE_LEN; i++) {
-            line[i] = (uint8_t)('a' + ((r0 + i * 7u + idx) % 26u));
-        }
-
-        uint32_t pos = (uint32_t)(r0 & 31u);
-        uint32_t kind = (uint32_t)((r0 >> 8) & 7u);
-        if (kind < 5u) {
-            if ((kind & 1u) == 0) {
-                line[pos++] = 'e'; line[pos++] = 'r'; line[pos++] = 'r';
-            } else {
-                line[pos++] = 'w'; line[pos++] = 'a'; line[pos++] = 'r'; line[pos++] = 'n';
-            }
-            line[pos++] = (uint8_t)('0' + (r1 % 10u));
-            line[pos++] = (uint8_t)('0' + ((r1 >> 4) % 10u));
-            line[pos++] = (kind == 4u) ? '_' : ':';
-            line[pos++] = 's'; line[pos++] = 'h'; line[pos++] = 'd';
-            if ((r1 & 3u) == 0) {
-                line[pos++] = 'd'; line[pos++] = 'x';
-            } else if ((r1 & 3u) == 1) {
-                line[pos++] = 'v'; line[pos++] = 'k';
-            } else {
-                line[pos++] = 'g'; line[pos++] = 'l';
-            }
-            line[pos++] = (uint8_t)hex[(r1 >> 8) & 15u];
-            line[pos++] = (uint8_t)hex[(r1 >> 12) & 15u];
-        }
-
-        if (nfa_match(line, LINE_LEN, visited, &gen)) {
-            matches++;
-            checksum = (checksum ^ (uint64_t)idx) * 1099511628211ULL;
+    long lines = argc > 1 ? atol(argv[1]) : 1000;
+    uint64_t state = 0, matched = 0, sum = 0;
+    uint8_t line[64];
+    for (long n = 0; n < lines; n++) {
+        uint64_t r = next_random(&state);
+        for (int i = 0; i < 64; i++) line[i] = 'a' + (r + 7 * i) % 26;
+        const char *entry = entries[r >> 8 & 7];
+        memcpy(line + (r >> 16) % 32, entry, strlen(entry));
+        if (matches(line, 64)) {
+            matched++;
+            sum += n;
         }
     }
-
-    printf("RESULT=%llu:%llu\n", (unsigned long long)matches, (unsigned long long)checksum);
-    return 0;
+    printf("%llu %llu\n", (unsigned long long)matched, (unsigned long long)sum);
 }
