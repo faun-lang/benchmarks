@@ -1,5 +1,0 @@
-origin = "goose-bench"
-patterns = ["maps", "strings"]
-check = 1000
-quick = 500_000
-full = 4_000_000

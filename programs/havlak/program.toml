@@ -1,5 +1,0 @@
-origin = "are-we-fast-yet"
-patterns = ["maps", "allocation"]
-check = 2
-quick = 200
-full = 2000

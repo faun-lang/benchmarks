@@ -5,11 +5,8 @@
 | Kernel        | What it stresses                       |
 | ------------- | -------------------------------------- |
 | [jacobi-2d]   | a stencil into a new grid, vectorized  |
-| [seidel-2d]   | a stencil in place, each point waiting |
-| [lu]          | triangular loops, a column at a time   |
-| [correlation] | square roots, division, column sums    |
 
-PolyBench's `gemm` and its other matrix products are left out, as [matmul](../../programs/matmul) is one already, and so are the image kernels of [Kernels](../kernels).
+PolyBench's `gemm` and its other matrix products are left out, as [matmul](../../programs/matmul) is one already, and so are the image kernels of Kernels.
 
 What differs from PolyBench:
 
@@ -25,6 +22,3 @@ C, Rust, Go, Zig and Goose keep each matrix in one array, row after row, and ind
 PolyBench/C is under Ohio State University's [license](LICENSE), and so are these programs, which follow it.
 
 [jacobi-2d]: ../../programs/jacobi-2d
-[seidel-2d]: ../../programs/seidel-2d
-[lu]: ../../programs/lu
-[correlation]: ../../programs/correlation

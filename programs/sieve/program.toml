@@ -1,5 +1,0 @@
-origin = "hbench"
-patterns = ["integers", "arrays"]
-check = 1000
-quick = 50_000_000
-full = 500_000_000

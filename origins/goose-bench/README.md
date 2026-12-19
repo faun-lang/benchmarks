@@ -6,20 +6,6 @@ Goose's benchmarks of building values in place, in plain C and Rust and in C and
 
 | Benchmark   | What it builds                           |
 | ----------- | ---------------------------------------- |
-| [sum]       | a list of numbers: the control           |
-| [push]      | a list of records, one at a time         |
-| [strlist]   | a list of strings                        |
-| [records]   | a list of values of different sizes      |
-| [tree]      | a binary tree                            |
-| [interp]    | a tree whose nodes are of four kinds     |
-| [graph]     | many small lists growing at once         |
-| [words]     | a hash map with strings for keys         |
-| [particles] | records of floats, changed 200 times     |
-| [sexp]      | trees parsed from text                   |
-| [scene]     | a tree changed in place                  |
-| [calc]      | many short-lived trees, a quarter failed |
-| [bintrees]  | the benchmarks game's binary trees       |
-| [respond]   | a record of strings and lists, as JSON   |
 | [blur]      | an image, sixteen times                  |
 
 Each has a plain version in each language, and some a tuned one in C and Rust:
@@ -55,18 +41,4 @@ The C and Rust are Goose's programs, spelled as Goose's are. They are copies, so
 
 Goose's programs, and the C and Rust that follow its C++ and Rust, are under its [Apache license](LICENSE), as is the xorshift64 generator every language's program writes out after its `rng.goose`. Each program says in its first lines which of Goose's files it follows and how it was changed.
 
-[sum]: ../../programs/sum
-[push]: ../../programs/push
-[strlist]: ../../programs/strlist
-[records]: ../../programs/records
-[tree]: ../../programs/tree
-[interp]: ../../programs/interp
-[graph]: ../../programs/graph
-[words]: ../../programs/words
-[particles]: ../../programs/particles
-[sexp]: ../../programs/sexp
-[scene]: ../../programs/scene
-[calc]: ../../programs/calc
-[bintrees]: ../../programs/bintrees
-[respond]: ../../programs/respond
 [blur]: ../../programs/blur

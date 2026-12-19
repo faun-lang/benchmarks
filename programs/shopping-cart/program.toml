@@ -1,6 +1,0 @@
-origin = "everyday"
-patterns = ["dispatch", "allocation"]
-input = "changes"
-check = 300
-quick = 200_000
-full = 5_000_000

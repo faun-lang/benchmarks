@@ -86,7 +86,7 @@ class Stripped(unittest.TestCase):
         )
         self.assertEqual(lines_of_code(source, "#", "expect"), 5)
         self.assertEqual(LANGUAGES["faun"]["checks"], "expect")
-        text = (ROOT / "programs/cfold/main.fn").read_text()
+        text = (ROOT / "programs/deriv/main.fn").read_text()
         self.assertNotIn("expect", stripped(text, "#", "expect"))
 
     def test_lines_leave_out_blanks_and_comments(self):
@@ -155,7 +155,7 @@ class Resuming(unittest.TestCase):
             self.assertFalse(progress.complete(("few", "ran")))
             self.assertFalse(progress.complete(("new", "ran")))
             every = {
-                "bedcov": {"c": ("built", "ran"), "go": ("built", "ran")},
+                "matmul": {"c": ("built", "ran"), "go": ("built", "ran")},
                 "matmul": {"c": ("built", "ran"), "go": ("built", "short")},
                 "sudoku": {"c": ("new", "ran")},
             }
@@ -170,7 +170,7 @@ class Resuming(unittest.TestCase):
 
     def test_published_samples_keep_their_binary_size(self):
         entry = {
-            "program": "bedcov",
+            "program": "matmul",
             "language": "c",
             "fingerprint": "ran",
             "build_fingerprint": "built",
@@ -190,16 +190,16 @@ class Resuming(unittest.TestCase):
             self.assertNotIn("compile", progress.samples["ran"])
 
     def test_a_change_to_how_programs_run_keeps_their_builds(self):
-        parts = fingerprint_parts("bedcov", "c", "full", cpu=2)
-        build = build_parts("bedcov", "c", "full")
-        self.assertEqual(parts["build"], build_fingerprint("bedcov", "c", "full"))
+        parts = fingerprint_parts("matmul", "c", "full", cpu=2)
+        build = build_parts("matmul", "c", "full")
+        self.assertEqual(parts["build"], build_fingerprint("matmul", "c", "full"))
         self.assertNotIn("cpu", build)
         self.assertEqual(build["warm-up"], BUILD_WARM_UP_SECONDS)
-        before = fingerprint("bedcov", "c", "full", 2)
+        before = fingerprint("matmul", "c", "full", 2)
         self.assertEqual(before, digest(parts))
         with unittest.mock.patch("bench.WARM_UP_SECONDS", 1.0):
-            self.assertNotEqual(fingerprint("bedcov", "c", "full", 2), before)
-            self.assertEqual(build_fingerprint("bedcov", "c", "full"), parts["build"])
+            self.assertNotEqual(fingerprint("matmul", "c", "full", 2), before)
+            self.assertEqual(build_fingerprint("matmul", "c", "full"), parts["build"])
 
     def test_fingerprint_tells_sizes_and_languages_apart(self):
         kinds = [("c", "full"), ("c", "check"), ("go", "full")]
@@ -210,9 +210,9 @@ class Resuming(unittest.TestCase):
         self.assertTrue(fingerprint("mandelbrot", "c", "full", cpu=2))
 
     def test_a_fingerprint_keeps_the_quiet_limits_not_their_code(self):
-        parts = fingerprint_parts("bedcov", "c", "full", cpu=2)
+        parts = fingerprint_parts("matmul", "c", "full", cpu=2)
         self.assertEqual(parts["quiet"], LIMITS)
-        build = build_parts("bedcov", "c", "full")
+        build = build_parts("matmul", "c", "full")
         self.assertEqual(build["quiet"], LIMITS)
         names = [name for name, _ in build["files"]]
         self.assertNotIn("quiet.py", names)
@@ -220,7 +220,7 @@ class Resuming(unittest.TestCase):
 
     def test_a_compiler_a_script_runs_is_named_by_its_version(self):
         # Goose's build is a shell script, so the compiler's path is the shell's.
-        parts = build_parts("tree", "goose", "full")
+        parts = build_parts("blur", "goose", "full")
         self.assertTrue(parts["version"].startswith("goose "))
 
     @unittest.skipUnless(shutil.which("nix"), "needs nix")
@@ -334,7 +334,7 @@ class Origins(unittest.TestCase):
         self.assertNotIn("baseline", spec)
         self.assertFalse(plain("c-tuned"))
         # A tuned source is no part of the plain version's fingerprint.
-        parts = build_parts("tree", "c", "full")
+        parts = build_parts("blur", "c", "full")
         self.assertNotIn("tuned.c", [name for name, _ in parts["files"]])
 
     def test_a_language_is_defined_in_full(self):
@@ -347,15 +347,15 @@ class Origins(unittest.TestCase):
 
     def test_a_name_is_a_program_a_pattern_an_origin_or_a_language(self):
         self.assertEqual(
-            selected(["sum"]),
-            (["sum"], list(LANGUAGES)),
+            selected(["fft"]),
+            (["fft"], list(LANGUAGES)),
         )
         self.assertEqual(
-            selected(["plb2", "sum"])[0],
-            ["sum", "bedcov", "matmul"],
+            selected(["fft", "polybench"])[0],
+            ["jacobi-2d", "fft"],
         )
         self.assertEqual(selected(["allocation"])[0], having("allocation"))
-        self.assertIn("tree", having("recursion"))
+        self.assertIn("deriv", having("recursion"))
         self.assertEqual(selected([]), (list(PROGRAMS), list(LANGUAGES)))
 
     def test_no_two_kinds_share_a_name(self):
@@ -367,7 +367,7 @@ class Origins(unittest.TestCase):
         self.assertEqual(named("goose"), ("language", ["goose"]))
         programs, languages = selected(["goose"])
         self.assertEqual(languages, ["goose"])
-        self.assertIn("sum", programs)
+        self.assertIn("blur", programs)
         self.assertIn("shapes", programs)
 
     def test_names_of_a_kind_add_up_and_kinds_narrow(self):
@@ -395,7 +395,7 @@ class Origins(unittest.TestCase):
 class Means(unittest.TestCase):
     def test_every_program_counts_once(self):
         self.assertAlmostEqual(
-            programs_mean({"shapes": 4, "primes": 4, "sum": 0.25}), 4 ** (1 / 3)
+            programs_mean({"shapes": 4, "primes": 4, "matmul": 0.25}), 4 ** (1 / 3)
         )
 
     def test_a_program_that_does_no_work_is_left_out(self):
@@ -405,18 +405,18 @@ class Means(unittest.TestCase):
             self.assertAlmostEqual(programs_mean({"idle": 100, "shapes": 2}), 2)
 
     def test_across_gives_each_language_as_a_multiple_of_the_baseline(self):
-        entries = {"tree": {"c": entry(100, 10), "go": entry(200, 5)}}
+        entries = {"blur": {"c": entry(100, 10), "go": entry(200, 5)}}
         *_, time, _, _, _, memory = across(entries)
-        self.assertIn("| tree | 1.00 | 2.00 |", time)
+        self.assertIn("| blur | 1.00 | 2.00 |", time)
         self.assertIn("| mean | 1.00 | 0.50 |", memory)
 
     def test_across_patterns_a_program_counts_in_each_of_its_patterns(self):
-        # tree is allocation and recursion, sum arrays, bedcov arrays and
-        # integers.
+        # deriv is allocation and recursion, matmul floats and arrays, blur
+        # arrays and integers.
         entries = {
-            "tree": {"c": entry(100), "go": entry(400)},
-            "sum": {"c": entry(100), "go": entry(400)},
-            "bedcov": {"c": entry(100), "go": entry(25)},
+            "deriv": {"c": entry(100), "go": entry(400)},
+            "matmul": {"c": entry(100), "go": entry(400)},
+            "blur": {"c": entry(100), "go": entry(25)},
         }
         time = across_patterns(entries)[3]
         self.assertIn("| Allocation | 1.00 | 4.00 |", time)
@@ -425,13 +425,13 @@ class Means(unittest.TestCase):
 
     def test_a_tuned_version_is_left_out_of_the_means_and_given_as_a_speedup(self):
         entries = {
-            "tree": {"c": entry(100), "c-tuned": entry(50)},
-            "bedcov": {"c": entry(100), "go": entry(400)},
+            "blur": {"c": entry(100), "c-tuned": entry(50)},
+            "matmul": {"c": entry(100), "go": entry(400)},
         }
         found = across_patterns(entries)
         self.assertNotIn("tuned", found[3])
-        self.assertIn("| tree | 2.00    |", "\n".join(plain_and_tuned(entries)))
-        self.assertEqual(plain_and_tuned({"bedcov": entries["bedcov"]}), [])
+        self.assertIn("| blur | 2.00    |", "\n".join(plain_and_tuned(entries)))
+        self.assertEqual(plain_and_tuned({"matmul": entries["matmul"]}), [])
 
     def test_a_program_a_language_runs_a_hundred_times_faster_is_left_out(self):
         self.assertEqual(left_out({"c": entry(100), "go": entry(1)}), {"go"})
@@ -443,12 +443,12 @@ class Means(unittest.TestCase):
         self.assertEqual(left_out({"c": entry(100), "c-tuned": entry(0.1)}), set())
         self.assertEqual(left_out({"faun": entry(1)}), set())
         entries = {
-            "tree": {"c": entry(100), "go": entry(400), "faun": entry(0.9)},
-            "sum": {"c": entry(100), "go": entry(400), "faun": entry(50)},
+            "blur": {"c": entry(100), "go": entry(400), "faun": entry(0.9)},
+            "deriv": {"c": entry(100), "go": entry(400), "faun": entry(50)},
         }
         *_, time, _, _, _, _, note = across(entries)
-        self.assertIn("| tree | 1.00 | 4.00 | 0.01† |", time)
-        self.assertIn("| mean | 1.00 | 4.00 | 0.50  |", time)
+        self.assertIn("| blur  | 1.00 | 4.00 | 0.01† |", time)
+        self.assertIn("| mean  | 1.00 | 4.00 | 0.50  |", time)
         self.assertTrue(note.startswith("† Left out"))
         self.assertIn(
             "| mean       | 1.00 | 4.00 | 0.50 |", across_patterns(entries)[3]
@@ -502,9 +502,9 @@ class Published(unittest.TestCase):
     def test_a_run_whose_measures_are_all_gone_says_nothing(self):
         # The newest run waited for quiet; an older one that did not has only
         # a measure of a source since taken out.
-        newest = self.run_of("2", "push")
+        newest = self.run_of("2", "towers")
         older = self.run_of("1") | {"guarded": False}
-        older["programs"] = [{"program": "push", "language": "rust-gone"}]
+        older["programs"] = [{"program": "towers", "language": "rust-gone"}]
         merged = latest([older, newest])
         self.assertTrue(merged["guarded"])
         self.assertEqual(len(merged["programs"]), 1)
@@ -592,7 +592,7 @@ class Site(unittest.TestCase):
         }
         shown = site_data.data(results)["programs"]
         self.assertEqual(len(shown["shapes"]["sources"]), 7)
-        self.assertEqual(len(shown["tree"]["sources"]), 7)
+        self.assertEqual(len(shown["blur"]["sources"]), 7)
 
     def test_instructions_per_cycle_come_from_the_samples(self):
         sample = {"wall_ns": 1, "instructions": 30, "cycles": 10}
@@ -733,7 +733,7 @@ class Shown(unittest.TestCase):
         shown = site_data.data(results)
         self.assertNotIn("c-tuned", [language["id"] for language in shown["languages"]])
         self.assertNotIn("c-tuned", shown["language_pages"])
-        names = [source["name"] for source in shown["programs"]["tree"]["sources"]]
+        names = [source["name"] for source in shown["programs"]["blur"]["sources"]]
         self.assertIn("C tuned", names)
 
 

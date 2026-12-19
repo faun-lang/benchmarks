@@ -6,11 +6,8 @@
 | ----------- | ------------------------------------------------- |
 | [richards]  | a scheduler: calls through a task's function      |
 | [deltablue] | a constraint solver: kinds of constraint, links   |
-| [havlak]    | loop finding: graph walks, small sets, a map      |
 | [json]      | a byte-at-a-time parser building a tree           |
-| [cd]        | balanced trees keyed by points, records of floats |
 | [towers]    | linked nodes, unlinked and relinked               |
-| [permute]   | recursion, and swaps in a small array             |
 
 What differs from Are We Fast Yet's own suite:
 
@@ -30,8 +27,5 @@ The programs that follow Are We Fast Yet's are under the terms [LICENSE](LICENSE
 
 [richards]: ../../programs/richards
 [deltablue]: ../../programs/deltablue
-[havlak]: ../../programs/havlak
 [json]: ../../programs/json
-[cd]: ../../programs/cd
 [towers]: ../../programs/towers
-[permute]: ../../programs/permute
