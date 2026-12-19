@@ -5,10 +5,10 @@
 
 // Whether `digit` is in no cell of the row, the column or the box of `at`.
 static bool fits(const char *board, int at, char digit) {
-    int row = at / 9 * 9, column = at % 9, box = at / 27 * 27 + column / 3 * 3;
+    int row = at / 9 * 9, column = at % 9, corner = at / 27 * 27 + column / 3 * 3;
     for (int i = 0; i < 9; i++)
         if (board[row + i] == digit || board[column + i * 9] == digit
-            || board[box + i / 3 * 9 + i % 3] == digit)
+            || board[corner + i / 3 * 9 + i % 3] == digit)
             return false;
     return true;
 }

@@ -9,10 +9,10 @@ fits : (Board, Nat, U8) -> Bool
 fits(board, at, digit) -> (
   row = at / 9 * 9
   column = at % 9
-  box = at / 27 * 27 + column / 3 * 3
+  corner = at / 27 * 27 + column / 3 * 3
   List.range(9).all(|i| board.get(row + i) != Ok(digit)
     & board.get(column + i * 9) != Ok(digit)
-    & board.get(box + i / 3 * 9 + i % 3) != Ok(digit))
+    & board.get(corner + i / 3 * 9 + i % 3) != Ok(digit))
 )
 
 solve : Board -> Result(Board, [NoSolution])
