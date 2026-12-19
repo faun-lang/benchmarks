@@ -1,570 +1,356 @@
-// DeltaBlue: an incremental constraint solver, on a chain of N variables and on
-// N scaled pairs of variables.
-// A Go translation of Are We Fast Yet's benchmarks/C++/src/deltablue.h and
-// deltablue.cpp (Mario Wolczko's terms, see AWFY's LICENSE.md), changed to take
-// its size as an argument and to print the marks each test used. A strength is
-// its number, without the dictionaries that look it up by name, and each kind
-// of constraint is a type behind one interface.
+// DeltaBlue: an incremental constraint solver, on a chain of equalities and on scaled pairs.
 package main
 
 import (
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 )
 
 // Strengths, strongest first: a smaller number is stronger.
 const (
-	required        = -800
-	preferred       = -400
-	strongDefault   = -200
-	defaultStrength = 0
-	absoluteWeakest = 10000
+	required      = -800
+	preferred     = -400
+	strongDefault = -200
+	normal        = 0
+	weakest       = 10000
 )
 
-func stronger(s, t int) bool { return s < t }
-func weaker(s, t int) bool   { return s > t }
+type Kind int
 
-func weakest(s, t int) int {
-	if weaker(t, s) {
-		return t
-	}
-	return s
-}
+const (
+	edit Kind = iota
+	stay
+	equality
+	scale
+)
 
 type Direction int
 
 const (
-	forward Direction = iota
+	none Direction = iota
+	forward
 	backward
-	none
 )
 
 type Variable struct {
 	value        int
-	constraints  []Constraint
-	determinedBy Constraint
+	constraints  []*Constraint
+	determinedBy *Constraint
 	mark         int
 	walkStrength int
 	stay         bool
 }
 
-func newVariable(value int) *Variable {
-	return &Variable{value: value, constraints: make([]Constraint, 0, 2), walkStrength: absoluteWeakest, stay: true}
+// A Constraint runs forward from from to to, backward, or not at all. An edit
+// or a stay constraint has only to. A scale constraint keeps
+// to = from * scale + offset.
+type Constraint struct {
+	kind                    Kind
+	strength                int
+	direction               Direction
+	from, to, scale, offset *Variable
 }
 
-func (v *Variable) removeConstraint(c Constraint) {
-	kept := v.constraints[:0]
-	for _, d := range v.constraints {
-		if d != c {
-			kept = append(kept, d)
+func (c *Constraint) input() *Variable {
+	if c.direction == forward {
+		return c.from
+	}
+	return c.to
+}
+
+func (c *Constraint) output() *Variable {
+	if c.direction == backward {
+		return c.from
+	}
+	return c.to
+}
+
+func (c *Constraint) ends() []*Variable {
+	switch c.kind {
+	case edit, stay:
+		return []*Variable{c.to}
+	case equality:
+		return []*Variable{c.from, c.to}
+	}
+	return []*Variable{c.from, c.to, c.scale, c.offset}
+}
+
+func (c *Constraint) detach() {
+	for _, v := range c.ends() {
+		v.constraints = slices.DeleteFunc(v.constraints, func(d *Constraint) bool { return d == c })
+		if v.determinedBy == c {
+			v.determinedBy = nil
 		}
 	}
-	v.constraints = kept
-	if v.determinedBy == c {
-		v.determinedBy = nil
-	}
-}
-
-type Constraint interface {
-	strength() int
-	isInput() bool
-	isSatisfied() bool
-	addToGraph()
-	removeFromGraph()
-	chooseMethod(mark int)
-	execute()
-	inputsDo(fn func(*Variable))
-	inputsHasOne(fn func(*Variable) bool) bool
-	markUnsatisfied()
-	output() *Variable
-	recalculate()
-}
-
-// An edit or a stay constraint, on one variable.
-type Unary struct {
-	str       int
-	out       *Variable
-	satisfied bool
-	input     bool
-}
-
-func (c *Unary) strength() int     { return c.str }
-func (c *Unary) isInput() bool     { return c.input }
-func (c *Unary) isSatisfied() bool { return c.satisfied }
-
-func (c *Unary) addToGraph() {
-	c.out.constraints = append(c.out.constraints, c)
-	c.satisfied = false
-}
-
-func (c *Unary) removeFromGraph() {
-	c.out.removeConstraint(c)
-	c.satisfied = false
-}
-
-func (c *Unary) chooseMethod(mark int) {
-	c.satisfied = c.out.mark != mark && stronger(c.str, c.out.walkStrength)
-}
-
-// Edit and stay constraints do nothing.
-func (c *Unary) execute()                               {}
-func (c *Unary) inputsDo(func(*Variable))               {}
-func (c *Unary) inputsHasOne(func(*Variable) bool) bool { return false }
-func (c *Unary) markUnsatisfied()                       { c.satisfied = false }
-func (c *Unary) output() *Variable                      { return c.out }
-
-func (c *Unary) recalculate() {
-	c.out.walkStrength = c.str
-	c.out.stay = !c.isInput()
-	if c.out.stay {
-		c.execute()
-	}
-}
-
-// An equality constraint, and the part of a scale constraint they share.
-type Binary struct {
-	str       int
-	v1        *Variable
-	v2        *Variable
-	direction Direction
-}
-
-func (c *Binary) strength() int     { return c.str }
-func (c *Binary) isInput() bool     { return false }
-func (c *Binary) isSatisfied() bool { return c.direction != none }
-
-func (c *Binary) addToGraph() {
-	c.v1.constraints = append(c.v1.constraints, c)
-	c.v2.constraints = append(c.v2.constraints, c)
 	c.direction = none
 }
 
-func (c *Binary) removeFromGraph() {
-	c.v1.removeConstraint(c)
-	c.v2.removeConstraint(c)
-	c.direction = none
+// choose runs a constraint towards the end that is not marked, or else the
+// weaker end, if the constraint is stronger than that end.
+func (c *Constraint) choose(mark int) Direction {
+	isForward := c.from == nil || c.from.mark == mark ||
+		(c.to.mark != mark && c.from.walkStrength <= c.to.walkStrength)
+	out, direction := c.to, forward
+	if !isForward {
+		out, direction = c.from, backward
+	}
+	if out.mark == mark || c.strength >= out.walkStrength {
+		return none
+	}
+	return direction
 }
 
-func (c *Binary) chooseMethod(mark int) {
+func (c *Constraint) execute() {
 	switch {
-	case c.v1.mark == mark:
-		if c.v2.mark != mark && stronger(c.str, c.v2.walkStrength) {
-			c.direction = forward
-		} else {
-			c.direction = none
-		}
-	case c.v2.mark == mark:
-		if c.v1.mark != mark && stronger(c.str, c.v1.walkStrength) {
-			c.direction = backward
-		} else {
-			c.direction = none
-		}
-	case weaker(c.v1.walkStrength, c.v2.walkStrength):
-		if stronger(c.str, c.v1.walkStrength) {
-			c.direction = backward
-		} else {
-			c.direction = none
-		}
-	case stronger(c.str, c.v2.walkStrength):
-		c.direction = forward
-	default:
-		c.direction = none
+	case c.kind == equality && c.direction == forward:
+		c.to.value = c.from.value
+	case c.kind == equality:
+		c.from.value = c.to.value
+	case c.kind == scale && c.direction == forward:
+		c.to.value = c.from.value*c.scale.value + c.offset.value
+	case c.kind == scale:
+		c.from.value = (c.to.value - c.offset.value) / c.scale.value
 	}
 }
 
-func (c *Binary) execute() {
-	if c.direction == forward {
-		c.v2.value = c.v1.value
-	} else {
-		c.v1.value = c.v2.value
+// recalculate gives the output the strength and stay its inputs give it, and
+// works it out where it stays.
+func (c *Constraint) recalculate() {
+	out := c.output()
+	if c.kind == edit || c.kind == stay {
+		out.walkStrength = c.strength
+		out.stay = c.kind == stay
+		return
 	}
-}
-
-func (c *Binary) inputsDo(fn func(*Variable)) {
-	if c.direction == forward {
-		fn(c.v1)
-	} else {
-		fn(c.v2)
-	}
-}
-
-func (c *Binary) inputsHasOne(fn func(*Variable) bool) bool {
-	if c.direction == forward {
-		return fn(c.v1)
-	}
-	return fn(c.v2)
-}
-
-func (c *Binary) markUnsatisfied() { c.direction = none }
-
-func (c *Binary) output() *Variable {
-	if c.direction == forward {
-		return c.v2
-	}
-	return c.v1
-}
-
-func (c *Binary) ends() (in, out *Variable) {
-	if c.direction == forward {
-		return c.v1, c.v2
-	}
-	return c.v2, c.v1
-}
-
-func (c *Binary) recalculate() {
-	in, out := c.ends()
-	out.walkStrength = weakest(c.str, in.walkStrength)
-	out.stay = in.stay
+	in := c.input()
+	out.walkStrength = max(in.walkStrength, c.strength)
+	out.stay = in.stay && (c.kind != scale || c.scale.stay && c.offset.stay)
 	if out.stay {
 		c.execute()
 	}
 }
 
-// A scale constraint: dest = src * scale + offset. It asks whether its
-// inputs are known as a binary constraint does, of its end alone.
-type Scale struct {
-	Binary
-	scale  *Variable
-	offset *Variable
-}
-
-func (c *Scale) addToGraph() {
-	c.v1.constraints = append(c.v1.constraints, c)
-	c.v2.constraints = append(c.v2.constraints, c)
-	c.scale.constraints = append(c.scale.constraints, c)
-	c.offset.constraints = append(c.offset.constraints, c)
-	c.direction = none
-}
-
-func (c *Scale) removeFromGraph() {
-	c.v1.removeConstraint(c)
-	c.v2.removeConstraint(c)
-	c.scale.removeConstraint(c)
-	c.offset.removeConstraint(c)
-	c.direction = none
-}
-
-func (c *Scale) execute() {
-	if c.direction == forward {
-		c.v2.value = c.v1.value*c.scale.value + c.offset.value
-	} else {
-		c.v1.value = (c.v2.value - c.offset.value) / c.scale.value
+func (c *Constraint) markInputs(mark int) {
+	if c.from != nil {
+		c.input().mark = mark
+	}
+	if c.kind == scale {
+		c.scale.mark = mark
+		c.offset.mark = mark
 	}
 }
 
-func (c *Scale) inputsDo(fn func(*Variable)) {
-	if c.direction == forward {
-		fn(c.v1)
-	} else {
-		fn(c.v2)
-	}
-	fn(c.scale)
-	fn(c.offset)
-}
-
-func (c *Scale) recalculate() {
-	in, out := c.ends()
-	out.walkStrength = weakest(c.str, in.walkStrength)
-	out.stay = in.stay && c.scale.stay && c.offset.stay
-	if out.stay {
-		c.execute()
-	}
-}
-
-type Planner struct {
-	currentMark int
-}
-
-func (p *Planner) newMark() int {
-	p.currentMark++
-	return p.currentMark
-}
-
-func (p *Planner) addConstraint(c Constraint) {
-	c.addToGraph()
-	p.incrementalAdd(c)
-}
-
-func (p *Planner) edit(v *Variable, strength int) Constraint {
-	c := &Unary{str: strength, out: v, input: true}
-	p.addConstraint(c)
-	return c
-}
-
-func (p *Planner) stay(v *Variable, strength int) {
-	p.addConstraint(&Unary{str: strength, out: v})
-}
-
-func (p *Planner) equality(v1, v2 *Variable, strength int) {
-	p.addConstraint(&Binary{str: strength, v1: v1, v2: v2, direction: none})
-}
-
-func (p *Planner) scale(src, scale, offset, dest *Variable, strength int) {
-	p.addConstraint(&Scale{Binary{strength, src, dest, none}, scale, offset})
-}
-
-func (p *Planner) destroyConstraint(c Constraint) {
-	if c.isSatisfied() {
-		p.incrementalRemove(c)
-	}
-	c.removeFromGraph()
-}
-
-func inputsKnown(c Constraint, mark int) bool {
-	return !c.inputsHasOne(func(v *Variable) bool {
-		return !(v.mark == mark || v.stay || v.determinedBy == nil)
-	})
-}
-
-func (p *Planner) satisfy(c Constraint, mark int) Constraint {
-	var overridden Constraint
-	c.chooseMethod(mark)
-	if c.isSatisfied() {
-		c.inputsDo(func(in *Variable) { in.mark = mark })
-		out := c.output()
-		overridden = out.determinedBy
-		if overridden != nil {
-			overridden.markUnsatisfied()
+// consumers appends the satisfied constraints on v, but for the one that
+// determines it.
+func consumers(todo []*Constraint, v *Variable) []*Constraint {
+	for _, c := range v.constraints {
+		if c != v.determinedBy && c.direction != none {
+			todo = append(todo, c)
 		}
-		out.determinedBy = c
-		if !p.addPropagate(c, mark) {
-			panic("Cycle encountered")
-		}
-		out.mark = mark
-	} else if c.strength() == required {
-		panic("Could not satisfy a required constraint")
 	}
+	return todo
+}
+
+func pop(todo []*Constraint) (*Constraint, []*Constraint) {
+	return todo[len(todo)-1], todo[:len(todo)-1]
+}
+
+// propagate works out the strengths downstream of c, which was just satisfied.
+func propagate(c *Constraint, mark int) {
+	todo := []*Constraint{c}
+	for len(todo) > 0 {
+		var d *Constraint
+		d, todo = pop(todo)
+		if d.output().mark == mark {
+			panic("a cycle of constraints")
+		}
+		d.recalculate()
+		todo = consumers(todo, d.output())
+	}
+}
+
+var marks int
+
+func newMark() int {
+	marks++
+	return marks
+}
+
+// satisfy satisfies c if it can, and returns the constraint it overrode.
+func satisfy(c *Constraint, mark int) *Constraint {
+	c.direction = c.choose(mark)
+	if c.direction == none {
+		if c.strength == required {
+			panic("a required constraint left unsatisfied")
+		}
+		return nil
+	}
+	c.markInputs(mark)
+	out := c.output()
+	overridden := out.determinedBy
+	if overridden != nil {
+		overridden.direction = none
+	}
+	out.determinedBy = c
+	propagate(c, mark)
+	out.mark = mark
 	return overridden
 }
 
-func (p *Planner) incrementalAdd(c Constraint) {
-	mark := p.newMark()
-	overridden := p.satisfy(c, mark)
+func add(c *Constraint) {
+	mark := newMark()
+	overridden := satisfy(c, mark)
 	for overridden != nil {
-		overridden = p.satisfy(overridden, mark)
+		overridden = satisfy(overridden, mark)
 	}
 }
 
-func (p *Planner) incrementalRemove(c Constraint) {
-	out := c.output()
-	c.markUnsatisfied()
-	c.removeFromGraph()
-	for _, u := range p.removePropagateFrom(out) {
-		p.incrementalAdd(u)
-	}
-}
-
-func constraintsConsuming(v *Variable, fn func(Constraint)) {
-	determining := v.determinedBy
-	for _, c := range v.constraints {
-		if c != determining && c.isSatisfied() {
-			fn(c)
+// remove takes c away, works out the strengths downstream of its output
+// again, and adds back what that left unsatisfied, strongest first.
+func remove(c *Constraint) {
+	v := c.output()
+	c.detach()
+	v.determinedBy, v.walkStrength, v.stay = nil, weakest, true
+	var todo, unsatisfied []*Constraint
+	for {
+		for _, d := range v.constraints {
+			if d.direction == none {
+				unsatisfied = append(unsatisfied, d)
+			} else if d != v.determinedBy {
+				d.recalculate()
+				todo = append(todo, d)
+			}
 		}
+		if len(todo) == 0 {
+			break
+		}
+		var d *Constraint
+		d, todo = pop(todo)
+		v = d.output()
+	}
+	slices.SortFunc(unsatisfied, func(a, b *Constraint) int { return a.strength - b.strength })
+	for _, d := range unsatisfied {
+		add(d)
 	}
 }
 
-func (p *Planner) addPropagate(c Constraint, mark int) bool {
-	todo := []Constraint{c}
+func constrain(c *Constraint) *Constraint {
+	for _, v := range c.ends() {
+		v.constraints = append(v.constraints, c)
+	}
+	add(c)
+	return c
+}
+
+func destroy(c *Constraint) {
+	if c.direction != none {
+		remove(c)
+	} else {
+		c.detach()
+	}
+}
+
+// makePlan returns the constraints to run, in order, when the variable an edit
+// constraint holds changes.
+func makePlan(edit *Constraint) []*Constraint {
+	mark := newMark()
+	var plan []*Constraint
+	todo := []*Constraint{edit}
 	for len(todo) > 0 {
-		d := todo[0]
-		todo = todo[1:]
-		if d.output().mark == mark {
-			p.incrementalRemove(c)
-			return false
-		}
-		d.recalculate()
-		constraintsConsuming(d.output(), func(c Constraint) { todo = append(todo, c) })
-	}
-	return true
-}
-
-// AWFY's own sort, a quicksort on the median of three.
-func sortRange[T any](v []T, i, j int, c func(T, T) int) {
-	n := j + 1 - i
-	if n <= 1 {
-		return
-	}
-	di, dj := v[i], v[j]
-	if c(di, dj) > 0 {
-		v[i], v[j] = v[j], v[i]
-		di, dj = dj, di
-	}
-	if n > 2 {
-		ij := (i + j) / 2
-		dij := v[ij]
-		if c(di, dij) <= 0 {
-			if c(dij, dj) > 0 {
-				v[j], v[ij] = v[ij], v[j]
-				dij = dj
-			}
-		} else {
-			v[i], v[ij] = v[ij], v[i]
-			dij = di
-		}
-		if n > 3 {
-			k, l := i, j-1
-			for {
-				for k <= l && c(dij, v[l]) <= 0 {
-					l--
-				}
-				k++
-				for k <= l && c(v[k], dij) <= 0 {
-					k++
-				}
-				if k > l {
-					break
-				}
-				v[k], v[l] = v[l], v[k]
-			}
-			sortRange(v, i, l, c)
-			sortRange(v, k, j, c)
-		}
-	}
-}
-
-func (p *Planner) removePropagateFrom(out *Variable) []Constraint {
-	var unsatisfied []Constraint
-	out.determinedBy = nil
-	out.walkStrength = absoluteWeakest
-	out.stay = true
-	todo := []*Variable{out}
-	for len(todo) > 0 {
-		v := todo[0]
-		todo = todo[1:]
-		for _, c := range v.constraints {
-			if !c.isSatisfied() {
-				unsatisfied = append(unsatisfied, c)
-			}
-		}
-		constraintsConsuming(v, func(c Constraint) {
-			c.recalculate()
-			todo = append(todo, c.output())
-		})
-	}
-	if len(unsatisfied) > 0 {
-		sortRange(unsatisfied, 0, len(unsatisfied)-1, func(c1, c2 Constraint) int {
-			if stronger(c1.strength(), c2.strength()) {
-				return -1
-			}
-			return 1
-		})
-	}
-	return unsatisfied
-}
-
-func (p *Planner) makePlan(sources []Constraint) []Constraint {
-	mark := p.newMark()
-	plan := make([]Constraint, 0, 15)
-	todo := sources
-	for len(todo) > 0 {
-		c := todo[0]
-		todo = todo[1:]
-		if c.output().mark != mark && inputsKnown(c, mark) {
+		var c *Constraint
+		c, todo = pop(todo)
+		out, in := c.output(), c.input()
+		known := c.from == nil || in.mark == mark || in.stay || in.determinedBy == nil
+		if out.mark != mark && known {
 			plan = append(plan, c)
-			c.output().mark = mark
-			constraintsConsuming(c.output(), func(c Constraint) { todo = append(todo, c) })
+			out.mark = mark
+			todo = consumers(todo, out)
 		}
 	}
 	return plan
 }
 
-func (p *Planner) extractPlanFromConstraints(constraints []Constraint) []Constraint {
-	var sources []Constraint
-	for _, c := range constraints {
-		if c.isInput() && c.isSatisfied() {
-			sources = append(sources, c)
-		}
-	}
-	return p.makePlan(sources)
-}
-
-func executePlan(plan []Constraint) {
+func run(plan []*Constraint) {
 	for _, c := range plan {
 		c.execute()
 	}
 }
 
-func (p *Planner) change(v *Variable, newValue int) {
-	edit := p.edit(v, preferred)
-	plan := p.extractPlanFromConstraints([]Constraint{edit})
-	for i := 0; i < 10; i++ {
-		v.value = newValue
-		executePlan(plan)
+// change sets v to value ten times through an edit constraint, and lets it go.
+func change(v *Variable, value int) {
+	c := constrain(&Constraint{kind: edit, strength: preferred, to: v})
+	plan := makePlan(c)
+	for range 10 {
+		v.value = value
+		run(plan)
 	}
-	p.destroyConstraint(edit)
+	destroy(c)
 }
 
-// Returns the marks the planner used.
-func chainTest(n int) int {
-	planner := &Planner{currentMark: 1}
-	vars := make([]*Variable, n+1)
-	for i := range vars {
-		vars[i] = newVariable(0)
+func variables(count int) []*Variable {
+	v := make([]*Variable, count)
+	for i := range v {
+		v[i] = &Variable{walkStrength: weakest, stay: true}
 	}
-	for i := 0; i < n; i++ {
-		planner.equality(vars[i], vars[i+1], required)
-	}
-	planner.stay(vars[n], strongDefault)
-
-	edit := planner.edit(vars[0], preferred)
-	plan := planner.extractPlanFromConstraints([]Constraint{edit})
-	for i := 0; i < 100; i++ {
-		vars[0].value = i
-		executePlan(plan)
-		if vars[n].value != i {
-			panic("Chain test failed!")
-		}
-	}
-	planner.destroyConstraint(edit)
-	return planner.currentMark
+	return v
 }
 
-func projectionTest(n int) int {
-	planner := &Planner{currentMark: 1}
-	var dests []*Variable
-	scale := newVariable(10)
-	offset := newVariable(1000)
-	var src, dst *Variable
-	for i := 1; i <= n; i++ {
-		src = newVariable(i)
-		dst = newVariable(i)
-		dests = append(dests, dst)
-		planner.stay(src, defaultStrength)
-		planner.scale(src, scale, offset, dst, required)
+// chain edits the start of a chain of n equalities, held at its end, 100 times.
+func chain(n int) {
+	marks = 1
+	v := variables(n + 1)
+	for i := range n {
+		constrain(&Constraint{kind: equality, strength: required, from: v[i], to: v[i+1]})
 	}
-
-	planner.change(src, 17)
-	if dst.value != 1170 {
-		panic("Projection test 1 failed!")
+	constrain(&Constraint{kind: stay, strength: strongDefault, to: v[n]})
+	c := constrain(&Constraint{kind: edit, strength: preferred, to: v[0]})
+	plan := makePlan(c)
+	for i := range 100 {
+		v[0].value = i
+		run(plan)
 	}
+	destroy(c)
+	fmt.Printf("chain: %d marks, end value %d\n", marks, v[n].value)
+}
 
-	planner.change(dst, 1050)
-	if src.value != 5 {
-		panic("Projection test 2 failed!")
+// projection makes n pairs, each the other scaled by a shared scale and
+// offset, which change. Variable 0 is the scale, 1 the offset, and pair i is
+// 2 + 2i and 3 + 2i.
+func projection(n int) {
+	marks = 1
+	v := variables(2 + 2*n)
+	v[0].value, v[1].value = 10, 1000
+	for i := range n {
+		from, to := v[2+2*i], v[3+2*i]
+		from.value, to.value = i+1, i+1
+		constrain(&Constraint{kind: stay, strength: normal, to: from})
+		constrain(&Constraint{kind: scale, strength: required, from: from, to: to, scale: v[0], offset: v[1]})
 	}
-
-	planner.change(scale, 5)
-	for i := 0; i < n-1; i++ {
-		if dests[i].value != (i+1)*5+1000 {
-			panic("Projection test 3 failed!")
+	sum := func() int {
+		total := 0
+		for i := range n {
+			total += v[3+2*i].value
 		}
+		return total
 	}
-
-	planner.change(offset, 2000)
-	for i := 0; i < n-1; i++ {
-		if dests[i].value != (i+1)*5+2000 {
-			panic("Projection test 4 failed!")
-		}
-	}
-	return planner.currentMark
+	from, to := v[2*n], v[2*n+1]
+	change(from, 17)
+	first := to.value
+	change(to, 1050)
+	second := from.value
+	change(v[0], 5)
+	third := sum()
+	change(v[1], 2000)
+	fmt.Printf("projection: %d marks, values %d %d %d %d\n", marks, first, second, third, sum())
 }
 
 func main() {
-	n, _ := strconv.Atoi(os.Args[1])
-	chain := chainTest(n)
-	projection := projectionTest(n)
-	fmt.Println("verified")
-	fmt.Printf("chain test marks: %d\n", chain)
-	fmt.Printf("projection test marks: %d\n", projection)
+	n := 100
+	if len(os.Args) > 1 {
+		n, _ = strconv.Atoi(os.Args[1])
+	}
+	chain(n)
+	projection(n)
 }

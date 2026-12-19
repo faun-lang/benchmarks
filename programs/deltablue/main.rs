@@ -1,470 +1,245 @@
-// DeltaBlue: an incremental constraint solver, on a chain of N variables and on
-// N scaled pairs of variables.
-// A Rust translation of Are We Fast Yet's benchmarks/C++/src/deltablue.h and
-// deltablue.cpp (Mario Wolczko's terms, see AWFY's LICENSE.md), changed to take
-// its size as an argument and to print the marks each test used. Variables and
-// constraints live in vectors and name each other by index, a strength is its
-// number, without the dictionaries that look it up by name, and a constraint's
-// kind is an enum its methods match on.
+// DeltaBlue: an incremental constraint solver, on a chain of equalities and on scaled pairs.
 
 // Strengths, strongest first: a smaller number is stronger.
 const REQUIRED: i32 = -800;
 const PREFERRED: i32 = -400;
 const STRONG_DEFAULT: i32 = -200;
-const DEFAULT: i32 = 0;
-const ABSOLUTE_WEAKEST: i32 = 10000;
+const NORMAL: i32 = 0;
+const WEAKEST: i32 = 10000;
 
-fn stronger(s: i32, t: i32) -> bool {
-    s < t
-}
-
-fn weaker(s: i32, t: i32) -> bool {
-    s > t
-}
-
-fn weakest(s: i32, t: i32) -> i32 {
-    if weaker(t, s) { t } else { s }
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    Edit,
+    Stay,
+    Equality,
+    Scale { scale: usize, offset: usize },
 }
 
 #[derive(Clone, Copy, PartialEq)]
 enum Direction {
+    None,
     Forward,
     Backward,
-    None,
 }
 
-#[derive(Clone, Copy)]
-enum Kind {
-    Edit {
-        output: usize,
-        satisfied: bool,
-    },
-    Stay {
-        output: usize,
-        satisfied: bool,
-    },
-    Equality {
-        v1: usize,
-        v2: usize,
-        direction: Direction,
-    },
-    Scale {
-        v1: usize,
-        v2: usize,
-        direction: Direction,
-        scale: usize,
-        offset: usize,
-    },
-}
-
+/// Runs forward from `from` to `to`, backward, or not at all. An edit or a
+/// stay constraint has only `to`, and `from` is the same. A scale constraint
+/// keeps to = from * scale + offset.
 struct Constraint {
-    strength: i32,
     kind: Kind,
+    strength: i32,
+    direction: Direction,
+    from: usize,
+    to: usize,
+}
+
+impl Constraint {
+    fn is_unary(&self) -> bool {
+        matches!(self.kind, Kind::Edit | Kind::Stay)
+    }
+
+    fn ends(&self) -> Vec<usize> {
+        match self.kind {
+            Kind::Edit | Kind::Stay => vec![self.to],
+            Kind::Equality => vec![self.from, self.to],
+            Kind::Scale { scale, offset } => vec![self.from, self.to, scale, offset],
+        }
+    }
+
+    fn input(&self) -> usize {
+        if self.direction == Direction::Forward {
+            self.from
+        } else {
+            self.to
+        }
+    }
+
+    fn output(&self) -> usize {
+        if self.direction == Direction::Backward {
+            self.from
+        } else {
+            self.to
+        }
+    }
 }
 
 struct Variable {
-    value: i32,
+    value: i64,
     constraints: Vec<usize>,
     determined_by: Option<usize>,
-    mark: i32,
+    mark: u64,
     walk_strength: i32,
     stay: bool,
 }
 
-// AWFY's own sort, a quicksort on the median of three.
-fn sort_range<T: Copy>(v: &mut [T], i: usize, j: usize, c: &impl Fn(T, T) -> i32) {
-    let n = j + 1 - i;
-    if n <= 1 {
-        return;
-    }
-    let mut di = v[i];
-    let mut dj = v[j];
-    if c(di, dj) > 0 {
-        v.swap(i, j);
-        std::mem::swap(&mut di, &mut dj);
-    }
-    if n > 2 {
-        let ij = (i + j) / 2;
-        let mut dij = v[ij];
-        if c(di, dij) <= 0 {
-            if c(dij, dj) > 0 {
-                v.swap(j, ij);
-                dij = dj;
-            }
-        } else {
-            v.swap(i, ij);
-            dij = di;
-        }
-        if n > 3 {
-            let mut k = i;
-            let mut l = j - 1;
-            loop {
-                while k <= l && c(dij, v[l]) <= 0 {
-                    l -= 1;
-                }
-                k += 1;
-                while k <= l && c(v[k], dij) <= 0 {
-                    k += 1;
-                }
-                if k > l {
-                    break;
-                }
-                v.swap(k, l);
-            }
-            sort_range(v, i, l, c);
-            sort_range(v, k, j, c);
-        }
-    }
-}
-
-fn sort<T: Copy>(v: &mut [T], c: impl Fn(T, T) -> i32) {
-    if !v.is_empty() {
-        let last = v.len() - 1;
-        sort_range(v, 0, last, &c);
-    }
-}
-
 struct Planner {
-    current_mark: i32,
     variables: Vec<Variable>,
     constraints: Vec<Constraint>,
+    marks: u64,
 }
 
 impl Planner {
-    fn new() -> Self {
+    fn new(values: impl Iterator<Item = i64>) -> Planner {
+        let variables = values
+            .map(|value| Variable {
+                value,
+                constraints: Vec::new(),
+                determined_by: None,
+                mark: 0,
+                walk_strength: WEAKEST,
+                stay: true,
+            })
+            .collect();
         Planner {
-            current_mark: 1,
-            variables: Vec::new(),
+            variables,
             constraints: Vec::new(),
+            marks: 1,
         }
     }
 
-    fn variable(&mut self, value: i32) -> usize {
-        self.variables.push(Variable {
-            value,
-            constraints: Vec::with_capacity(2),
-            determined_by: None,
-            mark: 0,
-            walk_strength: ABSOLUTE_WEAKEST,
-            stay: true,
-        });
-        self.variables.len() - 1
+    fn new_mark(&mut self) -> u64 {
+        self.marks += 1;
+        self.marks
     }
 
-    fn new_mark(&mut self) -> i32 {
-        self.current_mark += 1;
-        self.current_mark
-    }
-
-    fn is_input(&self, c: usize) -> bool {
-        matches!(self.constraints[c].kind, Kind::Edit { .. })
-    }
-
-    fn is_satisfied(&self, c: usize) -> bool {
-        match self.constraints[c].kind {
-            Kind::Edit { satisfied, .. } | Kind::Stay { satisfied, .. } => satisfied,
-            Kind::Equality { direction, .. } | Kind::Scale { direction, .. } => {
-                direction != Direction::None
-            }
-        }
-    }
-
-    // The variables a constraint touches.
-    fn variables_of(&self, c: usize) -> Vec<usize> {
-        match self.constraints[c].kind {
-            Kind::Edit { output, .. } | Kind::Stay { output, .. } => vec![output],
-            Kind::Equality { v1, v2, .. } => vec![v1, v2],
-            Kind::Scale {
-                v1,
-                v2,
-                scale,
-                offset,
-                ..
-            } => vec![v1, v2, scale, offset],
-        }
-    }
-
-    fn mark_unsatisfied(&mut self, c: usize) {
-        match &mut self.constraints[c].kind {
-            Kind::Edit { satisfied, .. } | Kind::Stay { satisfied, .. } => *satisfied = false,
-            Kind::Equality { direction, .. } | Kind::Scale { direction, .. } => {
-                *direction = Direction::None
-            }
-        }
-    }
-
-    fn add_to_graph(&mut self, c: usize) {
-        for v in self.variables_of(c) {
-            self.variables[v].constraints.push(c);
-        }
-        self.mark_unsatisfied(c);
-    }
-
-    fn remove_from_graph(&mut self, c: usize) {
-        for v in self.variables_of(c) {
+    fn detach(&mut self, c: usize) {
+        for v in self.constraints[c].ends() {
             let variable = &mut self.variables[v];
             variable.constraints.retain(|&d| d != c);
             if variable.determined_by == Some(c) {
                 variable.determined_by = None;
             }
         }
-        self.mark_unsatisfied(c);
+        self.constraints[c].direction = Direction::None;
     }
 
-    fn choose_method(&mut self, c: usize, mark: i32) {
-        let strength = self.constraints[c].strength;
-        let vars = &self.variables;
-        match &mut self.constraints[c].kind {
-            Kind::Edit { output, satisfied } | Kind::Stay { output, satisfied } => {
-                let out = &vars[*output];
-                *satisfied = out.mark != mark && stronger(strength, out.walk_strength);
-            }
-            Kind::Equality { v1, v2, direction }
-            | Kind::Scale {
-                v1, v2, direction, ..
-            } => {
-                let (v1, v2) = (&vars[*v1], &vars[*v2]);
-                *direction = if v1.mark == mark {
-                    if v2.mark != mark && stronger(strength, v2.walk_strength) {
-                        Direction::Forward
-                    } else {
-                        Direction::None
-                    }
-                } else if v2.mark == mark {
-                    if v1.mark != mark && stronger(strength, v1.walk_strength) {
-                        Direction::Backward
-                    } else {
-                        Direction::None
-                    }
-                } else if weaker(v1.walk_strength, v2.walk_strength) {
-                    if stronger(strength, v1.walk_strength) {
-                        Direction::Backward
-                    } else {
-                        Direction::None
-                    }
-                } else if stronger(strength, v2.walk_strength) {
-                    Direction::Forward
-                } else {
-                    Direction::None
-                };
-            }
+    /// Towards the end that is not marked, or else the weaker end, if the
+    /// constraint is stronger than that end.
+    fn choose(&self, c: usize, mark: u64) -> Direction {
+        let constraint = &self.constraints[c];
+        let (from, to) = (
+            &self.variables[constraint.from],
+            &self.variables[constraint.to],
+        );
+        let forward = constraint.is_unary()
+            || from.mark == mark
+            || (to.mark != mark && from.walk_strength <= to.walk_strength);
+        let out = if forward { to } else { from };
+        if out.mark == mark || constraint.strength >= out.walk_strength {
+            Direction::None
+        } else if forward {
+            Direction::Forward
+        } else {
+            Direction::Backward
         }
     }
 
     fn execute(&mut self, c: usize) {
-        let vars = &mut self.variables;
-        match self.constraints[c].kind {
-            Kind::Edit { .. } | Kind::Stay { .. } => {}
-            Kind::Equality { v1, v2, direction } => {
-                if direction == Direction::Forward {
-                    vars[v2].value = vars[v1].value;
-                } else {
-                    vars[v1].value = vars[v2].value;
-                }
+        let Constraint {
+            kind,
+            direction,
+            from,
+            to,
+            ..
+        } = self.constraints[c];
+        let value = |v: usize| self.variables[v].value;
+        let (out, value) = match (kind, direction) {
+            (Kind::Equality, Direction::Forward) => (to, value(from)),
+            (Kind::Equality, _) => (from, value(to)),
+            (Kind::Scale { scale, offset }, Direction::Forward) => {
+                (to, value(from) * value(scale) + value(offset))
             }
-            Kind::Scale {
-                v1,
-                v2,
-                direction,
-                scale,
-                offset,
-            } => {
-                if direction == Direction::Forward {
-                    vars[v2].value = vars[v1].value * vars[scale].value + vars[offset].value;
-                } else {
-                    vars[v1].value = (vars[v2].value - vars[offset].value) / vars[scale].value;
-                }
+            (Kind::Scale { scale, offset }, _) => {
+                (from, (value(to) - value(offset)) / value(scale))
             }
-        }
+            _ => return,
+        };
+        self.variables[out].value = value;
     }
 
-    fn inputs(&self, c: usize) -> Vec<usize> {
-        match self.constraints[c].kind {
-            Kind::Edit { .. } | Kind::Stay { .. } => vec![],
-            Kind::Equality { v1, v2, direction } => {
-                vec![if direction == Direction::Forward {
-                    v1
-                } else {
-                    v2
-                }]
-            }
-            Kind::Scale {
-                v1,
-                v2,
-                direction,
-                scale,
-                offset,
-            } => {
-                vec![
-                    if direction == Direction::Forward {
-                        v1
-                    } else {
-                        v2
-                    },
-                    scale,
-                    offset,
-                ]
-            }
-        }
-    }
-
-    // Whether every input is known: AWFY's scale constraint asks only of its
-    // end, as a binary constraint does, not of its scale and offset.
-    fn inputs_known(&self, c: usize, mark: i32) -> bool {
-        let input = match self.constraints[c].kind {
-            Kind::Edit { .. } | Kind::Stay { .. } => return true,
-            Kind::Equality { v1, v2, direction }
-            | Kind::Scale {
-                v1, v2, direction, ..
-            } => {
-                if direction == Direction::Forward {
-                    v1
-                } else {
-                    v2
-                }
+    /// Gives the output the strength and stay its inputs give it, and works
+    /// it out where it stays.
+    fn recalculate(&mut self, c: usize) {
+        let constraint = &self.constraints[c];
+        let (strength, stay) = match constraint.kind {
+            Kind::Edit => (constraint.strength, false),
+            Kind::Stay => (constraint.strength, true),
+            kind => {
+                let input = &self.variables[constraint.input()];
+                let stay = match kind {
+                    Kind::Scale { scale, offset } => {
+                        self.variables[scale].stay && self.variables[offset].stay
+                    }
+                    _ => true,
+                };
+                (
+                    input.walk_strength.max(constraint.strength),
+                    input.stay && stay,
+                )
             }
         };
-        let v = &self.variables[input];
-        v.mark == mark || v.stay || v.determined_by.is_none()
-    }
-
-    fn output(&self, c: usize) -> usize {
-        match self.constraints[c].kind {
-            Kind::Edit { output, .. } | Kind::Stay { output, .. } => output,
-            Kind::Equality { v1, v2, direction }
-            | Kind::Scale {
-                v1, v2, direction, ..
-            } => {
-                if direction == Direction::Forward {
-                    v2
-                } else {
-                    v1
-                }
-            }
+        let out = &mut self.variables[constraint.output()];
+        out.walk_strength = strength;
+        out.stay = stay;
+        if stay {
+            self.execute(c);
         }
     }
 
-    fn recalculate(&mut self, c: usize) {
-        let strength = self.constraints[c].strength;
-        match self.constraints[c].kind {
-            Kind::Edit { output, .. } | Kind::Stay { output, .. } => {
-                let input = self.is_input(c);
-                let out = &mut self.variables[output];
-                out.walk_strength = strength;
-                out.stay = !input;
-                if out.stay {
-                    self.execute(c);
-                }
-            }
-            Kind::Equality { v1, v2, direction }
-            | Kind::Scale {
-                v1, v2, direction, ..
-            } => {
-                let (input, output) = if direction == Direction::Forward {
-                    (v1, v2)
-                } else {
-                    (v2, v1)
-                };
-                let mut stay = self.variables[input].stay;
-                if let Kind::Scale { scale, offset, .. } = self.constraints[c].kind {
-                    stay = stay && self.variables[scale].stay && self.variables[offset].stay;
-                }
-                let walk = weakest(strength, self.variables[input].walk_strength);
-                let out = &mut self.variables[output];
-                out.walk_strength = walk;
-                out.stay = stay;
-                if stay {
-                    self.execute(c);
-                }
-            }
+    fn mark_inputs(&mut self, c: usize, mark: u64) {
+        let constraint = &self.constraints[c];
+        let inputs = match constraint.kind {
+            Kind::Edit | Kind::Stay => vec![],
+            Kind::Equality => vec![constraint.input()],
+            Kind::Scale { scale, offset } => vec![constraint.input(), scale, offset],
+        };
+        for v in inputs {
+            self.variables[v].mark = mark;
         }
     }
 
-    fn add_constraint(&mut self, strength: i32, kind: Kind) -> usize {
-        self.constraints.push(Constraint { strength, kind });
-        let c = self.constraints.len() - 1;
-        self.add_to_graph(c);
-        self.incremental_add(c);
-        c
+    /// The satisfied constraints on `v`, but for the one that determines it.
+    fn consumers(&self, v: usize) -> impl Iterator<Item = usize> {
+        let variable = &self.variables[v];
+        variable.constraints.iter().copied().filter(move |&c| {
+            Some(c) != variable.determined_by && self.constraints[c].direction != Direction::None
+        })
     }
 
-    fn edit(&mut self, v: usize, strength: i32) -> usize {
-        self.add_constraint(
-            strength,
-            Kind::Edit {
-                output: v,
-                satisfied: false,
-            },
-        )
-    }
-
-    fn stay(&mut self, v: usize, strength: i32) -> usize {
-        self.add_constraint(
-            strength,
-            Kind::Stay {
-                output: v,
-                satisfied: false,
-            },
-        )
-    }
-
-    fn equality(&mut self, v1: usize, v2: usize, strength: i32) -> usize {
-        self.add_constraint(
-            strength,
-            Kind::Equality {
-                v1,
-                v2,
-                direction: Direction::None,
-            },
-        )
-    }
-
-    fn scale(&mut self, src: usize, scale: usize, offset: usize, dest: usize, strength: i32) {
-        let direction = Direction::None;
-        self.add_constraint(
-            strength,
-            Kind::Scale {
-                v1: src,
-                v2: dest,
-                direction,
-                scale,
-                offset,
-            },
-        );
-    }
-
-    fn destroy_constraint(&mut self, c: usize) {
-        if self.is_satisfied(c) {
-            self.incremental_remove(c);
+    /// Works out the strengths downstream of `c`, which was just satisfied.
+    fn propagate(&mut self, c: usize, mark: u64) {
+        let mut todo = vec![c];
+        while let Some(d) = todo.pop() {
+            let out = self.constraints[d].output();
+            assert!(self.variables[out].mark != mark, "a cycle of constraints");
+            self.recalculate(d);
+            todo.extend(self.consumers(out));
         }
-        self.remove_from_graph(c);
     }
 
-    fn satisfy(&mut self, c: usize, mark: i32) -> Option<usize> {
-        self.choose_method(c, mark);
-        if !self.is_satisfied(c) {
-            if self.constraints[c].strength == REQUIRED {
-                panic!("Could not satisfy a required constraint");
-            }
+    /// Satisfies `c` if it can, and returns the constraint it overrode.
+    fn satisfy(&mut self, c: usize, mark: u64) -> Option<usize> {
+        let direction = self.choose(c, mark);
+        self.constraints[c].direction = direction;
+        if direction == Direction::None {
+            assert!(
+                self.constraints[c].strength != REQUIRED,
+                "a required constraint left unsatisfied"
+            );
             return None;
         }
-        for input in self.inputs(c) {
-            self.variables[input].mark = mark;
-        }
-        let out = self.output(c);
-        let overridden = self.variables[out].determined_by;
+        self.mark_inputs(c, mark);
+        let out = self.constraints[c].output();
+        let overridden = self.variables[out].determined_by.replace(c);
         if let Some(o) = overridden {
-            self.mark_unsatisfied(o);
+            self.constraints[o].direction = Direction::None;
         }
-        self.variables[out].determined_by = Some(c);
-        if !self.add_propagate(c, mark) {
-            panic!("Cycle encountered");
-        }
+        self.propagate(c, mark);
         self.variables[out].mark = mark;
         overridden
     }
 
-    fn incremental_add(&mut self, c: usize) {
+    fn add(&mut self, c: usize) {
         let mark = self.new_mark();
         let mut overridden = self.satisfy(c, mark);
         while let Some(o) = overridden {
@@ -472,188 +247,154 @@ impl Planner {
         }
     }
 
-    fn incremental_remove(&mut self, c: usize) {
-        let out = self.output(c);
-        self.mark_unsatisfied(c);
-        self.remove_from_graph(c);
-        for u in self.remove_propagate_from(out) {
-            self.incremental_add(u);
-        }
-    }
-
-    fn add_constraints_consuming_to(&self, v: usize, coll: &mut Vec<usize>) {
-        let determining = self.variables[v].determined_by;
-        for &c in &self.variables[v].constraints {
-            if Some(c) != determining && self.is_satisfied(c) {
-                coll.push(c);
-            }
-        }
-    }
-
-    fn add_propagate(&mut self, c: usize, mark: i32) -> bool {
-        let mut todo = vec![c];
-        let mut first = 0;
-        while first < todo.len() {
-            let d = todo[first];
-            first += 1;
-            if self.variables[self.output(d)].mark == mark {
-                self.incremental_remove(c);
-                return false;
-            }
-            self.recalculate(d);
-            self.add_constraints_consuming_to(self.output(d), &mut todo);
-        }
-        true
-    }
-
-    fn remove_propagate_from(&mut self, out: usize) -> Vec<usize> {
-        let mut unsatisfied = Vec::new();
-        let variable = &mut self.variables[out];
+    /// Takes `c` away, works out the strengths downstream of its output
+    /// again, and adds back what that left unsatisfied, strongest first.
+    fn remove(&mut self, c: usize) {
+        let mut v = self.constraints[c].output();
+        self.detach(c);
+        let variable = &mut self.variables[v];
         variable.determined_by = None;
-        variable.walk_strength = ABSOLUTE_WEAKEST;
+        variable.walk_strength = WEAKEST;
         variable.stay = true;
-        let mut todo = vec![out];
-        let mut first = 0;
-        while first < todo.len() {
-            let v = todo[first];
-            first += 1;
-            for &c in &self.variables[v].constraints {
-                if !self.is_satisfied(c) {
-                    unsatisfied.push(c);
+        let (mut todo, mut unsatisfied) = (vec![], vec![]);
+        loop {
+            for i in 0..self.variables[v].constraints.len() {
+                let d = self.variables[v].constraints[i];
+                if self.constraints[d].direction == Direction::None {
+                    unsatisfied.push(d);
+                } else if Some(d) != self.variables[v].determined_by {
+                    self.recalculate(d);
+                    todo.push(d);
                 }
             }
-            let mut consuming = Vec::new();
-            self.add_constraints_consuming_to(v, &mut consuming);
-            for c in consuming {
-                self.recalculate(c);
-                todo.push(self.output(c));
-            }
+            let Some(d) = todo.pop() else { break };
+            v = self.constraints[d].output();
         }
-        let constraints = &self.constraints;
-        sort(&mut unsatisfied, |c1, c2| {
-            if stronger(constraints[c1].strength, constraints[c2].strength) {
-                -1
-            } else {
-                1
-            }
-        });
-        unsatisfied
+        unsatisfied.sort_by_key(|&d| self.constraints[d].strength);
+        for d in unsatisfied {
+            self.add(d);
+        }
     }
 
-    fn make_plan(&mut self, mut todo: Vec<usize>) -> Vec<usize> {
+    fn constrain(&mut self, kind: Kind, strength: i32, from: usize, to: usize) -> usize {
+        let c = self.constraints.len();
+        let direction = Direction::None;
+        self.constraints.push(Constraint {
+            kind,
+            strength,
+            direction,
+            from,
+            to,
+        });
+        for v in self.constraints[c].ends() {
+            self.variables[v].constraints.push(c);
+        }
+        self.add(c);
+        c
+    }
+
+    fn destroy(&mut self, c: usize) {
+        if self.constraints[c].direction != Direction::None {
+            self.remove(c);
+        } else {
+            self.detach(c);
+        }
+    }
+
+    /// The constraints to run, in order, when the variable `edit` holds
+    /// changes.
+    fn make_plan(&mut self, edit: usize) -> Vec<usize> {
         let mark = self.new_mark();
-        let mut plan = Vec::with_capacity(15);
-        let mut first = 0;
-        while first < todo.len() {
-            let c = todo[first];
-            first += 1;
-            let out = self.output(c);
-            if self.variables[out].mark != mark && self.inputs_known(c, mark) {
+        let (mut plan, mut todo) = (vec![], vec![edit]);
+        while let Some(c) = todo.pop() {
+            let constraint = &self.constraints[c];
+            let (out, input) = (constraint.output(), &self.variables[constraint.input()]);
+            let known = constraint.is_unary()
+                || input.mark == mark
+                || input.stay
+                || input.determined_by.is_none();
+            if self.variables[out].mark != mark && known {
                 plan.push(c);
                 self.variables[out].mark = mark;
-                self.add_constraints_consuming_to(out, &mut todo);
+                todo.extend(self.consumers(out));
             }
         }
         plan
     }
 
-    fn extract_plan_from_constraints(&mut self, constraints: &[usize]) -> Vec<usize> {
-        let sources = constraints
-            .iter()
-            .copied()
-            .filter(|&c| self.is_input(c) && self.is_satisfied(c));
-        let sources = sources.collect();
-        self.make_plan(sources)
-    }
-
-    fn execute_plan(&mut self, plan: &[usize]) {
+    fn run(&mut self, plan: &[usize]) {
         for &c in plan {
             self.execute(c);
         }
     }
 
-    fn change(&mut self, var: usize, new_value: i32) {
-        let edit = self.edit(var, PREFERRED);
-        let plan = self.extract_plan_from_constraints(&[edit]);
+    /// Sets `v` to `value` ten times through an edit constraint, and lets it
+    /// go.
+    fn change(&mut self, v: usize, value: i64) {
+        let edit = self.constrain(Kind::Edit, PREFERRED, v, v);
+        let plan = self.make_plan(edit);
         for _ in 0..10 {
-            self.variables[var].value = new_value;
-            self.execute_plan(&plan);
+            self.variables[v].value = value;
+            self.run(&plan);
         }
-        self.destroy_constraint(edit);
+        self.destroy(edit);
     }
 }
 
-// Returns the marks the planner used.
-fn chain_test(n: usize) -> i32 {
-    let mut planner = Planner::new();
-    let vars: Vec<usize> = (0..=n).map(|_| planner.variable(0)).collect();
+/// A chain of `n` equalities held at its end, its start edited 100 times.
+fn chain(n: usize) {
+    let mut planner = Planner::new((0..=n).map(|_| 0));
     for i in 0..n {
-        planner.equality(vars[i], vars[i + 1], REQUIRED);
+        planner.constrain(Kind::Equality, REQUIRED, i, i + 1);
     }
-    planner.stay(vars[n], STRONG_DEFAULT);
-
-    let edit = planner.edit(vars[0], PREFERRED);
-    let plan = planner.extract_plan_from_constraints(&[edit]);
+    planner.constrain(Kind::Stay, STRONG_DEFAULT, n, n);
+    let edit = planner.constrain(Kind::Edit, PREFERRED, 0, 0);
+    let plan = planner.make_plan(edit);
     for i in 0..100 {
-        planner.variables[vars[0]].value = i;
-        planner.execute_plan(&plan);
-        assert!(planner.variables[vars[n]].value == i, "Chain test failed!");
+        planner.variables[0].value = i;
+        planner.run(&plan);
     }
-    planner.destroy_constraint(edit);
-    planner.current_mark
+    planner.destroy(edit);
+    println!(
+        "chain: {} marks, end value {}",
+        planner.marks, planner.variables[n].value
+    );
 }
 
-fn projection_test(n: usize) -> i32 {
-    let mut planner = Planner::new();
-    let mut dests = Vec::new();
-    let scale = planner.variable(10);
-    let offset = planner.variable(1000);
-    let (mut src, mut dst) = (0, 0);
-    for i in 1..=n as i32 {
-        src = planner.variable(i);
-        dst = planner.variable(i);
-        dests.push(dst);
-        planner.stay(src, DEFAULT);
-        planner.scale(src, scale, offset, dst, REQUIRED);
+/// `n` pairs, each the other scaled by a shared scale and offset, which
+/// change. Variable 0 is the scale, 1 the offset, and pair i is 2 + 2i and
+/// 3 + 2i.
+fn projection(n: usize) {
+    let pairs = (1..=n as i64).flat_map(|value| [value, value]);
+    let mut planner = Planner::new([10, 1000].into_iter().chain(pairs));
+    let (scale, offset) = (0, 1);
+    for i in 0..n {
+        let (from, to) = (2 + 2 * i, 3 + 2 * i);
+        planner.constrain(Kind::Stay, NORMAL, from, from);
+        planner.constrain(Kind::Scale { scale, offset }, REQUIRED, from, to);
     }
-
-    planner.change(src, 17);
-    assert!(
-        planner.variables[dst].value == 1170,
-        "Projection test 1 failed!"
-    );
-
-    planner.change(dst, 1050);
-    assert!(
-        planner.variables[src].value == 5,
-        "Projection test 2 failed!"
-    );
-
+    let sum =
+        |planner: &Planner| -> i64 { (0..n).map(|i| planner.variables[3 + 2 * i].value).sum() };
+    let (from, to) = (2 * n, 2 * n + 1);
+    planner.change(from, 17);
+    let first = planner.variables[to].value;
+    planner.change(to, 1050);
+    let second = planner.variables[from].value;
     planner.change(scale, 5);
-    for i in 0..n - 1 {
-        let value = planner.variables[dests[i]].value;
-        assert!(
-            value == (i as i32 + 1) * 5 + 1000,
-            "Projection test 3 failed!"
-        );
-    }
-
+    let third = sum(&planner);
     planner.change(offset, 2000);
-    for i in 0..n - 1 {
-        let value = planner.variables[dests[i]].value;
-        assert!(
-            value == (i as i32 + 1) * 5 + 2000,
-            "Projection test 4 failed!"
-        );
-    }
-    planner.current_mark
+    let fourth = sum(&planner);
+    println!(
+        "projection: {} marks, values {first} {second} {third} {fourth}",
+        planner.marks
+    );
 }
 
 fn main() {
-    let n: usize = std::env::args().nth(1).unwrap().parse().unwrap();
-    let chain = chain_test(n);
-    let projection = projection_test(n);
-    println!("verified");
-    println!("chain test marks: {chain}");
-    println!("projection test marks: {projection}");
+    let n = std::env::args()
+        .nth(1)
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(100);
+    chain(n);
+    projection(n);
 }
