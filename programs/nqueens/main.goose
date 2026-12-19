@@ -1,44 +1,36 @@
-// Nqueens: count the ways to place n queens on an n by n board, none attacking
-// another, by extending every partial placement a row at a time.
-// After Koka's test/bench/koka/nqueens.kk (Apache-2.0), taking the board's size
-// as an argument. A placement is a linked list that shares its tail.
+// Nqueens: count the ways to place n queens on an n by n board, a row at a time.
 import std;
 import os;
 
-// A queen's column, and the placement of the rows before it.
-struct Cell { queen: i64, tail: Cell&<u32>? }
+// A placement: the column of the queen in each row so far, the latest first.
+struct Queen { column: i64, before: Queen&<u32>? }
 
-fn safe(queen: i64, placement: Cell?) -> bool {
-    var diag = 1;
-    var at = placement;
-    while at {
-        if queen == at.queen || queen == at.queen + diag || queen == at.queen - diag { return false; }
-        diag++;
-        at .= at.tail;
+fn safe(column: i64, placement: Queen?) -> bool {
+    var queen = placement;
+    var rows = 1;
+    while queen {
+        if column == queen.column || column == queen.column + rows || column == queen.column - rows { return false; }
+        queen .= queen.before;
+        rows++;
     }
     return true;
 }
 
 fn main() {
-    let given = args();
-    guard given.len > 1 else { abort("usage: nqueens N"); }
-    let n, ok = parse_int(given[1]);
-    guard ok else { abort("usage: nqueens N"); }
-
-    var cells: Cell[>..] = [];
-    // Every row's placements, one row after another; the first is the empty one.
-    var placements: (Cell?)[>..] = [null];
+    let size, ok = parse_int(args()[1]);
+    guard ok else { abort("usage: nqueens SIZE"); }
+    var queens: Queen[>..] = [];
+    // Each row's placements follow the row before's, the first the empty one.
+    var placements: (Queen?)[>..] = [null];
     var start = 0;
-    for row in n {
+    for row in size {
         let end = placements.len;
         for i in start..end {
             let placement = placements[i];
-            var queen = n;
-            while queen > 0 {
-                if safe(queen, placement) {
-                    placements.push(cells.push(Cell { queen: queen, tail: placement }));
+            for column in size {
+                if safe(column, placement) {
+                    placements.push(queens.push(Queen { column: column, before: placement }));
                 }
-                queen--;
             }
         }
         start = end;

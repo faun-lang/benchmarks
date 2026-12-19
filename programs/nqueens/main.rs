@@ -1,57 +1,49 @@
-// Nqueens: count the ways to place n queens on an n by n board, none attacking
-// another, by extending every partial placement a row at a time.
-// A Rust translation of Koka's test/bench/koka/nqueens.kk (Apache-2.0), changed to
-// take the board's size as an argument. Placements are linked lists that share
-// their tails through `Rc`.
+// Nqueens: count the ways to place n queens on an n by n board, a row at a time.
 
 use std::rc::Rc;
 
-// A placement: the column of the queen in each row, the latest first.
-enum List {
-    Nil,
-    Cons(i32, Rc<List>),
+// A placement: the column of the queen in each row so far, the latest first.
+struct Queen {
+    column: usize,
+    before: Placement,
 }
 
-use List::{Cons, Nil};
+type Placement = Option<Rc<Queen>>;
 
-fn safe(queen: i32, diag: i32, xs: &List) -> bool {
-    match xs {
-        Cons(q, qs) => {
-            queen != *q && queen != q + diag && queen != q - diag && safe(queen, diag + 1, qs)
+fn safe(column: usize, mut placement: &Placement) -> bool {
+    let mut rows = 1;
+    while let Some(queen) = placement {
+        if column == queen.column || column == queen.column + rows || column + rows == queen.column
+        {
+            return false;
         }
-        Nil => true,
+        placement = &queen.before;
+        rows += 1;
     }
+    true
 }
 
-fn append_safe(k: i32, xs: &Rc<List>, mut xss: Vec<Rc<List>>) -> Vec<Rc<List>> {
-    for queen in (1..=k).rev() {
-        if safe(queen, 1, xs) {
-            xss.push(Rc::new(Cons(queen, xs.clone())));
+fn extend(size: usize, placements: &[Placement]) -> Vec<Placement> {
+    let mut extended = Vec::new();
+    for placement in placements {
+        for column in 0..size {
+            if safe(column, placement) {
+                let before = placement.clone();
+                extended.push(Some(Rc::new(Queen { column, before })));
+            }
         }
     }
-    xss
-}
-
-fn extend(queen: i32, xss: &[Rc<List>]) -> Vec<Rc<List>> {
-    let mut acc = Vec::new();
-    for xs in xss {
-        acc = append_safe(queen, xs, acc);
-    }
-    acc
-}
-
-fn find_solutions(n: i32, queen: i32) -> Vec<Rc<List>> {
-    if queen == 0 {
-        vec![Rc::new(Nil)]
-    } else {
-        extend(n, &find_solutions(n, queen - 1))
-    }
+    extended
 }
 
 fn main() {
-    let n: i32 = std::env::args()
+    let size: usize = std::env::args()
         .nth(1)
-        .and_then(|s| s.parse().ok())
-        .expect("usage: nqueens N");
-    println!("{}", find_solutions(n, n).len());
+        .and_then(|arg| arg.parse().ok())
+        .unwrap_or(8);
+    let mut placements = vec![None];
+    for _ in 0..size {
+        placements = extend(size, &placements);
+    }
+    println!("{}", placements.len());
 }
