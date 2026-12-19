@@ -12,6 +12,7 @@
 #include <vector>
 
 int main() {
+    std::ios::sync_with_stdio(false);
     std::unordered_map<std::string, std::uint32_t> counts;
     std::string word;
     auto count = [&] {

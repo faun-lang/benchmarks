@@ -53,6 +53,7 @@ struct Page {
 };
 
 int main() {
+    std::ios::sync_with_stdio(false);
     std::unordered_map<std::string, Page> pages;
     std::size_t errors = 0, unreadable = 0;
     std::string line;
