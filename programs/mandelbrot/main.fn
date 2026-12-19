@@ -1,60 +1,43 @@
-# Mandelbrot, after the benchmarks-game program of the same name: the
-# Mandelbrot set on an `n` by `n` grid, as a PBM bitmap, a pixel set where
-# its point stays within two of zero for fifty steps.
-#
-# This is the benchmark of floating-point arithmetic in a tight walk: each
-# pixel is up to fifty steps of a few multiplications and additions, then
-# the pixels are packed eight to a byte.
-#
-# The first argument is `n`. What is written is the game's own output.
+# Mandelbrot: draw the Mandelbrot set as a PBM bitmap, eight pixels to a byte.
 
 import std.host {Host, WriteError}
 
-# Whether the point `x + yi` stays within two of zero for fifty steps.
-pixel : (F64, F64) -> Bool
-pixel(x, y) -> orbit(x, y, 0.0, 0.0, 50)
-
-orbit : (F64, F64, F64, F64, Nat) -> Bool
-orbit(x, y, re, im, left) -> (
-  rr = re * re
-  ii = im * im
-  if rr + ii > 4.0 return False
+# Whether `z` stays within two of zero for the steps `left`, from `z = 0`.
+in_set : (F64, F64, F64, F64, Nat) -> Bool
+in_set(cr, ci, zr, zi, left) -> (
+  tr = zr * zr
+  ti = zi * zi
+  if tr + ti > 4.0 return False
   if left == 0 return True
-  orbit(x, y, rr - ii + x, 2.0 * re * im + y, left - 1)
+  in_set(cr, ci, tr - ti + cr, 2.0 * zr * zi + ci, left - 1)
 )
 
-coordinate : (Nat, Nat, F64) -> F64
-coordinate(at, n, low) -> 2.0 * F64.round_of_nat(at) / F64.round_of_nat(n) - low
+coordinate : (Nat, Nat) -> F64
+coordinate(at, n) -> 2.0 * F64.round_of_nat(at) / F64.round_of_nat(n)
 
-# Build each PBM byte from its most significant bit. The last byte
-# shifts in zeroes for positions past the end of the row.
 row : (Nat, Nat) -> List(U8)
 row(y, n) -> (
-  im = coordinate(y, n, 1.0)
-  List.range((n + 7) / 8).map(|i| (
-    (_, byte) = 8.times((i * 8, 0), |(x, byte)| (
-      set = x < n & pixel(coordinate(x, n, 1.5), im)
-      (x + 1, byte + byte + set.select(1, 0))
-    ))
-    byte
-  ))
+  ci = coordinate(y, n) - 1.0
+  List.range((n + 7) / 8).map(|byte| List.range(8).fold(0, |bits, bit| (
+    x = 8 * byte + bit
+    set = x < n & in_set(coordinate(x, n) - 1.5, ci, 0.0, 0.0, 50)
+    2 * bits + set.select(1, 0)
+  )))
 )
 
 expect row(0, 8) == [2]
-expect pixel(-0.5, 0.0) & !pixel(1.0, 1.0)
 
-# Rows `y` to `n - 1`, written a row at a time.
-drawn! : (Host, Nat, Nat) => Result({}, WriteError)
-drawn!(_, y, n) if y == n then Ok({})
-drawn!(host, y, n) -> (
+rows! : (Host, Nat, Nat) => Result({}, WriteError)
+rows!(_, y, n) if y == n then Ok({})
+rows!(host, y, n) -> (
   host.stdout.write_all!(row(y, n))?
-  drawn!(host, y + 1, n)
+  rows!(host, y + 1, n)
 )
 
 main! : Host => []
 main!(host) -> (
-  n = host.args!().get(1).and_then(Str.from_ascii).and_then(Nat.from_str).ok_or(0)
+  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(200)
   host.print!("P4\n${n} ${n}\n")
-  _ = drawn!(host, 0, n)
+  _ = rows!(host, 0, n)
   host.exit!(0)
 )
