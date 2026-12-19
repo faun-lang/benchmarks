@@ -1,6 +1,4 @@
-// Msort: sort a hundred linked lists of random numbers with Haskell's merge sort, each from a seed of its own.
-// A Go translation of Koka's test/fip/src/msort/msort-std.kk (Apache-2.0), changed to take its size as an argument,
-// to sort a fixed hundred lists, round i's made from seed i, to hold unsigned 32-bit numbers, and to keep the runs in a slice.
+// Merge sort: sort a linked list of random numbers by merging sorted halves.
 package main
 
 import (
@@ -9,117 +7,60 @@ import (
 	"strconv"
 )
 
-type Node struct {
+type node struct {
 	value uint32
-	next  *Node
+	next  *node
 }
 
-func randList(n int, seed uint32) *Node {
-	var head *Node
+func merge(left, right *node) *node {
+	var head *node
 	tail := &head
-	for i := 0; i < n; i++ {
-		seed = 22695477*seed + 1
-		*tail = &Node{value: seed}
-		tail = &(*tail).next
-	}
-	return head
-}
-
-func reverse(list *Node) *Node {
-	var done *Node
-	for list != nil {
-		next := list.next
-		list.next = done
-		done = list
-		list = next
-	}
-	return done
-}
-
-// Copies the list into runs: each strictly descending run is reversed as it is
-// copied, and each ascending one is copied backwards and then reversed.
-func sequences(xs *Node) []*Node {
-	var runs []*Node
-	for xs != nil {
-		chain := &Node{value: xs.value}
-		b := xs.next
-		descending := b != nil && xs.value > b.value
-		for b != nil && descending == (chain.value > b.value) {
-			chain = &Node{value: b.value, next: chain}
-			b = b.next
-		}
-		if !descending {
-			chain = reverse(chain)
-		}
-		runs = append(runs, chain)
-		xs = b
-	}
-	return runs
-}
-
-func merge(xs, ys *Node) *Node {
-	var head *Node
-	tail := &head
-	for xs != nil && ys != nil {
-		if xs.value > ys.value {
-			*tail = ys
-			ys = ys.next
+	for left != nil && right != nil {
+		if left.value <= right.value {
+			*tail = left
+			left = left.next
 		} else {
-			*tail = xs
-			xs = xs.next
+			*tail = right
+			right = right.next
 		}
 		tail = &(*tail).next
 	}
-	if xs != nil {
-		*tail = xs
+	if left != nil {
+		*tail = left
 	} else {
-		*tail = ys
+		*tail = right
 	}
 	return head
 }
 
-func mergePairs(runs []*Node) []*Node {
-	merged := make([]*Node, 0, len(runs)/2+1)
-	for i := 0; i < len(runs); i += 2 {
-		if i+1 < len(runs) {
-			merged = append(merged, merge(runs[i], runs[i+1]))
-		} else {
-			merged = append(merged, runs[i])
-		}
+func sort(list *node, length int) *node {
+	if length < 2 {
+		return list
 	}
-	return merged
-}
-
-func mergeAll(runs []*Node) *Node {
-	if len(runs) == 0 {
-		return nil
+	last := list
+	for i := 1; i < length/2; i++ {
+		last = last.next
 	}
-	for len(runs) > 1 {
-		runs = mergePairs(runs)
-	}
-	return runs[0]
-}
-
-func last(list *Node, fallback uint32) uint32 {
-	for ; list != nil; list = list.next {
-		fallback = list.value
-	}
-	return fallback
+	right := last.next
+	last.next = nil
+	return merge(sort(list, length/2), sort(right, length-length/2))
 }
 
 func main() {
-	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: msort SIZE")
-		os.Exit(2)
+	length, _ := strconv.Atoi(os.Args[1])
+	var list *node
+	random := uint32(1)
+	for i := 0; i < length; i++ {
+		random = random*22695477 + 1
+		list = &node{random, list}
 	}
-	n, err := strconv.Atoi(os.Args[1])
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "usage: msort SIZE")
-		os.Exit(2)
+	list = sort(list, length)
+	smallest, middle, largest := list.value, uint32(0), uint32(0)
+	for i := 0; list != nil; i, list = i+1, list.next {
+		if i == length/2 {
+			middle = list.value
+		}
+		largest = list.value
 	}
-	var total uint32
-	for i := 1; i <= 100; i++ {
-		total += last(mergeAll(sequences(randList(n, uint32(i)))), 0)
-	}
-	fmt.Printf("total: %d\n", total)
+	fmt.Println(smallest, middle, largest)
 }
