@@ -1,176 +1,122 @@
-// Raytrace: trace a ray through each pixel of a square image of six spheres over a checkerboard, with shadows and up to four reflections, and sum the colours.
-// hbench's benchmarks/12_raytrace/bench.c (BSD-3-Clause), changed only to take its size as its argument.
+// Raytrace: trace a ray through each pixel of a picture of six shiny spheres over a checkered floor.
 #include <math.h>
-#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 typedef struct {
     double x, y, z;
-} Vec3;
+} Vec;
+
+static Vec add(Vec a, Vec b) { return (Vec){a.x + b.x, a.y + b.y, a.z + b.z}; }
+static Vec sub(Vec a, Vec b) { return (Vec){a.x - b.x, a.y - b.y, a.z - b.z}; }
+static Vec scale(Vec a, double k) { return (Vec){a.x * k, a.y * k, a.z * k}; }
+static double dot(Vec a, Vec b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static Vec unit(Vec a) { return scale(a, 1 / sqrt(dot(a, a))); }
 
 typedef struct {
-    Vec3 center;
+    Vec center;
     double radius;
-    Vec3 color;
-    double refl;
+    Vec color;
+    double reflectance;
 } Sphere;
 
-static inline Vec3 vadd(Vec3 a, Vec3 b) { return (Vec3){a.x + b.x, a.y + b.y, a.z + b.z}; }
-static inline Vec3 vsub(Vec3 a, Vec3 b) { return (Vec3){a.x - b.x, a.y - b.y, a.z - b.z}; }
-static inline Vec3 vmul(Vec3 a, double s) { return (Vec3){a.x * s, a.y * s, a.z * s}; }
-static inline double vdot(Vec3 a, Vec3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-static inline Vec3 vnorm(Vec3 a) {
-    double inv = 1.0 / sqrt(vdot(a, a));
-    return vmul(a, inv);
-}
-
-static const Sphere SPHERES[6] = {
-    {{ 0.0,  0.0, -4.5}, 1.0, {0.90, 0.25, 0.20}, 0.35},
+static const Sphere spheres[] = {
+    {{0.0, 0.0, -4.5}, 1.0, {0.90, 0.25, 0.20}, 0.35},
     {{-2.1, -0.2, -5.2}, 0.8, {0.20, 0.85, 0.30}, 0.25},
-    {{ 2.0,  0.1, -5.0}, 0.9, {0.20, 0.45, 0.95}, 0.45},
-    {{-0.8,  1.2, -6.2}, 0.7, {0.95, 0.85, 0.20}, 0.30},
-    {{ 1.1, -0.4, -3.2}, 0.45, {0.85, 0.30, 0.90}, 0.50},
+    {{2.0, 0.1, -5.0}, 0.9, {0.20, 0.45, 0.95}, 0.45},
+    {{-0.8, 1.2, -6.2}, 0.7, {0.95, 0.85, 0.20}, 0.30},
+    {{1.1, -0.4, -3.2}, 0.45, {0.85, 0.30, 0.90}, 0.50},
     {{-1.2, -0.55, -3.4}, 0.35, {0.25, 0.90, 0.90}, 0.40},
 };
 
-static int intersect_scene(Vec3 ro, Vec3 rd, double *out_t, Vec3 *out_n, Vec3 *out_col, double *out_refl) {
-    double best_t = 1e30;
-    int hit = 0;
+static const Vec light = {4.0, 6.0, -1.0};
 
+typedef struct {
+    double distance;
+    Vec normal, color;
+    double reflectance;
+} Hit;
+
+// How far along the ray from `from` in direction `dir` it meets the sphere, or infinity.
+static double meet(const Sphere *s, Vec from, Vec dir) {
+    Vec offset = sub(from, s->center);
+    double b = dot(offset, dir);
+    double d = b * b - (dot(offset, offset) - s->radius * s->radius);
+    if (d <= 0) return INFINITY;
+    double t = -b - sqrt(d);
+    if (t < 1e-4) t = -b + sqrt(d);
+    return t < 1e-4 ? INFINITY : t;
+}
+
+static Hit nearest(Vec from, Vec dir) {
+    Hit hit = {.distance = INFINITY};
     for (int i = 0; i < 6; i++) {
-        Vec3 oc = vsub(ro, SPHERES[i].center);
-        double b = vdot(oc, rd);
-        double c = vdot(oc, oc) - SPHERES[i].radius * SPHERES[i].radius;
-        double disc = b * b - c;
-        if (disc > 0.0) {
-            double s = sqrt(disc);
-            double t = -b - s;
-            if (t < 1e-4) t = -b + s;
-            if (t > 1e-4 && t < best_t) {
-                best_t = t;
-                Vec3 p = vadd(ro, vmul(rd, t));
-                *out_n = vmul(vsub(p, SPHERES[i].center), 1.0 / SPHERES[i].radius);
-                *out_col = SPHERES[i].color;
-                *out_refl = SPHERES[i].refl;
-                hit = 1;
-            }
+        const Sphere *s = &spheres[i];
+        double t = meet(s, from, dir);
+        if (t < hit.distance) {
+            Vec normal = scale(sub(add(from, scale(dir, t)), s->center), 1 / s->radius);
+            hit = (Hit){t, normal, s->color, s->reflectance};
         }
     }
-
-    if (rd.y < -1e-6 || rd.y > 1e-6) {
-        double t = (-1.0 - ro.y) / rd.y;
-        if (t > 1e-4 && t < best_t) {
-            best_t = t;
-            Vec3 p = vadd(ro, vmul(rd, t));
-            int cx = (int)floor(p.x * 1.5);
-            int cz = (int)floor(p.z * 1.5);
-            int chk = (cx + cz) & 1;
-            *out_n = (Vec3){0.0, 1.0, 0.0};
-            *out_col = chk ? (Vec3){0.85, 0.85, 0.85} : (Vec3){0.20, 0.22, 0.26};
-            *out_refl = 0.20;
-            hit = 1;
-        }
+    double t = (-1 - from.y) / dir.y;
+    if (dir.y < 0 && t < hit.distance) {
+        Vec p = add(from, scale(dir, t));
+        int odd = (long)(floor(p.x) + floor(p.z)) % 2 != 0;
+        Vec color = odd ? (Vec){0.85, 0.85, 0.85} : (Vec){0.20, 0.22, 0.26};
+        hit = (Hit){t, {0, 1, 0}, color, 0.2};
     }
-
-    *out_t = best_t;
     return hit;
 }
 
-static int in_shadow(Vec3 p, Vec3 ldir, double max_d) {
-    for (int i = 0; i < 6; i++) {
-        Vec3 oc = vsub(p, SPHERES[i].center);
-        double b = vdot(oc, ldir);
-        double c = vdot(oc, oc) - SPHERES[i].radius * SPHERES[i].radius;
-        double disc = b * b - c;
-        if (disc > 0.0) {
-            double s = sqrt(disc);
-            double t = -b - s;
-            if (t > 1e-4 && t < max_d) return 1;
-        }
-    }
+static int shadowed(Vec from, Vec dir, double distance) {
+    for (int i = 0; i < 6; i++)
+        if (meet(&spheres[i], from, dir) < distance) return 1;
     return 0;
 }
 
-static Vec3 trace_ray(Vec3 ro, Vec3 rd) {
-    Vec3 light_pos = {4.0, 6.0, -1.0};
-    Vec3 accum = {0.0, 0.0, 0.0};
-    double weight = 1.0;
-
+static Vec trace(Vec from, Vec dir) {
+    Vec color = {0, 0, 0};
+    double weight = 1;
     for (int bounce = 0; bounce < 4; bounce++) {
-        double t = 0.0, refl = 0.0;
-        Vec3 n = {0.0, 0.0, 0.0}, col = {0.0, 0.0, 0.0};
-        if (!intersect_scene(ro, rd, &t, &n, &col, &refl)) {
-            double sky = 0.5 * (rd.y + 1.0);
-            Vec3 bg = {0.15 + 0.35 * sky, 0.25 + 0.45 * sky, 0.45 + 0.50 * sky};
-            accum = vadd(accum, vmul(bg, weight));
-            break;
+        Hit hit = nearest(from, dir);
+        if (hit.distance == INFINITY) {
+            double sky = 0.5 * (dir.y + 1);
+            Vec blue = {0.15 + 0.35 * sky, 0.25 + 0.45 * sky, 0.45 + 0.50 * sky};
+            return add(color, scale(blue, weight));
         }
-
-        Vec3 p = vadd(ro, vmul(rd, t));
-        Vec3 to_l = vsub(light_pos, p);
-        double ldist = sqrt(vdot(to_l, to_l));
-        Vec3 ldir = vmul(to_l, 1.0 / ldist);
-
-        double diff = 0.0;
-        double spec = 0.0;
-        if (!in_shadow(vadd(p, vmul(n, 1e-4)), ldir, ldist)) {
-            double ndl = vdot(n, ldir);
-            if (ndl > 0.0) {
-                diff = ndl;
-                Vec3 hvec = vnorm(vsub(ldir, rd));
-                double ndh = vdot(n, hvec);
-                if (ndh > 0.0) {
-                    double p2 = ndh * ndh;
-                    double p4 = p2 * p2;
-                    double p8 = p4 * p4;
-                    double p16 = p8 * p8;
-                    spec = p16 * p16 * 0.6;
-                }
+        Vec n = hit.normal;
+        from = add(add(from, scale(dir, hit.distance)), scale(n, 1e-4));
+        Vec to_light = sub(light, from);
+        double distance = sqrt(dot(to_light, to_light));
+        Vec towards = scale(to_light, 1 / distance);
+        double diffuse = 0, highlight = 0;
+        if (dot(n, towards) > 0 && !shadowed(from, towards, distance)) {
+            diffuse = dot(n, towards);
+            double h = dot(n, unit(sub(towards, dir)));
+            if (h > 0) {
+                for (int i = 0; i < 5; i++) h *= h;
+                highlight = 0.6 * h;
             }
         }
-
-        double shade = 0.14 + 0.86 * diff;
-        Vec3 local_c = {
-            col.x * shade + spec,
-            col.y * shade + spec,
-            col.z * shade + spec
-        };
-        accum = vadd(accum, vmul(local_c, weight * (1.0 - refl)));
-        weight *= refl;
-        if (weight < 0.01) break;
-
-        double rdn = vdot(rd, n);
-        rd = vnorm(vsub(rd, vmul(n, 2.0 * rdn)));
-        ro = vadd(p, vmul(n, 1e-4));
+        Vec lit = add(scale(hit.color, 0.14 + 0.86 * diffuse), (Vec){highlight, highlight, highlight});
+        color = add(color, scale(lit, weight * (1 - hit.reflectance)));
+        weight *= hit.reflectance;
+        dir = unit(sub(dir, scale(n, 2 * dot(dir, n))));
     }
-    return accum;
+    return color;
 }
 
 int main(int argc, char **argv) {
-    const int W = argc > 1 ? atoi(argv[1]) : 512;
-    const int H = W;
-    double sum_r = 0.0, sum_g = 0.0, sum_b = 0.0;
-    Vec3 cam = {0.0, 0.35, 1.2};
-
-    for (int y = 0; y < H; y++) {
-        double v = 1.0 - 2.0 * ((double)y + 0.5) / (double)H;
-        for (int x = 0; x < W; x++) {
-            double u = 2.0 * ((double)x + 0.5) / (double)W - 1.0;
-            Vec3 rd = vnorm((Vec3){u, v, -1.6});
-            Vec3 c = trace_ray(cam, rd);
-            double r = c.x > 1.0 ? 1.0 : (c.x < 0.0 ? 0.0 : c.x);
-            double g = c.y > 1.0 ? 1.0 : (c.y < 0.0 ? 0.0 : c.y);
-            double b = c.z > 1.0 ? 1.0 : (c.z < 0.0 ? 0.0 : c.z);
-            sum_r += r;
-            sum_g += g;
-            sum_b += b;
+    int n = argc > 1 ? atoi(argv[1]) : 512;
+    Vec camera = {0.0, 0.35, 1.2};
+    Vec sum = {0, 0, 0};
+    for (int y = 0; y < n; y++) {
+        for (int x = 0; x < n; x++) {
+            Vec pixel = {2 * (x + 0.5) / n - 1, 1 - 2 * (y + 0.5) / n, -1.6};
+            Vec c = trace(camera, unit(pixel));
+            sum = add(sum, (Vec){fmin(fmax(c.x, 0), 1), fmin(fmax(c.y, 0), 1), fmin(fmax(c.z, 0), 1)});
         }
     }
-
-    int64_t qr = (int64_t)(sum_r * 100.0 + 0.5);
-    int64_t qg = (int64_t)(sum_g * 100.0 + 0.5);
-    int64_t qb = (int64_t)(sum_b * 100.0 + 0.5);
-    printf("RESULT=%lld:%lld:%lld\n", (long long)qr, (long long)qg, (long long)qb);
-    return 0;
+    double pixels = (double)n * n;
+    printf("%.6f %.6f %.6f\n", sum.x / pixels, sum.y / pixels, sum.z / pixels);
 }

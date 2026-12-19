@@ -1,5 +1,6 @@
-// Raytrace: trace a ray through each pixel of a square image of six spheres over a checkerboard, with shadows and up to four reflections, and sum the colours.
-// hbench's benchmarks/12_raytrace/bench.rs (BSD-3-Clause), changed only to take its size as its argument.
+// Raytrace: trace a ray through each pixel of a picture of six shiny spheres over a checkered floor.
+use std::ops::{Add, Mul, Sub};
+
 #[derive(Clone, Copy)]
 struct Vec3 {
     x: f64,
@@ -7,330 +8,194 @@ struct Vec3 {
     z: f64,
 }
 
-#[derive(Clone, Copy)]
+const fn vec3(x: f64, y: f64, z: f64) -> Vec3 {
+    Vec3 { x, y, z }
+}
+
+impl Add for Vec3 {
+    type Output = Vec3;
+    fn add(self, o: Vec3) -> Vec3 {
+        vec3(self.x + o.x, self.y + o.y, self.z + o.z)
+    }
+}
+
+impl Sub for Vec3 {
+    type Output = Vec3;
+    fn sub(self, o: Vec3) -> Vec3 {
+        vec3(self.x - o.x, self.y - o.y, self.z - o.z)
+    }
+}
+
+impl Mul<f64> for Vec3 {
+    type Output = Vec3;
+    fn mul(self, k: f64) -> Vec3 {
+        vec3(self.x * k, self.y * k, self.z * k)
+    }
+}
+
+impl Vec3 {
+    fn dot(self, o: Vec3) -> f64 {
+        self.x * o.x + self.y * o.y + self.z * o.z
+    }
+
+    fn unit(self) -> Vec3 {
+        self * (1.0 / self.dot(self).sqrt())
+    }
+}
+
 struct Sphere {
     center: Vec3,
     radius: f64,
     color: Vec3,
-    refl: f64,
+    reflectance: f64,
 }
 
-#[inline]
-fn vadd(a: Vec3, b: Vec3) -> Vec3 {
-    Vec3 {
-        x: a.x + b.x,
-        y: a.y + b.y,
-        z: a.z + b.z,
+const fn sphere(center: Vec3, radius: f64, color: Vec3, reflectance: f64) -> Sphere {
+    Sphere {
+        center,
+        radius,
+        color,
+        reflectance,
     }
-}
-#[inline]
-fn vsub(a: Vec3, b: Vec3) -> Vec3 {
-    Vec3 {
-        x: a.x - b.x,
-        y: a.y - b.y,
-        z: a.z - b.z,
-    }
-}
-#[inline]
-fn vmul(a: Vec3, s: f64) -> Vec3 {
-    Vec3 {
-        x: a.x * s,
-        y: a.y * s,
-        z: a.z * s,
-    }
-}
-#[inline]
-fn vdot(a: Vec3, b: Vec3) -> f64 {
-    a.x * b.x + a.y * b.y + a.z * b.z
-}
-#[inline]
-fn vnorm(a: Vec3) -> Vec3 {
-    let inv = 1.0 / vdot(a, a).sqrt();
-    vmul(a, inv)
 }
 
 const SPHERES: [Sphere; 6] = [
-    Sphere {
-        center: Vec3 {
-            x: 0.0,
-            y: 0.0,
-            z: -4.5,
-        },
-        radius: 1.0,
-        color: Vec3 {
-            x: 0.90,
-            y: 0.25,
-            z: 0.20,
-        },
-        refl: 0.35,
-    },
-    Sphere {
-        center: Vec3 {
-            x: -2.1,
-            y: -0.2,
-            z: -5.2,
-        },
-        radius: 0.8,
-        color: Vec3 {
-            x: 0.20,
-            y: 0.85,
-            z: 0.30,
-        },
-        refl: 0.25,
-    },
-    Sphere {
-        center: Vec3 {
-            x: 2.0,
-            y: 0.1,
-            z: -5.0,
-        },
-        radius: 0.9,
-        color: Vec3 {
-            x: 0.20,
-            y: 0.45,
-            z: 0.95,
-        },
-        refl: 0.45,
-    },
-    Sphere {
-        center: Vec3 {
-            x: -0.8,
-            y: 1.2,
-            z: -6.2,
-        },
-        radius: 0.7,
-        color: Vec3 {
-            x: 0.95,
-            y: 0.85,
-            z: 0.20,
-        },
-        refl: 0.30,
-    },
-    Sphere {
-        center: Vec3 {
-            x: 1.1,
-            y: -0.4,
-            z: -3.2,
-        },
-        radius: 0.45,
-        color: Vec3 {
-            x: 0.85,
-            y: 0.30,
-            z: 0.90,
-        },
-        refl: 0.50,
-    },
-    Sphere {
-        center: Vec3 {
-            x: -1.2,
-            y: -0.55,
-            z: -3.4,
-        },
-        radius: 0.35,
-        color: Vec3 {
-            x: 0.25,
-            y: 0.90,
-            z: 0.90,
-        },
-        refl: 0.40,
-    },
+    sphere(vec3(0.0, 0.0, -4.5), 1.0, vec3(0.90, 0.25, 0.20), 0.35),
+    sphere(vec3(-2.1, -0.2, -5.2), 0.8, vec3(0.20, 0.85, 0.30), 0.25),
+    sphere(vec3(2.0, 0.1, -5.0), 0.9, vec3(0.20, 0.45, 0.95), 0.45),
+    sphere(vec3(-0.8, 1.2, -6.2), 0.7, vec3(0.95, 0.85, 0.20), 0.30),
+    sphere(vec3(1.1, -0.4, -3.2), 0.45, vec3(0.85, 0.30, 0.90), 0.50),
+    sphere(vec3(-1.2, -0.55, -3.4), 0.35, vec3(0.25, 0.90, 0.90), 0.40),
 ];
 
-fn intersect_scene(ro: Vec3, rd: Vec3) -> Option<(f64, Vec3, Vec3, f64)> {
-    let mut best_t = 1e30f64;
-    let mut best_n = Vec3 {
-        x: 0.0,
-        y: 0.0,
-        z: 0.0,
-    };
-    let mut best_col = Vec3 {
-        x: 0.0,
-        y: 0.0,
-        z: 0.0,
-    };
-    let mut best_refl = 0.0f64;
-    let mut hit = false;
+const LIGHT: Vec3 = vec3(4.0, 6.0, -1.0);
 
-    for sp in &SPHERES {
-        let oc = vsub(ro, sp.center);
-        let b = vdot(oc, rd);
-        let c = vdot(oc, oc) - sp.radius * sp.radius;
-        let disc = b * b - c;
-        if disc > 0.0 {
-            let s = disc.sqrt();
-            let mut t = -b - s;
-            if t < 1e-4 {
-                t = -b + s;
-            }
-            if t > 1e-4 && t < best_t {
-                best_t = t;
-                let p = vadd(ro, vmul(rd, t));
-                best_n = vmul(vsub(p, sp.center), 1.0 / sp.radius);
-                best_col = sp.color;
-                best_refl = sp.refl;
-                hit = true;
-            }
+struct Hit {
+    distance: f64,
+    normal: Vec3,
+    color: Vec3,
+    reflectance: f64,
+}
+
+impl Sphere {
+    /// How far along the ray from `from` in direction `dir` it meets the sphere, if it does.
+    fn meet(&self, from: Vec3, dir: Vec3) -> Option<f64> {
+        let offset = from - self.center;
+        let b = offset.dot(dir);
+        let d = b * b - (offset.dot(offset) - self.radius * self.radius);
+        if d <= 0.0 {
+            return None;
         }
-    }
-
-    if rd.y < -1e-6 || rd.y > 1e-6 {
-        let t = (-1.0 - ro.y) / rd.y;
-        if t > 1e-4 && t < best_t {
-            best_t = t;
-            let p = vadd(ro, vmul(rd, t));
-            let cx = (p.x * 1.5).floor() as i32;
-            let cz = (p.z * 1.5).floor() as i32;
-            let chk = (cx + cz) & 1;
-            best_n = Vec3 {
-                x: 0.0,
-                y: 1.0,
-                z: 0.0,
-            };
-            best_col = if chk != 0 {
-                Vec3 {
-                    x: 0.85,
-                    y: 0.85,
-                    z: 0.85,
-                }
-            } else {
-                Vec3 {
-                    x: 0.20,
-                    y: 0.22,
-                    z: 0.26,
-                }
-            };
-            best_refl = 0.20;
-            hit = true;
+        let mut t = -b - d.sqrt();
+        if t < 1e-4 {
+            t = -b + d.sqrt();
         }
-    }
-
-    if hit {
-        Some((best_t, best_n, best_col, best_refl))
-    } else {
-        None
+        (t >= 1e-4).then_some(t)
     }
 }
 
-fn in_shadow(p: Vec3, ldir: Vec3, max_d: f64) -> bool {
-    for sp in &SPHERES {
-        let oc = vsub(p, sp.center);
-        let b = vdot(oc, ldir);
-        let c = vdot(oc, oc) - sp.radius * sp.radius;
-        let disc = b * b - c;
-        if disc > 0.0 {
-            let s = disc.sqrt();
-            let t = -b - s;
-            if t > 1e-4 && t < max_d {
-                return true;
+fn nearest(from: Vec3, dir: Vec3) -> Option<Hit> {
+    let mut hit: Option<Hit> = None;
+    for s in &SPHERES {
+        if let Some(t) = s.meet(from, dir) {
+            if hit.as_ref().is_none_or(|hit| t < hit.distance) {
+                let normal = (from + dir * t - s.center) * (1.0 / s.radius);
+                hit = Some(Hit {
+                    distance: t,
+                    normal,
+                    color: s.color,
+                    reflectance: s.reflectance,
+                });
             }
         }
     }
-    false
+    let t = (-1.0 - from.y) / dir.y;
+    if dir.y < 0.0 && hit.as_ref().is_none_or(|hit| t < hit.distance) {
+        let p = from + dir * t;
+        let odd = (p.x.floor() + p.z.floor()) as i64 % 2 != 0;
+        let color = if odd {
+            vec3(0.85, 0.85, 0.85)
+        } else {
+            vec3(0.20, 0.22, 0.26)
+        };
+        hit = Some(Hit {
+            distance: t,
+            normal: vec3(0.0, 1.0, 0.0),
+            color,
+            reflectance: 0.2,
+        });
+    }
+    hit
 }
 
-fn trace_ray(mut ro: Vec3, mut rd: Vec3) -> Vec3 {
-    let light_pos = Vec3 {
-        x: 4.0,
-        y: 6.0,
-        z: -1.0,
-    };
-    let mut accum = Vec3 {
-        x: 0.0,
-        y: 0.0,
-        z: 0.0,
-    };
-    let mut weight = 1.0f64;
+fn shadowed(from: Vec3, dir: Vec3, distance: f64) -> bool {
+    SPHERES
+        .iter()
+        .any(|s| s.meet(from, dir).is_some_and(|t| t < distance))
+}
 
+fn trace(mut from: Vec3, mut dir: Vec3) -> Vec3 {
+    let mut color = vec3(0.0, 0.0, 0.0);
+    let mut weight = 1.0;
     for _ in 0..4 {
-        let Some((t, n, col, refl)) = intersect_scene(ro, rd) else {
-            let sky = 0.5 * (rd.y + 1.0);
-            let bg = Vec3 {
-                x: 0.15 + 0.35 * sky,
-                y: 0.25 + 0.45 * sky,
-                z: 0.45 + 0.50 * sky,
-            };
-            accum = vadd(accum, vmul(bg, weight));
-            break;
+        let Some(hit) = nearest(from, dir) else {
+            let sky = 0.5 * (dir.y + 1.0);
+            let blue = vec3(0.15 + 0.35 * sky, 0.25 + 0.45 * sky, 0.45 + 0.50 * sky);
+            return color + blue * weight;
         };
-
-        let p = vadd(ro, vmul(rd, t));
-        let to_l = vsub(light_pos, p);
-        let ldist = vdot(to_l, to_l).sqrt();
-        let ldir = vmul(to_l, 1.0 / ldist);
-
-        let mut diff = 0.0f64;
-        let mut spec = 0.0f64;
-        if !in_shadow(vadd(p, vmul(n, 1e-4)), ldir, ldist) {
-            let ndl = vdot(n, ldir);
-            if ndl > 0.0 {
-                diff = ndl;
-                let hvec = vnorm(vsub(ldir, rd));
-                let ndh = vdot(n, hvec);
-                if ndh > 0.0 {
-                    let p2 = ndh * ndh;
-                    let p4 = p2 * p2;
-                    let p8 = p4 * p4;
-                    let p16 = p8 * p8;
-                    spec = p16 * p16 * 0.6;
+        let n = hit.normal;
+        from = from + dir * hit.distance + n * 1e-4;
+        let to_light = LIGHT - from;
+        let distance = to_light.dot(to_light).sqrt();
+        let towards = to_light * (1.0 / distance);
+        let (mut diffuse, mut highlight) = (0.0, 0.0);
+        if n.dot(towards) > 0.0 && !shadowed(from, towards, distance) {
+            diffuse = n.dot(towards);
+            let mut h = n.dot((towards - dir).unit());
+            if h > 0.0 {
+                for _ in 0..5 {
+                    h *= h;
                 }
+                highlight = 0.6 * h;
             }
         }
-
-        let shade = 0.14 + 0.86 * diff;
-        let local_c = Vec3 {
-            x: col.x * shade + spec,
-            y: col.y * shade + spec,
-            z: col.z * shade + spec,
-        };
-        accum = vadd(accum, vmul(local_c, weight * (1.0 - refl)));
-        weight *= refl;
-        if weight < 0.01 {
-            break;
-        }
-
-        let rdn = vdot(rd, n);
-        rd = vnorm(vsub(rd, vmul(n, 2.0 * rdn)));
-        ro = vadd(p, vmul(n, 1e-4));
+        let lit = hit.color * (0.14 + 0.86 * diffuse) + vec3(highlight, highlight, highlight);
+        color = color + lit * (weight * (1.0 - hit.reflectance));
+        weight *= hit.reflectance;
+        dir = (dir - n * (2.0 * dir.dot(n))).unit();
     }
-    accum
+    color
 }
 
 fn main() {
-    let w = std::env::args()
+    let n: usize = std::env::args()
         .nth(1)
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(512usize);
-    let h = w;
-    let mut sum_r = 0.0f64;
-    let mut sum_g = 0.0f64;
-    let mut sum_b = 0.0f64;
-    let cam = Vec3 {
-        x: 0.0,
-        y: 0.35,
-        z: 1.2,
-    };
-
-    for y in 0..h {
-        let v = 1.0 - 2.0 * ((y as f64) + 0.5) / (h as f64);
-        for x in 0..w {
-            let u = 2.0 * ((x as f64) + 0.5) / (w as f64) - 1.0;
-            let rd = vnorm(Vec3 {
-                x: u,
-                y: v,
-                z: -1.6,
-            });
-            let c = trace_ray(cam, rd);
-            let r = c.x.clamp(0.0, 1.0);
-            let g = c.y.clamp(0.0, 1.0);
-            let b = c.z.clamp(0.0, 1.0);
-            sum_r += r;
-            sum_g += g;
-            sum_b += b;
+        .and_then(|arg| arg.parse().ok())
+        .unwrap_or(512);
+    let size = n as f64;
+    let camera = vec3(0.0, 0.35, 1.2);
+    let mut sum = vec3(0.0, 0.0, 0.0);
+    for y in 0..n {
+        for x in 0..n {
+            let pixel = vec3(
+                2.0 * (x as f64 + 0.5) / size - 1.0,
+                1.0 - 2.0 * (y as f64 + 0.5) / size,
+                -1.6,
+            );
+            let c = trace(camera, pixel.unit());
+            sum = sum
+                + vec3(
+                    c.x.clamp(0.0, 1.0),
+                    c.y.clamp(0.0, 1.0),
+                    c.z.clamp(0.0, 1.0),
+                );
         }
     }
-
-    let qr = (sum_r * 100.0 + 0.5) as i64;
-    let qg = (sum_g * 100.0 + 0.5) as i64;
-    let qb = (sum_b * 100.0 + 0.5) as i64;
-    println!("RESULT={}:{}:{}", qr, qg, qb);
+    let pixels = size * size;
+    println!(
+        "{:.6} {:.6} {:.6}",
+        sum.x / pixels,
+        sum.y / pixels,
+        sum.z / pixels
+    );
 }
