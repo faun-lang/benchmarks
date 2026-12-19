@@ -83,6 +83,14 @@ check = 8
 quick = 17
 full = 22
 
+[programs.perfect-tree]
+topic = "Data structures"
+tags = ["trees", "recursion", "recursive types", "sharing", "fusion"]
+focus = "memory"
+check = 10
+quick = 16
+full = 24
+
 [programs.invert-tree]
 topic = "Data structures"
 tags = ["trees", "recursion", "recursive types", "copying", "equality"]
