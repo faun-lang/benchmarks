@@ -130,6 +130,7 @@
   {% endfor %}
 </table>
 </div>
+{% if t.note %}<p class="muted note">{{ t.note }}</p>{% endif %}
 {% if less %}<p class="muted note key"><i class="swatch b3"></i> {{ less }} <i class="swatch w3"></i> {{ more }}</p>{% endif %}
 {% endmacro %}
 
