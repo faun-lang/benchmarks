@@ -1,15 +1,12 @@
 // Group by: one function that groups anything, used on purchases twice.
-
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 
-// A map from `K` to `V`: Zig's maps hash strings by their contents only when
-// asked to, so a string key takes the string map.
+// Zig's maps hash a string's contents only in a string map.
 fn Map(comptime K: type, comptime V: type) type {
     return if (K == []const u8) std.StringHashMap(V) else std.AutoHashMap(K, V);
 }
 
-// Group `items` by the key `key` gives each, as lists of the items.
 fn groupBy(
     comptime T: type,
     comptime K: type,
@@ -27,8 +24,8 @@ fn groupBy(
 }
 
 fn freeGroups(gpa: Allocator, groups: anytype) void {
-    var it = groups.valueIterator();
-    while (it.next()) |group| group.deinit(gpa);
+    var lists = groups.valueIterator();
+    while (lists.next()) |list| list.deinit(gpa);
     groups.deinit();
 }
 
@@ -37,20 +34,11 @@ const Purchase = struct {
     item: []const u8,
     cents: u64,
 
-    fn parse(gpa: Allocator, line: []const u8) !Purchase {
-        var words = std.mem.splitScalar(u8, line, ' ');
-        const customer = words.first();
-        const item = words.next() orelse return error.Malformed;
-        const cents = try std.fmt.parseInt(u64, words.next() orelse return error.Malformed, 10);
-        if (words.next() != null) return error.Malformed;
-        return .{ .customer = try gpa.dupe(u8, customer), .item = try gpa.dupe(u8, item), .cents = cents };
-    }
-
     fn byCustomer(purchase: *const Purchase) []const u8 {
         return purchase.customer;
     }
 
-    fn byLength(purchase: *const Purchase) usize {
+    fn byItemLength(purchase: *const Purchase) usize {
         return purchase.item.len;
     }
 };
@@ -77,18 +65,20 @@ const Length = struct {
 
 pub fn main(init: std.process.Init) !void {
     const gpa = init.gpa;
-    var purchases: std.ArrayList(Purchase) = .empty;
-    defer {
-        for (purchases.items) |purchase| {
-            gpa.free(purchase.customer);
-            gpa.free(purchase.item);
-        }
-        purchases.deinit(gpa);
-    }
     var in_buffer: [4096]u8 = undefined;
     var stdin = std.Io.File.stdin().reader(init.io, &in_buffer);
-    while (try stdin.interface.takeDelimiter('\n')) |line| {
-        try purchases.append(gpa, try Purchase.parse(gpa, line));
+    // The names are slices of the input, read whole.
+    const input = try stdin.interface.allocRemaining(gpa, .unlimited);
+    defer gpa.free(input);
+    var purchases: std.ArrayList(Purchase) = .empty;
+    defer purchases.deinit(gpa);
+    var lines = std.mem.tokenizeScalar(u8, input, '\n');
+    while (lines.next()) |line| {
+        var words = std.mem.splitScalar(u8, line, ' ');
+        const customer = words.first();
+        const item = words.next() orelse return error.Malformed;
+        const cents = try std.fmt.parseInt(u64, words.next() orelse return error.Malformed, 10);
+        try purchases.append(gpa, .{ .customer = customer, .item = item, .cents = cents });
     }
 
     var buffer: [4096]u8 = undefined;
@@ -97,30 +87,30 @@ pub fn main(init: std.process.Init) !void {
 
     var by_customer = try groupBy(Purchase, []const u8, gpa, purchases.items, Purchase.byCustomer);
     defer freeGroups(gpa, &by_customer);
-    var spending: std.ArrayList(Spender) = .empty;
-    defer spending.deinit(gpa);
+    var spenders: std.ArrayList(Spender) = .empty;
+    defer spenders.deinit(gpa);
     var customers = by_customer.iterator();
     while (customers.next()) |group| {
         var cents: u64 = 0;
         for (group.value_ptr.items) |purchase| cents += purchase.cents;
-        try spending.append(gpa, .{ .customer = group.key_ptr.*, .cents = cents });
+        try spenders.append(gpa, .{ .customer = group.key_ptr.*, .cents = cents });
     }
-    std.mem.sort(Spender, spending.items, {}, Spender.lessThan);
-    for (spending.items[0..@min(3, spending.items.len)]) |spender| {
-        try out.print("{s} spent {d}\n", .{ spender.customer, spender.cents });
+    std.mem.sort(Spender, spenders.items, {}, Spender.lessThan);
+    for (spenders.items[0..@min(3, spenders.items.len)]) |spender| {
+        try out.print("{s} spent {}\n", .{ spender.customer, spender.cents });
     }
 
-    var by_length = try groupBy(Purchase, usize, gpa, purchases.items, Purchase.byLength);
-    defer freeGroups(gpa, &by_length);
+    var by_item_length = try groupBy(Purchase, usize, gpa, purchases.items, Purchase.byItemLength);
+    defer freeGroups(gpa, &by_item_length);
     var lengths: std.ArrayList(Length) = .empty;
     defer lengths.deinit(gpa);
-    var groups = by_length.iterator();
+    var groups = by_item_length.iterator();
     while (groups.next()) |group| {
         try lengths.append(gpa, .{ .length = group.key_ptr.*, .count = group.value_ptr.items.len });
     }
     std.mem.sort(Length, lengths.items, {}, Length.lessThan);
     for (lengths.items) |length| {
-        try out.print("{d} items of {d} letters\n", .{ length.count, length.length });
+        try out.print("{} items of {} letters\n", .{ length.count, length.length });
     }
     try out.flush();
 }
