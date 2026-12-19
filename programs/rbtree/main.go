@@ -1,7 +1,4 @@
-// Rbtree: insert n keys into a red-black tree, then count the values that are true.
-// A Go translation of Koka's test/fip/src/rbtree/rbtree-clrs.c (Apache-2.0), the tree
-// of 'Introduction to Algorithms' changed in place, adapted to the driver of Koka's
-// test/bench/koka/rbtree.kk: one tree of n keys, its size as an argument.
+// Rbtree: insert keys into a left-leaning red-black tree, then count the true values.
 package main
 
 import (
@@ -10,153 +7,82 @@ import (
 	"strconv"
 )
 
-type color int
-
-const (
-	red color = iota
-	black
-)
-
 type node struct {
-	key                 int32
-	value               bool
-	color               color
-	left, right, parent *node
+	key         int
+	value, red  bool
+	left, right *node
 }
 
-type tree struct {
-	nil, root *node
+func isRed(n *node) bool { return n != nil && n.red }
+
+func rotateLeft(n *node) *node {
+	right := n.right
+	n.right = right.left
+	right.left = n
+	right.red = n.red
+	n.red = true
+	return right
 }
 
-func newTree() *tree {
-	sentinel := &node{color: black}
-	return &tree{nil: sentinel, root: sentinel}
+func rotateRight(n *node) *node {
+	left := n.left
+	n.left = left.right
+	left.right = n
+	left.red = n.red
+	n.red = true
+	return left
 }
 
-func (t *tree) leftRotate(x *node) {
-	y := x.right
-	x.right = y.left
-	if y.left != t.nil {
-		y.left.parent = x
+func insert(n *node, key int, value bool) *node {
+	if n == nil {
+		return &node{key: key, value: value, red: true}
 	}
-	y.parent = x.parent
-	if x.parent == t.nil {
-		t.root = y
-	} else if x == x.parent.left {
-		x.parent.left = y
-	} else {
-		x.parent.right = y
+	switch {
+	case key < n.key:
+		n.left = insert(n.left, key, value)
+	case key > n.key:
+		n.right = insert(n.right, key, value)
+	default:
+		n.value = value
 	}
-	y.left = x
-	x.parent = y
+
+	if isRed(n.right) && !isRed(n.left) {
+		n = rotateLeft(n)
+	}
+	if isRed(n.left) && isRed(n.left.left) {
+		n = rotateRight(n)
+	}
+	if isRed(n.left) && isRed(n.right) {
+		n.red = true
+		n.left.red, n.right.red = false, false
+	}
+	return n
 }
 
-func (t *tree) rightRotate(x *node) {
-	y := x.left
-	x.left = y.right
-	if y.right != t.nil {
-		y.right.parent = x
-	}
-	y.parent = x.parent
-	if x.parent == t.nil {
-		t.root = y
-	} else if x == x.parent.right {
-		x.parent.right = y
-	} else {
-		x.parent.left = y
-	}
-	y.right = x
-	x.parent = y
-}
-
-func (t *tree) insertFixup(z *node) {
-	for z.parent.color == red {
-		if z.parent == z.parent.parent.left {
-			y := z.parent.parent.right
-			if y.color == red {
-				z.parent.color = black
-				y.color = black
-				z.parent.parent.color = red
-				z = z.parent.parent
-			} else {
-				if z == z.parent.right {
-					z = z.parent
-					t.leftRotate(z)
-				}
-				z.parent.color = black
-				z.parent.parent.color = red
-				t.rightRotate(z.parent.parent)
-			}
-		} else {
-			y := z.parent.parent.left
-			if y.color == red {
-				z.parent.color = black
-				y.color = black
-				z.parent.parent.color = red
-				z = z.parent.parent
-			} else {
-				if z == z.parent.left {
-					z = z.parent
-					t.rightRotate(z)
-				}
-				z.parent.color = black
-				z.parent.parent.color = red
-				t.leftRotate(z.parent.parent)
-			}
-		}
-	}
-	t.root.color = black
-}
-
-func (t *tree) insert(key int32, value bool) {
-	z := &node{key: key, value: value}
-	y := t.nil
-	x := t.root
-	for x != t.nil {
-		y = x
-		if z.key < x.key {
-			x = x.left
-		} else {
-			x = x.right
-		}
-	}
-	z.parent = y
-	if y == t.nil {
-		t.root = z
-	} else if z.key < y.key {
-		y.left = z
-	} else {
-		y.right = z
-	}
-	z.left = t.nil
-	z.right = t.nil
-	z.color = red
-	t.insertFixup(z)
-}
-
-func (t *tree) countTrue(n *node) int32 {
-	if n == t.nil {
+func count(n *node) int {
+	if n == nil {
 		return 0
 	}
-	c := t.countTrue(n.left) + t.countTrue(n.right)
+	c := count(n.left) + count(n.right)
 	if n.value {
 		c++
 	}
 	return c
 }
 
+func height(n *node) int {
+	if n == nil {
+		return 0
+	}
+	return 1 + max(height(n.left), height(n.right))
+}
+
 func main() {
-	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: rbtree N")
-		os.Exit(2)
+	n, _ := strconv.Atoi(os.Args[1])
+	var tree *node
+	for key := n - 1; key >= 0; key-- {
+		tree = insert(tree, key, key%10 == 0)
+		tree.red = false
 	}
-	n, err := strconv.Atoi(os.Args[1])
-	if err != nil {
-		os.Exit(2)
-	}
-	t := newTree()
-	for i := int32(n) - 1; i >= 0; i-- {
-		t.insert(i, i%10 == 0)
-	}
-	fmt.Println(t.countTrue(t.root))
+	fmt.Println(count(tree), height(tree))
 }
