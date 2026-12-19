@@ -1,192 +1,124 @@
-// Regex NFA: match generated log lines against `.*(err|warn)[0-9]+:[a-z]+(dx|vk)[0-9a-f]+` by stepping a Thompson NFA's set of states over each byte, and count the lines that match.
-// hbench's benchmarks/15_regex_nfa/bench.zig (BSD-3-Clause), changed only to take its size as its argument.
+// Regex NFA: match generated log lines against a regular expression by stepping a Thompson NFA's set of states over each byte.
 const std = @import("std");
 
-const OP_CHAR: u8 = 0;
-const OP_RANGE: u8 = 1;
-const OP_ANY: u8 = 2;
-const OP_SPLIT: u8 = 3;
-const OP_JMP: u8 = 4;
-const OP_MATCH: u8 = 5;
-
-const Inst = struct {
-    op: u8,
-    c1: u8,
-    c2: u8,
-    pad: u8,
-    x: u16,
-    y: u16,
+const Inst = union(enum) {
+    range: struct { u8, u8 },
+    split: struct { usize, usize },
+    jump: usize,
+    match,
 };
 
-const PROG = [29]Inst{
-    .{ .op = OP_SPLIT, .c1 = 0, .c2 = 0, .pad = 0, .x = 3, .y = 1 },
-    .{ .op = OP_ANY, .c1 = 0, .c2 = 0, .pad = 0, .x = 0, .y = 0 },
-    .{ .op = OP_JMP, .c1 = 0, .c2 = 0, .pad = 0, .x = 0, .y = 0 },
-    .{ .op = OP_SPLIT, .c1 = 0, .c2 = 0, .pad = 0, .x = 4, .y = 8 },
-    .{ .op = OP_CHAR, .c1 = 'e', .c2 = 0, .pad = 0, .x = 0, .y = 0 },
-    .{ .op = OP_CHAR, .c1 = 'r', .c2 = 0, .pad = 0, .x = 0, .y = 0 },
-    .{ .op = OP_CHAR, .c1 = 'r', .c2 = 0, .pad = 0, .x = 0, .y = 0 },
-    .{ .op = OP_JMP, .c1 = 0, .c2 = 0, .pad = 0, .x = 12, .y = 0 },
-    .{ .op = OP_CHAR, .c1 = 'w', .c2 = 0, .pad = 0, .x = 0, .y = 0 },
-    .{ .op = OP_CHAR, .c1 = 'a', .c2 = 0, .pad = 0, .x = 0, .y = 0 },
-    .{ .op = OP_CHAR, .c1 = 'r', .c2 = 0, .pad = 0, .x = 0, .y = 0 },
-    .{ .op = OP_CHAR, .c1 = 'n', .c2 = 0, .pad = 0, .x = 0, .y = 0 },
-    .{ .op = OP_RANGE, .c1 = '0', .c2 = '9', .pad = 0, .x = 0, .y = 0 },
-    .{ .op = OP_SPLIT, .c1 = 0, .c2 = 0, .pad = 0, .x = 12, .y = 14 },
-    .{ .op = OP_CHAR, .c1 = ':', .c2 = 0, .pad = 0, .x = 0, .y = 0 },
-    .{ .op = OP_RANGE, .c1 = 'a', .c2 = 'z', .pad = 0, .x = 0, .y = 0 },
-    .{ .op = OP_SPLIT, .c1 = 0, .c2 = 0, .pad = 0, .x = 15, .y = 17 },
-    .{ .op = OP_SPLIT, .c1 = 0, .c2 = 0, .pad = 0, .x = 18, .y = 21 },
-    .{ .op = OP_CHAR, .c1 = 'd', .c2 = 0, .pad = 0, .x = 0, .y = 0 },
-    .{ .op = OP_CHAR, .c1 = 'x', .c2 = 0, .pad = 0, .x = 0, .y = 0 },
-    .{ .op = OP_JMP, .c1 = 0, .c2 = 0, .pad = 0, .x = 23, .y = 0 },
-    .{ .op = OP_CHAR, .c1 = 'v', .c2 = 0, .pad = 0, .x = 0, .y = 0 },
-    .{ .op = OP_CHAR, .c1 = 'k', .c2 = 0, .pad = 0, .x = 0, .y = 0 },
-    .{ .op = OP_SPLIT, .c1 = 0, .c2 = 0, .pad = 0, .x = 24, .y = 26 },
-    .{ .op = OP_RANGE, .c1 = '0', .c2 = '9', .pad = 0, .x = 0, .y = 0 },
-    .{ .op = OP_JMP, .c1 = 0, .c2 = 0, .pad = 0, .x = 27, .y = 0 },
-    .{ .op = OP_RANGE, .c1 = 'a', .c2 = 'f', .pad = 0, .x = 0, .y = 0 },
-    .{ .op = OP_SPLIT, .c1 = 0, .c2 = 0, .pad = 0, .x = 23, .y = 28 },
-    .{ .op = OP_MATCH, .c1 = 0, .c2 = 0, .pad = 0, .x = 0, .y = 0 },
+fn char(c: u8) Inst {
+    return .{ .range = .{ c, c } };
+}
+
+fn range(low: u8, high: u8) Inst {
+    return .{ .range = .{ low, high } };
+}
+
+fn split(a: usize, b: usize) Inst {
+    return .{ .split = .{ a, b } };
+}
+
+fn jump(a: usize) Inst {
+    return .{ .jump = a };
+}
+
+// .*(err|warn)[0-9]+:[a-z]+(dx|vk)[0-9a-f]+
+// zig fmt: off
+const program = [_]Inst{
+    split(1, 3), range(0, 255), jump(0),
+    split(4, 8), char('e'), char('r'), char('r'), jump(12),
+    char('w'), char('a'), char('r'), char('n'),
+    range('0', '9'), split(12, 14),
+    char(':'),
+    range('a', 'z'), split(15, 17),
+    split(18, 21), char('d'), char('x'), jump(23), char('v'), char('k'),
+    split(24, 26), range('0', '9'), jump(27), range('a', 'f'), split(23, 28),
+    .match,
+};
+// zig fmt: on
+
+const entries = [_][]const u8{
+    "err42:shddx3f",  "warn7:qvk0a",  "err:shddx3f", "note42:shddx3f",
+    "warn13_shddx3f", "err5:shdgl3f", "warn99:vk",   "err1:abvkf",
 };
 
-const NUM_STATES: usize = 29;
-const LINE_LEN: usize = 64;
+const Set = struct {
+    states: [program.len]usize = undefined,
+    len: usize = 0,
 
-inline fn addState(list: *[NUM_STATES]u16, len: *u32, visited: *[NUM_STATES]u32, gen: u32, pc: u16) void {
-    var stack: [64]u16 = undefined;
-    var sp: usize = 0;
-    stack[sp] = pc;
-    sp += 1;
-    while (sp > 0) {
-        sp -= 1;
-        const s = stack[sp];
-        if (visited[s] == gen) continue;
-        visited[s] = gen;
-        const op = PROG[s].op;
-        if (op == OP_SPLIT) {
-            stack[sp] = PROG[s].y;
-            sp += 1;
-            stack[sp] = PROG[s].x;
-            sp += 1;
-        } else if (op == OP_JMP) {
-            stack[sp] = PROG[s].x;
-            sp += 1;
-        } else {
-            list[len.*] = s;
-            len.* += 1;
-        }
+    fn slice(set: *const Set) []const usize {
+        return set.states[0..set.len];
+    }
+};
+
+// Adds state `s` to the set, following splits and jumps.
+fn add(set: *Set, s: usize) void {
+    switch (program[s]) {
+        .split => |next| {
+            add(set, next[0]);
+            add(set, next[1]);
+        },
+        .jump => |next| add(set, next),
+        else => if (std.mem.indexOfScalar(usize, set.slice(), s) == null) {
+            set.states[set.len] = s;
+            set.len += 1;
+        },
     }
 }
 
-fn nfaMatch(line: *const [LINE_LEN]u8, visited: *[NUM_STATES]u32, gen_io: *u32) bool {
-    var cur: [NUM_STATES]u16 = undefined;
-    var nxt: [NUM_STATES]u16 = undefined;
-    var cur_len: u32 = 0;
-    gen_io.* +%= 1;
-    var gen = gen_io.*;
-    addState(&cur, &cur_len, visited, gen, 0);
-
-    for (line) |ch| {
-        var nxt_len: u32 = 0;
-        gen_io.* +%= 1;
-        gen = gen_io.*;
-        for (0..cur_len) |k| {
-            const s = cur[k];
-            const op = PROG[s].op;
-            if (op == OP_MATCH) {
-                return true;
-            } else if (op == OP_CHAR) {
-                if (ch == PROG[s].c1) addState(&nxt, &nxt_len, visited, gen, s + 1);
-            } else if (op == OP_RANGE) {
-                if (ch >= PROG[s].c1 and ch <= PROG[s].c2) addState(&nxt, &nxt_len, visited, gen, s + 1);
-            } else if (op == OP_ANY) {
-                addState(&nxt, &nxt_len, visited, gen, s + 1);
+fn matches(line: []const u8) bool {
+    var current: Set = .{};
+    add(&current, 0);
+    for (line) |byte| {
+        var next: Set = .{};
+        for (current.slice()) |s| {
+            switch (program[s]) {
+                .match => return true,
+                .range => |bounds| if (byte >= bounds[0] and byte <= bounds[1]) add(&next, s + 1),
+                else => {},
             }
         }
-        cur_len = nxt_len;
-        for (0..cur_len) |k| cur[k] = nxt[k];
-        if (cur_len == 0) return false;
+        current = next;
     }
-
-    for (0..cur_len) |k| {
-        if (PROG[cur[k]].op == OP_MATCH) return true;
+    for (current.slice()) |s| {
+        if (program[s] == .match) return true;
     }
     return false;
 }
 
-inline fn splitmix64(st: *u64) u64 {
-    st.* +%= 0x9E3779B97F4A7C15;
-    var z = st.*;
-    z = (z ^ (z >> 30)) *% 0xBF58476D1CE4E5B9;
-    z = (z ^ (z >> 27)) *% 0x94D049BB133111EB;
+fn nextRandom(state: *u64) u64 {
+    state.* +%= 0x9e3779b97f4a7c15;
+    var z = state.*;
+    z = (z ^ (z >> 30)) *% 0xbf58476d1ce4e5b9;
+    z = (z ^ (z >> 27)) *% 0x94d049bb133111eb;
     return z ^ (z >> 31);
 }
 
 pub fn main(init: std.process.Init) !void {
     var args = init.minimal.args.iterate();
     _ = args.skip();
-    const num_lines = try std.fmt.parseInt(usize, args.next() orelse "400000", 10);
-    var line: [LINE_LEN]u8 = undefined;
-    var visited: [NUM_STATES]u32 = @splat(0);
-    var gen: u32 = 0;
-    var rng: u64 = 0xCAFEBABE12345678;
-    var matches: u64 = 0;
-    var checksum: u64 = 14695981039346656037;
-    const hex = "0123456789abcdef";
+    const lines = try std.fmt.parseInt(u64, args.next() orelse "1000", 10);
 
-    for (0..num_lines) |idx_usize| {
-        const idx: u64 = @intCast(idx_usize);
-        const r0 = splitmix64(&rng);
-        const r1 = splitmix64(&rng);
-        for (0..LINE_LEN) |i| {
-            line[i] = 'a' + @as(u8, @intCast((r0 +% @as(u64, i) * 7 +% idx) % 26));
-        }
-
-        var pos: usize = @intCast(r0 & 31);
-        const kind: u32 = @intCast((r0 >> 8) & 7);
-        if (kind < 5) {
-            if ((kind & 1) == 0) {
-                line[pos] = 'e';
-                line[pos + 1] = 'r';
-                line[pos + 2] = 'r';
-                pos += 3;
-            } else {
-                line[pos] = 'w';
-                line[pos + 1] = 'a';
-                line[pos + 2] = 'r';
-                line[pos + 3] = 'n';
-                pos += 4;
-            }
-            line[pos] = '0' + @as(u8, @intCast(r1 % 10));
-            line[pos + 1] = '0' + @as(u8, @intCast((r1 >> 4) % 10));
-            line[pos + 2] = if (kind == 4) '_' else ':';
-            line[pos + 3] = 's';
-            line[pos + 4] = 'h';
-            line[pos + 5] = 'd';
-            pos += 6;
-            if ((r1 & 3) == 0) {
-                line[pos] = 'd';
-                line[pos + 1] = 'x';
-            } else if ((r1 & 3) == 1) {
-                line[pos] = 'v';
-                line[pos + 1] = 'k';
-            } else {
-                line[pos] = 'g';
-                line[pos + 1] = 'l';
-            }
-            pos += 2;
-            line[pos] = hex[@intCast((r1 >> 8) & 15)];
-            line[pos + 1] = hex[@intCast((r1 >> 12) & 15)];
-        }
-
-        if (nfaMatch(&line, &visited, &gen)) {
-            matches += 1;
-            checksum = (checksum ^ idx) *% 1099511628211;
+    var state: u64 = 0;
+    var matched: u64 = 0;
+    var sum: u64 = 0;
+    var line: [64]u8 = undefined;
+    for (0..lines) |n| {
+        const r = nextRandom(&state);
+        for (&line, 0..) |*byte, i| byte.* = @intCast('a' + (r +% 7 * i) % 26);
+        const entry = entries[r >> 8 & 7];
+        const at = (r >> 16) % 32;
+        @memcpy(line[at..][0..entry.len], entry);
+        if (matches(&line)) {
+            matched += 1;
+            sum += n;
         }
     }
 
-    var buf: [160]u8 = undefined;
-    const out = try std.fmt.bufPrint(&buf, "RESULT={d}:{d}\n", .{ matches, checksum });
-    try std.Io.File.stdout().writeStreamingAll(std.Io.Threaded.global_single_threaded.io(), out);
+    var buffer: [64]u8 = undefined;
+    var stdout = std.Io.File.stdout().writer(init.io, &buffer);
+    try stdout.interface.print("{} {}\n", .{ matched, sum });
+    try stdout.interface.flush();
 }

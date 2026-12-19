@@ -1,234 +1,99 @@
-// Regex NFA: match generated log lines against `.*(err|warn)[0-9]+:[a-z]+(dx|vk)[0-9a-f]+` by stepping a Thompson NFA's set of states over each byte, and count the lines that match.
-// hbench's benchmarks/15_regex_nfa/bench.go (BSD-3-Clause), changed only to take its size as its argument.
+// Regex NFA: match generated log lines against a regular expression by stepping a Thompson NFA's set of states over each byte.
 package main
 
 import (
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 )
 
 const (
-	opChar  = 0
-	opRange = 1
-	opAny   = 2
-	opSplit = 3
-	opJmp   = 4
-	opMatch = 5
+	rangeOp = iota
+	splitOp
+	jumpOp
+	matchOp
 )
 
-type Inst struct {
-	op uint8
-	c1 uint8
-	c2 uint8
-	x  uint16
-	y  uint16
+type instruction struct {
+	op   int
+	a, b int
 }
 
-// Pattern: .*(err|warn)[0-9]+:[a-z]+(dx|vk)[0-9a-f]+
-var prog = [29]Inst{
-	// 0..2: .*
-	{opSplit, 0, 0, 3, 1},
-	{opAny, 0, 0, 0, 0},
-	{opJmp, 0, 0, 0, 0},
-	// 3..12: (err|warn)
-	{opSplit, 0, 0, 4, 8},
-	{opChar, 'e', 0, 0, 0},
-	{opChar, 'r', 0, 0, 0},
-	{opChar, 'r', 0, 0, 0},
-	{opJmp, 0, 0, 12, 0},
-	{opChar, 'w', 0, 0, 0},
-	{opChar, 'a', 0, 0, 0},
-	{opChar, 'r', 0, 0, 0},
-	{opChar, 'n', 0, 0, 0},
-	// 12..13: [0-9]+
-	{opRange, '0', '9', 0, 0},
-	{opSplit, 0, 0, 12, 14},
-	// 14: ':'
-	{opChar, ':', 0, 0, 0},
-	// 15..16: [a-z]+
-	{opRange, 'a', 'z', 0, 0},
-	{opSplit, 0, 0, 15, 17},
-	// 17..22: (dx|vk)
-	{opSplit, 0, 0, 18, 21},
-	{opChar, 'd', 0, 0, 0},
-	{opChar, 'x', 0, 0, 0},
-	{opJmp, 0, 0, 23, 0},
-	{opChar, 'v', 0, 0, 0},
-	{opChar, 'k', 0, 0, 0},
-	// 23..26: ([0-9]|[a-f])+
-	{opSplit, 0, 0, 24, 26},
-	{opRange, '0', '9', 0, 0},
-	{opJmp, 0, 0, 27, 0},
-	{opRange, 'a', 'f', 0, 0},
-	{opSplit, 0, 0, 23, 28},
-	// 28: MATCH
-	{opMatch, 0, 0, 0, 0},
+// .*(err|warn)[0-9]+:[a-z]+(dx|vk)[0-9a-f]+
+var program = []instruction{
+	{splitOp, 1, 3}, {rangeOp, 0, 255}, {jumpOp, 0, 0},
+	{splitOp, 4, 8}, {rangeOp, 'e', 'e'}, {rangeOp, 'r', 'r'}, {rangeOp, 'r', 'r'}, {jumpOp, 12, 0},
+	{rangeOp, 'w', 'w'}, {rangeOp, 'a', 'a'}, {rangeOp, 'r', 'r'}, {rangeOp, 'n', 'n'},
+	{rangeOp, '0', '9'}, {splitOp, 12, 14},
+	{rangeOp, ':', ':'},
+	{rangeOp, 'a', 'z'}, {splitOp, 15, 17},
+	{splitOp, 18, 21}, {rangeOp, 'd', 'd'}, {rangeOp, 'x', 'x'}, {jumpOp, 23, 0}, {rangeOp, 'v', 'v'}, {rangeOp, 'k', 'k'},
+	{splitOp, 24, 26}, {rangeOp, '0', '9'}, {jumpOp, 27, 0}, {rangeOp, 'a', 'f'}, {splitOp, 23, 28},
+	{matchOp, 0, 0},
 }
 
-const (
-	numStates = 29
-	lineLen   = 64
-)
+var entries = []string{
+	"err42:shddx3f", "warn7:qvk0a", "err:shddx3f", "note42:shddx3f",
+	"warn13_shddx3f", "err5:shdgl3f", "warn99:vk", "err1:abvkf",
+}
 
-func addState(list *[numStates]uint16, listLen *uint32, visited *[numStates]uint32, gen uint32, pc uint16) {
-	var stack [64]uint16
-	sp := 0
-	stack[sp] = pc
-	sp++
-	for sp > 0 {
-		sp--
-		s := stack[sp]
-		if visited[s] == gen {
-			continue
-		}
-		visited[s] = gen
-		inst := prog[s]
-		if inst.op == opSplit {
-			stack[sp] = inst.y
-			sp++
-			stack[sp] = inst.x
-			sp++
-		} else if inst.op == opJmp {
-			stack[sp] = inst.x
-			sp++
-		} else {
-			list[*listLen] = s
-			*listLen++
-		}
+// add adds state s to the set, following splits and jumps.
+func add(set []int, s int) []int {
+	switch inst := program[s]; inst.op {
+	case splitOp:
+		return add(add(set, inst.a), inst.b)
+	case jumpOp:
+		return add(set, inst.a)
 	}
+	if slices.Contains(set, s) {
+		return set
+	}
+	return append(set, s)
 }
 
-func nfaMatch(line *[lineLen]byte, visited *[numStates]uint32, genIO *uint32) bool {
-	var cur [numStates]uint16
-	var nxt [numStates]uint16
-	var curLen uint32
-	*genIO++
-	gen := *genIO
-	addState(&cur, &curLen, visited, gen, 0)
-
-	for i := 0; i < lineLen; i++ {
-		ch := line[i]
-		var nxtLen uint32
-		*genIO++
-		gen = *genIO
-		for k := uint32(0); k < curLen; k++ {
-			s := cur[k]
-			inst := prog[s]
-			switch inst.op {
-			case opMatch:
+func matches(line []byte) bool {
+	current := add(nil, 0)
+	var next []int
+	for _, b := range line {
+		next = next[:0]
+		for _, s := range current {
+			inst := program[s]
+			if inst.op == matchOp {
 				return true
-			case opChar:
-				if ch == inst.c1 {
-					addState(&nxt, &nxtLen, visited, gen, s+1)
-				}
-			case opRange:
-				if ch >= inst.c1 && ch <= inst.c2 {
-					addState(&nxt, &nxtLen, visited, gen, s+1)
-				}
-			case opAny:
-				addState(&nxt, &nxtLen, visited, gen, s+1)
+			}
+			if int(b) >= inst.a && int(b) <= inst.b {
+				next = add(next, s+1)
 			}
 		}
-		curLen = nxtLen
-		for k := uint32(0); k < curLen; k++ {
-			cur[k] = nxt[k]
-		}
-		if curLen == 0 {
-			return false
-		}
+		current, next = next, current
 	}
-
-	for k := uint32(0); k < curLen; k++ {
-		if prog[cur[k]].op == opMatch {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(current, func(s int) bool { return program[s].op == matchOp })
 }
 
-func splitmix64(st *uint64) uint64 {
-	*st += 0x9E3779B97F4A7C15
-	z := *st
-	z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9
-	z = (z ^ (z >> 27)) * 0x94D049BB133111EB
-	return z ^ (z >> 31)
+func nextRandom(state *uint64) uint64 {
+	*state += 0x9e3779b97f4a7c15
+	z := *state
+	z = (z ^ z>>30) * 0xbf58476d1ce4e5b9
+	z = (z ^ z>>27) * 0x94d049bb133111eb
+	return z ^ z>>31
 }
 
 func main() {
-	numLines := uint32(400000)
-	if len(os.Args) > 1 {
-		n, _ := strconv.ParseUint(os.Args[1], 10, 32)
-		numLines = uint32(n)
-	}
-	var line [lineLen]byte
-	var visited [numStates]uint32
-	var gen uint32
-	var rng uint64 = 0xCAFEBABE12345678
-	var matches uint64
-	var checksum uint64 = 14695981039346656037
-
-	const hex = "0123456789abcdef"
-
-	for idx := uint32(0); idx < numLines; idx++ {
-		r0 := splitmix64(&rng)
-		r1 := splitmix64(&rng)
-		for i := uint32(0); i < lineLen; i++ {
-			line[i] = byte('a' + ((r0 + uint64(i)*7 + uint64(idx)) % 26))
+	lines, _ := strconv.Atoi(os.Args[1])
+	var state uint64
+	matched, sum := 0, 0
+	var line [64]byte
+	for n := range lines {
+		r := nextRandom(&state)
+		for i := range line {
+			line[i] = byte('a' + (r+uint64(7*i))%26)
 		}
-
-		pos := uint32(r0 & 31)
-		kind := uint32((r0 >> 8) & 7)
-		if kind < 5 {
-			if (kind & 1) == 0 {
-				line[pos] = 'e'
-				line[pos+1] = 'r'
-				line[pos+2] = 'r'
-				pos += 3
-			} else {
-				line[pos] = 'w'
-				line[pos+1] = 'a'
-				line[pos+2] = 'r'
-				line[pos+3] = 'n'
-				pos += 4
-			}
-			line[pos] = byte('0' + (r1 % 10))
-			pos++
-			line[pos] = byte('0' + ((r1 >> 4) % 10))
-			pos++
-			if kind == 4 {
-				line[pos] = '_'
-			} else {
-				line[pos] = ':'
-			}
-			pos++
-			line[pos] = 's'
-			line[pos+1] = 'h'
-			line[pos+2] = 'd'
-			pos += 3
-			switch r1 & 3 {
-			case 0:
-				line[pos] = 'd'
-				line[pos+1] = 'x'
-			case 1:
-				line[pos] = 'v'
-				line[pos+1] = 'k'
-			default:
-				line[pos] = 'g'
-				line[pos+1] = 'l'
-			}
-			pos += 2
-			line[pos] = hex[(r1>>8)&15]
-			pos++
-			line[pos] = hex[(r1>>12)&15]
-			pos++
-		}
-
-		if nfaMatch(&line, &visited, &gen) {
-			matches++
-			checksum = (checksum ^ uint64(idx)) * 1099511628211
+		copy(line[r>>16%32:], entries[r>>8&7])
+		if matches(line[:]) {
+			matched++
+			sum += n
 		}
 	}
-
-	fmt.Printf("RESULT=%d:%d\n", matches, checksum)
+	fmt.Println(matched, sum)
 }
