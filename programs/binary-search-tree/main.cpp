@@ -6,7 +6,6 @@
 #include <memory>
 #include <print>
 
-// An empty tree is an empty pointer.
 template <typename T> struct Node;
 template <typename T> using Tree = std::unique_ptr<Node<T>>;
 

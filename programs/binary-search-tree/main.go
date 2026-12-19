@@ -10,7 +10,6 @@ import (
 	"strconv"
 )
 
-// A nil Tree is an empty one.
 type Tree[T cmp.Ordered] struct {
 	left, right *Tree[T]
 	item        T
