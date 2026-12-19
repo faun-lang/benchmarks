@@ -1,31 +1,27 @@
-// The Computer Language Benchmarks Game
-// https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
-//
-// Zig after the C program contributed by Sebastien Loisel.
-
+// Spectral norm: estimate the largest singular value of an infinite matrix by the power method.
 const std = @import("std");
 
-fn evalA(i: usize, j: usize) f64 {
-    return 1.0 / @as(f64, @floatFromInt((i + j) * (i + j + 1) / 2 + i + 1));
+fn entry(i: usize, j: usize) f64 {
+    return 1 / @as(f64, @floatFromInt((i + j) * (i + j + 1) / 2 + i + 1));
 }
 
-fn evalATimesU(u: []const f64, au: []f64) void {
-    for (au, 0..) |*a, i| {
-        a.* = 0;
-        for (u, 0..) |x, j| a.* += evalA(i, j) * x;
+fn times(u: []const f64, out: []f64) void {
+    for (out, 0..) |*x, i| {
+        x.* = 0;
+        for (u, 0..) |y, j| x.* += entry(i, j) * y;
     }
 }
 
-fn evalAtTimesU(u: []const f64, au: []f64) void {
-    for (au, 0..) |*a, i| {
-        a.* = 0;
-        for (u, 0..) |x, j| a.* += evalA(j, i) * x;
+fn timesTransposed(u: []const f64, out: []f64) void {
+    for (out, 0..) |*x, i| {
+        x.* = 0;
+        for (u, 0..) |y, j| x.* += entry(j, i) * y;
     }
 }
 
-fn evalAtATimesU(u: []const f64, atau: []f64, v: []f64) void {
-    evalATimesU(u, v);
-    evalAtTimesU(v, atau);
+fn timesBoth(u: []const f64, out: []f64, v: []f64) void {
+    times(u, v);
+    timesTransposed(v, out);
 }
 
 pub fn main(init: std.process.Init) !void {
@@ -38,24 +34,22 @@ pub fn main(init: std.process.Init) !void {
     defer gpa.free(u);
     const v = try gpa.alloc(f64, n);
     defer gpa.free(v);
-    const tmp = try gpa.alloc(f64, n);
-    defer gpa.free(tmp);
-
+    const scratch = try gpa.alloc(f64, n);
+    defer gpa.free(scratch);
     @memset(u, 1);
     for (0..10) |_| {
-        evalAtATimesU(u, v, tmp);
-        evalAtATimesU(v, u, tmp);
+        timesBoth(u, v, scratch);
+        timesBoth(v, u, scratch);
     }
-    var vbv: f64 = 0;
+    var uv: f64 = 0;
     var vv: f64 = 0;
-    for (u, v) |x, y| {
-        vbv += x * y;
-        vv += y * y;
+    for (u, v) |a, b| {
+        uv += a * b;
+        vv += b * b;
     }
 
-    var buffer: [256]u8 = undefined;
+    var buffer: [64]u8 = undefined;
     var stdout = std.Io.File.stdout().writer(init.io, &buffer);
-    const out = &stdout.interface;
-    try out.print("{d:.9}\n", .{@sqrt(vbv / vv)});
-    try out.flush();
+    try stdout.interface.print("{d:.9}\n", .{@sqrt(uv / vv)});
+    try stdout.interface.flush();
 }
