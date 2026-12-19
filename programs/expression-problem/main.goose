@@ -55,7 +55,6 @@ recursive fn simplify(e: Expr..&) -> Expr..& {
 
 fn next(seed: u64) -> u64 { seed * 6364136223846793005 + 1442695040888963407 }
 
-// An expression `depth` deep, its shape and numbers picked by `seed`.
 recursive fn build(depth: i64, seed: u64) -> Expr..& {
     if depth == 0 { return built.push(Expr.Number { n: (seed >> 33) % 4 }); }
     let a: Expr..& = build(depth - 1, next(seed));
@@ -67,8 +66,7 @@ recursive fn build(depth: i64, seed: u64) -> Expr..& {
 fn main() {
     let given = args();
     guard given.len > 1 else { abort("usage: expression-problem DEPTH"); }
-    let depth, ok = parse_int(given[1]);
-    guard ok else { abort("usage: expression-problem DEPTH"); }
+    let depth, _ = parse_int(given[1]);
     let expr: Expr..& = build(depth, 1);
     let simplified: Expr..& = simplify(expr);
     print(count(expr), " parts make ", evaluate(expr));

@@ -3,7 +3,6 @@ package main
 
 import (
 	"fmt"
-	"log"
 	"os"
 	"strconv"
 )
@@ -52,30 +51,25 @@ func (e *Multiply) Simplify() Expr {
 	return &Multiply{a, b}
 }
 
-// build makes an expression depth deep, its shape and numbers picked by seed.
-func build(depth int, seed uint64) Expr {
-	if depth == 0 {
-		return Number((seed >> 33) % 4)
-	}
-	left := build(depth-1, next(seed))
-	right := build(depth-1, next(seed+1))
-	if (seed>>40)%2 == 0 {
-		return &Add{left, right}
-	}
-	return &Multiply{left, right}
-}
-
 func next(seed uint64) uint64 {
 	return seed*6364136223846793005 + 1442695040888963407
 }
 
-func main() {
-	if len(os.Args) < 2 {
-		log.Fatal("usage: expression-problem DEPTH")
+func build(depth int, seed uint64) Expr {
+	if depth == 0 {
+		return Number((seed >> 33) % 4)
 	}
-	depth, err := strconv.Atoi(os.Args[1])
-	if err != nil {
-		log.Fatal(err)
+	a, b := build(depth-1, next(seed)), build(depth-1, next(seed+1))
+	if (seed>>40)%2 == 0 {
+		return &Add{a, b}
+	}
+	return &Multiply{a, b}
+}
+
+func main() {
+	depth := 1
+	if len(os.Args) > 1 {
+		depth, _ = strconv.Atoi(os.Args[1])
 	}
 	expr := build(depth, 1)
 	simple := expr.Simplify()
