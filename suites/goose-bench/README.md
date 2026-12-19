@@ -44,7 +44,7 @@ The C and Rust are Goose's programs, spelled as Goose's are. They are copies, so
 - Where Goose has two C++ variants of one tier, the C follows one. `main.c` follows the first idiomatic one, as records' virtual methods and words' map of owned strings. `tuned.c` follows strlist's flat offsets rather than `string_view`s, interp's tagged union rather than `std::variant`, and graph's two-pass layout rather than its arena.
 - Where Goose has one Rust program, as for sum, push and records, it is `main.rs` and there is no `tuned.rs`.
 - particles has only its elementwise C++ and Rust. Goose's per-component and split-array ones, and graph's arenas, are left out.
-- words' `main.c` uses klib's `khash.h`, since C has no hash map, where the C++ uses `std::unordered_map`.
+- words' `main.c` has a hash table of its own, since C has no hash map, where the C++ uses `std::unordered_map`.
 - Rust spells sexp's and calc's `gen` as `r#gen`, since edition 2024 reserves the word.
 - The sizes are Goose's small and medium ones, but for the full sizes of `interp`, `bintrees` and `blur`, which are raised to 24, 19 and 4096 so that their data outgrows the caches. At Goose's sizes it fit in them.
 - `calc` leaves out the count of nodes built, which a parser that returns early does not keep, and `sexp` the length of an error that never happens.

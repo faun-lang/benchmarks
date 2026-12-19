@@ -12,17 +12,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <khash.h>
-
-// Define a custom hash function to use instead of khash's default hash
-// function. This custom hash function uses a simpler bit shift and XOR which
-// results in several percent faster performance compared to when khash's
-// default hash function is used.
-#define CUSTOM_HASH_FUNCTION(key) ((key) ^ (key)>>7)
-
-KHASH_INIT(oligonucleotide, uint64_t, uint32_t, 1, CUSTOM_HASH_FUNCTION
-  , kh_int64_hash_equal)
-
 // intptr_t should be the native integer type on most sane systems.
 typedef intptr_t intnative_t;
 
@@ -30,6 +19,50 @@ typedef struct {
 	uint64_t	key;
 	uint32_t	value;
 } element;
+
+
+// C has no hash map, so this has one of its own in place of the game's
+// khash.h: open addressing with linear probing, doubled when half full, by
+// the game's simple bit shift and XOR. An element with a value of 0 is empty,
+// since every oligonucleotide counted has been seen once at least.
+typedef struct {
+	element *	elements;
+	intnative_t	capacity, size;
+} hash_table;
+
+#define HASH_FUNCTION(key) ((key) ^ (key)>>7)
+
+// The element that holds key, or the empty one where it would go.
+static element * slot(element * const elements, const intnative_t capacity
+  , const uint64_t key){
+	intnative_t i=HASH_FUNCTION(key) & (capacity-1);
+	while(elements[i].value && elements[i].key!=key)
+		i=(i+1) & (capacity-1);
+	return &elements[i];
+}
+
+static void grow(hash_table * const table){
+	const intnative_t capacity=table->capacity ? table->capacity*2 : 64;
+	element * const elements=calloc(capacity, sizeof(element));
+	for(intnative_t i=0; i<table->capacity; i++)
+		if(table->elements[i].value)
+			*slot(elements, capacity, table->elements[i].key)=table->elements[i];
+	free(table->elements);
+	table->elements=elements;
+	table->capacity=capacity;
+}
+
+// Count one more of key.
+static void increment(hash_table * const table, const uint64_t key){
+	if(2*(table->size+1)>table->capacity)
+		grow(table);
+	element * const found=slot(table->elements, table->capacity, key);
+	if(!found->value){
+		found->key=key;
+		table->size++;
+	}
+	found->value++;
+}
 
 
 // Macro to convert a nucleotide character to a code. Note that upper and lower
@@ -66,7 +99,7 @@ static void generate_Frequencies_For_Desired_Length_Oligonucleotides(
   const char * const polynucleotide, const intnative_t polynucleotide_Length
   , const intnative_t desired_Length_For_Oligonucleotides, char * const output){
 
-	khash_t(oligonucleotide) * hash_Table=kh_init(oligonucleotide);
+	hash_table hash_Table={0};
 
 	uint64_t key=0;
 	const uint64_t mask=((uint64_t)1<<2*desired_Length_For_Oligonucleotides)-1;
@@ -84,26 +117,15 @@ static void generate_Frequencies_For_Desired_Length_Oligonucleotides(
 
 		key=(key<<2 & mask) | polynucleotide[i];
 
-		int element_Was_Unused;
-		const khiter_t k=kh_put(oligonucleotide, hash_Table, key
-		  , &element_Was_Unused);
-
-		// If the element_Was_Unused, then initialize the count to 1, otherwise
-		// increment the count.
-		if(element_Was_Unused)
-			kh_value(hash_Table, k)=1;
-		else
-			kh_value(hash_Table, k)++;
+		increment(&hash_Table, key);
 	}
 
-	// Create an array of elements from hash_Table.
-	intnative_t elements_Array_Size=kh_size(hash_Table), i=0;
-	element * elements_Array=malloc(elements_Array_Size*sizeof(element));
-	uint32_t value;
-	kh_foreach(hash_Table, key, value
-	  , elements_Array[i++]=((element){key, value}));
-
-	kh_destroy(oligonucleotide, hash_Table);
+	// Move the elements of hash_Table to the front of its array.
+	intnative_t elements_Array_Size=hash_Table.size, i=0;
+	element * elements_Array=hash_Table.elements;
+	for(intnative_t j=0; j<hash_Table.capacity; j++)
+		if(elements_Array[j].value)
+			elements_Array[i++]=elements_Array[j];
 
 	// Sort elements_Array.
 	qsort(elements_Array, elements_Array_Size, sizeof(element)
@@ -138,7 +160,7 @@ static void generate_Count_For_Oligonucleotide(
   , const char * const oligonucleotide, char * const output){
 	const intnative_t oligonucleotide_Length=strlen(oligonucleotide);
 
-	khash_t(oligonucleotide) * const hash_Table=kh_init(oligonucleotide);
+	hash_table hash_Table={0};
 
 	uint64_t key=0;
 	const uint64_t mask=((uint64_t)1<<2*oligonucleotide_Length)-1;
@@ -154,16 +176,7 @@ static void generate_Count_For_Oligonucleotide(
 
 		key=(key<<2 & mask) | polynucleotide[i];
 
-		int element_Was_Unused;
-		const khiter_t k=kh_put(oligonucleotide, hash_Table, key
-		  , &element_Was_Unused);
-
-		// If the element_Was_Unused, then initialize the count to 1, otherwise
-		// increment the count.
-		if(element_Was_Unused)
-			kh_value(hash_Table, k)=1;
-		else
-			kh_value(hash_Table, k)++;
+		increment(&hash_Table, key);
 	}
 
 	// Generate the key for oligonucleotide.
@@ -172,11 +185,10 @@ static void generate_Count_For_Oligonucleotide(
 		key=(key<<2) | code_For_Nucleotide(oligonucleotide[i]);
 
 	// Output the count for oligonucleotide to output.
-	khiter_t k=kh_get(oligonucleotide, hash_Table, key);
-	uintmax_t count=k==kh_end(hash_Table) ? 0 : kh_value(hash_Table, k);
+	uintmax_t count=slot(hash_Table.elements, hash_Table.capacity, key)->value;
 	snprintf(output, MAXIMUM_OUTPUT_LENGTH, "%ju\t%s", count, oligonucleotide);
 
-	kh_destroy(oligonucleotide, hash_Table);
+	free(hash_Table.elements);
 }
 
 
