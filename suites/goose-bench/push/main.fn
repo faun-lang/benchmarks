@@ -1,8 +1,16 @@
 # Push: append records to a list one at a time, keeping every 64th aside.
 
-package {uses: {rng: "../../../lib/rng/rng"}}
+# The xorshift64 state after `x`.
+next : U64 -> U64
+next(x) -> (
+  x = x ^ (x << 13)
+  x = x ^ (x >> 7)
+  x ^ (x << 17)
+)
 
-import rng {next, below}
+# The number below `n` a state picks.
+below : (U64, Nat) -> Nat
+below(seed, n) -> (seed % U64.wrap(n)).to_nat()
 
 Item = {key: Nat, value: Nat}
 

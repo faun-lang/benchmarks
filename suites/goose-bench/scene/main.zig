@@ -1,11 +1,19 @@
 // Scene: build a tree of transforms, then for 16 frames move some nodes and work out where every node is.
 // This repo's Zig, after Goose's bench/goose/scene.goose (Apache-2.0): each node
 // is an allocation of its own with a list of its children, changed in place.
-// Uses ../../../lib/rng/rng.zig.
+//
 
 const std = @import("std");
 const Allocator = std.mem.Allocator;
-const rng = @import("rng");
+
+/// The xorshift64 state after `x`.
+fn next(x: u64) u64 {
+    var v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    return v;
+}
 
 const frames = 16;
 const max_kids = 4;
@@ -54,7 +62,7 @@ const Node = struct {
     kids: std.ArrayList(*Node) = .empty,
 
     fn build(gpa: Allocator, count: *i64, depth: u32, seed: u64) !*Node {
-        const r = rng.next(seed);
+        const r = next(seed);
         const n = try gpa.create(Node);
         n.* = .{
             .id = @intCast(count.*),
@@ -66,7 +74,7 @@ const Node = struct {
         count.* += 1;
         if (depth == 0) return n;
         for (0..1 + (r >> 40) % max_kids) |i| {
-            try n.kids.append(gpa, try build(gpa, count, depth - 1, rng.next(r +% i)));
+            try n.kids.append(gpa, try build(gpa, count, depth - 1, next(r +% i)));
         }
         return n;
     }

@@ -120,8 +120,6 @@ PLAYLISTS = tomllib.loads((ROOT / "playlists.toml").read_text())["playlists"]
 # What a program mostly spends its time on, which each program names as its
 # `focus`: a second way to group the programs, beside their suites.
 FOCUSES = tomllib.loads((ROOT / "focus.toml").read_text())["focus"]
-# Code shared by programs, which each uses by a relative path.
-LIBRARY = ROOT / "lib"
 # What makes the `fasta` input: the benchmarks game's fasta, in C.
 FASTA = ROOT / "suites/benchmarks-game/fasta/main.c"
 TIMEOUT = 600
@@ -309,11 +307,8 @@ def build(program, language, nonce, which="check"):
     output.parent.mkdir(parents=True, exist_ok=True)
     output.unlink(missing_ok=True)
     with tempfile.TemporaryDirectory(prefix="bench-") as directory:
-        # The repo's layout is kept, so a program finds the shared library by
-        # its path from the program's folder.
         folder = Path(directory) / folder_of(program).relative_to(ROOT)
         shutil.copytree(folder_of(program), folder)
-        shutil.copytree(LIBRARY, Path(directory) / LIBRARY.name)
         with open(folder / spec["source"], "a") as source:
             source.write(f"{spec['comment']} build {os.getpid()} {nonce}\n")
         size = str(PROGRAMS[program].get(which, ""))
@@ -696,14 +691,6 @@ def build_parts(program, language, which):
     ]
     # The code that measures, but of quiet.py only its limits, in `quiet`.
     files.append(ROOT / "tools/measure.c")
-    # A program that uses the shared library depends on it too.
-    source = folder_of(program) / spec["source"]
-    if source.exists() and f"/{LIBRARY.name}/" in source.read_text():
-        files += sorted(
-            file
-            for file in LIBRARY.rglob("*")
-            if file.is_file() and file.suffix != ".md"
-        )
     return {
         "machine": machine(),
         "build": build_command(program, language),

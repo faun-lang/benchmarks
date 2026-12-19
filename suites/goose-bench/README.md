@@ -24,7 +24,7 @@ Goose's benchmarks of building values in place, in plain C and Rust and in C and
 
 Each has a plain version in each language, and some a tuned one in C and Rust:
 
-- `main.goose` is Goose's own program, with the `rng.goose` it imports.
+- `main.goose` is Goose's own program, with the `rng.goose` it imports written into it, so that each program is one file.
 - `main.c` and `main.rs`, the plain versions, are Goose's idiomatic C++, in C, and its first Rust: an allocation for each node and each string.
 - `tuned.c` and `tuned.rs` are its expert C++, in C, and its Rust arenas: an arena of nodes naming each other by index, strings that are parts of the input, storage reserved at its final size. They are tuned versions, as [the methodology](../../METHODOLOGY.md) has them.
 - `main.fn` is this repo's Faun, written plainly, since Goose's suite has none.
@@ -53,4 +53,4 @@ The C and Rust are Goose's programs, spelled as Goose's are. They are copies, so
 
 ## License
 
-Goose's programs, and the C and Rust that follow its C++ and Rust, are under its [Apache license](LICENSE), as is [`lib/rng`](../../lib/rng), whose Faun and Zig follow its `rng.goose`. Each program says in its first lines which of Goose's files it follows and how it was changed.
+Goose's programs, and the C and Rust that follow its C++ and Rust, are under its [Apache license](LICENSE), as is the xorshift64 generator every language's program writes out after its `rng.goose`. Each program says in its first lines which of Goose's files it follows and how it was changed.

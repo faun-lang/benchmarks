@@ -59,10 +59,9 @@ To measure a new compiler, move its flake input, or nixpkgs for the compilers th
 
 - [`suites`](suites) has a folder for each suite, and in it one for each program: a README saying what it does, one source per language, and the output all must print.
 - [`languages.toml`](languages.toml) holds each language's build command, [`playlists.toml`](playlists.toml) the playlists, and [`focus.toml`](focus.toml) the focuses.
-- [`lib`](lib) has code that several programs use, such as the generator Goose's benchmarks draw their input from. Its [README](lib/README.md) says how a program uses it.
 - [`METHODOLOGY.md`](METHODOLOGY.md) has the rules for programs, what each number counts, and how `just bench` waits for a quiet machine.
 - [`site`](site) is the site, built by [Zola](https://www.getzola.org/). It keeps no copies: [`site_data.py`](site_data.py) gives it the numbers from `results`, the programs and READMEs from `suites`, and `METHODOLOGY.md`. GitHub Pages publishes it when any of them changes on main.
 
 ## Licenses
 
-Each suite's programs are under the license in its folder, and `khash.h` under the MIT license it carries. `lib/rng` follows Goose's `rng.goose`, so it is under [Goose's license](suites/goose-bench/LICENSE). The rest is under [this one](LICENSE).
+Each suite's programs are under the license in its folder, and `khash.h` under the MIT license it carries. The rest is under [this one](LICENSE).

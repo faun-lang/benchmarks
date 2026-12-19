@@ -1,11 +1,18 @@
 // Tree: build a complete binary tree with a number at every node, and sum it eight times.
 // This repo's Zig, after Goose's bench/goose/tree.goose (Apache-2.0): each node
-// is an allocation of its own, and the tree is freed at the end. Uses
-// ../../../lib/rng/rng.zig.
+// is an allocation of its own, and the tree is freed at the end.
 
 const std = @import("std");
 const Allocator = std.mem.Allocator;
-const rng = @import("rng");
+
+/// The xorshift64 state after `x`.
+fn next(x: u64) u64 {
+    var v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    return v;
+}
 
 const passes = 8;
 
@@ -18,8 +25,8 @@ const Node = struct {
         const n = try gpa.create(Node);
         n.* = .{ .v = @intCast(seed % 1000) };
         if (depth > 0) {
-            n.l = try build(gpa, depth - 1, rng.next(seed));
-            n.r = try build(gpa, depth - 1, rng.next(seed +% 1));
+            n.l = try build(gpa, depth - 1, next(seed));
+            n.r = try build(gpa, depth - 1, next(seed +% 1));
         }
         return n;
     }

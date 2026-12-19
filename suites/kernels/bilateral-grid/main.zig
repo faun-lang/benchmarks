@@ -2,10 +2,38 @@
 // it into a coarse grid of places and brightnesses, blurring the grid and
 // reading each pixel back out of it, after Halide's apps/bilateral_grid
 // (MIT), over a window of a taller image that moves down a row each round.
-// Uses ../../../lib/rng/rng.zig.
+//
 
 const std = @import("std");
-const rng = @import("rng");
+
+/// The xorshift64 state after `x`.
+fn next(x: u64) u64 {
+    var v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    return v;
+}
+
+/// The states after a seed, each the next of the one before.
+const Stream = struct {
+    state: u64,
+
+    fn init(seed: u64) Stream {
+        return .{ .state = seed };
+    }
+
+    /// The next state.
+    fn take(stream: *Stream) u64 {
+        stream.state = next(stream.state);
+        return stream.state;
+    }
+
+    /// The next state, reduced into [0, k).
+    fn below(stream: *Stream, k: u64) u64 {
+        return stream.take() % k;
+    }
+};
 
 const rounds = 12;
 // Pixels across a cell of the grid.
@@ -131,7 +159,7 @@ pub fn main(init: std.process.Init) !void {
     // The image is `rounds` rows taller than a round's window.
     const input = try gpa.alloc(f32, @intCast(w * (h + rounds)));
     defer gpa.free(input);
-    var stream = rng.Stream.init(12345);
+    var stream = Stream.init(12345);
     for (input) |*v| v.* = @as(f32, @floatFromInt(stream.below(65535) + 1)) / 65535.0;
     // Cells reach one past the last pixel's, for reading between them.
     const gw = @divTrunc(w - 1, s_sigma) + 2;

@@ -3,9 +3,17 @@
 # reading each pixel back out of it, after Halide's apps/bilateral_grid
 # (MIT), over a window of a taller image that moves down a row each round.
 
-package {uses: {rng: "../../../lib/rng/rng"}}
+# The xorshift64 state after `x`.
+next : U64 -> U64
+next(x) -> (
+  x = x ^ (x << 13)
+  x = x ^ (x >> 7)
+  x ^ (x << 17)
+)
 
-import rng {seeds}
+# The `count` states after `seed`, each the next of the one before.
+seeds : (U64, Nat) -> List(U64)
+seeds(seed, count) -> List.range(count).trail(seed, |seed, _| next(seed))
 
 rounds = 12
 

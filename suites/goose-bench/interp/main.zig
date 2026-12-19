@@ -1,11 +1,18 @@
 // Interp: build an arithmetic expression tree, and evaluate it eight times.
 // This repo's Zig, after Goose's bench/goose/interp.goose (Apache-2.0): each
-// node is an allocation of its own, a tagged union of four kinds. Uses
-// ../../../lib/rng/rng.zig.
+// node is an allocation of its own, a tagged union of four kinds.
 
 const std = @import("std");
 const Allocator = std.mem.Allocator;
-const rng = @import("rng");
+
+/// The xorshift64 state after `x`.
+fn next(x: u64) u64 {
+    var v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    return v;
+}
 
 const passes = 8;
 const m = 1000003; // Keeps every value in range: no overflow.
@@ -17,7 +24,7 @@ const Expr = union(enum) {
     neg: *Expr,
 
     fn build(gpa: Allocator, count: *i64, depth: u32, seed: u64) !*Expr {
-        const s = rng.next(seed);
+        const s = next(seed);
         count.* += 1;
         const e = try gpa.create(Expr);
         if (depth == 0) {
@@ -30,7 +37,7 @@ const Expr = union(enum) {
             return e;
         }
         const a = try build(gpa, count, depth - 1, s);
-        const b = try build(gpa, count, depth - 1, rng.next(s));
+        const b = try build(gpa, count, depth - 1, next(s));
         e.* = if (k < 5) .{ .add = .{ a, b } } else .{ .mul = .{ a, b } };
         return e;
     }

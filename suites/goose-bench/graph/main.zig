@@ -1,9 +1,37 @@
 // Graph: add eight edges per vertex one at a time, then search it breadth first from four vertices.
 // This repo's Zig, after Goose's bench/goose/graph.goose (Apache-2.0): each
-// vertex keeps a growing list of its edges. Uses ../../../lib/rng/rng.zig.
+// vertex keeps a growing list of its edges.
 
 const std = @import("std");
-const rng = @import("rng");
+
+/// The xorshift64 state after `x`.
+fn next(x: u64) u64 {
+    var v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    return v;
+}
+
+/// The states after a seed, each the next of the one before.
+const Stream = struct {
+    state: u64,
+
+    fn init(seed: u64) Stream {
+        return .{ .state = seed };
+    }
+
+    /// The next state.
+    fn take(stream: *Stream) u64 {
+        stream.state = next(stream.state);
+        return stream.state;
+    }
+
+    /// The next state, reduced into [0, k).
+    fn below(stream: *Stream, k: u64) u64 {
+        return stream.take() % k;
+    }
+};
 
 const degree = 8;
 const sources = 4;
@@ -21,7 +49,7 @@ pub fn main(init: std.process.Init) !void {
         gpa.free(adj);
     }
     @memset(adj, .empty);
-    var r: rng.Stream = .init(12345);
+    var r: Stream = .init(12345);
     for (0..ne) |_| {
         const s = r.take();
         try adj[s % nv].append(gpa, @intCast((s >> 24) % nv));
@@ -32,7 +60,7 @@ pub fn main(init: std.process.Init) !void {
     var queue: std.ArrayList(u32) = try .initCapacity(gpa, nv);
     defer queue.deinit(gpa);
     var total: i64 = 0;
-    var seeds: rng.Stream = .init(999);
+    var seeds: Stream = .init(999);
     for (0..sources) |_| {
         const src = seeds.below(nv);
         @memset(dist, -1);

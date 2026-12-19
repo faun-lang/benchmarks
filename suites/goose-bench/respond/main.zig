@@ -2,10 +2,23 @@
 // items that each own a string, and write it as JSON into a new buffer.
 // This repo's Zig, after Goose's bench/goose/respond.goose (Apache-2.0): the
 // name, the item list and each sku are allocations of their own, freed with
-// the rendered text before the next request. Uses ../../../lib/rng/rng.zig.
+// the rendered text before the next request.
 
 const std = @import("std");
-const rng = @import("rng");
+
+/// The xorshift64 state after `x`.
+fn next(x: u64) u64 {
+    var v = x;
+    v ^= v << 13;
+    v ^= v >> 7;
+    v ^= v << 17;
+    return v;
+}
+
+/// The lowercase letter a state picks.
+fn letter(state: u64) u8 {
+    return 'a' + @as(u8, @intCast(state % 26));
+}
 
 const Item = struct {
     sku: []u8,
@@ -26,16 +39,16 @@ const Resp = struct {
 };
 
 fn nameOf(gpa: std.mem.Allocator, seed: u64) ![]u8 {
-    var r = rng.next(seed);
+    var r = next(seed);
     const n = 3 + r % 8;
     const odd = (r >> 8) % 8 == 0;
     const s = try gpa.alloc(u8, n);
     for (s, 0..) |*c, i| {
-        r = rng.next(r);
+        r = next(r);
         if (odd and i == 1) {
             c.* = if (r % 2 == 0) '"' else '\\';
         } else {
-            c.* = rng.letter(r);
+            c.* = letter(r);
         }
     }
     return s;
@@ -43,11 +56,11 @@ fn nameOf(gpa: std.mem.Allocator, seed: u64) ![]u8 {
 
 fn skuOf(gpa: std.mem.Allocator, seed: u64) ![]u8 {
     const s = try gpa.alloc(u8, 6);
-    var r = rng.next(seed);
+    var r = next(seed);
     s[0] = 'A' + @as(u8, @intCast(r % 26));
     s[1] = 'A' + @as(u8, @intCast((r >> 8) % 26));
     for (s[2..]) |*c| {
-        r = rng.next(r);
+        r = next(r);
         c.* = '0' + @as(u8, @intCast(r % 10));
     }
     return s;
@@ -62,7 +75,7 @@ fn makeItems(gpa: std.mem.Allocator, seed: u64, n: u64) ![]Item {
     }
     var r = seed;
     for (items) |*item| {
-        r = rng.next(r);
+        r = next(r);
         item.* = .{
             .sku = try skuOf(gpa, r),
             .qty = 1 + (r >> 8) % 5,
@@ -111,7 +124,7 @@ fn fnv(s: []const u8) u64 {
 const Handled = struct { hash: u64, len: usize };
 
 fn handle(gpa: std.mem.Allocator, seed: u64) !Handled {
-    const r = rng.next(seed);
+    const r = next(seed);
     const n = 1 + r % 8;
     const user = try nameOf(gpa, r >> 8);
     errdefer gpa.free(user);
@@ -136,7 +149,7 @@ pub fn main(init: std.process.Init) !void {
     var h: u64 = 0;
     var bytes: usize = 0;
     for (0..n) |i| {
-        seed = rng.next(seed);
+        seed = next(seed);
         const handled = try handle(gpa, seed);
         h ^= handled.hash *% 31 +% i;
         bytes += handled.len;

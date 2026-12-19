@@ -1,8 +1,24 @@
 # Records: log events of four kinds, and add the log up four times.
 
-package {uses: {rng: "../../../lib/rng/rng"}}
+# The xorshift64 state after `x`.
+next : U64 -> U64
+next(x) -> (
+  x = x ^ (x << 13)
+  x = x ^ (x >> 7)
+  x ^ (x << 17)
+)
 
-import rng {next, seeds, below, letter}
+# The `count` states after `seed`, each the next of the one before.
+seeds : (U64, Nat) -> List(U64)
+seeds(seed, count) -> List.range(count).trail(seed, |seed, _| next(seed))
+
+# The number below `n` a state picks.
+below : (U64, Nat) -> Nat
+below(seed, n) -> (seed % U64.wrap(n)).to_nat()
+
+# The lowercase letter a state picks.
+letter : U64 -> U8
+letter(seed) -> 'a' + U8.wrap(seed % 26)
 
 # A word of 4 to 15 letters.
 word : U64 -> Str
