@@ -6,16 +6,25 @@ use std::io;
 
 enum Tree<T> {
     Empty,
-    Node(Box<(Tree<T>, T, Tree<T>)>),
+    Node(Box<Node<T>>),
+}
+
+struct Node<T> {
+    left: Tree<T>,
+    item: T,
+    right: Tree<T>,
 }
 
 impl<T: Ord> Tree<T> {
     fn insert(&mut self, item: T) {
         match self {
-            Tree::Empty => *self = Tree::Node(Box::new((Tree::Empty, item, Tree::Empty))),
-            Tree::Node(node) => match item.cmp(&node.1) {
-                Ordering::Less => node.0.insert(item),
-                Ordering::Greater => node.2.insert(item),
+            Tree::Empty => {
+                let (left, right) = (Tree::Empty, Tree::Empty);
+                *self = Tree::Node(Box::new(Node { left, item, right }));
+            }
+            Tree::Node(node) => match item.cmp(&node.item) {
+                Ordering::Less => node.left.insert(item),
+                Ordering::Greater => node.right.insert(item),
                 Ordering::Equal => {}
             },
         }
@@ -24,22 +33,22 @@ impl<T: Ord> Tree<T> {
     fn size(&self) -> usize {
         match self {
             Tree::Empty => 0,
-            Tree::Node(node) => node.0.size() + 1 + node.2.size(),
+            Tree::Node(node) => node.left.size() + 1 + node.right.size(),
         }
     }
 
     fn height(&self) -> usize {
         match self {
             Tree::Empty => 0,
-            Tree::Node(node) => 1 + node.0.height().max(node.2.height()),
+            Tree::Node(node) => 1 + node.left.height().max(node.right.height()),
         }
     }
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let mut tree: Tree<u64> = Tree::Empty;
+    let mut tree = Tree::Empty;
     for line in io::stdin().lines() {
-        tree.insert(line?.parse()?);
+        tree.insert(line?.parse::<u64>()?);
     }
     println!("size {}\nheight {}", tree.size(), tree.height());
     Ok(())

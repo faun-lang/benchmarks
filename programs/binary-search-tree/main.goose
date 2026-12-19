@@ -2,8 +2,6 @@
 import std;
 import os;
 
-// The nodes live in one grow-only array, each linked to its children by a
-// 4-byte offset, null for none.
 struct Node<T> { item: T, left: Node<T>&<u32>?, right: Node<T>&<u32>? }
 
 fn insert<T>(nodes: Node<T>[>..]&, item: T) {

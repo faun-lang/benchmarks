@@ -3,7 +3,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-// An empty tree is a null pointer.
 typedef struct Tree {
     struct Tree *left, *right;
     uint64_t item;
