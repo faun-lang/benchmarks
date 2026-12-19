@@ -1,44 +1,33 @@
-// Jacobi-2d: a five-point stencil averaged from one grid into another and
-// back, for a number of time steps, after PolyBench/C 4.2.1's
-// stencils/jacobi-2d (OSU), its input made from the round's number each round.
+// Jacobi-2d: average each point of a grid with its four neighbours, into a second grid and back.
 import std;
 import os;
 
-let ROUNDS = 4;
-let TSTEPS = 100;
+fn step(n: i64, from: f64[:], to: f64[:]) {
+    for i in 1..n - 1 {
+        for j in 1..n - 1 {
+            to[i * n + j] = 0.2 * (from[i * n + j] + from[i * n + j - 1] + from[i * n + j + 1] + from[(i + 1) * n + j] + from[(i - 1) * n + j]);
+        }
+    }
+}
 
 fn main() {
-    let given = args();
-    guard given.len > 1 else { abort("usage: jacobi-2d SIZE"); }
-    let n, ok = parse_int(given[1]);
-    guard ok else { abort("usage: jacobi-2d SIZE"); }
+    let n, ok = parse_int(args()[1]);
+    guard ok else { abort("usage: jacobi-2d N"); }
     var a: f64[>..] = [];
-    a.resize(n * n, 0.0);
     var b: f64[>..] = [];
-    b.resize(n * n, 0.0);
-    // Each value, in millionths, cut to a whole number and summed.
-    var checksum = 0;
-    for r in ROUNDS {
-        for i in n {
-            for j in n {
-                a[i * n + j] = (i * (j + 2) + 2 + r) as f64 / n as f64;
-                b[i * n + j] = (i * (j + 3) + 3 + r) as f64 / n as f64;
-            }
+    for i in n {
+        for j in n {
+            a.push((i * (j + 2) + 2) as f64 / n);
+            b.push((i * (j + 3) + 3) as f64 / n);
         }
-        for t in TSTEPS {
-            for i in 1..n - 1 {
-                for j in 1..n - 1 {
-                    b[i * n + j] = 0.2 * (a[i * n + j] + a[i * n + j - 1] + a[i * n + 1 + j] + a[(1 + i) * n + j] + a[(i - 1) * n + j]);
-                }
-            }
-            for i in 1..n - 1 {
-                for j in 1..n - 1 {
-                    a[i * n + j] = 0.2 * (b[i * n + j] + b[i * n + j - 1] + b[i * n + 1 + j] + b[(1 + i) * n + j] + b[(i - 1) * n + j]);
-                }
-            }
-        }
-        for v in a { checksum += (v * 1000000.0) as i64; }
     }
-    print(n);
-    print(checksum);
+    for t in 100 {
+        step(n, a, b);
+        step(n, b, a);
+    }
+    var sum = 0.0;
+    for x in a { sum += x; }
+    var line: u8[>..] = [];
+    format_flt(line, sum / n / n, 6);
+    print(line);
 }
