@@ -1,13 +1,8 @@
-// Richards: an operating system's scheduler, simulated, run N times over.
-// A Goose translation of Are We Fast Yet's benchmarks/C++/src/richards.h (Mario
-// Wolczko's terms, see AWFY's LICENSE.md), changed to take its number of runs
-// as an argument, to print its counts, and to leave out its tracing. Each
-// run's counts go on from the last run's. A run's packets and tasks live in
-// grow-only arrays of its own, and a task's function is a match on its kind
-// of data, which each task holds inside its own record.
+// Richards: simulate an operating system's scheduler passing packets between tasks.
 import std;
 import os;
 
+// A task's identity is also its priority: a higher one runs first.
 let IDLER = 0;
 let WORKER = 1;
 let HANDLER_A = 2;
@@ -15,257 +10,164 @@ let HANDLER_B = 3;
 let DEVICE_A = 4;
 let DEVICE_B = 5;
 
-let DEVICE_PACKET_KIND = 0;
-let WORK_PACKET_KIND = 1;
-let DATA_SIZE = 4;
-
-struct Packet { link: Packet?, identity: i64, kind: i64, datum: i64 = 0, data: i64[4] = [0; 4] }
-
-struct TaskState { packet_pending: bool, task_waiting: bool, task_holding: bool }
-
-fn running() -> TaskState { TaskState { false, false, false } }
-fn waiting() -> TaskState { TaskState { false, true, false } }
-fn waiting_with_packet() -> TaskState { TaskState { true, true, false } }
-
-fn is_task_holding_or_waiting(t: TaskState) -> bool {
-    t.task_holding || (!t.packet_pending && t.task_waiting)
+struct Packet {
+    next: Packet?,
+    // The task it is sent to, and once queued, the task that sent it.
+    task: i64,
+    is_work: bool,
+    datum: i64 = 0,
+    data: i64[4] = [0; 4],
 }
 
-fn is_waiting_with_packet(t: TaskState) -> bool {
-    t.packet_pending && t.task_waiting && !t.task_holding
+struct Task {
+    waiting: bool = true,
+    holding: bool = false,
+    input: Packet? = null,
+    // What each kind of task keeps between its runs.
+    control: i64 = 0,              // the idler
+    count: i64 = 0,                // the idler and the worker
+    destination: i64 = 0,          // the worker
+    work_queue: Packet? = null,    // a handler
+    device_queue: Packet? = null,  // a handler
+    pending: Packet? = null,       // a device
 }
 
-enum TaskData {
-    Device { pending: Packet? },
-    Handler { work_in: Packet?, device_in: Packet? },
-    Idle { control: i64, count: i64 },
-    Worker { destination: i64, count: i64 },
-}
+var packets: Packet[>..] = [];
+var tasks: Task[6] = [Task { .. }; 6];
+var current = 0;
+var queued = 0;
+var held = 0;
 
-struct Tcb {
-    state: TaskState,
-    link: Tcb?,
-    identity: i64,
-    priority: i64,
-    input: Packet?,
-    data: TaskData..,
-}
-
-struct Scheduler {
-    packets: Packet[>..]&,
-    tasks: Tcb[>..]&,
-    task_table: (Tcb?)[6],
-    task_list: Tcb?,
-    current_task: Tcb?,
-    current_task_identity: i64,
-    queue_packet_count: i64,
-    hold_count: i64,
-}
-
-fn append(packet: Packet&, queue_head: Packet?) -> Packet& {
-    packet.link .= null;
-    guard queue_head else { return packet; }
-    var mouse .= queue_head;
+fn append(queue: Packet?, packet: Packet&) -> Packet& {
+    packet.next .= null;
+    guard queue else { return packet; }
+    var last .= queue;
     loop {
-        let link = mouse.link;
-        guard link else { break; }
-        mouse .= link;
+        let next = last.next;
+        guard next else { break; }
+        last .= next;
     }
-    mouse.link .= packet;
-    return queue_head;
+    last.next .= packet;
+    return queue;
 }
 
-fn add_input_and_check_priority(t: Tcb&, packet: Packet&, old_task: Tcb&) -> Tcb? {
+fn wait() -> i64 {
+    tasks[current].waiting = true;
+    return current;
+}
+
+fn hold() -> i64 {
+    held++;
+    tasks[current].holding = true;
+    return current - 1;
+}
+
+fn release(task: i64) -> i64 {
+    tasks[task].holding = false;
+    return max(task, current);
+}
+
+// A task sent a packet runs next if it had none queued and comes first.
+fn send(packet: Packet&) -> i64 {
+    let task = packet.task;
+    queued++;
+    packet.task = current;
+    let had_none = !tasks[task].input;
+    tasks[task].input .= append(tasks[task].input, packet);
+    return if had_none { max(task, current) } else { current };
+}
+
+fn run_idler(t: Task&) -> i64 {
+    t.count--;
+    if t.count == 0 { return hold(); }
+    if t.control % 2 == 0 {
+        t.control /= 2;
+        return release(DEVICE_A);
+    }
+    t.control = t.control / 2 ^ 53256;
+    return release(DEVICE_B);
+}
+
+// Fills a work packet with the next four letters and sends it to the other handler.
+fn run_worker(t: Task&, packet: Packet?) -> i64 {
+    guard packet else { return wait(); }
+    t.destination = if t.destination == HANDLER_A { HANDLER_B } else { HANDLER_A };
+    packet.task = t.destination;
+    packet.datum = 0;
+    for i in 4 {
+        t.count = t.count % 26 + 1;
+        packet.data[i] = 'A' + t.count - 1;
+    }
+    return send(packet);
+}
+
+// Gives a device packet the next letter of the first work packet and sends it
+// on, and sends a work packet with no letters left back to the worker.
+fn run_handler(t: Task&, packet: Packet?) -> i64 {
+    if packet {
+        if packet.is_work { t.work_queue .= append(t.work_queue, packet); }
+        else { t.device_queue .= append(t.device_queue, packet); }
+    }
+    let work = t.work_queue;
+    guard work else { return wait(); }
+    if work.datum == 4 {
+        t.work_queue .= work.next;
+        return send(work);
+    }
+    let device = t.device_queue;
+    guard device else { return wait(); }
+    t.device_queue .= device.next;
+    device.datum = work.data[work.datum];
+    work.datum++;
+    return send(device);
+}
+
+// Keeps a packet until the idler releases the device, then sends it back.
+fn run_device(t: Task&, packet: Packet?) -> i64 {
+    if packet {
+        t.pending .= packet;
+        return hold();
+    }
+    let pending = t.pending;
+    guard pending else { return wait(); }
+    t.pending .= null;
+    return send(pending);
+}
+
+fn run(task: i64) -> i64 {
+    let t .= tasks[task];
+    var packet: Packet? = null;
     let input = t.input;
-    if input {
-        t.input .= append(packet, input);
-    } else {
-        t.input .= packet;
-        t.state.packet_pending = true;
-        if t.priority > old_task.priority { return t; }
+    if t.waiting && input {
+        packet .= input;
+        t.input .= input.next;
+        t.waiting = false;
     }
-    return old_task;
+    current = task;
+    if task == IDLER { return run_idler(t); }
+    if task == WORKER { return run_worker(t, packet); }
+    if task == HANDLER_A || task == HANDLER_B { return run_handler(t, packet); }
+    return run_device(t, packet);
 }
 
-fn find_task(s: Scheduler&, identity: i64) -> Tcb& {
-    let t = s.task_table[identity];
-    guard t else { write_stderr("findTask failed\n"); exit(1); }
-    return t;
-}
-
-fn current(s: Scheduler&) -> Tcb& {
-    let t = s.current_task;
-    guard t else { write_stderr("no current task\n"); exit(1); }
-    return t;
-}
-
-fn hold_self(s: Scheduler&) -> Tcb? {
-    s.hold_count += 1;
-    let t .= current(s);
-    t.state.task_holding = true;
-    return t.link;
-}
-
-fn queue_packet(s: Scheduler&, packet: Packet&) -> Tcb? {
-    let t .= find_task(s, packet.identity);
-    s.queue_packet_count += 1;
-    packet.link .= null;
-    packet.identity = s.current_task_identity;
-    return add_input_and_check_priority(t, packet, current(s));
-}
-
-fn release(s: Scheduler&, identity: i64) -> Tcb? {
-    let t .= find_task(s, identity);
-    t.state.task_holding = false;
-    if t.priority > current(s).priority { return t; }
-    return s.current_task;
-}
-
-fn mark_waiting(s: Scheduler&) -> Tcb? {
-    current(s).state.task_waiting = true;
-    return s.current_task;
-}
-
-fn run_task(s: Scheduler&, t: Tcb&) -> Tcb? {
-    var message: Packet? = null;
-    if is_waiting_with_packet(t.state) {
-        let input = t.input;
-        if input {
-            message .= input;
-            t.input .= input.link;
-            t.state = if t.input { TaskState { true, false, false } } else { running() };
-        }
-    }
-    match t.data {
-        Device &d => {
-            if message {
-                d.pending .= message;
-                hold_self(s)
-            } else {
-                let pending = d.pending;
-                if pending {
-                    d.pending .= null;
-                    queue_packet(s, pending)
-                } else { mark_waiting(s) }
-            }
-        },
-        Handler &d => {
-            if message {
-                if message.kind == WORK_PACKET_KIND { d.work_in .= append(message, d.work_in); }
-                else { d.device_in .= append(message, d.device_in); }
-            }
-            block {
-                let work_packet = d.work_in;
-                guard work_packet else { break mark_waiting(s); }
-                let count = work_packet.datum;
-                if count >= DATA_SIZE {
-                    d.work_in .= work_packet.link;
-                    break queue_packet(s, work_packet);
-                }
-                let device_packet = d.device_in;
-                guard device_packet else { break mark_waiting(s); }
-                d.device_in .= device_packet.link;
-                device_packet.datum = work_packet.data[count];
-                work_packet.datum = count + 1;
-                queue_packet(s, device_packet)
-            }
-        },
-        Idle &d => {
-            d.count -= 1;
-            if d.count == 0 { hold_self(s) }
-            else if (d.control & 1) == 0 {
-                d.control = d.control / 2;
-                release(s, DEVICE_A)
-            } else {
-                d.control = (d.control / 2) ^ 53256;
-                release(s, DEVICE_B)
-            }
-        },
-        Worker &d => {
-            if message {
-                d.destination = if d.destination == HANDLER_A { HANDLER_B } else { HANDLER_A };
-                message.identity = d.destination;
-                message.datum = 0;
-                for i in DATA_SIZE {
-                    d.count += 1;
-                    if d.count > 26 { d.count = 1; }
-                    message.data[i] = 65 + d.count - 1;
-                }
-                queue_packet(s, message)
-            } else { mark_waiting(s) }
-        },
-    }
-}
-
-fn create_task(s: Scheduler&, identity: i64, priority: i64, work: Packet?, state: TaskState, data: TaskData) {
-    let t .= s.tasks.push(Tcb {
-        state: state, link: s.task_list, identity: identity, priority: priority, input: work, data: data,
-    });
-    s.task_list .= t;
-    s.task_table[identity] .= t;
-}
-
-fn create_packet(s: Scheduler&, link: Packet?, identity: i64, kind: i64) -> Packet& {
-    return s.packets.push(Packet { link: link, identity: identity, kind: kind });
-}
-
-fn schedule(s: Scheduler&) {
-    s.current_task .= s.task_list;
-    loop {
-        let t = s.current_task;
-        guard t else { break; }
-        if is_task_holding_or_waiting(t.state) {
-            s.current_task .= t.link;
-        } else {
-            s.current_task_identity = t.identity;
-            s.current_task .= run_task(s, t);
-        }
-    }
-}
-
-// The counts go on from those the scheduler starts with.
-fn start(s: Scheduler&) -> bool {
-    let queued = s.queue_packet_count;
-    let held = s.hold_count;
-    create_task(s, IDLER, 0, null, running(), TaskData.Idle { control: 1, count: 10000 });
-
-    var work_q .= create_packet(s, null, WORKER, WORK_PACKET_KIND);
-    work_q .= create_packet(s, work_q, WORKER, WORK_PACKET_KIND);
-    create_task(s, WORKER, 1000, work_q, waiting_with_packet(), TaskData.Worker { destination: HANDLER_A, count: 0 });
-
-    work_q .= create_packet(s, null, DEVICE_A, DEVICE_PACKET_KIND);
-    work_q .= create_packet(s, work_q, DEVICE_A, DEVICE_PACKET_KIND);
-    work_q .= create_packet(s, work_q, DEVICE_A, DEVICE_PACKET_KIND);
-    create_task(s, HANDLER_A, 2000, work_q, waiting_with_packet(), TaskData.Handler { work_in: null, device_in: null });
-
-    work_q .= create_packet(s, null, DEVICE_B, DEVICE_PACKET_KIND);
-    work_q .= create_packet(s, work_q, DEVICE_B, DEVICE_PACKET_KIND);
-    work_q .= create_packet(s, work_q, DEVICE_B, DEVICE_PACKET_KIND);
-    create_task(s, HANDLER_B, 3000, work_q, waiting_with_packet(), TaskData.Handler { work_in: null, device_in: null });
-
-    create_task(s, DEVICE_A, 4000, null, waiting(), TaskData.Device { pending: null });
-    create_task(s, DEVICE_B, 5000, null, waiting(), TaskData.Device { pending: null });
-
-    schedule(s);
-
-    return s.queue_packet_count - queued == 23246 && s.hold_count - held == 9297;
+fn new_queue(count: i64, task: i64, is_work: bool) -> Packet? {
+    var queue: Packet? = null;
+    for i in count { queue .= append(queue, packets.push(Packet { next: null, task: task, is_work: is_work })); }
+    return queue;
 }
 
 fn main() {
-    let runs, ok = parse_int(args()[1]);
-    guard ok else { abort("usage: richards RUNS"); }
-    var verified = true;
-    var queued = 0;
-    var held = 0;
-    for run in runs {
-        var packets: Packet[>..] = [];
-        var tasks: Tcb[>..] = [];
-        var s = Scheduler { packets: packets, tasks: tasks, queue_packet_count: queued, hold_count: held, .. };
-        verified = start(s) && verified;
-        queued = s.queue_packet_count;
-        held = s.hold_count;
+    let count, ok = parse_int(args()[1]);
+    guard ok else { abort("usage: richards COUNT"); }
+    tasks[IDLER] = Task { waiting: false, control: 1, count: count, .. };
+    tasks[WORKER] = Task { input: new_queue(2, WORKER, true), destination: HANDLER_A, .. };
+    tasks[HANDLER_A] = Task { input: new_queue(3, DEVICE_A, false), .. };
+    tasks[HANDLER_B] = Task { input: new_queue(3, DEVICE_B, false), .. };
+
+    var task = DEVICE_B;
+    while task >= 0 {
+        let t .= tasks[task];
+        if t.holding || (t.waiting && !t.input) { task--; } else { task = run(task); }
     }
-    print(if verified { "verified" } else { "wrong" });
-    print("packets queued: ", queued);
-    print("tasks held: ", held);
+    print(queued, " ", held);
 }
