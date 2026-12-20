@@ -1,0 +1,5 @@
+origin = "alien"
+patterns = ["recursion", "arrays", "integers"]
+check = 10
+quick = 10
+full = 1000

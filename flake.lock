@@ -2,14 +2,15 @@
   "nodes": {
     "faun": {
       "inputs": {
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "zola": "zola"
       },
       "locked": {
-        "lastModified": 1797708830,
-        "narHash": "sha256-wDBT++/6rB0n+lUikpVmMnfW8WygNiQNZ+fQOvh0P7s=",
+        "lastModified": 1797752453,
+        "narHash": "sha256-q8SUCOP12X89QlIaZO5CLBvcTPoEY48xdPrbA1LRHdg=",
         "owner": "faun-lang",
         "repo": "faun",
-        "rev": "11bc28609b3cc7f8841c91ac05370ff836a54aef",
+        "rev": "11efeafdb8298c2217dd534a3e14c033186291b9",
         "type": "github"
       },
       "original": {
@@ -36,16 +37,16 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1782847225,
-        "narHash": "sha256-JC9PjqKYG9ve5U8aDOLQipp3+KLANBHUvGdLZlxzdKI=",
+        "lastModified": 1797630458,
+        "narHash": "sha256-YUuczPj9zHlTbte2pekR56cN5hZ5B9ykGG3jCao9bEo=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "95ca1e203c0750115fd4a6f17d5a245dfe6b1edd",
+        "rev": "458eea23fac6699754aa45b16e705cbb3ce75ef3",
         "type": "github"
       },
       "original": {
         "owner": "nixos",
-        "ref": "nixos-26.05",
+        "ref": "nixos-26.11",
         "repo": "nixpkgs",
         "type": "github"
       }
@@ -71,6 +72,22 @@
         "faun": "faun",
         "goose": "goose",
         "nixpkgs": "nixpkgs_2"
+      }
+    },
+    "zola": {
+      "locked": {
+        "lastModified": 1782847225,
+        "narHash": "sha256-JC9PjqKYG9ve5U8aDOLQipp3+KLANBHUvGdLZlxzdKI=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "95ca1e203c0750115fd4a6f17d5a245dfe6b1edd",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "ref": "nixos-26.05",
+        "repo": "nixpkgs",
+        "type": "github"
       }
     }
   },

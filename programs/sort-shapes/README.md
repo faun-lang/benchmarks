@@ -1,0 +1,7 @@
+# Sort shapes
+
+Sorts 64-bit numbers in four shapes, random, with many duplicates, ascending and descending, with each language's own library sort. It measures those sorts, which are different algorithms in each language, and how each copes with input that is already in order, or nearly. After Sweat's [sort benchmark](https://github.com/taserob/sweat-lang/blob/a79c12c/tests/bench_sort.py).
+
+The argument is the count n. For each shape the Park–Miller generator, `x = x * 48271 mod (2³¹ − 1)`, starts from `x = 42` and steps once for each number; number `i`, counting from 0, is `x` after its step for the random shape, `x mod 7` for duplicates, `i` for ascending and `n − i` for descending. The numbers are sorted ascending, and the program prints, a line for each shape in that order, the sum of each number times its position counting from 1, wrapping at 2⁶⁴.
+
+C calls glibc's `qsort`, a merge sort into a scratch buffer that compares by calling a function through a pointer. Rust calls `sort_unstable`, ipnsort, a quicksort after pdqsort. Go calls `slices.Sort`, a pattern-defeating quicksort. Zig calls `std.mem.sort`, a stable block sort in place. Goose calls its `sort`, a pattern-defeating quicksort with a branchless partition. Faun calls `List.sort`, a stable merge sort written in Faun, which builds each merged list anew. Rust's, Go's and Goose's sorts notice input already in order, or in reverse, and finish it in about a pass.

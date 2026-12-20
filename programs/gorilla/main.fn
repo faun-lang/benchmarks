@@ -1,0 +1,146 @@
+# Gorilla: compress generated time series by delta-of-delta and XOR into bits, decompress it, and check the round trip.
+
+import std.host {Host}
+
+Sample = {time: U64, value: F64}
+
+Generator = {state: U64, time: U64, eighths: Int}
+
+# Bits written into 64-bit words, most significant first.
+Bits = {words: List(U64), length: Nat}
+
+# The window of meaningful bits the last value wrote, as its leading and trailing zeros.
+Window = {leading: Nat, trailing: Nat}
+
+Encoder = {bits: Bits, previous: Sample, delta: U64, window: Window}
+
+Decoder = {position: Nat, previous: Sample, delta: U64, window: Window}
+
+next_random : U64 -> (U64, U64)
+next_random(state) -> (
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
+)
+
+next_sample : Generator -> (Generator, Sample)
+next_sample({state, time, eighths}) -> (
+  (state, r) = next_random(state)
+  time = time + (if r % 16 < 12 then 60 if r % 16 < 15 then 40 + r / 16 % 41 else 60 + r / 16 % 4000)
+  (state, s) = next_random(state)
+  eighths = if s % 4 != 0 then eighths + (s / 4 % 33).to_int() - 16 else eighths
+  ({state, time, eighths}, {time, value: F64.round_of_int(eighths) / 8.0})
+)
+
+put : (Bits, U64, Nat) -> Bits
+put({words, length}, value, width) -> (
+  free = 64 - length % 64
+  words = if free == 64 then words.append(0) else words
+  last = words.len() - 1
+  if width <= free return {words: words.update(last, |word| word | (value << (free - width))), length: length + width}
+  words = words.update(last, |word| word | (value >> (width - free))).append(value << (64 - (width - free)))
+  {words, length: length + width}
+)
+
+# A delta of delta is two's complement in a word, so one unsigned comparison
+# says whether it lies between 1 - 2^(width - 1) and 2^(width - 1).
+fits : (U64, Nat) -> Bool
+fits(d, width) -> d + (U64.wrap(1) << (width - 1)) - 1 < U64.wrap(1) << width
+
+put_delta : (Bits, U64) -> Bits
+put_delta(bits, d) if d == 0 then put(bits, 0, 1)
+put_delta(bits, d) if fits(d, 7) then put(put(bits, 2, 2), d & 0x7f, 7)
+put_delta(bits, d) if fits(d, 9) then put(put(bits, 6, 3), d & 0x1ff, 9)
+put_delta(bits, d) if fits(d, 12) then put(put(bits, 14, 4), d & 0xfff, 12)
+put_delta(bits, d) -> put(put(bits, 15, 4), d & 0xffffffff, 32)
+
+put_xor : (Bits, Window, U64) -> (Bits, Window)
+put_xor(bits, window, x) if x == 0 then (put(bits, 0, 1), window)
+put_xor(bits, window, x) -> (
+  leading = x.leading_zeros().min(31)
+  trailing = x.trailing_zeros()
+  (bits, window) = if leading >= window.leading & trailing >= window.trailing then (put(bits, 2, 2), window) else (
+    bits = put(put(bits, 3, 2), U64.wrap(leading), 5)
+    (put(bits, U64.wrap((64 - leading - trailing) % 64), 6), {leading, trailing})
+  )
+  (put(bits, x >> window.trailing, 64 - window.leading - window.trailing), window)
+)
+
+compress : List(Sample) -> Bits
+compress(samples) -> (
+  first = samples.first().ok_or({time: 0, value: 0.0})
+  bits = put(put({words: [], length: 0}, first.time, 64), first.value.to_bits(), 64)
+  start = {bits, previous: first, delta: U64.zero, window: {leading: 64, trailing: 64}}
+  samples.drop(1).fold(start, |{bits, previous, delta, window}, sample| (
+    next = sample.time - previous.time
+    bits = put_delta(bits, next - delta)
+    (bits, window) = put_xor(bits, window, sample.value.to_bits() ^ previous.value.to_bits())
+    {bits, previous: sample, delta: next, window}
+  )).bits
+)
+
+get : (List(U64), Nat, Nat) -> U64
+get(words, position, width) -> (
+  offset = position % 64
+  word = words.get(position / 64).ok_or(0) << offset
+  if width <= 64 - offset return word >> (64 - width)
+  rest = width - (64 - offset)
+  ((word >> offset) << rest) | (words.get(position / 64 + 1).ok_or(0) >> (64 - rest))
+)
+
+get_signed : (List(U64), Nat, Nat) -> U64
+get_signed(words, position, width) -> (
+  field = get(words, position, width)
+  if field > U64.wrap(1) << (width - 1) then field - (U64.wrap(1) << width) else field
+)
+
+get_delta : (List(U64), Nat) -> (U64, Nat)
+get_delta(words, position) if get(words, position, 1) == 0 then (0, position + 1)
+get_delta(words, position) if get(words, position + 1, 1) == 0 then (get_signed(words, position + 2, 7), position + 9)
+get_delta(words, position) if get(words, position + 2, 1) == 0 then (get_signed(words, position + 3, 9), position + 12)
+get_delta(words, position) if get(words, position + 3, 1) == 0 then (get_signed(words, position + 4, 12), position + 16)
+get_delta(words, position) -> (get_signed(words, position + 4, 32), position + 36)
+
+get_meaningful : (List(U64), Nat, Window) -> (U64, Nat, Window)
+get_meaningful(words, position, window) -> (
+  width = 64 - window.leading - window.trailing
+  (get(words, position, width) << window.trailing, position + width, window)
+)
+
+get_xor : (List(U64), Nat, Window) -> (U64, Nat, Window)
+get_xor(words, position, window) if get(words, position, 1) == 0 then (0, position + 1, window)
+get_xor(words, position, window) if get(words, position + 1, 1) == 0 then get_meaningful(words, position + 2, window)
+get_xor(words, position, _) -> (
+  leading = get(words, position + 2, 5).to_nat()
+  length = get(words, position + 7, 6).to_nat()
+  length = if length == 0 then 64 else length
+  get_meaningful(words, position + 13, {leading, trailing: 64 - leading - length})
+)
+
+decompress : (List(U64), Nat) -> List(Sample)
+decompress(words, n) -> (
+  first = {time: get(words, 0, 64), value: F64.of_bits(get(words, 64, 64))}
+  start = {position: 128, previous: first, delta: U64.zero, window: {leading: 0, trailing: 0}}
+  (_, rest) = List.range(n - 1).map_accum(start, |{position, previous, delta, window}, _| (
+    (d, position) = get_delta(words, position)
+    delta = delta + d
+    (x, position, window) = get_xor(words, position, window)
+    sample = {time: previous.time + delta, value: F64.of_bits(previous.value.to_bits() ^ x)}
+    ({position, previous: sample, delta, window}, sample)
+  ))
+  rest.prepend(first)
+)
+
+main! : Host => []
+main!(host) -> (
+  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1)
+  (_, samples) = List.range(n).map_accum({state: U64.zero, time: U64.wrap(1700000000), eighths: Int.of_nat(80000)}, |generator, _| next_sample(generator))
+  bits = compress(samples)
+  restored = decompress(bits.words, n)
+  if restored != samples return host.exit!(1)
+  checksum = restored.fold(U64.zero, |sum, {time, value}| sum + (time ^ value.to_bits()))
+  host.println!("${bits.length}")
+  host.println!("${checksum}")
+  host.exit!(0)
+)

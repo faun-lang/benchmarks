@@ -1,0 +1,96 @@
+# Suffix array: sort the suffixes of a generated text by prefix doubling, then find their common prefixes by Kasai's algorithm.
+
+import std.host {Host}
+
+next_random : U64 -> (U64, U64)
+next_random(state) -> (
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
+)
+
+# Now and then a letter, and otherwise a copy of a stretch of the text so far.
+generate : (List(U8), Nat, U64) -> List(U8)
+generate(text, length, _) if text.len() >= length then text.take(length)
+generate(text, length, state) -> (
+  (state, r) = next_random(state)
+  if text.len() < 64 | r % 4 == 0 return generate(text.append('a' + U8.wrap(r / 4 % 4)), length, state)
+  from = ((r >> 32) % U64.wrap(text.len())).to_nat()
+  generate(copy(text, from, (8 + r / 16 % 56).to_nat()), length, state)
+)
+
+copy : (List(U8), Nat, Nat) -> List(U8)
+copy(text, _, 0) -> text
+copy(text, from, count) -> copy(text.append(text.get(from).ok_or(0)), from + 1, count - 1)
+
+# `order` sorted stably by rank, every rank being below `classes`.
+sort_by_rank : (List(Nat), List(Nat), Nat) -> List(Nat)
+sort_by_rank(order, rank, classes) -> (
+  ends = rank.fold(List.repeat(0, classes), |counts, r| counts.update(r, |count| count + 1))
+    .trail(0, |total, count| total + count)
+  (_, sorted) = order.fold_right((ends, List.repeat(0, order.len())), |i, (ends, sorted)| (
+    r = rank.get(i).ok_or(0)
+    end = ends.get(r).ok_or(0) - 1
+    (ends.set(r, end), sorted.set(end, i))
+  ))
+  sorted
+)
+
+# The rank `k` past `i`, where a position past the end ranks 0.
+rank_after : (List(Nat), Nat, Nat) -> Nat
+rank_after(rank, i, k) -> rank.get(i + k).ok_or(0)
+
+# The suffixes sorted by their first `2k` letters, from `sa` sorted by their
+# first `k` and ranked from 1 in `rank`, until every rank differs.
+double : (List(Nat), List(Nat), Nat) -> List(Nat)
+double(sa, rank, k) -> (
+  n = sa.len()
+  # By the rank k further on: those past the end first, then in the order of sa.
+  order = List.range(n.min(k)).map(|i| n - k + i).concat(sa.filter(|i| i >= k).map(|i| i - k))
+  sa = sort_by_rank(order, rank, rank.get(sa.last().ok_or(0)).ok_or(0) + 1)
+  first = sa.first().ok_or(0)
+  (_, next) = sa.drop(1).fold((first, List.repeat(0, n).set(first, 1)), |(previous, next), i| (
+    same = rank.get(previous) == rank.get(i) & rank_after(rank, previous, k) == rank_after(rank, i, k)
+    (i, next.set(i, next.get(previous).ok_or(0) + (if same then 0 else 1)))
+  ))
+  if next.get(sa.last().ok_or(0)) == Ok(n) then sa else double(sa, next, 2 * k)
+)
+
+suffix_array : List(U8) -> List(Nat)
+suffix_array(text) -> (
+  rank = text.map(|letter| letter.to_nat())
+  double(sort_by_rank(List.range(text.len()), rank, 256), rank, 1)
+)
+
+# How far the suffixes at `i` and `j` agree from `length` on. They differ, so at most one runs off the end.
+matching : (List(U8), Nat, Nat, Nat) -> Nat
+matching(text, i, j, length) if text.get(i + length) == text.get(j + length) then matching(text, i, j, length + 1)
+matching(_, _, _, length) -> length
+
+Prefixes = {length: Nat, sum: Nat, largest: Nat}
+
+# Kasai's algorithm: each suffix shares at least one letter less with its
+# neighbour in `sa` than the suffix before it did.
+common_prefixes : (List(U8), List(Nat)) -> Prefixes
+common_prefixes(text, sa) -> (
+  rank = sa.enumerate().fold(List.repeat(0, sa.len()), |rank, (r, i)| rank.set(i, r))
+  List.range(sa.len()).fold({length: 0, sum: 0, largest: 0}, |{length, sum, largest}, i| rank.get(i) is (
+    Ok(0) | Err(_) then {length: 0, sum, largest}
+    Ok(r) then (
+      length = matching(text, i, sa.get(r - 1).ok_or(0), length)
+      {length: length - 1, sum: sum + length, largest: largest.max(length)}
+    )
+  ))
+)
+
+main! : Host => []
+main!(host) -> (
+  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
+  text = generate([], n, 0)
+  sa = suffix_array(text)
+  {sum, largest, *} = common_prefixes(text, sa)
+  checksum = sa.fold(U64.wrap(0xcbf29ce484222325), |checksum, i| (checksum ^ U64.wrap(i)) * 0x100000001b3)
+  host.print_lines!(["${sum} ${largest}", "${checksum}"])
+  host.exit!(0)
+)

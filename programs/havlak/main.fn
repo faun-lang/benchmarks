@@ -1,0 +1,135 @@
+# Havlak: find the loops of random control-flow graphs by Havlak's algorithm.
+
+import std.host {Host}
+
+outer_loops = 50
+
+Link = {from: Nat, to: Nat}
+
+# A loop of ten blocks, three loops deep, as links between offsets from its first.
+base_loop = [(0, 1), (1, 2), (1, 3), (2, 4), (3, 4), (4, 5), (5, 6), (5, 7), (6, 8), (7, 8), (8, 9), (8, 5), (4, 1), (9, 0), (9, 10)]
+
+Build = {links: List(Link), state: U64, at: Nat}
+
+Graph = {successors: List(List(Nat)), predecessors: List(List(Nat))}
+
+# Depth-first numbering: each block's number, the blocks in the order
+# numbered, and the last number beneath each.
+Search = {number: List(Nat), order: List(Nat), last: List(Nat)}
+
+Loops = {parent: List(Nat), header: List(Nat), pooled: List(Bool), is_header: List(Bool)}
+
+next_random : U64 -> (U64, U64)
+next_random(state) -> (
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
+)
+
+# A loop from block `at` holding base loops and loops like itself, nested at
+# most five deep, then the block after it.
+nest : (Build, Nat) -> Build
+nest(build, depth) -> (
+  top = build.at
+  (state, children) = next_random(build.state)
+  start = {links: build.links.append({from: top, to: top + 1}), state, at: top + 1}
+  build = List.range(1 + (children % 6).to_nat()).fold(start, |build, _| (
+    (state, choice) = next_random(build.state)
+    build = {state, *build}
+    if choice % 4 == 0 & depth < 5 then nest(build, depth + 1)
+    else {links: build.links.concat(base_loop.map(|(from, to)| {from: build.at + from, to: build.at + to})), at: build.at + 10, *build}
+  ))
+  {links: build.links.concat([{from: build.at, to: build.at + 1}, {from: build.at, to: top}]), at: build.at + 1, *build}
+)
+
+graph : (List(Link), Nat) -> Graph
+graph(links, count) -> links.fold({successors: List.repeat([], count), predecessors: List.repeat([], count)}, |graph, {from, to}| {
+  successors: graph.successors.update(from, |list| list.append(to)),
+  predecessors: graph.predecessors.update(to, |list| list.append(from)),
+})
+
+at : (List(Nat), Nat) -> Nat
+at(list, i) -> list.get(i).ok_or(0)
+
+# Until a block is visited its number is the count of blocks, which no number reaches.
+search : (List(List(Nat)), Search, Nat) -> Search
+search(successors, found, block) -> (
+  here = found.order.len()
+  found = {number: found.number.set(block, here), order: found.order.append(block), *found}
+  found = successors.get(block).ok_or([]).fold(found, |found, next|
+    if at(found.number, next) == successors.len() then search(successors, found, next) else found)
+  {last: found.last.set(here, found.order.len() - 1), *found}
+)
+
+find : (List(Nat), Nat) -> (List(Nat), Nat)
+find(parent, x) if at(parent, x) == x then (parent, x)
+find(parent, x) -> (
+  (parent, root) = find(parent, at(parent, x))
+  (parent.set(x, root), root)
+)
+
+# The pool with `x` at its end, unless it is there already.
+gather : ((Loops, List(Nat)), Nat) -> (Loops, List(Nat))
+gather((loops, pool), x) if loops.pooled.get(x).ok_or(True) then (loops, pool)
+gather((loops, pool), x) -> ({pooled: loops.pooled.set(x, True), *loops}, pool.append(x))
+
+# The pool from its `i`th block on, with the blocks beneath header `w` that
+# reach each of them.
+grow : (List(List(Nat)), Nat, Nat, (Loops, List(Nat)), Nat) -> (Loops, List(Nat))
+grow(other, w, last, (loops, pool), i) -> pool.get(i) is (
+  Err(_) then (loops, pool)
+  Ok(x) then (
+    found = other.get(x).ok_or([]).fold((loops, pool), |(loops, pool), y| (
+      (parent, y) = find(loops.parent, y)
+      # A block outside the header's subtree would make the loop irreducible.
+      if y != w & w <= y & y <= last then gather(({parent, *loops}, pool), y) else ({parent, *loops}, pool)
+    ))
+    grow(other, w, last, found, i + 1)
+  )
+)
+
+# The loops with the one headed by `w`, if there is one.
+header_at : (List(List(Nat)), List(List(Nat)), List(Nat), Loops, Nat) -> Loops
+header_at(back, other, last, loops, w) -> (
+  found = back.get(w).ok_or([]).fold((loops, []), |(loops, pool), v|
+    if v == w then ({is_header: loops.is_header.set(w, True), *loops}, pool)
+    else (
+      (parent, x) = find(loops.parent, v)
+      gather(({parent, *loops}, pool), x)
+    ))
+  (loops, pool) = grow(other, w, at(last, w), found, 0)
+  loops = if pool.is_empty() then loops else {is_header: loops.is_header.set(w, True), *loops}
+  pool.fold(loops, |loops, x| {parent: loops.parent.set(x, w), header: loops.header.set(x, w), *loops})
+)
+
+# The number of loops in the graph and the sum of their depths.
+find_loops : Graph -> (Nat, Nat)
+find_loops(graph) -> (
+  count = graph.successors.len()
+  {number, order, last} = search(graph.successors, {number: List.repeat(count, count), order: [], last: List.repeat(0, count)}, 0)
+
+  # Each block's predecessors by number: back from beneath it, or other.
+  (back, other) = List.range(count).map(|w|
+    graph.predecessors.get(at(order, w)).ok_or([]).map(|p| at(number, p)).partition(|v| w <= v & v <= at(last, w))
+  ).unzip()
+
+  start = {parent: List.range(count), header: List.range(count), pooled: List.repeat(False, count), is_header: List.repeat(False, count)}
+  {header, is_header, *} = List.range(count).reverse().fold(start, |loops, w| header_at(back, other, last, loops, w))
+
+  # A header's own header was numbered before it, so its depth is known.
+  depth = List.range(count).fold([], |depth, v| depth.append(if at(header, v) == v then 1 else at(depth, at(header, v)) + 1))
+  is_header.zip(depth).fold((0, 0), |(loops, depths), (is_header, depth)| if is_header then (loops + 1, depths + depth) else (loops, depths))
+)
+
+main! : Host => []
+main!(host) -> (
+  rounds = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1)
+  (_, loops, depths) = List.range(rounds).fold((U64.zero, 0, 0), |(state, loops, depths), _| (
+    built = List.range(outer_loops).fold({links: [{from: 0, to: 2}], state, at: 2}, |build, _| nest(build, 1))
+    (round_loops, round_depths) = find_loops(graph(built.links.append({from: built.at, to: 1}), built.at + 1))
+    (built.state, loops + round_loops, depths + round_depths)
+  ))
+  host.println!("${loops} ${depths}")
+  host.exit!(0)
+)
