@@ -1,0 +1,7 @@
+# Particles
+
+Drops particles under gravity for a thousand steps, bouncing each off the floor, and adds up where they end. It measures arithmetic on a list of small records of floats, each changed every step. After Goose's [particles benchmark](https://github.com/aardappel/goose/blob/052dc6ff8d749decc0346ee1bb73dc2772385115/bench/goose/particles.goose).
+
+The argument is the number of particles. Each particle is made from the next number `r` of SplitMix64 from the state 42: its position is bits 0–9, 10–19 and 20–29 of `r`, each a number from 0 to 1023, and its velocity is bits 30–37, 38–45 and 46–53, each less 128 and divided by 16. A particle holds its position and velocity as six 64-bit floats. Each of 1,000 steps takes every particle in turn, subtracts 1/16 from its upward velocity, adds its velocity to its position, and, if its height is then below zero, negates its height and its upward velocity. Every number is a multiple of 1/16 far below 2^49, so every sum, difference and negation is exact and every language computes the same values. The program prints the sum of all the particles' coordinates and the sum of all their velocities' components, each coordinate and component counted in sixteenths.
+
+C, Rust, Go and Zig keep the particles in one array of records, allocated once, and change each where it lies; Goose keeps them in a growable array and changes them through a reference. Faun maps the list of particles to a new one each step.
