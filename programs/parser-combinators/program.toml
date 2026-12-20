@@ -1,0 +1,6 @@
+origin = "everyday"
+patterns = ["strings", "recursion", "dispatch"]
+input = "sums"
+check = 300
+quick = 10_000
+full = 1_000_000
