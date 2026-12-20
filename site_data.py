@@ -297,7 +297,7 @@ def cells(ratios, languages, gone=()):
     """A row of the benchmarks' table: a cell a language, in a fixed order,
     each written as the summary writes it, and those in `gone`, which the
     means leave out, marked."""
-    best = min(ratios.values())
+    best = min(ratios.values(), default=None)
     return [
         {
             "language": language,
@@ -942,9 +942,8 @@ def overview(metric, entries, groups, languages, corner="Pattern"):
     for group, programs in groups:
         rows_shown, found = [], {}
         for program in programs:
+            # A program not yet measured still has its row, with empty cells.
             ratios = ratios_of(metric, entries[program]) if does_work(program) else {}
-            if not ratios:
-                continue
             gone = left_out(entries[program])
             for language, ratio in ratios.items():
                 if language not in gone:
