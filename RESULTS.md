@@ -63,6 +63,16 @@ Memory:
 | I/O        | 1.00 | 1.77 | 1.40 | 2.87 | 0.59 | 4.11  | 5.99 |
 | mean       | 1.00 | 1.24 | 0.98 | 1.32 | 0.62 | 1.21  | 0.78 |
 
+Time, program by program: the least, the quartiles and the greatest of each language's multiples of C's. Half of a language's programs lie between its quartiles, so a mean near 1.00 with quartiles far apart comes from programs well ahead and programs well behind, not from programs that match.
+
+|                | C    | C++  | Rust | Go    | Zig  | Goose | Faun  |
+| -------------- | ---- | ---- | ---- | ----- | ---- | ----- | ----- |
+| fastest        | 1.00 | 0.41 | 0.14 | 0.44  | 0.33 | 0.11  | 0.39  |
+| lower quartile | 1.00 | 0.97 | 0.91 | 1.00  | 0.80 | 0.61  | 1.06  |
+| median         | 1.00 | 1.05 | 1.05 | 1.24  | 1.02 | 0.98  | 1.58  |
+| upper quartile | 1.00 | 1.17 | 1.24 | 1.78  | 1.25 | 1.07  | 2.60  |
+| slowest        | 1.00 | 2.63 | 2.32 | 10.55 | 5.43 | 5.11  | 14.07 |
+
 ## Everyday programs
 
 [Everyday programs](origins/everyday), as its README says. Measured 2026-12-20. Each language's figures as a multiple of C's on each program:

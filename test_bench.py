@@ -402,6 +402,23 @@ class Means(unittest.TestCase):
         self.assertIn("| Arrays     | 1.00 | 1.00 |", time)
         self.assertIn("| mean       | 1.00 | 1.59 |", time)
 
+    def test_spread_gives_the_quartiles_of_each_languages_programs(self):
+        # Go at 4, 1 and 0.25 times C: a mean of 1.00 that no program is near.
+        entries = {
+            "deriv": {"c": entry(100), "go": entry(400)},
+            "matmul": {"c": entry(100), "go": entry(100)},
+            "blur": {"c": entry(100), "go": entry(25)},
+        }
+        table = across_patterns(entries)[-1]
+        self.assertIn("| fastest        | 1.00 | 0.25 |", table)
+        self.assertIn("| lower quartile | 1.00 | 0.62 |", table)
+        self.assertIn("| median         | 1.00 | 1.00 |", table)
+        self.assertIn("| upper quartile | 1.00 | 2.50 |", table)
+        self.assertIn("| slowest        | 1.00 | 4.00 |", table)
+        # One program has no spread to give.
+        alone = {"blur": {"c": entry(100), "go": entry(25)}}
+        self.assertNotIn("quartile", "".join(across_patterns(alone)))
+
     def test_a_program_a_language_runs_a_hundred_times_faster_is_left_out(self):
         self.assertEqual(left_out({"c": entry(100), "go": entry(1)}), {"go"})
         self.assertEqual(left_out({"c": entry(100), "go": entry(1.01)}), set())
