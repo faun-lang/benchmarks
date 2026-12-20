@@ -34,7 +34,7 @@ import tomllib
 from pathlib import Path
 
 from inputs import GENERATORS
-from quiet import LIMITS, Guard, core_of, last_core
+from quiet import LIMITS, Guard, can_judge, core_of, last_core
 
 ROOT = Path(__file__).resolve().parent
 # BENCH_BUILD lets bench.py run from a read-only checkout, such as a flake
@@ -905,10 +905,16 @@ def run(programs, languages, progress):
         "arch": platform.machine(),
         "sizes": which,
         "cpu": cpu,
-        "guarded": True,
+        "guarded": can_judge(),
         "programs": [],
     }
-    guard = Guard(PATIENCE_HOURS * 3600)
+    if not results["guarded"]:
+        print(
+            "This machine keeps no counters to judge quiet by: measuring "
+            "without waiting, as a preview.",
+            file=sys.stderr,
+        )
+    guard = Guard(PATIENCE_HOURS * 3600 if results["guarded"] else None)
     everywhere = os.sched_getaffinity(0)
     asked = languages
     # Each program's build and run fingerprints in each language.
@@ -1356,14 +1362,8 @@ def report(results):
         "neither blank nor only comment, and `Gzip` the source compressed.",
     ]
     if not results["guarded"]:
-        others = statistics.mean(
-            sample["others"]
-            for entry in results["programs"]
-            for sample in entry["compile"] + entry["run"]
-        )
         out.append(
-            "**Measured without waiting for a quiet machine:** other work kept "
-            f"{others:.1f} threads busy on average, so the times are rough."
+            "**Measured without waiting for a quiet machine,** so the times are rough."
         )
     out += compilers(results["versions"])
     out += across_patterns(by_program)

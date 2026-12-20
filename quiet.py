@@ -123,6 +123,12 @@ def judged(elapsed, before, after, core, own_seconds=0.0):
     return machine / elapsed, core / elapsed, disturbed(elapsed, machine, core)
 
 
+def can_judge():
+    """Whether the kernel keeps the counters quiet is judged by, as a machine
+    without version 2 cgroups or with schedstats off does not."""
+    return MACHINE.exists() and SCHEDSTAT.exists()
+
+
 class Guard:
     """Takes samples, waiting up to `patience` seconds in all for quiet, or
     taking them however busy the machine is where that is None."""
@@ -169,12 +175,14 @@ class Guard:
         """What `take` measured, taken again until nothing disturbed it, each
         time after `warm` where it waited for quiet, since the core's clock
         falls while it waits."""
+        if self.patience is None:
+            return take()
         while True:
             activity = Activity(cpu)
             taken = take()
             others, _, noisy = activity.others(taken["cpu_ns"] / 1e9)
             taken["others"] = round(others, 2)
-            if self.patience is None or not noisy:
+            if not noisy:
                 return taken
             self.discarded += 1
             self.wait(cpu)
