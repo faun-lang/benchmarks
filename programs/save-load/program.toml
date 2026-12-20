@@ -1,0 +1,5 @@
+origin = "everyday"
+patterns = ["strings", "allocation"]
+check = 300
+quick = 1_000
+full = 100_000
