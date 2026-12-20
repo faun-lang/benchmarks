@@ -5,14 +5,14 @@ Sample = {time: U64, value: F64}
 Generator = {state: U64, time: U64, eighths: Int}
 
 # Bits written into 64-bit words, most significant first.
-Bits = {words: List(U64), length: Nat}
+Bits = {words: List(U64), length: U64}
 
 # The window of meaningful bits the last value wrote, as its leading and trailing zeros.
 Window = {leading: Nat, trailing: Nat}
 
 Encoder = {bits: Bits, previous: Sample, delta: U64, window: Window}
 
-Decoder = {position: Nat, previous: Sample, delta: U64, window: Window}
+Decoder = {position: U64, previous: Sample, delta: U64, window: Window}
 
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
@@ -33,12 +33,12 @@ next_sample({state, time, eighths}) -> (
 
 put : (Bits, U64, Nat) -> Bits
 put({words, length}, value, width) -> (
-  free = 64 - length % 64
+  free = 64 - (length % 64).to_nat()
   words = if free == 64 then words.append(0) else words
   last = words.len() - 1
-  if width <= free return {words: words.update(last, |word| word | (value << (free - width))), length: length + width}
+  if width <= free return {words: words.update(last, |word| word | (value << (free - width))), length: length + U64.wrap(width)}
   words = words.update(last, |word| word | (value >> (width - free))).append(value << (64 - (width - free)))
-  {words, length: length + width}
+  {words, length: length + U64.wrap(width)}
 )
 
 # A delta of delta is two's complement in a word, so one unsigned comparison
@@ -78,35 +78,35 @@ compress(samples) -> (
   )).bits
 )
 
-get : (List(U64), Nat, Nat) -> U64
+get : (List(U64), U64, Nat) -> U64
 get(words, position, width) -> (
-  offset = position % 64
-  word = words.get(position / 64).ok_or(0) << offset
+  offset = (position % 64).to_nat()
+  word = words.get((position / 64).to_nat()).ok_or(0) << offset
   if width <= 64 - offset return word >> (64 - width)
   rest = width - (64 - offset)
-  ((word >> offset) << rest) | (words.get(position / 64 + 1).ok_or(0) >> (64 - rest))
+  ((word >> offset) << rest) | (words.get((position / 64).to_nat() + 1).ok_or(0) >> (64 - rest))
 )
 
-get_signed : (List(U64), Nat, Nat) -> U64
+get_signed : (List(U64), U64, Nat) -> U64
 get_signed(words, position, width) -> (
   field = get(words, position, width)
   if field > U64.wrap(1) << (width - 1) then field - (U64.wrap(1) << width) else field
 )
 
-get_delta : (List(U64), Nat) -> (U64, Nat)
+get_delta : (List(U64), U64) -> (U64, U64)
 get_delta(words, position) if get(words, position, 1) == 0 then (0, position + 1)
 get_delta(words, position) if get(words, position + 1, 1) == 0 then (get_signed(words, position + 2, 7), position + 9)
 get_delta(words, position) if get(words, position + 2, 1) == 0 then (get_signed(words, position + 3, 9), position + 12)
 get_delta(words, position) if get(words, position + 3, 1) == 0 then (get_signed(words, position + 4, 12), position + 16)
 get_delta(words, position) -> (get_signed(words, position + 4, 32), position + 36)
 
-get_meaningful : (List(U64), Nat, Window) -> (U64, Nat, Window)
+get_meaningful : (List(U64), U64, Window) -> (U64, U64, Window)
 get_meaningful(words, position, window) -> (
   width = 64 - window.leading - window.trailing
-  (get(words, position, width) << window.trailing, position + width, window)
+  (get(words, position, width) << window.trailing, position + U64.wrap(width), window)
 )
 
-get_xor : (List(U64), Nat, Window) -> (U64, Nat, Window)
+get_xor : (List(U64), U64, Window) -> (U64, U64, Window)
 get_xor(words, position, window) if get(words, position, 1) == 0 then (0, position + 1, window)
 get_xor(words, position, window) if get(words, position + 1, 1) == 0 then get_meaningful(words, position + 2, window)
 get_xor(words, position, _) -> (
