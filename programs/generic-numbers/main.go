@@ -21,7 +21,7 @@ func (a Integer) Add(b Integer) Integer { return a + b }
 func (a Integer) Mul(b Integer) Integer { return a * b }
 
 // Double rounds its product with float64(…), which keeps Go from fusing it
-// with the addition that follows, as no other language does.
+// with the addition that follows.
 type Double float64
 
 func (a Double) Add(b Double) Double { return a + b }

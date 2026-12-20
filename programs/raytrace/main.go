@@ -13,7 +13,7 @@ type vec struct{ x, y, z float64 }
 func (a vec) add(b vec) vec { return vec{a.x + b.x, a.y + b.y, a.z + b.z} }
 func (a vec) sub(b vec) vec { return vec{a.x - b.x, a.y - b.y, a.z - b.z} }
 
-// Each product is rounded on its own, with float64(…), so that Go does not fuse it with an addition, as no other language does.
+// Each product is rounded on its own, with float64(…), so that Go does not fuse it with an addition.
 func (a vec) scale(k float64) vec { return vec{float64(a.x * k), float64(a.y * k), float64(a.z * k)} }
 func (a vec) dot(b vec) float64   { return float64(a.x*b.x) + float64(a.y*b.y) + float64(a.z*b.z) }
 func (a vec) unit() vec           { return a.scale(1 / math.Sqrt(a.dot(a))) }

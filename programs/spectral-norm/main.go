@@ -9,7 +9,7 @@ import (
 )
 
 // A product added to another value is rounded with float64(…), which keeps
-// Go from fusing the two into one instruction, as no other language does.
+// Go from fusing the two into one instruction.
 
 func entry(i, j int) float64 {
 	return 1 / float64((i+j)*(i+j+1)/2+i+1)
