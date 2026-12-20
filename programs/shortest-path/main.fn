@@ -18,8 +18,8 @@ enter : ((List(U8), List(Nat)), Nat) -> (List(U8), List(Nat))
 enter((maze, reached), at) if maze.get(at) == Ok('.') then (maze.set(at, '#'), [at, *reached])
 enter(found, _) -> found
 
-answer : List(U8) -> Str
-answer(maze) -> (
+cross : List(U8) -> Str
+cross(maze) -> (
   # The edges are wall, so the corners to walk between are one place in.
   stride = maze.find_index(|place| place == '\n').ok_or(0) + 1
   start = stride + 1
@@ -30,4 +30,4 @@ answer(maze) -> (
   )
 )
 
-main!(host) -> host.run_stdin!(|{stdin, *}| answer(stdin))
+main!(host) -> host.run_stdin!(|{stdin, *}| cross(stdin))

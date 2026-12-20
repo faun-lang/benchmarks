@@ -2,7 +2,7 @@
 
 use std::fmt::Write;
 
-const ITEMS: [&str; 16] = [
+const ITEM_NAMES: [&str; 16] = [
     "sword", "shield", "bow", "arrow", "potion", "scroll", "ring", "amulet", "helmet", "boots",
     "gloves", "cloak", "lantern", "rope", "map", "key",
 ];
@@ -40,7 +40,7 @@ fn change(players: &mut [Player], random: &mut Random) {
             player.y += random.below(21) as i64 - 10;
         }
         1 => player.gold += random.below(1000) as i64 - 400,
-        2 => player.items.push(ITEMS[random.below(16)].to_string()),
+        2 => player.items.push(ITEM_NAMES[random.below(16)].to_string()),
         3 => {
             if !player.items.is_empty() {
                 player.items.remove(0);

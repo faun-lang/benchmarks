@@ -17,6 +17,7 @@ func notInWord(r rune) bool {
 	return r < utf8.RuneSelf && (r < 'a' || r > 'z')
 }
 
+// lower ignores case past ASCII, as every language's program does.
 func lower(r rune) rune {
 	if 'A' <= r && r <= 'Z' {
 		return r + 'a' - 'A'

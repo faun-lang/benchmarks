@@ -8,14 +8,17 @@
 static long walk(char *maze, size_t size, size_t stride, size_t start, size_t goal) {
     // Places are reached in order of how far they are, each of them once.
     size_t *reached = malloc(size * sizeof *reached), length = 1, at = 0;
-    long steps = 0, found = -1;
+    long steps = 0;
     reached[0] = start;
     maze[start] = '#';
-    while (at < length && found < 0) {
+    while (at < length) {
         for (size_t end = length; at < end; at++) {
             size_t place = reached[at];
+            if (place == goal) {
+                free(reached);
+                return steps;
+            }
             size_t around[4] = {place - 1, place + 1, place - stride, place + stride};
-            if (place == goal) found = steps;
             for (int i = 0; i < 4; i++) {
                 if (maze[around[i]] == '.') {
                     maze[around[i]] = '#';
@@ -26,7 +29,7 @@ static long walk(char *maze, size_t size, size_t stride, size_t start, size_t go
         steps++;
     }
     free(reached);
-    return found;
+    return -1;
 }
 
 int main(void) {
