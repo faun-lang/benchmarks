@@ -4,6 +4,8 @@ use std::io::{self, Read};
 
 enum Value {
     Null,
+    // The totals read no booleans, but the tree keeps them as the document has them.
+    #[allow(dead_code)]
     Bool(bool),
     Number(i64),
     String(String),
@@ -139,7 +141,7 @@ impl Totals {
 fn main() -> io::Result<()> {
     let runs: usize = std::env::args()
         .nth(1)
-        .and_then(|n| n.parse().ok())
+        .and_then(|arg| arg.parse().ok())
         .unwrap_or(1);
     let mut document = String::new();
     io::stdin().read_to_string(&mut document)?;

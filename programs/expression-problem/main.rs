@@ -59,7 +59,7 @@ fn build(depth: u32, seed: u64) -> Expr {
 fn main() {
     let depth = std::env::args()
         .nth(1)
-        .and_then(|n| n.parse().ok())
+        .and_then(|arg| arg.parse().ok())
         .unwrap_or(1);
     let expr = build(depth, 1);
     let simple = simplify(&expr);

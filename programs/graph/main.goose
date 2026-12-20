@@ -2,7 +2,7 @@
 import std;
 import os;
 
-let edges = 4;
+let edges_per_vertex = 4;
 let sources = 4;
 
 // SplitMix64, reduced below `n`.
@@ -30,7 +30,7 @@ fn main() {
     first.push_n(-1, n);
     var to: u32[>..] = [];
     var next: i32[>..] = [];
-    for i in n * edges {
+    for i in n * edges_per_vertex {
         let a = random(seed, n);
         let b = random(seed, n);
         add(first, to, next, a, b);

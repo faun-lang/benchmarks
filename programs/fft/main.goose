@@ -21,11 +21,7 @@ fn fft(x: Complex[:]) {
             bit >>= 1;
         }
         j ^= bit;
-        if i < j {
-            let t = x[i];
-            x[i] = x[j];
-            x[j] = t;
-        }
+        if i < j { swap_at(x, i, j); }
     }
     var len = 2;
     while len <= x.len {

@@ -111,7 +111,7 @@ find_loops(graph) -> (
 
   # Each block's predecessors by number: back from beneath it, or other.
   (back, other) = List.range(count).map(|w|
-    graph.predecessors.get(at(order, w)).ok_or([]).map(|p| at(number, p)).partition(|v| w <= v & v <= at(last, w))
+    graph.predecessors.get(at(order, w)).ok_or([]).map(|predecessor| at(number, predecessor)).partition(|v| w <= v & v <= at(last, w))
   ).unzip()
 
   start = {parent: List.range(count), header: List.range(count), pooled: List.repeat(False, count), is_header: List.repeat(False, count)}
