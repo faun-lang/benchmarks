@@ -1058,13 +1058,23 @@ def summary(overall, languages):
     each measure of SUMMARY: the language's mean across programs, as a multiple
     of the baseline's, the best in each column marked."""
     found = {metric["id"]: metric for metric in overall if metric["id"] in SUMMARY}
-    columns = [found[name] for name in SUMMARY if name in found]
+    # A measure no language has, as instructions where the machine keeps no
+    # counters, has no column.
+    columns = [
+        found[name]
+        for name in SUMMARY
+        if name in found
+        and any(ratio is not None for ratio in found[name]["overall"].values())
+    ]
     best = {
         metric["id"]: min(metric["overall"].values(), default=None)
         for metric in columns
     }
-    measured = [language for language in languages if language in columns[0]["overall"]]
-    measured.sort(key=lambda language: columns[0]["overall"][language])
+    first = columns[0]["overall"] if columns else {}
+    measured = sorted(
+        (language for language in languages if language in first),
+        key=lambda language: first[language],
+    )
     rows_shown = [
         {
             "language": language,
