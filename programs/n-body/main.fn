@@ -75,8 +75,8 @@ pull(a, b, dt) -> (
   distance = d.norm()
   magnitude = dt / (distance * distance * distance)
   (
-    {velocity: a.velocity - d * (b.mass * magnitude), *a},
-    {velocity: b.velocity + d * (a.mass * magnitude), *b},
+    {velocity: a.velocity - d * b.mass * magnitude, *a},
+    {velocity: b.velocity + d * a.mass * magnitude, *b},
   )
 )
 
@@ -92,11 +92,14 @@ advance : (List(Body), F64) -> List(Body)
 advance(bodies, dt) -> pull_all(bodies, dt).map(|a| {position: a.position + a.velocity * dt, *a})
 
 energy : List(Body) -> F64
-energy([]) -> 0.0
-energy([a, *rest]) -> (
-  kinetic = 0.5 * a.mass * a.velocity.dot(a.velocity)
-  potential = rest.fold(0.0, |e, b| e - a.mass * b.mass / (a.position - b.position).norm())
-  kinetic + potential + energy(rest)
+energy(bodies) -> add_energy(0.0, bodies)
+
+add_energy : (F64, List(Body)) -> F64
+add_energy(total, []) -> total
+add_energy(total, [a, *rest]) -> (
+  with_kinetic = total + 0.5 * a.mass * a.velocity.dot(a.velocity)
+  with_potential = rest.fold(with_kinetic, |sum, b| sum - a.mass * b.mass / (a.position - b.position).norm())
+  add_energy(with_potential, rest)
 )
 
 main! : Host => []
