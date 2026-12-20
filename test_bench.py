@@ -381,7 +381,7 @@ class Origins(unittest.TestCase):
 
     def test_a_name_that_picks_nothing_is_refused(self):
         with self.assertRaises(SystemExit):
-            selected(["blur", "go"])
+            selected(["union-find", "cpp"])
         with self.assertRaises(SystemExit):
             selected(["everyday", "c-tuned"])
 
@@ -605,7 +605,7 @@ class Site(unittest.TestCase):
         }
         shown = site_data.data(results)["programs"]
         self.assertEqual(len(shown["shapes"]["sources"]), 7)
-        self.assertEqual(len(shown["blur"]["sources"]), 7)
+        self.assertEqual(len(shown["blur"]["sources"]), 8)
 
     def test_instructions_per_cycle_come_from_the_samples(self):
         sample = {"wall_ns": 1, "instructions": 30, "cycles": 10}
