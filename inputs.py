@@ -127,16 +127,6 @@ def orders(size, output):
         output.write((order + "\n").encode())
 
 
-def changes(size, output):
-    """`size` changes to a shopping cart, as many going back as saving."""
-    chance = random.Random(9)
-    names = "apple bread butter carrot cheese coffee egg flour honey milk onion pasta rice salt tea".split()
-    for _ in range(size):
-        name, quantity = chance.choice(names), chance.randint(1, 9)
-        lines = [f"add {name} {quantity}", f"remove {name}", "save", "undo"]
-        output.write((chance.choices(lines, [65, 15, 10, 10])[0] + "\n").encode())
-
-
 def tickets(size, output):
     """`size` things done to support tickets, a quarter as many."""
     chance = random.Random(10)
@@ -288,7 +278,6 @@ GENERATORS = {
     "runs": runs,
     "sums": sums,
     "orders": orders,
-    "changes": changes,
     "tickets": tickets,
     "purchases": purchases,
     "puzzles": puzzles,
