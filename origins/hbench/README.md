@@ -15,4 +15,4 @@ Each program's README says what it does and how it differs from the one it follo
 
 ## License
 
-hbench's programs are under its [BSD 3-Clause license](LICENSE), and so are the Faun programs that follow them.
+hbench's programs are under its [BSD 3-Clause license](LICENSE), and so are the programs here that follow them, in every language.
