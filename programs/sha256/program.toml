@@ -1,0 +1,5 @@
+origin = "hbench"
+patterns = ["integers"]
+check = 10
+quick = 40_000
+full = 4_000_000

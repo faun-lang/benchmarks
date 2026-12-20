@@ -1,0 +1,75 @@
+# K-nucleotide: count every run of k bases of a DNA sequence in a hash map.
+
+import std {Reverse}
+import std.host {Host}
+
+code : U8 -> U64
+code(base) -> base is (
+  'A' | 'a' then 0
+  'C' | 'c' then 1
+  'G' | 'g' then 2
+  _ then 3
+)
+
+letter : U64 -> U8
+letter(bits) -> bits is (
+  0 then 'A'
+  1 then 'C'
+  2 then 'G'
+  _ then 'T'
+)
+
+# The bases of the record that `>THREE` starts.
+third : List(Str) -> List(U64)
+third(lines) -> lines.drop_while(|line| !line.starts_with(">THREE")).drop(1)
+  .take_while(|line| !line.starts_with(">"))
+  .flat_map(.to_utf8().map(code))
+
+# Each run of `k` bases is keyed by its bases, two bits each.
+count : (List(U64), Nat) -> Map(U64, U32)
+count(sequence, k) -> (
+  mask = 1.shift_left(2 * k) - 1
+  (front, rest) = sequence.split_at(k - 1)
+  key = front.fold(0, |key, base| key.shift_left(2) | base)
+  (_, counts) = rest.fold((key, Map.empty), |(key, counts), base| (
+    key = (key.shift_left(2) | base) & mask
+    (key, counts.update_or(key, 0, .add(1)))
+  ))
+  counts
+)
+
+run : (U64, Nat) -> Str
+run(key, k) -> (
+  letters = List.range(k).map(|at| letter(key.shift_right(2 * (k - 1 - at)) & 3))
+  Str.from_ascii(letters).ok_or("")
+)
+
+# The most frequent first, and those as frequent in order of their bases.
+frequencies : (List(U64), Nat) -> List(Str)
+frequencies(sequence, k) -> (
+  total = F64.round_of_nat(sequence.len() - k + 1)
+  count(sequence, k).to_list().sort_on(|(key, count)| (Reverse(count), key)).map(|(key, count)| (
+    share = 100.0 * F64.of_u32(count) / total
+    "${run(key, k)} ${share.to_fixed(3)}"
+  ))
+)
+
+occurrences : (List(U64), Str) -> Str
+occurrences(sequence, bases) -> (
+  key = bases.to_utf8().fold(0, |key, base| key.shift_left(2) | code(base))
+  "${count(sequence, bases.len()).get(key).ok_or(0)}\t${bases}"
+)
+
+report : List(Str) -> List(Str)
+report(lines) -> (
+  sequence = third(lines)
+  runs = ["GGT", "GGTA", "GGTATT", "GGTATTTTAATT", "GGTATTTTAATTTATAGT"]
+  [*frequencies(sequence, 1), "", *frequencies(sequence, 2), "", *runs.map(|bases| occurrences(sequence, bases))]
+)
+
+main! : Host => []
+main!(host) -> (
+  host.stdin.lines!() is Ok(lines) else return host.exit!(1)
+  host.print_lines!(report(lines))
+  host.exit!(0)
+)

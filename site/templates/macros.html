@@ -66,7 +66,7 @@
 {% endmacro %}
 
 {# Bars from 1× on a log scale, left for less and right for more: a row a
-   program, its suite under its name, and its figure at the end. #}
+   program, its origin under its name, and its figure at the end. #}
 {% macro bars(rows, less, more) %}
 <table class="bars">
   <thead>
@@ -75,7 +75,7 @@
   <tbody>
     {% for row in rows -%}
     <tr>
-      <th scope="row"><a href="{{ get_url(path='@/' ~ row.page) }}">{{ row.name }}</a><small>{{ row.suite }}</small></th>
+      <th scope="row"><a href="{{ get_url(path='@/' ~ row.page) }}">{{ row.name }}</a><small>{{ row.origin }}</small></th>
       <td><div class="track"><i class="grid one" style="left:50%"></i><i class="bar{% if row.less %} less{% endif %}" style="left:{{ row.left }}%;width:{{ row.width }}%"></i></div></td>
       <td class="value">{{ row.text }}</td>
     </tr>
@@ -151,7 +151,7 @@
 <div class="panes">
 {% for source in sources %}
 <details class="source" data-language="{{ source.language }}">
-  <summary><strong>{{ source.name }}</strong> <span class="muted">{{ source.lines }} lines</span> <a href="{{ source.url }}">On GitHub</a>{% if source.license %} <a class="muted" href="{{ source.license.url }}">{{ source.license.name }}</a>{% endif %}</summary>
+  <summary><strong>{{ source.name }}</strong> <span class="muted">{{ source.lines }} lines</span> <a href="{{ source.url }}">On GitHub</a></summary>
   {{ self::source(source=source) }}
 </details>
 {% endfor %}
@@ -192,6 +192,6 @@
 </div>
 {% endmacro %}
 
-{# Where a suite's programs come from: their code, and the project's site
+{# Where an origin's programs come from: their code, and the project's site
    where it has one. #}
-{% macro links(suite) %}<span class="muted links"><a href="{{ suite.source }}">{% if suite.upstream %}Source{% else %}In this repository{% endif %}</a>{% if suite.website %} · <a href="{{ suite.website }}">Website</a>{% endif %}</span>{% endmacro %}
+{% macro links(origin) %}<span class="muted links"><a href="{{ origin.source }}">{% if origin.upstream %}Source{% else %}In this repository{% endif %}</a>{% if origin.website %} · <a href="{{ origin.website }}">Website</a>{% endif %}</span>{% endmacro %}

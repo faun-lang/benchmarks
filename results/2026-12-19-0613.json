@@ -25,7 +25,7 @@
   "guarded": true,
   "programs": [
     {
-      "program": "hbench/sieve",
+      "program": "sieve",
       "language": "c",
       "fingerprint": "e729cbcfd1fd10761825a12ddc3b6a5bdd669231ac0374d31a2201c9d0340634",
       "build_fingerprint": "f34ba5e1163ce35b7347ca35591dda774a951283b89a3c630793e7731626811a",
@@ -167,7 +167,7 @@
       ]
     },
     {
-      "program": "hbench/sieve",
+      "program": "sieve",
       "language": "rust",
       "fingerprint": "a77ddc6a878f35314b21111e694a9d7dbefa47b24f1397651e770a257ebab0b7",
       "build_fingerprint": "bcae699e08b40dbc96697fe12ddd0123055fa31f3a5f70b2bb23ccc8b23c4197",
@@ -309,7 +309,7 @@
       ]
     },
     {
-      "program": "hbench/sieve",
+      "program": "sieve",
       "language": "go",
       "fingerprint": "a2b4e8f9022e8e8530318e5e7d3a3621bc9b08c7e77f07d7bd1364a7578bd6bf",
       "build_fingerprint": "03e07d5b69d9343794f74642e451140da497c59c32d177da23aa8ac143c57b86",
@@ -451,7 +451,7 @@
       ]
     },
     {
-      "program": "hbench/sieve",
+      "program": "sieve",
       "language": "zig",
       "fingerprint": "3081eb2a7aa25ee74059d0772a87b683c3b6ac52438af691be85929efe16ef5a",
       "build_fingerprint": "09415f99ff25a015e6e5e81485d97d9dc2b06605ac723669b400146b011d8385",
@@ -561,7 +561,7 @@
       ]
     },
     {
-      "program": "hbench/sieve",
+      "program": "sieve",
       "language": "faun",
       "fingerprint": "815a9316e388baa2e425813b1b2efc966c5e0ba5bbd75965f56570b3a3d26e1b",
       "build_fingerprint": "7f587b398b8a769fa040c14d0c0597fe244e5d602bcd455fd7c19fec583eae92",
@@ -2513,7 +2513,7 @@
       ]
     },
     {
-      "program": "hbench/quicksort",
+      "program": "quicksort-array",
       "language": "c",
       "fingerprint": "3e7022ae56bdb586680b606dd2c6042876e8ff7f52962b123be2769c9c557bdf",
       "build_fingerprint": "4407811fe48ed29484103dd5169d974d0123218fd4294ba8897b6c025be7846c",
@@ -2655,7 +2655,7 @@
       ]
     },
     {
-      "program": "hbench/quicksort",
+      "program": "quicksort-array",
       "language": "rust",
       "fingerprint": "71e21d2fe5f5c3e4663f54690730e41b42b562882d0dcd575704a7229e54e832",
       "build_fingerprint": "a2eebf31fefe47248f10935b6ea0d307a1466590bdc3cdbd747386f4b09ac43a",
@@ -2797,7 +2797,7 @@
       ]
     },
     {
-      "program": "hbench/quicksort",
+      "program": "quicksort-array",
       "language": "go",
       "fingerprint": "232f8d1c0e63f72df05b35fe01fdfecddcfedfe400a9466ca70113bbfcdea32a",
       "build_fingerprint": "a7c0a98dbaa1cad43c3c1157ec4131ae429cea1cb9a262006af6368ee221e77f",
@@ -2939,7 +2939,7 @@
       ]
     },
     {
-      "program": "hbench/quicksort",
+      "program": "quicksort-array",
       "language": "zig",
       "fingerprint": "665fea74d7c3a255275a720c393218f5a87e2c5b5a57405230e91543f93020d5",
       "build_fingerprint": "16f325c6adc4ffa8b871e174b9eac85d574d954b65fb96cba1fd0a6f2cf81967",
@@ -3049,7 +3049,7 @@
       ]
     },
     {
-      "program": "hbench/quicksort",
+      "program": "quicksort-array",
       "language": "faun",
       "fingerprint": "1e0d96bb6eb590c30ee8ef976c24d6c3a37dc6412c310b02aec4f30d61fcd8ce",
       "build_fingerprint": "4d6b554af7e6ff92655e3a62ede4c9c752542d698f780ad1be2f8ae7558504df",
@@ -3191,7 +3191,7 @@
       ]
     },
     {
-      "program": "hbench/sha256",
+      "program": "sha256",
       "language": "c",
       "fingerprint": "4c89751dd8bfd8e592bb11cd03a09e00848eb018d92b186c141792f83a447fff",
       "build_fingerprint": "306551985cf128a1f9947705e47c0e5947199e3c9bc90fe4482874371f5ac934",
@@ -3333,7 +3333,7 @@
       ]
     },
     {
-      "program": "hbench/sha256",
+      "program": "sha256",
       "language": "rust",
       "fingerprint": "1e616eef4b646d4b124a520063abe1b09cad534bbe13d1278347d1bd653d6bc6",
       "build_fingerprint": "33e8ab5d7780184d9f2d1bbdecca7ea5af3b08358a0a53e3a662ac00fe7af3c6",
@@ -3475,7 +3475,7 @@
       ]
     },
     {
-      "program": "hbench/sha256",
+      "program": "sha256",
       "language": "go",
       "fingerprint": "816eb2e84ac2f29a857886f7cc59c30f7319ffac236a6d35b3aa3a99ee03dd6f",
       "build_fingerprint": "aa4a2025ace18be7a270deea71c00991bd69d18284deae80897d8aa80da09080",
@@ -3617,7 +3617,7 @@
       ]
     },
     {
-      "program": "hbench/sha256",
+      "program": "sha256",
       "language": "zig",
       "fingerprint": "2c6bbc81515c59f7a7f243ac0b3ada77611b21075830317754d59afdac0bb6e1",
       "build_fingerprint": "dad76fabdcee294585f7498c05148a0b5089f0ca1058a2d92184419fd9829322",
@@ -3727,7 +3727,7 @@
       ]
     },
     {
-      "program": "hbench/sha256",
+      "program": "sha256",
       "language": "faun",
       "fingerprint": "8b4a3ae2b1b1ec1da2a1b9cd2f1ca1ddf4aa0f617a74178ea8edf2d79bd03a04",
       "build_fingerprint": "03562035536ea7d51793979b97ec5c8e3b6ce55e60ebbbc28ad321377c7e4374",
@@ -3869,7 +3869,7 @@
       ]
     },
     {
-      "program": "hbench/hashmap",
+      "program": "hashmap",
       "language": "c",
       "fingerprint": "2b2c15e88d1e84495842040a98032ee7b0e238b92dcf57f92d2dab65c9bd89de",
       "build_fingerprint": "5d7e51235d395c6f42cbe0d88ae03c1431e4449f8abb66a84adac7663ae5ade7",
@@ -4011,7 +4011,7 @@
       ]
     },
     {
-      "program": "hbench/hashmap",
+      "program": "hashmap",
       "language": "rust",
       "fingerprint": "67d1ef0694587579a628cfef32c9f913736fb6680e7e49e0e53bb235e85fc490",
       "build_fingerprint": "906d91d076ad4b2fe21079100c4253620fa8fa9c3df3094a65dc6fb3be2dcfc5",
@@ -4153,7 +4153,7 @@
       ]
     },
     {
-      "program": "hbench/hashmap",
+      "program": "hashmap",
       "language": "go",
       "fingerprint": "9a05b475eaa5c9f4291e5ae4546d59c72c0a6db10de0d7e7a372a46ee07cff67",
       "build_fingerprint": "e9fb02c66908a1f01009c7dce322f8a33c2662b2dc38f8ee5dde6762f7c631f4",
@@ -4295,7 +4295,7 @@
       ]
     },
     {
-      "program": "hbench/hashmap",
+      "program": "hashmap",
       "language": "zig",
       "fingerprint": "86c48144daa25a269949bf64f33d71954a8e92cb41a2f6410c2fa513982148b5",
       "build_fingerprint": "8d4bd90607d39067a05cd23d52ba6f3b02d2df33a651d7a301cf70e83061baa2",
@@ -4405,7 +4405,7 @@
       ]
     },
     {
-      "program": "hbench/hashmap",
+      "program": "hashmap",
       "language": "faun",
       "fingerprint": "9d984a2c9b5de842de9264e7c919037739d970a3a73ec5fb47be436c3768895b",
       "build_fingerprint": "5ab027e5d1525e98089467031d1cdf0023d4a59e0ed96dcef46d80f6a946daa3",
@@ -5097,7 +5097,7 @@
       ]
     },
     {
-      "program": "hbench/json-parse",
+      "program": "json-parse",
       "language": "c",
       "fingerprint": "a19feada3c14844967e20159d9754a474bb8e34a429dde89dc2e5cb68d288d12",
       "build_fingerprint": "66a4d483ac3cff4127cb97e3b550bfb58d86a6430893af420319a98de1da3b18",
@@ -5239,7 +5239,7 @@
       ]
     },
     {
-      "program": "hbench/json-parse",
+      "program": "json-parse",
       "language": "rust",
       "fingerprint": "1fec03edca5f11088faedae6951e484900420881e8523821e9819b9cf95906a7",
       "build_fingerprint": "af28ff3811535829ed93b2f01a38c47d1f9312aefe9af72eb6bf81e482e515d8",
@@ -5381,7 +5381,7 @@
       ]
     },
     {
-      "program": "hbench/json-parse",
+      "program": "json-parse",
       "language": "go",
       "fingerprint": "2e4503726b56d799614a2998ef171337a9421aa9ead06a661608930fb62136e8",
       "build_fingerprint": "0c316d75c0586299576e64e4fbddebf0ec7ab333c506e7490976b53c94d4b3b7",
@@ -5523,7 +5523,7 @@
       ]
     },
     {
-      "program": "hbench/json-parse",
+      "program": "json-parse",
       "language": "zig",
       "fingerprint": "d208c2744673f0e429b17f2dad7e5239206fa51e66605200baad710e901aeb8a",
       "build_fingerprint": "8712e5fb3af59b7c3dd237196b67d0249987b9fcc456193063a5947e3bfc2911",
@@ -5633,7 +5633,7 @@
       ]
     },
     {
-      "program": "hbench/json-parse",
+      "program": "json-parse",
       "language": "faun",
       "fingerprint": "7c7030d54bda7792018a6f5c70093605647c8ae0b24328ad725ca7e35b837b90",
       "build_fingerprint": "0478c5d241088aba51a52aadae599afd3063431e35919c4e0cd76c154120e0f7",
@@ -5743,7 +5743,7 @@
       ]
     },
     {
-      "program": "hbench/dijkstra",
+      "program": "dijkstra",
       "language": "c",
       "fingerprint": "005103e9b20de1e3abe23a13f32906cf7e45fe152999de3da80d43d45aefdbed",
       "build_fingerprint": "78b3cfcd5897157cce040f8b1f77750d087aa15eac89c15016253fbfd447586c",
@@ -5885,7 +5885,7 @@
       ]
     },
     {
-      "program": "hbench/dijkstra",
+      "program": "dijkstra",
       "language": "rust",
       "fingerprint": "74ec4b8832a09d59ea1c339cadd01cc8b94f6fec1b397523ce316a462479d68b",
       "build_fingerprint": "049c9a3486e57fb53aaaac458696382a0771ce9dbfcfd6b6409d75765b8d7217",
@@ -6027,7 +6027,7 @@
       ]
     },
     {
-      "program": "hbench/dijkstra",
+      "program": "dijkstra",
       "language": "go",
       "fingerprint": "ee7eacfff8c1e77042d269171270a7a4c08df2e8847874d5601d8b5f16ff3e97",
       "build_fingerprint": "993419d8f6b7377f59f5a9de4f4ede534d8b3277138c2503bd20f842cad79e6d",
@@ -6169,7 +6169,7 @@
       ]
     },
     {
-      "program": "hbench/dijkstra",
+      "program": "dijkstra",
       "language": "zig",
       "fingerprint": "a606a9c8cd3f5704c9b19db5202bde6166b6a8488eb75e7be330b3e99b0c602d",
       "build_fingerprint": "2970cb8ce7fb33e633d31e90289a5e470ffc82d7a7a32862d38a77037bab105a",
@@ -6279,7 +6279,7 @@
       ]
     },
     {
-      "program": "hbench/dijkstra",
+      "program": "dijkstra",
       "language": "faun",
       "fingerprint": "62331edc77e91a475889092ddb6400385e5a962906fcd9bdfc750d5da909ea3f",
       "build_fingerprint": "b809cb83cf273c0c4d37a33cd25e04f6bfebb5baf29b99f29991dd86e20ae045",
@@ -6421,7 +6421,7 @@
       ]
     },
     {
-      "program": "hbench/fft",
+      "program": "fft",
       "language": "c",
       "fingerprint": "3506fa272c7197114bfb9c3cce464aac2efd7bb9a1305c0d64a117291ee8cf76",
       "build_fingerprint": "ed826283bd535688ad6bb4a3cb416d70a80995783422235a218716d52ec1422e",
@@ -6563,7 +6563,7 @@
       ]
     },
     {
-      "program": "hbench/fft",
+      "program": "fft",
       "language": "rust",
       "fingerprint": "b451fcfd580716b8e3e8c9e689631a0c8b6df7ee7a254e7733e59521dd65e9d5",
       "build_fingerprint": "8bad2d9ebc0da52f83deca79e002224f8f357831ffde610a4e5615676e9ca636",
@@ -6705,7 +6705,7 @@
       ]
     },
     {
-      "program": "hbench/fft",
+      "program": "fft",
       "language": "go",
       "fingerprint": "93ce47d8788feefd0d1c00233626124f45dae25efed60a569fd831b8ce00d0a2",
       "build_fingerprint": "b541f0b8664dbaa4b089edf1b6e6a98265b394539e34d509c7f6d338395f9c35",
@@ -6847,7 +6847,7 @@
       ]
     },
     {
-      "program": "hbench/fft",
+      "program": "fft",
       "language": "zig",
       "fingerprint": "5237544fd03e6237fffc9b2861acda3832f83bbdfd80564593d1665f78e3a9a4",
       "build_fingerprint": "ded4b0df33b20848b93e1ba7fe901c6341d1a44211969c439d688129400ef282",
@@ -6957,7 +6957,7 @@
       ]
     },
     {
-      "program": "hbench/fft",
+      "program": "fft",
       "language": "faun",
       "fingerprint": "3e77c1ec726f3b4638b903e509cddc9208a65424294756c21637addc98bd80cd",
       "build_fingerprint": "2352a73ced48df26d2b3e60577fa51812370dc31582ab7cc7f4962435b2b7f98",
@@ -7099,7 +7099,7 @@
       ]
     },
     {
-      "program": "hbench/raytrace",
+      "program": "raytrace",
       "language": "c",
       "fingerprint": "9eb77291f85326949a962d8bb107eee326e80436bf48a065de8f345cd9f25056",
       "build_fingerprint": "8c756c04c5debad88e68a1463fe13b710dadedfbf424126cbc044c15e375c9be",
@@ -7241,7 +7241,7 @@
       ]
     },
     {
-      "program": "hbench/raytrace",
+      "program": "raytrace",
       "language": "rust",
       "fingerprint": "e93b01adb139b5d4a69ef1f7fbbf82b92ac3009e0bc3f5aef13de845db510ec4",
       "build_fingerprint": "a2edffd0be90c3b9214d39f6f7a4470df2c3d28029ee1829322876693e815bb2",
@@ -7383,7 +7383,7 @@
       ]
     },
     {
-      "program": "hbench/raytrace",
+      "program": "raytrace",
       "language": "go",
       "fingerprint": "06fbcb00c83f0440bf640cf06c5ebd0459393711e189ba7f7a09a42b85619932",
       "build_fingerprint": "e83b1aedc5352f9280b9aebaac0774c8b2e646c16ad46bbbb47cc88219909b65",
@@ -7525,7 +7525,7 @@
       ]
     },
     {
-      "program": "hbench/raytrace",
+      "program": "raytrace",
       "language": "zig",
       "fingerprint": "c9fea954bcdf4c70bbd57d2dd547af52b0b07006d52d6837944d5d69fb604352",
       "build_fingerprint": "d3905ec38a8e66ac8eee9dde0b8233c87b4aeced06e6f055ee9b37f04eb6a53e",
@@ -7635,7 +7635,7 @@
       ]
     },
     {
-      "program": "hbench/raytrace",
+      "program": "raytrace",
       "language": "faun",
       "fingerprint": "dad30bb17e0a9b287ebee4687ef2c554e4fadad705b7558d56c8e166c3660205",
       "build_fingerprint": "32716834165183b860cb8d3d93646d80bfc4a9fda786397c01f7aee52d9ca0a3",
@@ -7745,7 +7745,7 @@
       ]
     },
     {
-      "program": "hbench/lz77",
+      "program": "lz77",
       "language": "c",
       "fingerprint": "5352f9c438c79dbede9d087ae6d0bf93e5f052ec98a20cd99d5e1b9d563ae2d2",
       "build_fingerprint": "b39d69fa3d6d8fa6d138a85619972798d4ee3f71759a8b4642d0d15eb11649c6",
@@ -7887,7 +7887,7 @@
       ]
     },
     {
-      "program": "hbench/lz77",
+      "program": "lz77",
       "language": "rust",
       "fingerprint": "9de248c8744fad38a6e98a724efad6cce1df033aa21b9aa9c5906acf4bfeb1e1",
       "build_fingerprint": "7ca53cddcb08360b74988d13988bb6bc82a06a4ae9d49776388ba973d157d03a",
@@ -8029,7 +8029,7 @@
       ]
     },
     {
-      "program": "hbench/lz77",
+      "program": "lz77",
       "language": "go",
       "fingerprint": "c1a9bdc0cb741133a306ba441c46ce4346d33efc6f2578dac81be6e126e5aa31",
       "build_fingerprint": "5351e961f89473856453df06ffad4871e03c5ecc0da46457dde3604ce836f707",
@@ -8171,7 +8171,7 @@
       ]
     },
     {
-      "program": "hbench/lz77",
+      "program": "lz77",
       "language": "zig",
       "fingerprint": "e66472e6a5166d4a0261a3be6db49dc639eb7d25f38f3e005c797cbc034e9b96",
       "build_fingerprint": "58adbd90aca714bdbdceaede1ad9fe2acc8522981a0c2e49f7db70cec4aa786c",
@@ -8281,7 +8281,7 @@
       ]
     },
     {
-      "program": "hbench/lz77",
+      "program": "lz77",
       "language": "faun",
       "fingerprint": "39f8721af9796a0b6e8f28c419b533368a053c8cb963bbc170be5ab7989c3891",
       "build_fingerprint": "5e40de61d65315e9ce884444700780b8b644169de934f539d4e212d390f9ae60",
@@ -8391,7 +8391,7 @@
       ]
     },
     {
-      "program": "hbench/blake3",
+      "program": "blake3",
       "language": "c",
       "fingerprint": "07c9b3166ff019dd2b066ac7ce1f9c80369c333ce2fd0e704860ea8889d3e72c",
       "build_fingerprint": "21507c21adfb365206ced0a84769d0d7492a87eaa23d6c092adf6b420ba16bfc",
@@ -8533,7 +8533,7 @@
       ]
     },
     {
-      "program": "hbench/blake3",
+      "program": "blake3",
       "language": "rust",
       "fingerprint": "306c9fdbb6b30c883191607f718d471d9645fce016d37ef14f9769c44a3fcf96",
       "build_fingerprint": "298da35e42e71c12bb87ef053e52dccc4a92f39f1bd69071e5add0ae69b5b2b1",
@@ -8675,7 +8675,7 @@
       ]
     },
     {
-      "program": "hbench/blake3",
+      "program": "blake3",
       "language": "go",
       "fingerprint": "76ce8913a48d404df06460ab7b57ebec9eac94afef65c8ec7d789fd638d9f503",
       "build_fingerprint": "eeeac7127c469f579091acdc68e9e92a69d6634736c6902469784b949c4a0830",
@@ -8785,7 +8785,7 @@
       ]
     },
     {
-      "program": "hbench/blake3",
+      "program": "blake3",
       "language": "zig",
       "fingerprint": "80bf90ad0721cddf14d0e11e383d18cb5ba2ac38444ddd34f6da47ca98a465d3",
       "build_fingerprint": "a943971ac5e48122be100b6568205578305550ef4574c1ad8456f70d9dc6f89e",
@@ -8895,7 +8895,7 @@
       ]
     },
     {
-      "program": "hbench/blake3",
+      "program": "blake3",
       "language": "faun",
       "fingerprint": "55e4c12d6c59936c0cb8244303e708b7543b5dbe95e79e1fcf2dce2b8f99e87f",
       "build_fingerprint": "6f0495422a6d18fbb9397b660290b8e226493153604d25b9d959e46e39c789d8",
@@ -9005,7 +9005,7 @@
       ]
     },
     {
-      "program": "hbench/regex-nfa",
+      "program": "regex-nfa",
       "language": "c",
       "fingerprint": "e54493f68fd1b31434d9166b5e3689c5383fb18aa4443ae23a9063bdaa4c4de3",
       "build_fingerprint": "76e54677fadb8206bab64749632fec0d7ebe75ed94c21e130a22128b922a494c",
@@ -9147,7 +9147,7 @@
       ]
     },
     {
-      "program": "hbench/regex-nfa",
+      "program": "regex-nfa",
       "language": "rust",
       "fingerprint": "8e2d31ca190ecb4ff894766ed5688be5e63d5ec779f4bedb9282b1a45baa594e",
       "build_fingerprint": "b340a429b56c6a91db606ae873db63ddc65a50d9d45f8711a6dff9e0c7c5f3a6",
@@ -9289,7 +9289,7 @@
       ]
     },
     {
-      "program": "hbench/regex-nfa",
+      "program": "regex-nfa",
       "language": "go",
       "fingerprint": "381f32289ff296ee24afb918f3ffc82837f178ba5e4a1d5d99f7a15751bee5b3",
       "build_fingerprint": "2994d76713024053a57a2d5e8239da7cbefa9fbb8f87f984ad6f3f1cda8f6563",
@@ -9399,7 +9399,7 @@
       ]
     },
     {
-      "program": "hbench/regex-nfa",
+      "program": "regex-nfa",
       "language": "zig",
       "fingerprint": "a247696bd7dcf0de96f04f12e9b3548c7ec377c6b102549fb2874746c950a6bf",
       "build_fingerprint": "b2cb1b2b9ec5db2b3b92a00fd7de0941f6c44ccecc578671f1f78a66207b9221",
@@ -9509,7 +9509,7 @@
       ]
     },
     {
-      "program": "hbench/regex-nfa",
+      "program": "regex-nfa",
       "language": "faun",
       "fingerprint": "fdcf8c12507cfb3a10d5435c04d7aff48074b11bd239320ba44bfbd4800bec17",
       "build_fingerprint": "66ddf9b2b06e9132f4b50d635920c27de2f67401d90052a5dca0dd764e88bcbf",

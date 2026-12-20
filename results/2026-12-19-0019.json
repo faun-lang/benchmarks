@@ -27,7 +27,7 @@
   "guarded": true,
   "programs": [
     {
-      "program": "everyday/shapes",
+      "program": "shapes",
       "language": "c",
       "fingerprint": "930763d9de66a85be6d61d07f2729ea1c9a8e6dd6de15000b943dde13913f6eb",
       "build_fingerprint": "70b3b9a6bc1ed588d40f7c42dc4c47225e7f616fcaa75853895e39dbe207a766",
@@ -169,7 +169,7 @@
       ]
     },
     {
-      "program": "everyday/shapes",
+      "program": "shapes",
       "language": "cpp",
       "fingerprint": "ebb0c6f4d2649e51be4a1102712011eda8b122ea23c0bcb24580c770f7c32f49",
       "build_fingerprint": "bad3d41171f30417c6bd7847d4064f43a57cb0c52f945811280e8427ba29aa33",
@@ -279,7 +279,7 @@
       ]
     },
     {
-      "program": "everyday/shapes",
+      "program": "shapes",
       "language": "rust",
       "fingerprint": "1c47251be5b28ec6511f03f85b90568a3a2418b1c3cb17c1e586313d9986b77a",
       "build_fingerprint": "31c5f0ac885d40621f35cc8cd17cf8408a1a11c4a02d0158b608922c121815ba",
@@ -421,7 +421,7 @@
       ]
     },
     {
-      "program": "everyday/shapes",
+      "program": "shapes",
       "language": "go",
       "fingerprint": "b13c32ee7e5442917cec50c1540188720c25b6d83d3637529d27df1f2c9b00ee",
       "build_fingerprint": "26be2aa24e34700a300c492c8d0151c44749d0f7dcebaf346c6c2ed0424b89f2",
@@ -563,7 +563,7 @@
       ]
     },
     {
-      "program": "everyday/shapes",
+      "program": "shapes",
       "language": "zig",
       "fingerprint": "52dd1c8cda6e1b09fdba98b3c556cb8f7193973bbe39e62d7029e9fcb36c77c4",
       "build_fingerprint": "590d46ccc32e425dd741663315473404ec457ed67e6ed34d983a5fbd18f1be88",
@@ -673,7 +673,7 @@
       ]
     },
     {
-      "program": "everyday/shapes",
+      "program": "shapes",
       "language": "goose",
       "fingerprint": "f49e88b1ecffb376bff4ab18336219e3ceea6781bfacdcb30de6629bb23477c9",
       "build_fingerprint": "f7571b59363b1e68d683d46ce4504ca73e500abc737562da0b6189e1044aff85",
@@ -815,7 +815,7 @@
       ]
     },
     {
-      "program": "everyday/shapes",
+      "program": "shapes",
       "language": "faun",
       "fingerprint": "2b3b8f2d1b739fd41d257df864f0829bab9fda8a320d8062d7ba51a5f1929477",
       "build_fingerprint": "635f74f19f296e822fee5e8a4d4b35a1d119409f2fc2c45d7a914fee0a335977",
@@ -957,7 +957,7 @@
       ]
     },
     {
-      "program": "everyday/quicksort",
+      "program": "quicksort",
       "language": "c",
       "fingerprint": "651868bf0f4f9bc9b6905a803a47538c73e59613d31f05f2ccb4f358a835208d",
       "build_fingerprint": "9fdb97c1168b3080593d651026614e1e75314ee99ab43222bea9c9a52ae180a9",
@@ -1099,7 +1099,7 @@
       ]
     },
     {
-      "program": "everyday/quicksort",
+      "program": "quicksort",
       "language": "cpp",
       "fingerprint": "4426dae85442d433b12fb1030126a49ab5156d01a985d9bd565217d561f97767",
       "build_fingerprint": "9a3003a79d8b399c2f8de7d5001d9b7f9b80848e9e19e02c1332f6819dfe3760",
@@ -1209,7 +1209,7 @@
       ]
     },
     {
-      "program": "everyday/quicksort",
+      "program": "quicksort",
       "language": "rust",
       "fingerprint": "21d20e990102fb2ec95a2ebd8a8a02f54e91f8dd0f99057be458f35a9a647240",
       "build_fingerprint": "a812075ae2916252e989c34566a06ad02b2b4c18a3ed2a02989c447ebea46cdf",
@@ -1351,7 +1351,7 @@
       ]
     },
     {
-      "program": "everyday/quicksort",
+      "program": "quicksort",
       "language": "go",
       "fingerprint": "cb21eeca4e43087637ed7127f6389c8df7531c945f84ed759dcbf69d3865aed9",
       "build_fingerprint": "1d7522aeada311cfaf054b0f1109fd7f935c776855317a782f96017f1e38dd6e",
@@ -1493,7 +1493,7 @@
       ]
     },
     {
-      "program": "everyday/quicksort",
+      "program": "quicksort",
       "language": "zig",
       "fingerprint": "7d8d45bb1026d59821d2a2f5d29f2372ea5221fc4d425d1bb704a4d259ecce65",
       "build_fingerprint": "16c9b7fc88879629d1c33cbf5e9050d4dbb839e55739305dba19bc7ff730912a",
@@ -1603,7 +1603,7 @@
       ]
     },
     {
-      "program": "everyday/quicksort",
+      "program": "quicksort",
       "language": "goose",
       "fingerprint": "fc2ba33c4a819700edca6c468c40367ed867901f8b25cfb2200d2b7f8029fee8",
       "build_fingerprint": "9603916b517fab627469b22487d674cb44e63af883193ece8577e499bdc88d0f",
@@ -1745,7 +1745,7 @@
       ]
     },
     {
-      "program": "everyday/quicksort",
+      "program": "quicksort",
       "language": "faun",
       "fingerprint": "b299bf439eb7ac31454ad6907097db61d7c84cb20021ecd30270787a750e554b",
       "build_fingerprint": "7737feedd53415d862a423bf33921b30dbcca8051e2ac57ede295647290992b0",
@@ -1887,7 +1887,7 @@
       ]
     },
     {
-      "program": "everyday/error-handling",
+      "program": "error-handling",
       "language": "c",
       "fingerprint": "3c31de5efd3f67fe1fbcb74f5819eb51d875448f816de0b4b33fbce137e6281c",
       "build_fingerprint": "76dc8b3b78ff15c5355a337e333c29a331ac93c8bcdaa68447c58f6fd31611c8",
@@ -2029,7 +2029,7 @@
       ]
     },
     {
-      "program": "everyday/error-handling",
+      "program": "error-handling",
       "language": "cpp",
       "fingerprint": "f182e7d5680e4a35c00f6107f045640a08184e8da62cdb356b38a271c8d40133",
       "build_fingerprint": "251d9cd0ff72e561297ccb5e2efedb4177ee2f6f571e2316da02221171ac4986",
@@ -2139,7 +2139,7 @@
       ]
     },
     {
-      "program": "everyday/error-handling",
+      "program": "error-handling",
       "language": "rust",
       "fingerprint": "36237236515a744c1c2c72df1559035ed1f932210f168683623fae9e33a16ee3",
       "build_fingerprint": "dd9c20ca6b055192e04b0c9e39e17379340fe8345904aec6b471cfaed075b225",
@@ -2281,7 +2281,7 @@
       ]
     },
     {
-      "program": "everyday/error-handling",
+      "program": "error-handling",
       "language": "go",
       "fingerprint": "a0114c61842742a6085463a8e09cfe591ab8b550a38b1afe96031b7aa2ec3dac",
       "build_fingerprint": "90792f579ca148c0cf915fbfce124ca38a064d848183187b0dba51a5a286d622",
@@ -2423,7 +2423,7 @@
       ]
     },
     {
-      "program": "everyday/error-handling",
+      "program": "error-handling",
       "language": "zig",
       "fingerprint": "99c1a53841b6f6560a6948f6bbf33db0141cbd57c669f8b969dc69dd6c115621",
       "build_fingerprint": "2ef6debc1d9717fdfc306b561686b246ed0f4c6dc0551a918baac619c6669778",
@@ -2533,7 +2533,7 @@
       ]
     },
     {
-      "program": "everyday/error-handling",
+      "program": "error-handling",
       "language": "goose",
       "fingerprint": "cdd1bcd91df5e643e5ffdb5608768f1d6037fe0ed240354e0abfb75bde1fd32f",
       "build_fingerprint": "c6e230a173ec0adca89aab8252caef1ff3e2cde73986451a99769a7871e6899c",
@@ -2675,7 +2675,7 @@
       ]
     },
     {
-      "program": "everyday/error-handling",
+      "program": "error-handling",
       "language": "faun",
       "fingerprint": "a773b9bc8f70fb932b0852783a6aead8d3d46b7131ccfd70aae524ab2be4cadf",
       "build_fingerprint": "2208c54bd9917f81df178e59cf6dae38eebac546b47964553ffb7c566aa23ae6",
@@ -2817,7 +2817,7 @@
       ]
     },
     {
-      "program": "everyday/shopping-cart",
+      "program": "shopping-cart",
       "language": "c",
       "fingerprint": "03fc41268bd4a1307a774fabb62ea87a602cc16b9dc5fe31e086a81a6db63bb6",
       "build_fingerprint": "d17e99c90d25894b00e7d002f021a10a9d5ec7edb41efc5432f0f9cc89dae1e7",
@@ -2959,7 +2959,7 @@
       ]
     },
     {
-      "program": "everyday/shopping-cart",
+      "program": "shopping-cart",
       "language": "cpp",
       "fingerprint": "251c11806f75830ba87334a396ae3f2dc8f1314fd790d0af389b28159024e9f4",
       "build_fingerprint": "c913c15f8ae1fb6418c97c30b4810cea31032d05709f5fcb2180732e2292e591",
@@ -3069,7 +3069,7 @@
       ]
     },
     {
-      "program": "everyday/shopping-cart",
+      "program": "shopping-cart",
       "language": "rust",
       "fingerprint": "3fdcae510e5fa2c8ab9a2462b16898b97e72af4d640abea187a9e3d9b3d93e68",
       "build_fingerprint": "95a8e093a7727365ae188e5ce252f042e3ac1147779030f474ddbe5262714913",
@@ -3211,7 +3211,7 @@
       ]
     },
     {
-      "program": "everyday/shopping-cart",
+      "program": "shopping-cart",
       "language": "go",
       "fingerprint": "3f4f480995185973de778571cf723c0563466a331e64372e5ec2de3399ea7e25",
       "build_fingerprint": "1fc3ca42b54ab4e1cd7a52caa52927cb7048e093a9ed5af380e88ddd904b67e1",
@@ -3353,7 +3353,7 @@
       ]
     },
     {
-      "program": "everyday/shopping-cart",
+      "program": "shopping-cart",
       "language": "zig",
       "fingerprint": "70dde4b0f03c200c4c31f33b2f32cd6ee32eb021605c7eebda1ce21c41b77d16",
       "build_fingerprint": "17c84d41258e8559903af663146bff6d269c32048844b2170ecc460206585b07",
@@ -3463,7 +3463,7 @@
       ]
     },
     {
-      "program": "everyday/shopping-cart",
+      "program": "shopping-cart",
       "language": "goose",
       "fingerprint": "9b19934483fa581dcc7f6bfcde98f4c20b2ce1464b445bc8791d64ab31ed80fb",
       "build_fingerprint": "39a7e04d391eabc9e3b7f7dec295151675ea906e4f22e8bc4781bf9910fead50",
@@ -3605,7 +3605,7 @@
       ]
     },
     {
-      "program": "everyday/shopping-cart",
+      "program": "shopping-cart",
       "language": "faun",
       "fingerprint": "28ac310e937180589074b68f3577d4f7fdc199ac13b8a5f280d97b46f0ded43e",
       "build_fingerprint": "58e6a1e977ccfa824754f42c9dce84c136a32efee9db869158356cbc29bdfd8c",
@@ -3747,7 +3747,7 @@
       ]
     },
     {
-      "program": "everyday/support-ticket",
+      "program": "support-ticket",
       "language": "c",
       "fingerprint": "c57ba007a826e1d088c967ec9dddca1540d04e04e3dd6f5edea1fb74327a8a10",
       "build_fingerprint": "2c83665b2576c47222f355ba8d84a5095d703d561c000cd73779584c623baf29",
@@ -3889,7 +3889,7 @@
       ]
     },
     {
-      "program": "everyday/support-ticket",
+      "program": "support-ticket",
       "language": "cpp",
       "fingerprint": "32248e3020b3f569884b254c1fab5743da3b614ba8620f09c57bd4a4233ecee6",
       "build_fingerprint": "693f95f7f30c81e35afbeccc9402587d255fa7c87439f52d1a5150af085a3fa0",
@@ -3967,7 +3967,7 @@
       ]
     },
     {
-      "program": "everyday/support-ticket",
+      "program": "support-ticket",
       "language": "rust",
       "fingerprint": "a09cd94a7cc6ceb9217de5d01c46b70fdacf65e9efa8d41cf404c766ac761217",
       "build_fingerprint": "acc60bf8ce4a77ed85a135e2ee33ac7b7b91c77154a7bd1f83c491afcb012ae9",
@@ -4109,7 +4109,7 @@
       ]
     },
     {
-      "program": "everyday/support-ticket",
+      "program": "support-ticket",
       "language": "go",
       "fingerprint": "f623a5916cd14280440711c232d55f3810281482885624f9fdd1245699e1c61b",
       "build_fingerprint": "8fa265473acf340660c9e4ac98f5de1ec63b36855f27aec1d5ccf686b185da0a",
@@ -4251,7 +4251,7 @@
       ]
     },
     {
-      "program": "everyday/support-ticket",
+      "program": "support-ticket",
       "language": "zig",
       "fingerprint": "b3ff268abec8e096b83a49f2643300b594dcfbbb4c39724f5c1571f2142aad14",
       "build_fingerprint": "c5fc04cf25743948ea0ef2ca30c441c0c7d6b5935db027d446d88ddea586367e",
@@ -4361,7 +4361,7 @@
       ]
     },
     {
-      "program": "everyday/support-ticket",
+      "program": "support-ticket",
       "language": "goose",
       "fingerprint": "3c5e2fd5f853437b495807643b26330a30109ec5c5045584edf1033f5afba69d",
       "build_fingerprint": "1ccf3f6a7e18821b5a969d992b90e0ad9812e323cc997f41eba655424ad9b74b",
@@ -4503,7 +4503,7 @@
       ]
     },
     {
-      "program": "everyday/support-ticket",
+      "program": "support-ticket",
       "language": "faun",
       "fingerprint": "b4254f2e82051ab21c95e99af77fb515b52eef191f0e5d044bc767ad6c88ef73",
       "build_fingerprint": "f6859f5109484326a18c1cb82d8f0cdfd114e1c75b8beaaa6014b123a62167f1",
@@ -4645,7 +4645,7 @@
       ]
     },
     {
-      "program": "everyday/group-by",
+      "program": "group-by",
       "language": "c",
       "fingerprint": "1f68b9bf923b5fa87e7a66c0bbcf6eaf9e5a1253882554759375c391eb11ab7f",
       "build_fingerprint": "3f73d68ff547f68aba6e7ff358a0b83d5984cbe74e5fb347ed5f54a97afcf4f9",
@@ -4787,7 +4787,7 @@
       ]
     },
     {
-      "program": "everyday/group-by",
+      "program": "group-by",
       "language": "cpp",
       "fingerprint": "12b1ec7738cb93fde297768636b1952f891e2f3d8df08bf4aa531d9536d6e283",
       "build_fingerprint": "5c8f6033efa99baf5d287e43174f0a08d86c52164974f30379bfca2561e98987",
@@ -4897,7 +4897,7 @@
       ]
     },
     {
-      "program": "everyday/group-by",
+      "program": "group-by",
       "language": "rust",
       "fingerprint": "353e3150d39eb9a4516a723bf3583b540bfbaefdf3bc117443ea45bb48a3414a",
       "build_fingerprint": "4a5890562cde8dc9974438d1c57dcc0f3b142ef48805f88ff4ee2476c73679d6",
@@ -5039,7 +5039,7 @@
       ]
     },
     {
-      "program": "everyday/group-by",
+      "program": "group-by",
       "language": "go",
       "fingerprint": "d6cb85787941fe0b0d060d2250607c21133cdff43d3d13d41ab5aaa5c1648a37",
       "build_fingerprint": "1daaf21e797e929565370e8d50e56bc853d5612629bea9138d2d5d9ae3463dbd",
@@ -5181,7 +5181,7 @@
       ]
     },
     {
-      "program": "everyday/group-by",
+      "program": "group-by",
       "language": "zig",
       "fingerprint": "545b72cfb0cbc29cca093a61943ccd4f90fbfc73d6a2785831845adabf9596f5",
       "build_fingerprint": "1174c1495aeb0c481ef9c7b6e4534c547a3b59ff6dc966a3e9dd31e6aa3bad23",
@@ -5291,7 +5291,7 @@
       ]
     },
     {
-      "program": "everyday/group-by",
+      "program": "group-by",
       "language": "goose",
       "fingerprint": "da9c255119676c3b9e1196592daa6618d60dfd5fd442e5935bd7d0f48cfc92df",
       "build_fingerprint": "c00bb9fac9f04046ec466390fe377724c39b4e435f7c5cb65c0469ed2eaa3d94",
@@ -5433,7 +5433,7 @@
       ]
     },
     {
-      "program": "everyday/group-by",
+      "program": "group-by",
       "language": "faun",
       "fingerprint": "e0fbd24a0030d40e1bada9502cda8fe33bb46324abc3e69b2a71fe721e2c2b11",
       "build_fingerprint": "124d8ab6f251f8d818aa1bad841d96e87fe0e4fe8b84daa7f0360c0b43efa984",
@@ -5575,7 +5575,7 @@
       ]
     },
     {
-      "program": "everyday/dynamic-dispatch",
+      "program": "dynamic-dispatch",
       "language": "c",
       "fingerprint": "c2c0db3ec7a4b37f7ef29bb226aca6fd45fdef9f3faea730e4b99d629819182c",
       "build_fingerprint": "079914828bb807b06f6a08a7228562c31573e44404133356cf53c9a513d5420e",
@@ -5685,7 +5685,7 @@
       ]
     },
     {
-      "program": "everyday/dynamic-dispatch",
+      "program": "dynamic-dispatch",
       "language": "cpp",
       "fingerprint": "7903afdcc517bc1729009c9f8107c5e60a4bda9eb4ed03a922817aac6b5f8d03",
       "build_fingerprint": "c08e84e2500533777efee2f9143234b0cd88a0d9978ac5c6f5a39d6e72a66e27",
@@ -5763,7 +5763,7 @@
       ]
     },
     {
-      "program": "everyday/dynamic-dispatch",
+      "program": "dynamic-dispatch",
       "language": "rust",
       "fingerprint": "cca6532f4acdb14077cdabdc7cfe7121c9e93e125e81197e55835e033cafda36",
       "build_fingerprint": "8d60daadaff61a1658911a1398cdf42c4bda718c03a2d7bcc8fde492075a1d9a",
@@ -5873,7 +5873,7 @@
       ]
     },
     {
-      "program": "everyday/dynamic-dispatch",
+      "program": "dynamic-dispatch",
       "language": "go",
       "fingerprint": "59ed08530ee96f84ef33fb54e15e99384e365ea37ec2549c58fc228702bd395c",
       "build_fingerprint": "bdd2b4f0b183dc48c4a0dfab88a08ddb635034b744fe498119e81c94eb8124f8",
@@ -5983,7 +5983,7 @@
       ]
     },
     {
-      "program": "everyday/dynamic-dispatch",
+      "program": "dynamic-dispatch",
       "language": "zig",
       "fingerprint": "f53f6cfb0fd85b35290bf8f28841a346fa2fa8a99030043e785fe2979c2421f4",
       "build_fingerprint": "44104e154fa4ed2d972ba6c1f36e7dd77634ee3b21bc59ef025c49e788f4b5b5",
@@ -6061,7 +6061,7 @@
       ]
     },
     {
-      "program": "everyday/dynamic-dispatch",
+      "program": "dynamic-dispatch",
       "language": "goose",
       "fingerprint": "dc09309b24557f29c7f34a689ab67a9a7f34b5e9a55ad94e89ae1e6ef14b7606",
       "build_fingerprint": "0026bc28bc2c3d53fbb8219192ec826ecb7ad6207392796f1d52a7bb3532deaf",
@@ -6171,7 +6171,7 @@
       ]
     },
     {
-      "program": "everyday/dynamic-dispatch",
+      "program": "dynamic-dispatch",
       "language": "faun",
       "fingerprint": "4a0f6027d4e146e77de0e27c2b0c3386ea3ed708431abe7518e41e2e1104daed",
       "build_fingerprint": "44d04957f736abc87049ba600591c4e35cb2df9859c93252cfdb66012ef7991f",
@@ -6313,7 +6313,7 @@
       ]
     },
     {
-      "program": "everyday/expression-problem",
+      "program": "expression-problem",
       "language": "c",
       "fingerprint": "8cd48825e135acba1f345cc4201741193c03c0adfa464536250bee94f7302048",
       "build_fingerprint": "785f242003cbe615caf762d8cd7eecc64478efad5f83bde9668baa34455e9bb3",
@@ -6455,7 +6455,7 @@
       ]
     },
     {
-      "program": "everyday/expression-problem",
+      "program": "expression-problem",
       "language": "cpp",
       "fingerprint": "b282e1fce91800ec596f3c9e38343eab11d19a77f7228a93976296605990bf53",
       "build_fingerprint": "888ad47c73a4ca385744499b1ab4c7fe975539ad196208e70ea8fe4b08025c7e",
@@ -6565,7 +6565,7 @@
       ]
     },
     {
-      "program": "everyday/expression-problem",
+      "program": "expression-problem",
       "language": "rust",
       "fingerprint": "de2ec3bbead819a35f3fa06e69babb793bae7092f20a080ece3f33fc6a8aac60",
       "build_fingerprint": "1bcab5bd3511bd57682db3bc99bc06c7e859aaa59115388d4f8a60b8ae4b262a",
@@ -6707,7 +6707,7 @@
       ]
     },
     {
-      "program": "everyday/expression-problem",
+      "program": "expression-problem",
       "language": "go",
       "fingerprint": "38316dc5a697a056a79ebf3375e48cb6b4c026d2c3aaa6bbae94a58e677cbe7e",
       "build_fingerprint": "f91029d920eaab2a2a9f462655337989679851ebf424acd70e3df93f1cccced3",
@@ -6849,7 +6849,7 @@
       ]
     },
     {
-      "program": "everyday/expression-problem",
+      "program": "expression-problem",
       "language": "zig",
       "fingerprint": "b8190a4710617e1c07b8b059a758516fc24207853ab1cb6b4aabd92142bbfdd5",
       "build_fingerprint": "a852260a931a25f7584833ba622cd3c2aaf5db4d0c205f1f795c59b5dcf3e15d",
@@ -6959,7 +6959,7 @@
       ]
     },
     {
-      "program": "everyday/expression-problem",
+      "program": "expression-problem",
       "language": "goose",
       "fingerprint": "8cef6e64b85a0b0a43c2ff3b157d1066caf95f5c6cada3e03b5dadf4fba24923",
       "build_fingerprint": "e30e89234b1c3818cc696ace8af8c8590d4e00b2818628fffda0d8b921d49c35",
@@ -7101,7 +7101,7 @@
       ]
     },
     {
-      "program": "everyday/expression-problem",
+      "program": "expression-problem",
       "language": "faun",
       "fingerprint": "59d9c7a53a585c7fb0de11424add3e8520ec2633067023226c86b613a971ea1a",
       "build_fingerprint": "37a4feebc1bc50a01659116a22f19a5ee82bcb759076043dc077920c3ed9b8c2",
@@ -7243,7 +7243,7 @@
       ]
     },
     {
-      "program": "everyday/invert-tree",
+      "program": "invert-tree",
       "language": "c",
       "fingerprint": "8f374907c8a59564f9527bd239319d62c6b359b44335e1ba93312d4ab6ffdbc1",
       "build_fingerprint": "98e934b53fc36fa5c20684957d04129dd582d75df510674578905eb4198ba2e5",
@@ -7385,7 +7385,7 @@
       ]
     },
     {
-      "program": "everyday/invert-tree",
+      "program": "invert-tree",
       "language": "cpp",
       "fingerprint": "cf60b4ca36572eab8a6c923b52ea9dbce7b37b618e7ac6d5925fc3d910823769",
       "build_fingerprint": "a1dede74b648e83a200fc89477a4249a378ee5db7dde837d9e06651473a96dde",
@@ -7495,7 +7495,7 @@
       ]
     },
     {
-      "program": "everyday/invert-tree",
+      "program": "invert-tree",
       "language": "rust",
       "fingerprint": "1ba43d3890be253e8c4e988f56fa9d9ffc6b327379bfdd9354a62c2f84984fbc",
       "build_fingerprint": "b49c3e8cf7d878efa39cf815b7f45d327606edce4facf3d5b3e4314cc1a5d0b4",
@@ -7637,7 +7637,7 @@
       ]
     },
     {
-      "program": "everyday/invert-tree",
+      "program": "invert-tree",
       "language": "go",
       "fingerprint": "1f23a7cab6324bf68064d7035c4bc4c2fb40758f353ce0706c07c4aba7045484",
       "build_fingerprint": "aa03d8b75a5bf6d242a4a08e5e0c17a77bd7fabfb5827f4cb34c77a5cf5bd718",
@@ -7779,7 +7779,7 @@
       ]
     },
     {
-      "program": "everyday/invert-tree",
+      "program": "invert-tree",
       "language": "zig",
       "fingerprint": "a523e9a6fd8ed43856b9c49433ccd9f969251c8096708fb24adf45bdf1ac56a7",
       "build_fingerprint": "95eddfa94c33a952a8b43e7ea30e7215fca59e9743c486081af7f7795b09e951",
@@ -7889,7 +7889,7 @@
       ]
     },
     {
-      "program": "everyday/invert-tree",
+      "program": "invert-tree",
       "language": "goose",
       "fingerprint": "40dbb03dcdacb08da4c59d6c0a2b8e4654a0bf0247168641b22b7bf2ce34f023",
       "build_fingerprint": "bf97ef448c7ab079c6d10d83a48a91bfd52584122bcd87de00a905fabceeddbd",
@@ -8031,7 +8031,7 @@
       ]
     },
     {
-      "program": "everyday/invert-tree",
+      "program": "invert-tree",
       "language": "faun",
       "fingerprint": "6631bbc0d8bd5b9462bd3f026d8d9f26bec1f5b1ff530b3ef71cd010aa12feb5",
       "build_fingerprint": "7d00657390b8f992e9993ba1a2659170d03af725fa1ed275360d72045ad58305",
@@ -8173,7 +8173,7 @@
       ]
     },
     {
-      "program": "everyday/binary-search-tree",
+      "program": "binary-search-tree",
       "language": "c",
       "fingerprint": "0ce9e9454538f2c4ac01838b469f62c8e1452bb58e111eb6f73a155bb03f5264",
       "build_fingerprint": "5d47cf6b504d09ad637cb58495d1ff0f586d6bbf4a7ce92308ea462cabe73e58",
@@ -8315,7 +8315,7 @@
       ]
     },
     {
-      "program": "everyday/binary-search-tree",
+      "program": "binary-search-tree",
       "language": "cpp",
       "fingerprint": "9f990cb648b203773a301cb077ade35c61a1de9eee2b5fcb5263d3e6e0523644",
       "build_fingerprint": "7ab589fdad197f03aeb09cbcc38f484f63d5de527b22cddf4b1700370fe7b2a4",
@@ -8425,7 +8425,7 @@
       ]
     },
     {
-      "program": "everyday/binary-search-tree",
+      "program": "binary-search-tree",
       "language": "rust",
       "fingerprint": "c78d5b6118c4937542430ea9cc754d01bc7ce207499971bb3ab5a9beb1323ad1",
       "build_fingerprint": "9394b09576c2ffa0a955e357335940940dc7aa531cf7840a4006ae2850f14f3e",
@@ -8567,7 +8567,7 @@
       ]
     },
     {
-      "program": "everyday/binary-search-tree",
+      "program": "binary-search-tree",
       "language": "go",
       "fingerprint": "6594d5f737d4bd8ec1b29325d2b7496ac7d855cd919f88161f730fe848cfad24",
       "build_fingerprint": "5470d3d859f90bb21daac874fc56354bbed652ba82c2cdb5a1e63c7997a0fb5c",
@@ -8709,7 +8709,7 @@
       ]
     },
     {
-      "program": "everyday/binary-search-tree",
+      "program": "binary-search-tree",
       "language": "zig",
       "fingerprint": "7d800f20bca99f33a1cfd942d18e0153f02d869f69126d49b41775ea3bf1e393",
       "build_fingerprint": "f24c60723f5d99d117c1da6c8894b829b4c0d7ce58d80d4219b2ef43204f8d40",
@@ -8819,7 +8819,7 @@
       ]
     },
     {
-      "program": "everyday/binary-search-tree",
+      "program": "binary-search-tree",
       "language": "goose",
       "fingerprint": "23021a1060925afcc784483141699a386739ac7d5f61513192f5a8543a4b8991",
       "build_fingerprint": "7347d3ab4ce991c1a27419717769f32a3061bf4d28f69b86a27f5ac396d56bb2",
@@ -8961,7 +8961,7 @@
       ]
     },
     {
-      "program": "everyday/binary-search-tree",
+      "program": "binary-search-tree",
       "language": "faun",
       "fingerprint": "37ac5dafa532b59845d9a24cdf6041b436a0e1139449a2295559ab170ffd6608",
       "build_fingerprint": "e49afe0f08f56d8bc4405768e9941df844e05b882fad0f0e490ae63c6646ec9c",
@@ -9103,7 +9103,7 @@
       ]
     },
     {
-      "program": "everyday/shortest-path",
+      "program": "shortest-path",
       "language": "c",
       "fingerprint": "30a914264e871b21fb25e1a71aa3c9fc499f328f57a3ef76e0881514a77d37cf",
       "build_fingerprint": "45d155ef1b75d9418a481082ac0aee51079d3ac63489d937d46954423d3da995",
@@ -9245,7 +9245,7 @@
       ]
     },
     {
-      "program": "everyday/shortest-path",
+      "program": "shortest-path",
       "language": "cpp",
       "fingerprint": "540444daa504c5de03a4f05f21b587167ea6fafec0cacea9543fbc4cc39c43dd",
       "build_fingerprint": "c51a0e0f0fa31f479bf90f21fa8605fc8e51a4d539dddb8c8a0ab1f21fe3b977",
@@ -9355,7 +9355,7 @@
       ]
     },
     {
-      "program": "everyday/shortest-path",
+      "program": "shortest-path",
       "language": "rust",
       "fingerprint": "ada6cdeaa435af1a7cfa246e26e73fddbd523111b5cc69e1245bcb19a413d2bf",
       "build_fingerprint": "434d4c674f42ae7a335420dfe167acfda58816f61c07a54f689ac9a7691ba4a4",
@@ -9497,7 +9497,7 @@
       ]
     },
     {
-      "program": "everyday/shortest-path",
+      "program": "shortest-path",
       "language": "go",
       "fingerprint": "d25c29a55fc0a6e6298eed4dcd7b50209921491eda68d884ce3e20a988bcd187",
       "build_fingerprint": "a2992b16f324405fd860823aa1792110b7420710a5a001ee1a1f64a9e7dca2ee",
@@ -9639,7 +9639,7 @@
       ]
     },
     {
-      "program": "everyday/shortest-path",
+      "program": "shortest-path",
       "language": "zig",
       "fingerprint": "5c349b06e762f27b807912fb06d0695b682dd8b755d5014a33e2d761889e9801",
       "build_fingerprint": "b5cd1f724e5e32ab23c084b66373e64ee9b49846642280432662a48458ba7dd3",
@@ -9749,7 +9749,7 @@
       ]
     },
     {
-      "program": "everyday/shortest-path",
+      "program": "shortest-path",
       "language": "goose",
       "fingerprint": "cfa40bc81cd70c6f7bd6c0dab8aab63983e3383795a3dab2dd6bccf3482a8f9d",
       "build_fingerprint": "fc8110a7ab7e339aeb53667b332b9d42582edb9cf6241bc8e82d0718c357da63",
@@ -9891,7 +9891,7 @@
       ]
     },
     {
-      "program": "everyday/shortest-path",
+      "program": "shortest-path",
       "language": "faun",
       "fingerprint": "83cefaca989b6b395d4cb8a7c4510dbd56c0bb21ab0740dbb5c25f463d990416",
       "build_fingerprint": "a81041321e3593c5545ad853730b62ef75d4cf94ac5f35a671575de7db91c5f1",
@@ -10033,7 +10033,7 @@
       ]
     },
     {
-      "program": "everyday/run-length",
+      "program": "run-length",
       "language": "c",
       "fingerprint": "d184548ea650ef581d21e5e0ef2f7c7d1c0c79daa258dad4d8ecceb5b3d4a23e",
       "build_fingerprint": "37fcd29bbb6bbae6f39e84a5c7bb926ab4b66a24cedf394e94d930230351889c",
@@ -10175,7 +10175,7 @@
       ]
     },
     {
-      "program": "everyday/run-length",
+      "program": "run-length",
       "language": "cpp",
       "fingerprint": "506cc58cbd79e08d5d1a2559539ecf961b53f8fc0b862cbfe770e7ceb8e0133c",
       "build_fingerprint": "413916fb8d27bf8f8a3920587d02f72527d30d91c233fcc7572d40484f9f868a",
@@ -10253,7 +10253,7 @@
       ]
     },
     {
-      "program": "everyday/run-length",
+      "program": "run-length",
       "language": "rust",
       "fingerprint": "4ce2d376b553d2ca7ba42034dced441d928ea0146e2c66166102f72528510154",
       "build_fingerprint": "f1bb811d2c5cf41102892e8c29708a9bf8a0ec78e3be7d04a7284fe092eef0b7",
@@ -10395,7 +10395,7 @@
       ]
     },
     {
-      "program": "everyday/run-length",
+      "program": "run-length",
       "language": "go",
       "fingerprint": "0dc3ac0aed0a9a01262409641e0a42aed8bbad1ab6f928973f64281af273ab18",
       "build_fingerprint": "4a07a12af6fe63ef212897dc37ccd7ab74ac63cc399c2be8efbdfa57130ebfe9",
@@ -10537,7 +10537,7 @@
       ]
     },
     {
-      "program": "everyday/run-length",
+      "program": "run-length",
       "language": "zig",
       "fingerprint": "1af2efcde509dc58a1ad7283a29c3fcd1e4b1635b215249abd02c95642a47380",
       "build_fingerprint": "f2217da81dffe42292c0dae88fbbdc937804f5a3efc7a1b50146933d4b55c744",
@@ -10647,7 +10647,7 @@
       ]
     },
     {
-      "program": "everyday/run-length",
+      "program": "run-length",
       "language": "goose",
       "fingerprint": "b6e4b19153ac5b73af2ab345facfea61f23d53338c2287c7adf8edf6d2529f14",
       "build_fingerprint": "b9562d6969853ad25cbeb0b60f2de5831ee6a497802017420f08e439b4560458",
@@ -10789,7 +10789,7 @@
       ]
     },
     {
-      "program": "everyday/run-length",
+      "program": "run-length",
       "language": "faun",
       "fingerprint": "9521245e84738414b6f7061869eed1ef470b4a39e69ea11a31e56d8b33e94307",
       "build_fingerprint": "c9c6e13b2db7b89c26389cacdc121723577ecfd2cb6f59443f39af6e319997ec",
@@ -10931,7 +10931,7 @@
       ]
     },
     {
-      "program": "everyday/edit-distance",
+      "program": "edit-distance",
       "language": "c",
       "fingerprint": "a2d1d810ca38ea0d6da519b3599422eb25f74c2c5528b6c43c08e4c000194d55",
       "build_fingerprint": "e5b7134b280a3ebba3847a2aab2a7fb72c23eba569e64fffe38628e7398c2e8d",
@@ -11073,7 +11073,7 @@
       ]
     },
     {
-      "program": "everyday/edit-distance",
+      "program": "edit-distance",
       "language": "cpp",
       "fingerprint": "c004cb93825b3870bb1e6e1dbee3c54e7d83141f62f9605be7b8bbacd2868548",
       "build_fingerprint": "90a0bba469ac93cc99f5a8a36e1f046c8a316fc894e7af7541a04275ae8e7563",
@@ -11151,7 +11151,7 @@
       ]
     },
     {
-      "program": "everyday/edit-distance",
+      "program": "edit-distance",
       "language": "rust",
       "fingerprint": "30445bfd8141d50c54ae0eabb68b74ceb02daa8ec4882e6d0272a9868107c69d",
       "build_fingerprint": "95a22e17ec889faaa835d18e0a99af964a1967599bb56fc0e9e91a2137f321ca",
@@ -11293,7 +11293,7 @@
       ]
     },
     {
-      "program": "everyday/edit-distance",
+      "program": "edit-distance",
       "language": "go",
       "fingerprint": "2e7420b1e34fb41823b9d3a076fb4fdc99a95a9df7ca96eaffa8733c7d4f755a",
       "build_fingerprint": "57aa1bdc71b56353b7be37be3866e55a9ceaf25f641ad3b664e820ede105ecab",
@@ -11435,7 +11435,7 @@
       ]
     },
     {
-      "program": "everyday/edit-distance",
+      "program": "edit-distance",
       "language": "zig",
       "fingerprint": "e322c37cac00a2bdab218a45fddf9a979b413a7c663f943e29a0f4bad3dc5404",
       "build_fingerprint": "3799aeb9f05ba29ae710e67db4b0df8f43883bd9b8f001ef659030ec316eda2e",
@@ -11545,7 +11545,7 @@
       ]
     },
     {
-      "program": "everyday/edit-distance",
+      "program": "edit-distance",
       "language": "goose",
       "fingerprint": "ab600f6a053e68b484318ac258cb3f1d4de1fed0ebe4059738651a8739e4b0c0",
       "build_fingerprint": "56350b134d0b9874412fa07fee5c5d443d6eca947723271163596b25e86b4c5c",
@@ -11687,7 +11687,7 @@
       ]
     },
     {
-      "program": "everyday/edit-distance",
+      "program": "edit-distance",
       "language": "faun",
       "fingerprint": "01beadaa6fa9b597e7f8bcd10f14445639b23425215036c722ff5e8f03b7cf0a",
       "build_fingerprint": "d415715d733887e0238afa9a58bc6741482844aa9665cd7e27b836e8557e272c",
@@ -11829,7 +11829,7 @@
       ]
     },
     {
-      "program": "everyday/word-frequency",
+      "program": "word-frequency",
       "language": "c",
       "fingerprint": "de9055b83b54c248cf4bf2ddbcd3b35d1685c596ed59b9ae168eef80a36412b0",
       "build_fingerprint": "fa9edefbf06126ab03e55046d329c85e6b2ea7b965caf18448f136b77ff67985",
@@ -11971,7 +11971,7 @@
       ]
     },
     {
-      "program": "everyday/word-frequency",
+      "program": "word-frequency",
       "language": "cpp",
       "fingerprint": "1b3e6bfaa49f92ffd2bd187dc424346a679e3a9da02ecd39128c6d2fed04b882",
       "build_fingerprint": "8468ad4b3a420c390f5a48139cb89db665e40971044454bc90124276ef3497b1",
@@ -12049,7 +12049,7 @@
       ]
     },
     {
-      "program": "everyday/word-frequency",
+      "program": "word-frequency",
       "language": "rust",
       "fingerprint": "d7923eaa85edc23c97bba9cce656b124c0126094a4884cfaa18396e11b69eaf1",
       "build_fingerprint": "f6f6dce7a745c1de4c1a64f3f0131f79e62b0be344c9626e27b24923ff9a4b6e",
@@ -12191,7 +12191,7 @@
       ]
     },
     {
-      "program": "everyday/word-frequency",
+      "program": "word-frequency",
       "language": "go",
       "fingerprint": "a71cdc5c4f01ae263db91102b94938663a328e8bc121c538bcab029933ea9fde",
       "build_fingerprint": "3dfb6bc2a01be9ad5f2b57f957234ec5cf84c6c776563cae6802172c8e31e871",
@@ -12333,7 +12333,7 @@
       ]
     },
     {
-      "program": "everyday/word-frequency",
+      "program": "word-frequency",
       "language": "zig",
       "fingerprint": "81afee9d246f537f232bce329d833e43107fb0437bc88d39c5f7a080e307a1c5",
       "build_fingerprint": "4a127e8b9825b9d87460e71eb75172ebb9d15be4c80c337f7d12f5edf6007021",
@@ -12443,7 +12443,7 @@
       ]
     },
     {
-      "program": "everyday/word-frequency",
+      "program": "word-frequency",
       "language": "goose",
       "fingerprint": "2a5be672961ef2d6534ca4bd9ff4f2efbe25e44a674202b0939bc83035cb2d59",
       "build_fingerprint": "5116381058242b640d1e702f3d901d26253f9c387e9dd990c5836a7bda20803f",
@@ -12585,7 +12585,7 @@
       ]
     },
     {
-      "program": "everyday/word-frequency",
+      "program": "word-frequency",
       "language": "faun",
       "fingerprint": "b7f4fd82eab4efeb89acd690ade15fdb00fab96eb409f6e4187ef951b16e5ff3",
       "build_fingerprint": "16f7b1e9764e3c7e59e5a48ce70a2222fcfb121fe49a0dfa298e96d1c1eb01a3",
@@ -12727,7 +12727,7 @@
       ]
     },
     {
-      "program": "everyday/calculator",
+      "program": "calculator",
       "language": "c",
       "fingerprint": "64d3046be5e510374423e9eb5d268702f9094689a3fab2d39ba7c33753dbed94",
       "build_fingerprint": "e975d7c4d9c9d4adb1ee0246d41cb37e74a16ff93736a00f02d1e9a98450cf1b",
@@ -12869,7 +12869,7 @@
       ]
     },
     {
-      "program": "everyday/calculator",
+      "program": "calculator",
       "language": "cpp",
       "fingerprint": "a279c29e4eb2b72bbfa077fdc010a588f6d9c01fbeaf23ae82afc010ee27a1a8",
       "build_fingerprint": "f9ea15d9f43edb716fe8a82638f8d71da691f78c31e0b7f3f79506473782c6a2",
@@ -12947,7 +12947,7 @@
       ]
     },
     {
-      "program": "everyday/calculator",
+      "program": "calculator",
       "language": "rust",
       "fingerprint": "d8d5d2ca62e1a484f2d096ddfec4ee1e84119b62f557c1c8b215c6265165e3f7",
       "build_fingerprint": "fbd2f3f6a8c1f915b8d2233c2fd6204efffe3c5d08896e8822f645581a34eb76",
@@ -13057,7 +13057,7 @@
       ]
     },
     {
-      "program": "everyday/calculator",
+      "program": "calculator",
       "language": "go",
       "fingerprint": "df98d85ba7df709b753f4755e32a833a2f4fcbb1897d531074f6d3f7bc40187c",
       "build_fingerprint": "bff024881b3746bba8f431f4ca7ee25dfe535f643e084041b463118e30f0b157",
@@ -13167,7 +13167,7 @@
       ]
     },
     {
-      "program": "everyday/calculator",
+      "program": "calculator",
       "language": "zig",
       "fingerprint": "515ef275cb0ffb9e3410aca3f8c85cd8c8369f6588b72699bb64c2ab5fb0a4e7",
       "build_fingerprint": "d9d6d103ce6b454e9b0e7eaf681e7b9606d1d8c2204c1ee8ee09ba81d84a2c0d",
@@ -13245,7 +13245,7 @@
       ]
     },
     {
-      "program": "everyday/calculator",
+      "program": "calculator",
       "language": "goose",
       "fingerprint": "ef5bb8c8a26110d7a8d14fb26a919b4bae9655ba9f4430b86f36eebc59e43ecd",
       "build_fingerprint": "7b3790deb972feaac6a45dae179f9614d5617b7fed5e914798c7b9ebca1dcac2",
@@ -13355,7 +13355,7 @@
       ]
     },
     {
-      "program": "everyday/calculator",
+      "program": "calculator",
       "language": "faun",
       "fingerprint": "b230c35e6803bc38830550f8c968d9885b2d9d0c67fca6b5773cae9869e32d7d",
       "build_fingerprint": "54f7dad870a6aa1a630f8b499a1464a96c2ef85d069a75f0fc020cdb5c7ab7b9",
@@ -13465,7 +13465,7 @@
       ]
     },
     {
-      "program": "everyday/access-log",
+      "program": "access-log",
       "language": "c",
       "fingerprint": "f992f17b1f8e3f1604b7f975901bf2b2ceff1c071eb80c3131cc56a867747700",
       "build_fingerprint": "a44c4d6a5e63d5358fae22fe821f8814863308dccfeeb01f7d560b7c8cb2a554",
@@ -13607,7 +13607,7 @@
       ]
     },
     {
-      "program": "everyday/access-log",
+      "program": "access-log",
       "language": "cpp",
       "fingerprint": "5ba1786c74523b20271f98d488c8f4fd38fa347ac7c7a78c039d04f35abb83dc",
       "build_fingerprint": "5a2d01197d3164c6f67014e9ca090b6da6d02f5c3c448cad140135ddf4889e8f",
@@ -13685,7 +13685,7 @@
       ]
     },
     {
-      "program": "everyday/access-log",
+      "program": "access-log",
       "language": "rust",
       "fingerprint": "897cb20682c0a2487db923ccebb92fd214a544f878db73996cf1824c6a2a8033",
       "build_fingerprint": "afdcdf1176de72aa13e4fdd95ceb70d081a4ba8fcddb23853bbdc0e2d1f62463",
@@ -13827,7 +13827,7 @@
       ]
     },
     {
-      "program": "everyday/access-log",
+      "program": "access-log",
       "language": "go",
       "fingerprint": "90decbe6085169b9f6a87770818d34c53e34079c0bfdc42ed2e9eb70ecc67911",
       "build_fingerprint": "2aec87cc177d42f993ac20808bb4f7645eb55f42291ed94bd31ba354fffb6dd0",
@@ -13969,7 +13969,7 @@
       ]
     },
     {
-      "program": "everyday/access-log",
+      "program": "access-log",
       "language": "zig",
       "fingerprint": "d9b89bd473d26f7ceac7fff76016579ef6c1442b610a8f0311da6b6b7bb6cdcf",
       "build_fingerprint": "86ed650b69f4537f2cb7d4bf37ee226f13b169180a271dc1be8a172280a6f7ba",
@@ -14079,7 +14079,7 @@
       ]
     },
     {
-      "program": "everyday/access-log",
+      "program": "access-log",
       "language": "goose",
       "fingerprint": "082da1efd10d16bf7868c3670ccd96ab777df3ed248748a2ee4c2138998d0647",
       "build_fingerprint": "89382c7198fc10e12e1378b773ec266569fdb949585cb3caa3daa102535ae690",
@@ -14221,7 +14221,7 @@
       ]
     },
     {
-      "program": "everyday/access-log",
+      "program": "access-log",
       "language": "faun",
       "fingerprint": "3feddcaacf65be0e844c4a70c6c1861c863d1d1c7d6a47f61bdf017c7c7b3f08",
       "build_fingerprint": "bb2a2cf3d16060b550c66497519f9f5b0adc0d8ec7967655ce62207a35ca899a",
@@ -14363,7 +14363,7 @@
       ]
     },
     {
-      "program": "everyday/interpreter",
+      "program": "interpreter",
       "language": "c",
       "fingerprint": "a888826bc1d75dd12a12dbe3f63fd1db824ed514d3c68ba5e7a98209d917f3e0",
       "build_fingerprint": "a27a1721f604dc4ea5128fdde653ef282952dbfa3e10e3a63c1bfdba1735b46c",
@@ -14473,7 +14473,7 @@
       ]
     },
     {
-      "program": "everyday/interpreter",
+      "program": "interpreter",
       "language": "cpp",
       "fingerprint": "99c94cb6f3d92258ce2cd3f9ab3b095dad329506cb8a88199d48341c1b264de2",
       "build_fingerprint": "f0f35d14baa0f310600551519db08eb6cf39210eccadcec337af78ba607d9e4b",
@@ -14551,7 +14551,7 @@
       ]
     },
     {
-      "program": "everyday/interpreter",
+      "program": "interpreter",
       "language": "rust",
       "fingerprint": "b1fbc81925737dafcf6ec2475f84e3a01bf9e98568277fc38598a280b17f661c",
       "build_fingerprint": "23934df06ced80d825df93836451477e6a7703249aa88058e9e05680377a6bbd",
@@ -14661,7 +14661,7 @@
       ]
     },
     {
-      "program": "everyday/interpreter",
+      "program": "interpreter",
       "language": "go",
       "fingerprint": "22a9448e14056ce01f4e9775212c035bfc731ca6da5b9471726e7c2c40187d67",
       "build_fingerprint": "2baf8c8e12ea8c062f1495ec9bc82288ca2b1f2e1ede34a3ae8723c6ceb86311",
@@ -14771,7 +14771,7 @@
       ]
     },
     {
-      "program": "everyday/interpreter",
+      "program": "interpreter",
       "language": "zig",
       "fingerprint": "cb0ed0fe165e09122cf37f2acf1f1a412e60d904111c25e8fca60e9c144de2d7",
       "build_fingerprint": "e1a227929246b76cce7fd48342d5c16381f13758db987f6fb0987e6c793bfb10",
@@ -14849,7 +14849,7 @@
       ]
     },
     {
-      "program": "everyday/interpreter",
+      "program": "interpreter",
       "language": "goose",
       "fingerprint": "1e19b8734b9298c4844ef99d4d4ab8c3b3c11dcf3a4da0f56a67b9c8c87925ee",
       "build_fingerprint": "f8da5fd66e35b6670772994363baf18066bd818a7c50c5879216fdb66a627b7d",
@@ -14959,7 +14959,7 @@
       ]
     },
     {
-      "program": "everyday/interpreter",
+      "program": "interpreter",
       "language": "faun",
       "fingerprint": "9b4623cab384627c1b289929f0ad87836f2ca47d0be011cc8cd9b7ab980837a4",
       "build_fingerprint": "fcb0cad295ebff5d58847290e4ed3b46f991c9e49a3424b0babda5ccc484abaf",
@@ -15069,7 +15069,7 @@
       ]
     },
     {
-      "program": "everyday/primes",
+      "program": "primes",
       "language": "c",
       "fingerprint": "e08ade7338a4415d0aab06e0e72d2cc2fbf83bb6cc2a16bf3e03c28d1effab9e",
       "build_fingerprint": "00a1011327e5a473f8b27870a9bf99d6b664400051cbdf59b6429bfcbb659c42",
@@ -15211,7 +15211,7 @@
       ]
     },
     {
-      "program": "everyday/primes",
+      "program": "primes",
       "language": "cpp",
       "fingerprint": "85b7c358362997a6eb78a611f85b45c5883f1a30a04972acbd0a5fb591a08828",
       "build_fingerprint": "a39e8b45d557037d4896ebe78d5ea99c2aecd148c251ab0d8f8b7cad4a55f84f",
@@ -15321,7 +15321,7 @@
       ]
     },
     {
-      "program": "everyday/primes",
+      "program": "primes",
       "language": "rust",
       "fingerprint": "5b348be6ac79d50433a484dd1974d70a0ef06bb3eeb34d28a6de7070a77fd7ac",
       "build_fingerprint": "e91f0f23cab5a156843680ed3c05f77132a4c414fde96773ad1b7b2d288657f6",
@@ -15463,7 +15463,7 @@
       ]
     },
     {
-      "program": "everyday/primes",
+      "program": "primes",
       "language": "go",
       "fingerprint": "10e1886a47be108325dbf204685d4263a10504d1c5d77fe95ff528da757400c5",
       "build_fingerprint": "412aab59ad8f15812958fdaaf90c235c545421056c0c1fa89164c9296a9fc065",
@@ -15605,7 +15605,7 @@
       ]
     },
     {
-      "program": "everyday/primes",
+      "program": "primes",
       "language": "zig",
       "fingerprint": "6ec8b1883e24842d4f9bf3776b5d49dbf0f379fd570f8abfdb1bbea774f0b753",
       "build_fingerprint": "8cdc37b726afb3974769677937aa77c22cbf7e3631403827b180e15ab077c9ca",
@@ -15715,7 +15715,7 @@
       ]
     },
     {
-      "program": "everyday/primes",
+      "program": "primes",
       "language": "goose",
       "fingerprint": "eadbdfecde5dfd97f065b08f95f936d0f6400c4a9a946a20b67fcbf2296a0d59",
       "build_fingerprint": "9ef549425cd9965fa227a01f9a68f3d745d9e6946be50badf6ab7662491bb11e",
@@ -15857,7 +15857,7 @@
       ]
     },
     {
-      "program": "everyday/primes",
+      "program": "primes",
       "language": "faun",
       "fingerprint": "f067fd1627bddab1b2994c8ceeb26f860064a2a83c76ecb518bf7364bfe73e64",
       "build_fingerprint": "fa05cabcaa361bd25992ad39456e05ea3cd4f382a038519b1a3d11bbe48dc70c",
@@ -15999,7 +15999,7 @@
       ]
     },
     {
-      "program": "everyday/sudoku",
+      "program": "sudoku",
       "language": "c",
       "fingerprint": "30a8619cc16b28ca32e2c1e64d14ebe830fe65f75713088482da63619ffdd4fc",
       "build_fingerprint": "1f4acf24104367943a22654392fe35453995eaefa55b46b89e8026dd26dda9e0",
@@ -16141,7 +16141,7 @@
       ]
     },
     {
-      "program": "everyday/sudoku",
+      "program": "sudoku",
       "language": "cpp",
       "fingerprint": "3486696ef7a7cdd501343d87c973eac767ebfe48e323956cce2715171157fbf9",
       "build_fingerprint": "82d83281fd7ce8f31c7c07758c708a48785e2db0e27bcc457896d9ed4e454ce3",
@@ -16251,7 +16251,7 @@
       ]
     },
     {
-      "program": "everyday/sudoku",
+      "program": "sudoku",
       "language": "rust",
       "fingerprint": "0c13342104fa515d370263c57ab6240b7bd46a69d0186aa5ae7aa238b4dd5de4",
       "build_fingerprint": "c96a1129b57c2d0840095bff87117575841743a9ceb9c250bbc4eac6e2068810",
@@ -16393,7 +16393,7 @@
       ]
     },
     {
-      "program": "everyday/sudoku",
+      "program": "sudoku",
       "language": "go",
       "fingerprint": "09b9496d69f61491db9ef91f9263f462a052c0ac1d269a042591f3f2736e2045",
       "build_fingerprint": "deec2180fb02277147fb912ccfd029ecc56a650a08b38bcbe3219da38380a23a",
@@ -16535,7 +16535,7 @@
       ]
     },
     {
-      "program": "everyday/sudoku",
+      "program": "sudoku",
       "language": "zig",
       "fingerprint": "5a325563f6e984f8b58812ee6a76c3789ba0cc28853f369a94886140a01203b3",
       "build_fingerprint": "0cc9491e6d8abaeabcf372145925566f83e8e0c45b18a47fced5a1229922d5c7",
@@ -16645,7 +16645,7 @@
       ]
     },
     {
-      "program": "everyday/sudoku",
+      "program": "sudoku",
       "language": "goose",
       "fingerprint": "f848bd879ad306818fa4aff1dfc6cf9edf91f04981d9611b6d136eadaced723d",
       "build_fingerprint": "121e6d578df2c8f1e9bae858f0b5856d658ef87164eb3f629f1b3b45042927c9",
@@ -16787,7 +16787,7 @@
       ]
     },
     {
-      "program": "everyday/sudoku",
+      "program": "sudoku",
       "language": "faun",
       "fingerprint": "54d7b6e4eacf2e74200566bf91e95fbdf1d7fa6363a5ef1a03a225cc5eb28839",
       "build_fingerprint": "f4d338e97a5a2eb3b29e9a68d7a370a038bd19ee7cc907242b94b59f920344e3",
@@ -16929,7 +16929,7 @@
       ]
     },
     {
-      "program": "everyday/game-of-life",
+      "program": "game-of-life",
       "language": "c",
       "fingerprint": "a323a6716b4986659cd8b17636bd2493327a8333319cbf9f04ca340cb3f7864d",
       "build_fingerprint": "53fbc88c4b8b9f5497c26f887f2d43ae6d689263988c7aab41836a2237956a83",
@@ -17071,7 +17071,7 @@
       ]
     },
     {
-      "program": "everyday/game-of-life",
+      "program": "game-of-life",
       "language": "cpp",
       "fingerprint": "aa2b07584cba22438bc1bdc16990dc4242ee84e4424e10a272c7fd9fbb2b1440",
       "build_fingerprint": "5129b901d536deace3682e94759d53e62ed4145e39582907e2bd9d1c5a451277",
@@ -17181,7 +17181,7 @@
       ]
     },
     {
-      "program": "everyday/game-of-life",
+      "program": "game-of-life",
       "language": "rust",
       "fingerprint": "35aabd8855d5927e8de1d48f81cf30d29a1aa1ff5142c6ecb87c3b2ebe78a7d9",
       "build_fingerprint": "4fdcb530f8cc46bbdbf6bfc6a92e9f9461f29d1572cdc55784f7aab3f0e2a8fc",
@@ -17323,7 +17323,7 @@
       ]
     },
     {
-      "program": "everyday/game-of-life",
+      "program": "game-of-life",
       "language": "go",
       "fingerprint": "19c6130982e793040fd4f859e49e7f21db793f2d37f1b4ebf74ac10135e62dfe",
       "build_fingerprint": "20f470b88b6079d43d48791880ef4c2d0f81a3e835c723cd1e0b9099716e4a26",
@@ -17433,7 +17433,7 @@
       ]
     },
     {
-      "program": "everyday/game-of-life",
+      "program": "game-of-life",
       "language": "zig",
       "fingerprint": "137186e19e2f21f72efe5444db7ed513e965c1d4b63f7cd086016dfe876a849b",
       "build_fingerprint": "c9a6df8ce457ef2b0259e04d600d1258c6ce030af9dfd4aed41085398808cfb4",
@@ -17543,7 +17543,7 @@
       ]
     },
     {
-      "program": "everyday/game-of-life",
+      "program": "game-of-life",
       "language": "goose",
       "fingerprint": "4e3737e32fa4fe6732bb93073ffaba73cd654ad3c2815871cd922a1bb614fcb1",
       "build_fingerprint": "0fbca61d1e1860f2b52b36efcd9f738e50dd7dd3bcf8eae62cd54afa4f72f001",
@@ -17685,7 +17685,7 @@
       ]
     },
     {
-      "program": "everyday/game-of-life",
+      "program": "game-of-life",
       "language": "faun",
       "fingerprint": "c2117600632a7b1c390a197ddde981f24fbfead98fcf230e98a9af089ed96107",
       "build_fingerprint": "ac37f8e7434af8ca3aa19614c21a128bdbe0940f77db2b2cb3299f518c1e2a11",

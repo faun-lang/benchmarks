@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% import "macros.html" as macros %}
+{% block title %}{{ page.title }} · {{ config.title }}{% endblock %}
+{% block content %}
+{% set origin = data.origins | filter(attribute="id", value=page.extra.origin) | first %}
+<main>
+<p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / <a href="{{ get_url(path='@/programs/_index.md') }}#origins">Origins</a></p>
+<h1>{{ page.title }}</h1>
+{% set parts = page.content | split(pat="</p>") %}{{ parts | first | safe }}</p>
+<p class="muted note">{{ origin.count }} program{{ origin.count | pluralize }} · {{ macros::links(origin=origin) }}{% if origin.runs %} · measured {{ origin.runs | join(sep=" and ") }}{% endif %}</p>
+{{ macros::preview(shown=data.preview) }}
+{{ macros::views(metrics=origin.metrics) }}
+<div class="readme">{{ parts | slice(start=1) | join(sep="</p>") | safe }}</div>
+</main>
+{% endblock %}

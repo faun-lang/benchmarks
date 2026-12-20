@@ -1,0 +1,43 @@
+# Mandelbrot: draw the Mandelbrot set as a PBM bitmap, eight pixels to a byte.
+
+import std.host {Host, WriteError}
+
+# Whether `z` stays within two of zero for the steps `left`, from `z = 0`.
+in_set : (F64, F64, F64, F64, Nat) -> Bool
+in_set(cr, ci, zr, zi, left) -> (
+  tr = zr * zr
+  ti = zi * zi
+  if tr + ti > 4.0 return False
+  if left == 0 return True
+  in_set(cr, ci, tr - ti + cr, 2.0 * zr * zi + ci, left - 1)
+)
+
+coordinate : (Nat, Nat) -> F64
+coordinate(at, n) -> 2.0 * F64.round_of_nat(at) / F64.round_of_nat(n)
+
+row : (Nat, Nat) -> List(U8)
+row(y, n) -> (
+  ci = coordinate(y, n) - 1.0
+  List.range((n + 7) / 8).map(|byte| List.range(8).fold(0, |bits, bit| (
+    x = 8 * byte + bit
+    set = x < n & in_set(coordinate(x, n) - 1.5, ci, 0.0, 0.0, 50)
+    2 * bits + set.select(1, 0)
+  )))
+)
+
+expect row(0, 8) == [2]
+
+rows! : (Host, Nat, Nat) => Result({}, WriteError)
+rows!(_, y, n) if y == n then Ok({})
+rows!(host, y, n) -> (
+  host.stdout.write_all!(row(y, n))?
+  rows!(host, y + 1, n)
+)
+
+main! : Host => []
+main!(host) -> (
+  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(200)
+  host.print!("P4\n${n} ${n}\n")
+  _ = rows!(host, 0, n)
+  host.exit!(0)
+)

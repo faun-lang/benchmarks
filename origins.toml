@@ -1,0 +1,45 @@
+# Where the programs come from. A program's `origin` in its program.toml
+# names one of these; its folder in `origins` holds a README that says how
+# its programs differ from their source, and the license they are under.
+
+[origins.everyday]
+name = "Everyday programs"
+description = "This repo's own small programs of everyday kinds, each in every language."
+
+[origins.benchmarks-game]
+name = "Benchmarks game"
+description = "Programs after the Computer Language Benchmarks Game's: the same work and output, written here plainly in every language."
+upstream = "https://salsa.debian.org/benchmarksgame-team/benchmarksgame"
+website = "https://benchmarksgame-team.pages.debian.net/benchmarksgame/"
+
+[origins.goose-bench]
+name = "Goose bench"
+description = "After Goose's benchmarks of building values in place, with tuned C and Rust beside the plain versions."
+upstream = "https://github.com/aardappel/goose/tree/master/bench"
+
+[origins.koka]
+name = "Koka"
+description = "After Koka's benchmarks of reference counting and reuse in place: trees and lists built, rebuilt and let go."
+upstream = "https://github.com/koka-lang/koka/tree/master/test/bench"
+website = "https://koka-lang.github.io/koka/doc/index.html"
+
+[origins.are-we-fast-yet]
+name = "Are We Fast Yet"
+description = "After Are We Fast Yet's larger programs: a scheduler, a constraint solver, a JSON parser and a puzzle, each written as its language's own people would."
+upstream = "https://github.com/smarr/are-we-fast-yet"
+
+[origins.plb2]
+name = "plb2"
+description = "After Attractive Chaos's programming language benchmark v2: a matrix multiplication."
+upstream = "https://github.com/attractivechaos/plb2"
+
+[origins.polybench]
+name = "PolyBench"
+description = "After PolyBench/C's loop nests over arrays of doubles: a stencil."
+upstream = "https://sourceforge.net/projects/polybench/files/"
+website = "https://sourceforge.net/projects/polybench/"
+
+[origins.hbench]
+name = "hbench"
+description = "After H's benchmarks: shortest paths, a Fourier transform, a hash table, compression, sorting, a ray tracer, a regex machine and SHA-256."
+upstream = "https://github.com/hlangdev/hbench"

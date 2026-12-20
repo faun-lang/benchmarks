@@ -1,0 +1,6 @@
+origin = "are-we-fast-yet"
+patterns = ["strings", "allocation"]
+file = "document.json"
+check = 10
+quick = 100
+full = 8000

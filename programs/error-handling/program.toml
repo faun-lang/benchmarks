@@ -1,0 +1,7 @@
+origin = "everyday"
+patterns = ["dispatch", "io"]
+input = "orders"
+by_name = true
+check = 300
+quick = 200_000
+full = 5_000_000

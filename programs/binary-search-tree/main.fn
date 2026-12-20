@@ -1,0 +1,28 @@
+# Binary search tree: insert numbers into a tree, and print its size and height.
+
+import std.host {Host}
+
+Tree(a) : [Empty, Node(Tree(a), a, Tree(a))].(
+  insert : (Tree(a), a) -> Tree(a) where Ordered(a)
+  insert(Empty, item) -> Node(Empty, item, Empty)
+  insert(Node(left, here, right), item) if item < here then Node(left.insert(item), here, right)
+  insert(Node(left, here, right), item) if item > here then Node(left, here, right.insert(item))
+  insert(tree, _) -> tree
+
+  size : Tree(a) -> Nat
+  size(Empty) -> 0
+  size(Node(left, _, right)) -> left.size() + 1 + right.size()
+
+  height : Tree(a) -> Nat
+  height(Empty) -> 0
+  height(Node(left, _, right)) -> 1 + left.height().max(right.height())
+)
+
+main! : Host => []
+main!(host) -> (
+  host.stdin.lines!() is Ok(lines) else return host.exit!(1)
+  lines.try_map(Nat.from_str) is Ok(numbers) else return host.exit!(1)
+  tree = numbers.fold(Empty, Tree.insert)
+  host.print_lines!(["size ${tree.size()}", "height ${tree.height()}"])
+  host.exit!(0)
+)

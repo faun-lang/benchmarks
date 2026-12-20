@@ -27,7 +27,7 @@
   "guarded": true,
   "programs": [
     {
-      "program": "everyday/invert-tree",
+      "program": "invert-tree",
       "language": "c",
       "fingerprint": "8f374907c8a59564f9527bd239319d62c6b359b44335e1ba93312d4ab6ffdbc1",
       "build_fingerprint": "98e934b53fc36fa5c20684957d04129dd582d75df510674578905eb4198ba2e5",
@@ -169,7 +169,7 @@
       ]
     },
     {
-      "program": "everyday/invert-tree",
+      "program": "invert-tree",
       "language": "cpp",
       "fingerprint": "cf60b4ca36572eab8a6c923b52ea9dbce7b37b618e7ac6d5925fc3d910823769",
       "build_fingerprint": "a1dede74b648e83a200fc89477a4249a378ee5db7dde837d9e06651473a96dde",
@@ -279,7 +279,7 @@
       ]
     },
     {
-      "program": "everyday/invert-tree",
+      "program": "invert-tree",
       "language": "rust",
       "fingerprint": "1ba43d3890be253e8c4e988f56fa9d9ffc6b327379bfdd9354a62c2f84984fbc",
       "build_fingerprint": "b49c3e8cf7d878efa39cf815b7f45d327606edce4facf3d5b3e4314cc1a5d0b4",
@@ -421,7 +421,7 @@
       ]
     },
     {
-      "program": "everyday/invert-tree",
+      "program": "invert-tree",
       "language": "go",
       "fingerprint": "1f23a7cab6324bf68064d7035c4bc4c2fb40758f353ce0706c07c4aba7045484",
       "build_fingerprint": "aa03d8b75a5bf6d242a4a08e5e0c17a77bd7fabfb5827f4cb34c77a5cf5bd718",
@@ -563,7 +563,7 @@
       ]
     },
     {
-      "program": "everyday/invert-tree",
+      "program": "invert-tree",
       "language": "zig",
       "fingerprint": "a523e9a6fd8ed43856b9c49433ccd9f969251c8096708fb24adf45bdf1ac56a7",
       "build_fingerprint": "95eddfa94c33a952a8b43e7ea30e7215fca59e9743c486081af7f7795b09e951",
@@ -673,7 +673,7 @@
       ]
     },
     {
-      "program": "everyday/invert-tree",
+      "program": "invert-tree",
       "language": "goose",
       "fingerprint": "40dbb03dcdacb08da4c59d6c0a2b8e4654a0bf0247168641b22b7bf2ce34f023",
       "build_fingerprint": "bf97ef448c7ab079c6d10d83a48a91bfd52584122bcd87de00a905fabceeddbd",
@@ -815,7 +815,7 @@
       ]
     },
     {
-      "program": "everyday/invert-tree",
+      "program": "invert-tree",
       "language": "faun",
       "fingerprint": "6631bbc0d8bd5b9462bd3f026d8d9f26bec1f5b1ff530b3ef71cd010aa12feb5",
       "build_fingerprint": "7d00657390b8f992e9993ba1a2659170d03af725fa1ed275360d72045ad58305",

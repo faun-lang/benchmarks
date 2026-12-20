@@ -1,11 +1,9 @@
 {
-  inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+  inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
   # The compilers that nixpkgs lacks come from their own repositories.
   # `nix flake update INPUT` moves one to its newest.
-  inputs.faun = {
-    url = "github:faun-lang/faun";
-    inputs.nixpkgs.follows = "nixpkgs";
-  };
+  # Faun's compiler is built with the nixpkgs Faun pins, as its repo builds it.
+  inputs.faun.url = "github:faun-lang/faun";
   inputs.goose = {
     url = "github:aardappel/goose";
     flake = false;
@@ -23,6 +21,9 @@
       # x86-64.
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
+      # Zola from the nixpkgs Faun pins, whose site shares this one's
+      # modules: Zola 0.23 changed its templates, and both are written for 0.22.
+      zola = faun.inputs.nixpkgs.legacyPackages.${system}.zola;
       # A compiler's tests are its own repo's to run.
       faunCompiler = faun.packages.${system}.default.overrideAttrs { doCheck = false; };
       # Goose has no package: its compiler is built as its README says, and
@@ -47,16 +48,6 @@
           cp -r ../stdlib $out/share/goose/stdlib
         '';
       };
-      # The crates of every Rust program with a Cargo.lock, in one folder that
-      # Cargo reads in place of crates.io, so builds need no network.
-      cargoVendor = pkgs.symlinkJoin {
-        name = "cargo-vendor";
-        paths = map (lockFile: pkgs.rustPlatform.importCargoLock { inherit lockFile; }) (
-          builtins.filter (path: baseNameOf path == "Cargo.lock") (
-            pkgs.lib.filesystem.listFilesRecursive ./suites
-          )
-        );
-      };
       # The page is coloured by tree-sitter, each language by the grammar its
       # entry in languages.toml names.
       python = pkgs.python3.withPackages (python: [ python.tree-sitter ]);
@@ -75,7 +66,7 @@
         site = pkgs.mkShell {
           packages = [
             python
-            pkgs.zola
+            zola
           ];
           GRAMMARS = grammars;
         };
@@ -92,15 +83,11 @@
             # The languages compared. C and C++ are the shell's own gcc.
             rustc
             rustfmt
-            cargo
             go
             zig
             gooseCompiler
             faunCompiler
-            # Libraries programs use, as METHODOLOGY.md allows.
-            gmp
           ];
-          CARGO_VENDOR = cargoVendor;
           # Nixpkgs' gcc turns on fortified calls, stack protectors and the like,
           # which a C compiler elsewhere would not, and which C alone would pay for.
           hardeningDisable = [ "all" ];

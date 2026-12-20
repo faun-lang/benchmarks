@@ -1,0 +1,37 @@
+# Spectral norm: estimate the largest singular value of an infinite matrix by the power method.
+
+import std.host {Host}
+
+# The indices are floats: each is whole and below `2^53`, so exact, and the
+# entry is the one integers would give.
+entry : (F64, F64) -> F64
+entry(i, j) -> 1.0 / ((i + j) * (i + j + 1.0) * 0.5 + i + 1.0)
+
+# `u` times the matrix whose entries `at` gives by row and column.
+times : (List(F64), (F64, F64) -> F64) -> List(F64)
+times(u, at) -> List.range(u.len()).map(|i| (
+  row = F64.round_of_nat(i)
+  (_, sum) = u.fold((0.0, 0.0), |(column, sum), x| (column + 1.0, sum + at(row, column) * x))
+  sum
+))
+
+times_both : List(F64) -> List(F64)
+times_both(u) -> times(times(u, entry), |i, j| entry(j, i))
+
+norm : Nat -> F64
+norm(n) -> (
+  (u, v) = 10.times((List.repeat(1.0, n), []), |(u, _)| (
+    v = times_both(u)
+    (times_both(v), v)
+  ))
+  uv = u.map2(v, |a, b| a * b).sum()
+  vv = v.map2(v, |a, b| a * b).sum()
+  (uv / vv).sqrt()
+)
+
+main! : Host => []
+main!(host) -> (
+  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(100)
+  host.println!(norm(n).to_fixed(9))
+  host.exit!(0)
+)

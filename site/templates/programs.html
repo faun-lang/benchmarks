@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ section.title }} · {{ config.title }}{% endblock %}
+{% block content %}
+<main>
+<h1>{{ section.title }}</h1>
+<p>Each program is a folder with a source in each language. Each does one or more kinds of work, its patterns, by which the figures are grouped, and comes from somewhere, its origin.</p>
+<h2 id="patterns">Patterns</h2>
+<dl class="index">
+  {% for pattern in data.patterns -%}
+  <dt><a href="{{ get_url(path='@/patterns/' ~ pattern.id ~ '.md') }}">{{ pattern.name }}</a> <span class="muted">{{ pattern.count }} program{{ pattern.count | pluralize }}</span></dt>
+  <dd>{{ pattern.description }}</dd>
+  {% endfor %}
+</dl>
+<h2 id="origins">Origins</h2>
+<p>Where the programs come from, and how they differ from it.</p>
+<dl class="index">
+  {% for origin in data.origins -%}
+  <dt><a href="{{ get_url(path='@/origins/' ~ origin.id ~ '.md') }}">{{ origin.name }}</a> <span class="muted">{{ origin.count }} program{{ origin.count | pluralize }}</span></dt>
+  <dd>{{ origin.description }}</dd>
+  {% endfor %}
+</dl>
+</main>
+{% endblock %}

@@ -1,0 +1,43 @@
+# Sudoku: solve puzzles by trying digits, and going back where none fits.
+
+Board = List(U8)
+
+digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
+
+# Whether `digit` is in no cell of the row, the column or the box of `at`.
+fits : (Board, Nat, U8) -> Bool
+fits(board, at, digit) -> (
+  row = at / 9 * 9
+  column = at % 9
+  corner = at / 27 * 27 + column / 3 * 3
+  List.range(9).all(|i| board.get(row + i) != Ok(digit)
+    & board.get(column + i * 9) != Ok(digit)
+    & board.get(corner + i / 3 * 9 + i % 3) != Ok(digit))
+)
+
+solve : Board -> Result(Board, [NoSolution])
+solve(board) -> board.find_index(|cell| cell == '0') is (
+  Ok(at) then attempt(board, at, digits)
+  Err(_) then Ok(board)
+)
+
+# The board solved with one of `choices` at `at`, the first that leads there.
+attempt : (Board, Nat, List(U8)) -> Result(Board, [NoSolution])
+attempt(_, _, []) -> Err(NoSolution)
+attempt(board, at, [digit, *rest]) if fits(board, at, digit) then solve(board.set(at, digit)) is (
+  Ok(solved) then Ok(solved)
+  Err(_) then attempt(board, at, rest)
+)
+attempt(board, at, [_, *rest]) -> attempt(board, at, rest)
+
+answer : Str -> Str
+answer(puzzle) -> solve(puzzle.to_utf8()) is (
+  Ok(board) then Str.from_ascii(board).ok_or("")
+  Err(_) then "no solution"
+)
+
+main!(host) -> (
+  host.stdin.lines!() is Ok(lines) else return host.exit!(1)
+  host.print_lines!(lines.map(answer))
+  host.exit!(0)
+)

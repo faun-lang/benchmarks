@@ -1,0 +1,7 @@
+# Merge sort
+
+Sorts a linked list of random numbers with merge sort: it cuts the list in two halves, sorts each, and merges the two sorted halves into one by taking the smaller first number of the two again and again. It measures walking and relinking a long list whose nodes end up scattered in memory, and building and freeing its nodes. After Koka's [msort](https://github.com/koka-lang/koka/blob/dev/test/fip/src/msort/msort-std.kk).
+
+The argument is the length n of the list. The numbers are unsigned 32-bit, made by `x = x * 22695477 + 1` from `x = 1`, wrapping, and the list holds them in the order made or its reverse. A list of fewer than two numbers is sorted; a longer one is cut after its first n / 2 numbers, rounded down, and where the halves' first numbers are equal the merge takes the first half's. The program prints the smallest number, the number at position n / 2 counting from 0, and the largest, of the sorted list.
+
+C, Rust, Go and Zig allocate each node on its own, with `malloc`, in a `Box`, with `&node{}` and from Zig's general allocator, sort by relinking the nodes, and free them as they walk the sorted list, where Go leaves them to its collector. Goose keeps the nodes in one array and links them with references. In Faun the list is a type of two cases, `End` and `Link`, and never changes: cutting it builds the first half anew, and a merge builds new links, where counting references lets it reuse a link no other list holds.

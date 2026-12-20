@@ -1,0 +1,5 @@
+origin = "hbench"
+patterns = ["maps", "integers"]
+check = 1000
+quick = 100_000
+full = 3_000_000

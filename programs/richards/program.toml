@@ -1,0 +1,5 @@
+origin = "are-we-fast-yet"
+patterns = ["dispatch"]
+check = 10_000
+quick = 1_000_000
+full = 20_000_000

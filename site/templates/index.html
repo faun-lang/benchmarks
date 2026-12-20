@@ -12,7 +12,7 @@
 <h2 id="fastest">Run time by program</h2>
 {{ macros::strip(spread=data.spread) }}
 
-<h2 id="kinds">By kind of work{{ macros::tip(text="Run time as a multiple of " ~ base ~ "'s. Each program has one focus, the kind of work it mostly does, assigned by us in its suite's suite.toml. A focus's figure is the mean of each suite's mean of its programs of that focus, so that no suite counts for more than another.", about="kinds of work") }}</h2>
-{{ macros::table(t=data.kinds, kind="multiples heat", less="faster than " ~ base, more="slower") }}
+<h2 id="patterns">By pattern{{ macros::tip(text="Run time as a multiple of " ~ base ~ "'s. Each program names the kinds of work it does, its patterns, in its program.toml. A pattern's figure is the geometric mean of the programs that do it, so a program can count in several rows.", about="patterns") }}</h2>
+{{ macros::table(t=data.by_pattern, kind="multiples heat", less="faster than " ~ base, more="slower") }}
 </main>
 {% endblock %}

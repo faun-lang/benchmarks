@@ -1,0 +1,5 @@
+origin = "everyday"
+patterns = ["dispatch", "recursion", "allocation"]
+check = 8
+quick = 17
+full = 22

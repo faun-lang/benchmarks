@@ -171,13 +171,13 @@ document.addEventListener("DOMContentLoaded", () => {
       const language = track.closest("tr").querySelector("th").textContent.trim();
       let at = -1;
       const about = (dot) => (into) => {
-        const [title, suite, page] = programs[Number(dot.dataset.i)];
+        const [title, origin, page] = programs[Number(dot.dataset.i)];
         text(into, dot.dataset.v, "strong").className = "value";
         const link = document.createElement("a");
         link.href = `${base}${page}`;
         link.textContent = title;
         text(into, "", "p").append(link);
-        text(into, `${suite} · ${language}`).className = "muted";
+        text(into, `${origin} · ${language}`).className = "muted";
         if (dot.classList.contains("off")) {
           const low = parseFloat(dot.style.left) < 50;
           const edge = `${low ? "1/" : ""}${figure.dataset.span}×`;
@@ -224,28 +224,19 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // The choice of measure, and of suites or focuses: the view is shown in
-  // place, and its fragment kept in the address so that it can be linked.
+  // The choice of measure: the view is shown in place, and its fragment kept
+  // in the address so that it can be linked.
   for (const switcher of document.querySelectorAll(".switcher")) {
     const views = [...switcher.querySelectorAll(".view")];
     const measures = [...switcher.querySelectorAll("[data-measure]")];
-    const groups = [...switcher.querySelectorAll("[data-group]")];
     switcher.classList.add("js");
     const select = (id) => {
       const view = views.find((view) => view.id === id) || switcher.querySelector(".view.default");
-      const group = view.id.endsWith("-focus") ? "focus" : "";
-      const measure = view.id.slice(3, group ? -6 : undefined);
+      const measure = view.id.slice(3);
       for (const other of views) other.classList.toggle("shown", other === view);
-      for (const tab of measures) {
-        tab.toggleAttribute("aria-current", tab.dataset.measure === measure);
-        tab.href = `#by-${tab.dataset.measure}${group ? "-focus" : ""}`;
-      }
-      for (const tab of groups) {
-        tab.toggleAttribute("aria-current", tab.dataset.group === group);
-        tab.href = `#by-${measure}${tab.dataset.group ? "-focus" : ""}`;
-      }
+      for (const tab of measures) tab.toggleAttribute("aria-current", tab.dataset.measure === measure);
     };
-    for (const tab of [...measures, ...groups]) {
+    for (const tab of measures) {
       tab.addEventListener("click", (event) => {
         event.preventDefault();
         const id = tab.getAttribute("href").slice(1);

@@ -1,0 +1,51 @@
+# The expression problem: three kinds of expression, three operations on them.
+
+import std.host {Host}
+
+Expr : [Number(U64), Add(Expr, Expr), Multiply(Expr, Expr)].(
+  count : Expr -> Nat
+  count(Number(_)) -> 1
+  count(Add(a, b)) -> 1 + a.count() + b.count()
+  count(Multiply(a, b)) -> 1 + a.count() + b.count()
+
+  evaluate : Expr -> U64
+  evaluate(Number(n)) -> n
+  evaluate(Add(a, b)) -> a.evaluate() + b.evaluate()
+  evaluate(Multiply(a, b)) -> a.evaluate() * b.evaluate()
+
+  simplify : Expr -> Expr
+  simplify(Number(n)) -> Number(n)
+  simplify(Add(a, b)) -> (a.simplify(), b.simplify()) is (
+    (Number(0), b) then b
+    (a, Number(0)) then a
+    (a, b) then Add(a, b)
+  )
+  simplify(Multiply(a, b)) -> (a.simplify(), b.simplify()) is (
+    (Number(0), _) then Number(0)
+    (_, Number(0)) then Number(0)
+    (Number(1), b) then b
+    (a, Number(1)) then a
+    (a, b) then Multiply(a, b)
+  )
+)
+
+next : U64 -> U64
+next(seed) -> seed * 6364136223846793005 + 1442695040888963407
+
+build : (Nat, U64) -> Expr
+build(0, seed) -> Number((seed >> 33) % 4)
+build(depth, seed) -> (
+  a = build(depth - 1, next(seed))
+  b = build(depth - 1, next(seed + 1))
+  if (seed >> 40) % 2 == 0 then Add(a, b) else Multiply(a, b)
+)
+
+main! : Host => []
+main!(host) -> (
+  depth = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1)
+  expr = build(depth, 1)
+  simple = expr.simplify()
+  host.println!("${expr.count()} parts make ${expr.evaluate()}")
+  host.println!("${simple.count()} parts make ${simple.evaluate()}")
+  host.exit!(0)
+)

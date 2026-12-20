@@ -1,0 +1,44 @@
+# Blur: soften a square image of bytes 64 times, each pixel with the eight around it.
+
+import std.host {Host}
+
+# The xorshift64 state after `state`.
+next : U64 -> U64
+next(state) -> (
+  state = state ^ (state << 13)
+  state = state ^ (state >> 7)
+  state ^ (state << 17)
+)
+
+pixel : (List(U8), Nat) -> Nat
+pixel(image, i) -> image.get(i).ok_or(0).to_nat()
+
+# The pixel at `i` of `image`, `n` across, averaged with the eight around it:
+# itself four times, those beside it twice and the corners once.
+softened : (List(U8), Nat, Nat) -> U8
+softened(image, n, i) -> (
+  sum = pixel(image, i - n - 1) + 2 * pixel(image, i - n) + pixel(image, i - n + 1) +
+    2 * pixel(image, i - 1) + 4 * pixel(image, i) + 2 * pixel(image, i + 1) +
+    pixel(image, i + n - 1) + 2 * pixel(image, i + n) + pixel(image, i + n + 1)
+  U8.wrap(sum / 16)
+)
+
+# `to` with each pixel inside its edge replaced by `from`'s, softened.
+blur : (List(U8), List(U8), Nat) -> List(U8)
+blur(from, to, n) -> to.enumerate().map(|(i, old)| (
+  (x, y) = (i % n, i / n)
+  if x > 0 & x + 1 < n & y > 0 & y + 1 < n then softened(from, n, i) else old
+))
+
+main! : Host => []
+main!(host) -> (
+  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1024)
+  a = List.range(n * n).trail(12345, |state, _| next(state)).map(U8.wrap)
+  b = List.repeat(0, n * n)
+  (a, _) = 32.times((a, b), |(a, b)| (
+    b = blur(a, b, n)
+    (blur(b, a, n), b)
+  ))
+  host.println!("${a.fold(0, |total, pixel| total + pixel.to_nat())}")
+  host.exit!(0)
+)

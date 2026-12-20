@@ -8,7 +8,7 @@
 {{ macros::preview(shown=data.preview) }}
 {% for view in data.tuned %}
 <h2 id="{{ view.language }}">{{ view.version }}</h2>
-<p class="muted note"><strong>{{ view.mean }}</strong> as fast as plain {{ view.name }}, faster on {{ view.faster }} of {{ view.count }} programs.</p>
+<p class="muted note"><strong>{{ view.mean }}</strong> as fast as plain {{ view.name }}, faster on {{ view.faster }} of {{ view.count }} program{{ view.count | pluralize }}.</p>
 {{ macros::bars(rows=view.rows, less="slower", more="faster") }}
 {% else %}
 <p class="muted">No program has a tuned version yet.</p>

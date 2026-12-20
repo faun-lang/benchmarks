@@ -1,0 +1,105 @@
+# Json: parse a JSON document again and again into a tree of values.
+
+Json : [Null, Bool(Bool), Number(Int), String(Str), Array(List(Json)), Object(List((Str, Json)))]
+
+Parsed(a) = Result((a, List(U8)), [Malformed])
+
+is_space : U8 -> Bool
+is_space(byte) -> byte is (' ' | '\n' | '\r' | '\t')
+
+parse : List(U8) -> Result(Json, [Malformed])
+parse(text) -> (
+  (json, rest) = value(text)?
+  rest.all(is_space) else return Err(Malformed)
+  Ok(json)
+)
+
+# The value `text` starts with, and the text after it.
+value : List(U8) -> Parsed(Json)
+value(text) -> text.drop_while(is_space) is (
+  ['n', 'u', 'l', 'l', *rest] then Ok((Null, rest))
+  ['t', 'r', 'u', 'e', *rest] then Ok((Bool(True), rest))
+  ['f', 'a', 'l', 's', 'e', *rest] then Ok((Bool(False), rest))
+  ['"', *rest] then (
+    (string, rest) = string(rest)?
+    Ok((String(string), rest))
+  )
+  ['[', *rest] then rest.drop_while(is_space) is (
+    [']', *rest] then Ok((Array([]), rest))
+    rest then array(rest, [])
+  )
+  ['{', *rest] then rest.drop_while(is_space) is (
+    ['}', *rest] then Ok((Object([]), rest))
+    rest then object(rest, [])
+  )
+  rest then number(rest)
+)
+
+# The rest of an array, `items` those before.
+array : (List(U8), List(Json)) -> Parsed(Json)
+array(text, items) -> (
+  (item, text) = value(text)?
+  items = items.append(item)
+  text.drop_while(is_space) is (
+    [',', *rest] then array(rest, items)
+    [']', *rest] then Ok((Array(items), rest))
+    _ then Err(Malformed)
+  )
+)
+
+# The rest of an object, `members` those before.
+object : (List(U8), List((Str, Json))) -> Parsed(Json)
+object(text, members) -> (
+  text.drop_while(is_space) is ['"', *text] else return Err(Malformed)
+  (name, text) = string(text)?
+  text.drop_while(is_space) is [':', *text] else return Err(Malformed)
+  (item, text) = value(text)?
+  members = members.append((name, item))
+  text.drop_while(is_space) is (
+    [',', *rest] then object(rest, members)
+    ['}', *rest] then Ok((Object(members), rest))
+    _ then Err(Malformed)
+  )
+)
+
+# A string after its opening quote.
+string : List(U8) -> Parsed(Str)
+string(text) -> (
+  bytes = text.take_while(|byte| byte != '"')
+  text.drop(bytes.len()) is ['"', *rest] else return Err(Malformed)
+  Ok((Str.from_utf8(bytes).err_as(Malformed)?, rest))
+)
+
+number : List(U8) -> Parsed(Json)
+number(text) -> (
+  digits = text.take_while(|byte| byte == '-' | byte.is_digit())
+  Ok((Number(Int.from_utf8(digits).err_as(Malformed)?), text.drop(digits.len())))
+)
+
+Totals = {values: Nat, bytes: Nat, sum: Int}
+
+# Count a value and everything in it: the bytes of each string and name,
+# and each number.
+add : (Totals, Json) -> Totals
+add(totals, json) -> (
+  totals = {values: totals.values + 1, *totals}
+  json is (
+    Number(number) then {sum: totals.sum + number, *totals}
+    String(string) then {bytes: totals.bytes + string.len(), *totals}
+    Array(items) then items.fold(totals, add)
+    Object(members) then members.fold(totals, |totals, (name, item)| add({bytes: totals.bytes + name.len(), *totals}, item))
+    _ then totals
+  )
+)
+
+main!(host) -> (
+  runs = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1)
+  host.stdin.read_to_str!() is Ok(document) else return host.exit!(1)
+  totals = List.range(runs).try_fold({values: 0, bytes: 0, sum: 0}, |totals, run| (
+    json = parse("[${run},${document}]".to_utf8())?
+    Ok(add(totals, json))
+  ))
+  totals is Ok({values, bytes, sum}) else return host.exit!(1)
+  host.println!("${values} ${bytes} ${sum}")
+  host.exit!(0)
+)
