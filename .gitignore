@@ -7,6 +7,9 @@ __pycache__/
 # Built programs, generated inputs and Go's cache.
 build/
 
+# What `zig fmt` and `zig build` leave beside a source.
+.zig-cache/
+
 # Made by site_data.py from the files that hold it.
 site/content/
 site/data.json
