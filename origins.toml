@@ -8,38 +8,38 @@ description = "This repo's own small programs of everyday kinds, each in every l
 
 [origins.benchmarks-game]
 name = "Benchmarks game"
-description = "Programs from the Computer Language Benchmarks Game: its own where it has the language, and the same programs written here where it has not."
+description = "Programs after the Computer Language Benchmarks Game's: the same work and output, written here plainly in every language."
 upstream = "https://salsa.debian.org/benchmarksgame-team/benchmarksgame"
 website = "https://benchmarksgame-team.pages.debian.net/benchmarksgame/"
 
 [origins.goose-bench]
 name = "Goose bench"
-description = "Goose's benchmarks of building values in place, with tuned C and Rust as Goose's expert tiers."
+description = "After Goose's benchmarks of building values in place, with tuned C and Rust beside the plain versions."
 upstream = "https://github.com/aardappel/goose/tree/master/bench"
 
 [origins.koka]
 name = "Koka"
-description = "Koka's benchmarks of reference counting and reuse in place, and its fully in-place ones."
+description = "After Koka's benchmarks of reference counting and reuse in place: trees and lists built, rebuilt and let go."
 upstream = "https://github.com/koka-lang/koka/tree/master/test/bench"
 website = "https://koka-lang.github.io/koka/doc/index.html"
 
 [origins.are-we-fast-yet]
 name = "Are We Fast Yet"
-description = "Are We Fast Yet's larger programs of objects, closures, arrays and strings, written the same way in every language."
+description = "After Are We Fast Yet's larger programs: a scheduler, a constraint solver, a JSON parser and a puzzle, each written as its language's own people would."
 upstream = "https://github.com/smarr/are-we-fast-yet"
 
 [origins.plb2]
 name = "plb2"
-description = "Attractive Chaos's programming language benchmark v2: small programs written as alike as can be in every language."
+description = "After Attractive Chaos's programming language benchmark v2: a matrix multiplication."
 upstream = "https://github.com/attractivechaos/plb2"
 
 [origins.polybench]
 name = "PolyBench"
-description = "PolyBench/C's loop nests over arrays of doubles: stencils, a factorisation and statistics, each as its loops are written."
+description = "After PolyBench/C's loop nests over arrays of doubles: a stencil."
 upstream = "https://sourceforge.net/projects/polybench/files/"
 website = "https://sourceforge.net/projects/polybench/"
 
 [origins.hbench]
 name = "hbench"
-description = "H's synthetic benchmarks: sieves, hashes, a hash table, a ray tracer, a JSON parser and a regex VM, each the same algorithm in every language."
+description = "After H's benchmarks: shortest paths, a Fourier transform, a hash table, compression, sorting, a ray tracer, a regex machine and SHA-256."
 upstream = "https://github.com/hlangdev/hbench"
