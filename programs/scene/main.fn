@@ -1,0 +1,96 @@
+# Scene: move nodes of a tree that turn and shift what is under them, placing every node anew each frame.
+
+import std.host {Host}
+
+frames = 100
+
+moves = 100
+
+# SplitMix64.
+next_random : U64 -> (U64, U64)
+next_random(state) -> (
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
+)
+
+# The number below `n` that `r` picks.
+below : (U64, Nat) -> Nat
+below(r, n) -> (r % U64.wrap(n)).to_nat()
+
+# A turn by the angle whose cosine and sine are `c` and `s`, then a shift by `x` and `y`.
+Transform : {c: F64, s: F64, x: F64, y: F64}.(
+  identity : Transform
+  identity = Transform({c: 1.0, s: 0.0, x: 0.0, y: 0.0})
+
+  new : U64 -> Transform
+  new(r) -> (
+    a = F64.round_of_nat(below(r, 64)) - 31.5
+    b = F64.round_of_nat(below(r >> 8, 64)) - 31.5
+    length = (a * a + b * b).sqrt()
+    Transform({c: a / length, s: b / length, x: F64.round_of_nat(below(r >> 16, 64)) - 32.0, y: F64.round_of_nat(below(r >> 24, 64)) - 32.0})
+  )
+
+  # `local` carried out, and then `parent`.
+  compose : (Transform, Transform) -> Transform
+  compose(parent, local) -> Transform({
+    c: parent.c * local.c - parent.s * local.s,
+    s: parent.s * local.c + parent.c * local.s,
+    x: parent.c * local.x - parent.s * local.y + parent.x,
+    y: parent.s * local.x + parent.c * local.y + parent.y,
+  })
+)
+
+Node : {local: Transform, world: Transform, children: List(Node)}.(
+  new : (Nat, U64) -> (U64, Node)
+  new(depth, state) -> (
+    (state, r) = next_random(state)
+    count = if depth == 0 then 0 else 1 + below(r >> 32, 4)
+    (state, children) = List.range(count).map_accum(state, |state, _| new(depth - 1, state))
+    (state, Node({local: Transform.new(r), world: Transform.identity, children}))
+  )
+
+  size : Node -> Nat
+  size(Node({children, *})) -> 1 + children.map(.size()).sum()
+
+  # The node `steps` down a random path, stopping at a leaf, given a new transform.
+  moved : (Node, Nat, U64) -> (U64, Node)
+  moved(Node(node), steps, state) -> (
+    (state, r) = next_random(state)
+    if steps == 0 | node.children.is_empty() return (state, Node({local: Transform.new(r), *node}))
+    index = below(r, node.children.len())
+    node.children.get(index) is Ok(child) else return (state, Node(node))
+    (state, child) = child.moved(steps - 1, state)
+    (state, Node({children: node.children.set(index, child), *node}))
+  )
+
+  # Every node placed in the world, its parent being at `parent`, and the sum
+  # of the whole parts of each one's x + y.
+  placed : (Node, Transform) -> (Node, Int)
+  placed(Node(node), parent) -> (
+    world = parent.compose(node.local)
+    here = (world.x + world.y).integer_part().ok_or(0)
+    (sum, children) = node.children.map_accum(here, |sum, child| (
+      (child, part) = child.placed(world)
+      (sum + part, child)
+    ))
+    (Node({world, children, *node}), sum)
+  )
+)
+
+main! : Host => []
+main!(host) -> (
+  depth = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1)
+  (state, scene) = Node.new(depth, U64.wrap(42))
+  (_, _, total) = frames.times((state, scene, 0), |(state, scene, total)| (
+    (state, scene) = moves.times((state, scene), |(state, scene)| (
+      (state, r) = next_random(state)
+      scene.moved(below(r, depth + 1), state)
+    ))
+    (scene, sum) = scene.placed(Transform.identity)
+    (state, scene, total + sum)
+  ))
+  host.println!("${scene.size()} ${total}")
+  host.exit!(0)
+)
