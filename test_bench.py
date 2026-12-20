@@ -500,6 +500,15 @@ class Published(unittest.TestCase):
         entry["source"] = bench.source_digest("n-body", "rust")
         self.assertFalse(bench.current(entry))
 
+    def test_what_a_tool_leaves_hidden_beside_a_source_is_not_of_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = bench.Path(folder)
+            (folder / "main.zig").write_text("pub fn main() void {}\n")
+            (folder / ".zig-cache").mkdir()
+            (folder / ".zig-cache" / "o").write_text("")
+            with unittest.mock.patch.object(bench, "folder_of", lambda _: folder):
+                self.assertEqual(bench.own_files("x", "zig"), [folder / "main.zig"])
+
     def test_a_run_of_one_language_keeps_the_others(self):
         faun = self.run_of("2", "a")
         faun["programs"] = [{"program": "a", "language": "faun"}]

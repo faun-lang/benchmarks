@@ -649,13 +649,17 @@ def version_of(language):
 
 def own_files(program, language):
     """The files a program's build in `language` reads: its source and what
-    that includes, not the other languages' sources or the docs."""
+    that includes, not the other languages' sources or the docs, nor what a
+    tool left hidden beside them, such as Zig's cache."""
     others = {other["source"] for other in LANGUAGES.values()}
     others -= {LANGUAGES[language]["source"]}
     return [
         file
         for file in sorted(folder_of(program).iterdir())
-        if file.suffix not in (".md", ".toml") and file.name not in others
+        if file.is_file()
+        and not file.name.startswith(".")
+        and file.suffix not in (".md", ".toml")
+        and file.name not in others
     ]
 
 
