@@ -719,7 +719,12 @@ def figures(table, language):
     where the program was not."""
     name = LANGUAGES[language]["name"]
     cells = next(
-        (row["cells"] for group in table["groups"] for row in group["rows"] if row["name"] == name),
+        (
+            row["cells"]
+            for group in table["groups"]
+            for row in group["rows"]
+            if row["name"] == name
+        ),
         [None] * len(table["columns"]),
     )
     shown = []
@@ -731,7 +736,9 @@ def figures(table, language):
                 "label": label,
                 "text": text if text == "-" else f"{text} {unit}".strip(),
                 "best": bool(cell and cell["best"]),
-                "tip": " · ".join(filter(None, [heading["tip"], cell and cell.get("tip")])),
+                "tip": " · ".join(
+                    filter(None, [heading["tip"], cell and cell.get("tip")])
+                ),
             }
         )
     return shown
@@ -1330,7 +1337,8 @@ def data(results):
                 "table": tables[program],
                 "ran": ran_table(entries[program]),
                 "sources": [
-                    source(program, language) | {"figures": figures(tables[program], language)}
+                    source(program, language)
+                    | {"figures": figures(tables[program], language)}
                     for language in written_in(program, LANGUAGES)
                 ],
             }
