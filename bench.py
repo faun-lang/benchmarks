@@ -1506,7 +1506,7 @@ def main():
     progress.take_published(RESULTS)
     results = run(programs, languages, progress)
     RESULTS.mkdir(exist_ok=True)
-    stamp = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%d-%H%M")
+    stamp = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%d-%H%M%S")
     (RESULTS / f"{stamp}.json").write_text(json.dumps(results, indent=2) + "\n")
     path.unlink(missing_ok=True)
 
