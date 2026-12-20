@@ -1,4 +1,4 @@
-// Binary trees: build perfect binary trees and count their nodes, each node in a Box.
+// Binary trees: build perfect binary trees and count their nodes.
 
 struct Node {
     children: Option<(Box<Node>, Box<Node>)>,

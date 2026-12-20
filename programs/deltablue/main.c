@@ -1,4 +1,4 @@
-// DeltaBlue: an incremental constraint solver, on a chain of equalities and on scaled pairs.
+// DeltaBlue: solve constraints incrementally, on a chain of equalities and on scaled pairs.
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -196,12 +196,12 @@ static void remove_constraint(Constraint *c) {
 }
 
 static Constraint *constrain(Constraint c) {
-    Constraint *made_one = malloc(sizeof *made_one);
-    *made_one = c;
-    push(&made, made_one);
-    attach(made_one);
-    add(made_one);
-    return made_one;
+    Constraint *constraint = malloc(sizeof *constraint);
+    *constraint = c;
+    push(&made, constraint);
+    attach(constraint);
+    add(constraint);
+    return constraint;
 }
 
 static Constraint *edit(Variable *v) {

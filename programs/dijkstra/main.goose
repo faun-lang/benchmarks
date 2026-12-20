@@ -1,4 +1,4 @@
-// Dijkstra: shortest paths from one node through a random graph, by a binary heap.
+// Dijkstra: find the shortest paths from one node through a random graph with a binary heap.
 import std;
 import os;
 
@@ -33,7 +33,7 @@ fn main() {
     heap.push(Entry { distance: 0, node: 0 });
     while heap.len > 0 {
         let nearest = heap.heap_pop() { a, b => a.distance < b.distance };
-        // A node is pushed again each time a shorter way to it is found.
+        // A node is pushed again each time a shorter path to it is found.
         if nearest.distance > distances[nearest.node] { continue; }
         for edge in edges[nearest.node * degree..(nearest.node + 1) * degree] {
             let distance = nearest.distance + edge.weight;

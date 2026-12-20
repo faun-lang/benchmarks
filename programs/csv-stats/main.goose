@@ -1,4 +1,4 @@
-// CSV stats: the mean and standard deviation of each column of readings.
+// CSV stats: print the mean and standard deviation of each column of weather readings.
 import std;
 import math;
 import os;
@@ -31,13 +31,13 @@ fn main() {
     for name, column in names {
         var count = 0;
         var sum = 0.0;
-        for r in readings {
-            if r.column == column { count += 1; sum += r.value; }
+        for reading in readings {
+            if reading.column == column { count += 1; sum += reading.value; }
         }
         let mean = sum / count as f64;
         var squares = 0.0;
-        for r in readings {
-            if r.column == column { squares += (r.value - mean) * (r.value - mean); }
+        for reading in readings {
+            if reading.column == column { squares += (reading.value - mean) * (reading.value - mean); }
         }
         var line: u8[>..] = [];
         line.append(name);

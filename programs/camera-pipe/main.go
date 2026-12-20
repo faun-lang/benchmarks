@@ -27,8 +27,8 @@ func nextRandom(state *uint64) uint64 {
 func generate(n int) []uint16 {
 	raw := make([]uint16, 0, n*n)
 	var state uint64
-	for y := 0; y < n; y++ {
-		for x := 0; x < n; x++ {
+	for y := range n {
+		for x := range n {
 			var base int
 			if x%2 == y%2 {
 				base = 32 + 768*y/n
@@ -116,8 +116,8 @@ func main() {
 	p := (n - 4) / 2
 	gr, rr := make([]uint16, p*p), make([]uint16, p*p)
 	bb, gb := make([]uint16, p*p), make([]uint16, p*p)
-	for y := 0; y < p; y++ {
-		for x := 0; x < p; x++ {
+	for y := range p {
+		for x := range p {
 			i, rx, ry := y*p+x, 2*x+2, 2*y+2
 			gr[i] = suppressed(raw, n, rx, ry)
 			rr[i] = suppressed(raw, n, rx+1, ry)
@@ -174,7 +174,7 @@ func main() {
 	blurred := func(i int) int32 { return avg(avg(pixel(i-3*m), pixel(i+3*m)), pixel(i)) }
 	for y := 1; y < m-1; y++ {
 		for x := 1; x < m-1; x++ {
-			for c := 0; c < 3; c++ {
+			for c := range 3 {
 				i := (y*m+x)*3 + c
 				unsharp := avg(avg(blurred(i-3), blurred(i+3)), blurred(i))
 				v := uint64(min(max(2*pixel(i)-unsharp, 0), 255))

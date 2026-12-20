@@ -43,5 +43,4 @@ int main(void) {
     while (scanf("%" SCNu64, &number) == 1) tree = insert(tree, number);
     printf("size %zu\nheight %zu\n", size(tree), height(tree));
     free_tree(tree);
-    return 0;
 }
