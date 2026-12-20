@@ -146,6 +146,7 @@ cc -O3 -march=x86-64-v3 -ffp-contract=off -s goose.c -o "$0" -pthread -lm -ldl
   "{output}",
 ]
 version = ["goose", "version"]
+grammar = "goose"
 
 [languages.faun]
 name = "Faun"
