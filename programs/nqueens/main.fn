@@ -1,23 +1,23 @@
 # Nqueens: count the ways to place n queens on an n by n board, a row at a time.
 
 # The column of the queen in each row so far, the latest first.
-Placement : [Empty, Queen(Nat, Placement)].(
+Placement : [Empty, Queen(U32, Placement)].(
   # Whether a queen in `column` is safe from this placement's queens, the
   # first of them `rows` rows away.
-  is_safe : (Placement, Nat, Nat) -> Bool
+  is_safe : (Placement, U32, U32) -> Bool
   is_safe(Empty, _, _) -> True
   is_safe(Queen(queen, before), column, rows) ->
     column != queen & column != queen + rows & column + rows != queen & before.is_safe(column, rows + 1)
 )
 
-extended : (List(Placement), Nat) -> List(Placement)
+extended : (List(Placement), U32) -> List(Placement)
 extended(placements, size) -> placements.flat_map(|placement|
-  List.range(size).filter(|column| placement.is_safe(column, 1)).map(|column| Queen(column, placement))
+  List.range(size.to_nat()).map(U32.wrap).filter(|column| placement.is_safe(column, 1)).map(|column| Queen(column, placement))
 )
 
 main!(host) -> (
   size = host.args!().get(1).and_then(Nat.from_utf8).ok_or(8)
-  placements = List.range(size).fold([Empty], |placements, _| extended(placements, size))
+  placements = List.range(size).fold([Empty], |placements, _| extended(placements, U32.wrap(size)))
   host.println!("${placements.len()}")
   host.exit!(0)
 )
