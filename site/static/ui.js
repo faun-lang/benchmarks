@@ -324,8 +324,8 @@ document.addEventListener("DOMContentLoaded", () => {
           element("div", { role: "tablist", "aria-label": "Language" }, ...tabs),
           element("span", { class: "about" }, lines, link),
         ),
-        element("div", { class: "body", id, role: "tabpanel", tabindex: "0" }, gutter, body),
         figures,
+        element("div", { class: "body", id, role: "tabpanel", tabindex: "0" }, gutter, body),
       );
     };
     code.querySelector(".panes").replaceWith(element("div", { class: "compare" }, pane(first), pane(second)));
