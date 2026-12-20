@@ -1,0 +1,104 @@
+# Bedcov: find how much of each query interval a sorted array of intervals, indexed as a tree, covers.
+
+import std.host {Host}
+
+# `max` is the largest end in the subtree under the interval.
+Interval = {start: Nat, end: Nat, max: Nat}
+
+none = {start: 0, end: 0, max: 0}
+
+next_random : U64 -> (U64, U64)
+next_random(state) -> (
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
+)
+
+draw : U64 -> (U64, Interval)
+draw(state) -> (
+  (state, start) = next_random(state)
+  (state, length) = next_random(state)
+  start = (start >> 36).to_nat()
+  (state, {start, end: start + (length >> 50).to_nat(), max: 0})
+)
+
+at : (List(Interval), Nat) -> Interval
+at(a, i) -> a.get(i).ok_or(none)
+
+# Sets the `max` of each node at level k and above, given the last node on the
+# tree's right edge and its `max`, which stand in for a right child past the
+# end. Returns the root's level.
+levels : (List(Interval), Nat, Nat, Nat) -> (List(Interval), Nat)
+levels(a, k, _, _) if 1 << k > a.len() then (a, k - 1)
+levels(a, k, last_i, last) -> (
+  (n, half) = (a.len(), 1 << (k - 1))
+  a = List.range((n + 2 * half) / (4 * half)).fold(a, |a, m| (
+    i = 2 * half - 1 + 4 * half * m
+    right = if i + half < n then at(a, i + half).max else last
+    node = at(a, i)
+    a.set(i, {max: node.end.max(at(a, i - half).max).max(right), *node})
+  ))
+  last_i = if ((last_i >> k) & 1) == 1 then last_i - half else last_i + half
+  last = if last_i < n then last.max(at(a, last_i).max) else last
+  levels(a, k + 1, last_i, last)
+)
+
+# Sorts the intervals and sets each one's `max`, the sorted list read as a
+# complete binary tree whose leaves are the even positions.
+build : List(Interval) -> (List(Interval), Nat)
+build(intervals) -> (
+  a = intervals.sort_on(.start)
+  a = List.range((a.len() + 1) / 2).fold(a, |a, j| a.update(2 * j, |leaf| {max: leaf.end, *leaf}))
+  last_i = (a.len() - 1) / 2 * 2
+  levels(a, 1, last_i, at(a, last_i).end)
+)
+
+# The hits with the intervals from i up to `past` that overlap q, in a small subtree.
+scan : (List(Interval), Nat, Nat, Interval, List(Interval)) -> List(Interval)
+scan(_, i, past, _, hits) if i >= past then hits
+scan(a, i, past, q, hits) -> (
+  node = at(a, i)
+  if node.start >= q.end return hits
+  scan(a, i + 1, past, q, if q.start < node.end then hits.append(node) else hits)
+)
+
+# The hits with the intervals under node x, at level k, that overlap q, in order.
+query : (List(Interval), Nat, Nat, Interval, List(Interval)) -> List(Interval)
+query(a, x, k, q, hits) if k <= 3 then (
+  first = (x >> k) << k
+  scan(a, first, (first + (2 << k) - 1).min(a.len()), q, hits)
+)
+query(a, x, k, q, hits) -> (
+  half = 1 << (k - 1)
+  hits = if x - half >= a.len() | at(a, x - half).max > q.start then query(a, x - half, k - 1, q, hits) else hits
+  if x >= a.len() return hits
+  node = at(a, x)
+  if node.start >= q.end return hits
+  query(a, x + half, k - 1, q, if q.start < node.end then hits.append(node) else hits)
+)
+
+# How much of q the hits cover. They come sorted by start, so they merge into runs from left to right.
+coverage : (Interval, List(Interval)) -> Nat
+coverage(_, []) -> 0
+coverage(q, [first, *rest]) -> (
+  (covered, from, to) = rest.fold((0, first.start.max(q.start), first.end.min(q.end)), |(covered, from, to), hit| (
+    (start, end) = (hit.start.max(q.start), hit.end.min(q.end))
+    if start > to then (covered + to - from, start, end) else (covered, from, to.max(end))
+  ))
+  covered + to - from
+)
+
+main! : Host => []
+main!(host) -> (
+  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000000)
+  (state, index) = List.range(n).map_accum(U64.wrap(11), |state, _| draw(state))
+  (_, queries) = List.range(n).map_accum(state, |state, _| draw(state))
+  (index, root) = build(index)
+  (overlaps, covered) = queries.fold((0, 0), |(overlaps, covered), q| (
+    hits = query(index, (1 << root) - 1, root, q, [])
+    (overlaps + hits.len(), covered + coverage(q, hits))
+  ))
+  host.println!("${overlaps} ${covered}")
+  host.exit!(0)
+)

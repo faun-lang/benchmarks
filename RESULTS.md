@@ -14,7 +14,7 @@ Each language's compiler, as it names itself, and the command that builds a prog
 - **Go**, go version go1.27.4 linux/amd64: `go build '-ldflags=-s -w' -o '{output}' main.go`
 - **Zig**, zig 0.17.1: `zig build-exe -O ReleaseFast -mcpu=x86_64_v3 -fstrip '-femit-bin={output}' main.zig`
 - **Goose**, goose 052dc6f (runtime 7dae532b125a): `sed -E -i 's|^(let [A-Z]+ = )[0-9]+(;.*// BENCH_N)|\1{size}\2|' main.goose; goose -O2 --standalone -o goose.c main.goose; cc -O3 -march=x86-64-v3 -ffp-contract=off -s goose.c -o {output} -pthread -lm -ldl`
-- **Faun**, faun 0.1.0 (3c876bf): `faun build --level=x86-64-v3 main.fn -o '{output}'`
+- **Faun**, faun 0.1.0 (11efeaf): `faun build --level=x86-64-v3 main.fn -o '{output}'`
 
 ## Across patterns
 
@@ -24,16 +24,16 @@ Time:
 
 |            | C    | C++  | Rust | Go   | Zig  | Goose | Faun |
 | ---------- | ---- | ---- | ---- | ---- | ---- | ----- | ---- |
-| Integers   | 1.00 | 0.52 | 1.00 | 1.34 | 1.23 | 1.23  | 1.78 |
-| Floats     | 1.00 | -    | 1.04 | 1.44 | 1.15 | 1.24  | 1.76 |
-| Arrays     | 1.00 | 0.86 | 1.07 | 1.50 | 1.13 | 1.26  | 1.97 |
-| Allocation | 1.00 | 0.99 | 1.25 | 1.33 | 1.01 | 0.53  | 1.21 |
-| Strings    | 1.00 | 1.12 | 0.99 | 1.04 | 0.70 | 0.61  | 1.37 |
-| Maps       | 1.00 | 1.17 | 1.12 | 1.76 | 0.72 | 0.81  | 1.35 |
-| Recursion  | 1.00 | 1.07 | 1.33 | 1.33 | 1.20 | 0.54  | 1.59 |
+| Integers   | 1.00 | 0.52 | 0.91 | 1.27 | 1.09 | 1.03  | 2.22 |
+| Floats     | 1.00 | -    | 1.10 | 1.51 | 1.11 | 1.04  | 2.23 |
+| Arrays     | 1.00 | 0.86 | 1.01 | 1.40 | 1.14 | 1.03  | 2.47 |
+| Allocation | 1.00 | 0.99 | 1.30 | 1.48 | 1.19 | 0.58  | 1.65 |
+| Strings    | 1.00 | 1.12 | 0.99 | 0.99 | 0.77 | 0.74  | 1.80 |
+| Maps       | 1.00 | 1.17 | 1.21 | 1.91 | 0.94 | 0.83  | 1.58 |
+| Recursion  | 1.00 | 1.07 | 1.27 | 1.36 | 1.27 | 0.58  | 1.84 |
 | Dispatch   | 1.00 | 1.06 | 0.99 | 1.26 | 0.76 | 0.55  | 1.50 |
 | I/O        | 1.00 | 0.93 | 0.86 | 1.09 | 0.54 | 0.63  | 1.03 |
-| mean       | 1.00 | 0.99 | 1.08 | 1.38 | 0.94 | 0.83  | 1.58 |
+| mean       | 1.00 | 0.99 | 1.06 | 1.40 | 1.00 | 0.85  | 1.92 |
 
 Instructions:
 
@@ -45,16 +45,16 @@ Memory:
 
 |            | C    | C++  | Rust | Go   | Zig  | Goose | Faun |
 | ---------- | ---- | ---- | ---- | ---- | ---- | ----- | ---- |
-| Integers   | 1.00 | 0.16 | 1.00 | 1.27 | 0.69 | 0.99  | 0.36 |
-| Floats     | 1.00 | -    | 1.01 | 0.97 | 0.41 | 1.02  | 0.25 |
-| Arrays     | 1.00 | 0.70 | 0.87 | 1.09 | 0.52 | 1.01  | 0.93 |
-| Allocation | 1.00 | 1.03 | 0.93 | 1.12 | 0.64 | 0.53  | 0.46 |
-| Strings    | 1.00 | 1.66 | 1.48 | 4.05 | 0.67 | 2.78  | 3.51 |
-| Maps       | 1.00 | 1.36 | 1.88 | 4.04 | 1.66 | 3.78  | 4.75 |
-| Recursion  | 1.00 | 1.36 | 0.94 | 1.15 | 0.61 | 0.58  | 0.87 |
+| Integers   | 1.00 | 0.16 | 0.95 | 1.23 | 0.64 | 0.96  | 0.48 |
+| Floats     | 1.00 | -    | 1.01 | 1.09 | 0.55 | 0.98  | 0.39 |
+| Arrays     | 1.00 | 0.70 | 0.93 | 1.22 | 0.63 | 1.00  | 0.83 |
+| Allocation | 1.00 | 1.03 | 0.93 | 1.25 | 0.82 | 0.58  | 0.68 |
+| Strings    | 1.00 | 1.66 | 1.41 | 3.10 | 0.80 | 2.52  | 4.04 |
+| Maps       | 1.00 | 1.36 | 1.53 | 2.86 | 1.33 | 2.34  | 2.95 |
+| Recursion  | 1.00 | 1.36 | 0.98 | 1.45 | 0.64 | 0.67  | 0.64 |
 | Dispatch   | 1.00 | 1.43 | 1.10 | 1.89 | 0.81 | 1.59  | 0.84 |
 | I/O        | 1.00 | 1.65 | 1.61 | 3.32 | 0.59 | 4.28  | 5.77 |
-| mean       | 1.00 | 1.13 | 1.06 | 1.51 | 0.57 | 1.18  | 0.71 |
+| mean       | 1.00 | 1.13 | 1.03 | 1.43 | 0.63 | 1.10  | 0.75 |
 
 ## Plain and tuned
 
@@ -67,7 +67,7 @@ How many times faster each tuned version runs than its language's plain one, on 
 
 ## Everyday programs
 
-[Everyday programs](origins/everyday), as its README says. Measured 2026-12-20. Each language's figures as a multiple of C's on each program:
+[Everyday programs](origins/everyday), as its README says. Measured 2026-12-20 with faun 0.1.0 (3c876bf). Each language's figures as a multiple of C's on each program:
 
 Time:
 
@@ -524,7 +524,7 @@ Compiling, and the binary:
 
 ## Benchmarks game
 
-[Benchmarks game](origins/benchmarks-game), as its README says. Measured 2026-12-20. Each language's figures as a multiple of C's on each program:
+[Benchmarks game](origins/benchmarks-game), as its README says. Measured 2026-12-20 with faun 0.1.0 (3c876bf). Each language's figures as a multiple of C's on each program:
 
 Time:
 
@@ -737,7 +737,7 @@ Compiling, and the binary:
 
 ## Goose bench
 
-[Goose bench](origins/goose-bench), as its README says. Measured 2026-12-20. Each language's figures as a multiple of C's on each program:
+[Goose bench](origins/goose-bench), as its README says. Measured 2026-12-20 with faun 0.1.0 (3c876bf). Each language's figures as a multiple of C's on each program:
 
 Time:
 
@@ -788,7 +788,7 @@ Compiling, and the binary:
 
 ## Koka
 
-[Koka](origins/koka), as its README says. Measured 2026-12-20. Each language's figures as a multiple of C's on each program:
+[Koka](origins/koka), as its README says. Measured 2026-12-20 with faun 0.1.0 (3c876bf). Each language's figures as a multiple of C's on each program:
 
 Time:
 
@@ -918,24 +918,26 @@ Compiling, and the binary:
 
 ## Are We Fast Yet
 
-[Are We Fast Yet](origins/are-we-fast-yet), as its README says. Measured 2026-12-20. Each language's figures as a multiple of C's on each program:
+[Are We Fast Yet](origins/are-we-fast-yet), as its README says. Measured 2026-12-20 with faun 0.1.0 (3c876bf). Each language's figures as a multiple of C's on each program:
 
 Time:
 
 |           | C    | Rust | Go   | Zig  | Goose | Faun  |
 | --------- | ---- | ---- | ---- | ---- | ----- | ----- |
+| cd        | 1.00 | 1.20 | 1.77 | 1.06 | 0.44  | 2.13  |
 | deltablue | 1.00 | 0.95 | 1.45 | 1.16 | 0.77  | 1.73  |
-| json      | 1.00 | 0.99 | 1.50 | 0.73 | 0.40  | 0.72  |
+| havlak    | 1.00 | 1.13 | 1.41 | 2.70 | 0.41  | 4.49  |
 | richards  | 1.00 | 1.21 | 1.75 | 1.15 | 1.07  | 19.61 |
 | towers    | 1.00 | 2.40 | 2.27 | 1.97 | 1.61  | 6.08  |
-| mean      | 1.00 | 1.29 | 1.72 | 1.17 | 0.85  | 3.49  |
+| mean      | 1.00 | 1.30 | 1.71 | 1.49 | 0.75  | 4.56  |
 
 Instructions:
 
 |           |
 | --------- |
+| cd        |
 | deltablue |
-| json      |
+| havlak    |
 | richards  |
 | towers    |
 | mean      |
@@ -944,11 +946,36 @@ Memory:
 
 |           | C    | Rust | Go   | Zig  | Goose | Faun |
 | --------- | ---- | ---- | ---- | ---- | ----- | ---- |
+| cd        | 1.00 | 1.02 | 1.78 | 1.57 | 0.59  | 1.38 |
 | deltablue | 1.00 | 0.92 | 1.73 | 2.06 | 0.73  | 1.38 |
-| json      | 1.00 | 1.04 | 2.98 | 0.37 | 0.95  | 0.16 |
+| havlak    | 1.00 | 1.34 | 4.49 | 2.27 | 1.17  | 1.38 |
 | richards  | 1.00 | 1.00 | 0.88 | 0.25 | 1.00  | 0.05 |
 | towers    | 1.00 | 1.00 | 2.93 | 0.25 | 0.99  | 0.02 |
-| mean      | 1.00 | 0.99 | 1.91 | 0.47 | 0.91  | 0.13 |
+| mean      | 1.00 | 1.05 | 2.05 | 0.86 | 0.87  | 0.32 |
+
+### cd, 30,000
+
+Running, and the source:
+
+|       | Time (s) | Times | Instr. | RSS (MB) | Lines | gz (B) |
+| ----- | -------- | ----- | ------ | -------- | ----- | ------ |
+| C     | 1.10     | 2.27  | -      | 18.5     | 156   | 1,962  |
+| Rust  | 1.32     | 2.72  | -      | 18.9     | 152   | 1,567  |
+| Go    | 1.94     | 4.01  | -      | 32.9     | 118   | 1,333  |
+| Zig   | 1.16     | 2.40  | -      | 29.0     | 137   | 1,797  |
+| Goose | 0.48     | 1.00  | -      | 11.0     | 116   | 1,504  |
+| Faun  | 2.34     | 4.84  | -      | 25.4     | 108   | 1,732  |
+
+Compiling, and the binary:
+
+|       | Time (ms) | CPU (ms) | Instr. | Mem. (B) | Binary (kB) |
+| ----- | --------- | -------- | ------ | -------- | ----------- |
+| C     | 175       | 172      | -      | -        | 19          |
+| Rust  | 346       | 508      | -      | -        | 398         |
+| Go    | 105       | 164      | -      | -        | 1,532       |
+| Zig   | 3,608     | 3,596    | -      | -        | 247         |
+| Goose | 445       | 443      | -      | -        | 23          |
+| Faun  | 167       | 166      | -      | -        | 43          |
 
 ### deltablue, 500,000
 
@@ -974,29 +1001,29 @@ Compiling, and the binary:
 | Goose | 1,165     | 1,163    | -      | -        | 60          |
 | Faun  | 195       | 194      | -      | -        | 127         |
 
-### json, 8,000
+### havlak, 1,000
 
 Running, and the source:
 
 |       | Time (s) | Times | Instr. | RSS (MB) | Lines | gz (B) |
 | ----- | -------- | ----- | ------ | -------- | ----- | ------ |
-| C     | 1.15     | 2.51  | -      | 2.67     | 177   | 1,417  |
-| Rust  | 1.14     | 2.49  | -      | 2.77     | 138   | 1,305  |
-| Go    | 1.72     | 3.76  | -      | 7.96     | 153   | 998    |
-| Zig   | 0.83     | 1.82  | -      | 0.98     | 148   | 1,582  |
-| Goose | 0.46     | 1.00  | -      | 2.54     | 116   | 1,198  |
-| Faun  | 0.82     | 1.80  | -      | 0.42     | 86    | 1,073  |
+| C     | 0.62     | 2.42  | -      | 4.39     | 165   | 1,642  |
+| Rust  | 0.70     | 2.74  | -      | 5.86     | 165   | 1,472  |
+| Go    | 0.87     | 3.42  | -      | 19.68    | 149   | 1,297  |
+| Zig   | 1.67     | 6.54  | -      | 9.94     | 182   | 1,957  |
+| Goose | 0.26     | 1.00  | -      | 5.15     | 171   | 1,694  |
+| Faun  | 2.77     | 10.87 | -      | 6.05     | 98    | 1,900  |
 
 Compiling, and the binary:
 
 |       | Time (ms) | CPU (ms) | Instr. | Mem. (B) | Binary (kB) |
 | ----- | --------- | -------- | ------ | -------- | ----------- |
-| C     | 137       | 137      | -      | -        | 15          |
-| Rust  | 318       | 320      | -      | -        | 394         |
-| Go    | 109       | 184      | -      | -        | 1,610       |
-| Zig   | 3,753     | 3,752    | -      | -        | 250         |
-| Goose | 433       | 432      | -      | -        | 31          |
-| Faun  | 62        | 62       | -      | -        | 34          |
+| C     | 335       | 333      | -      | -        | 23          |
+| Rust  | 354       | 355      | -      | -        | 394         |
+| Go    | 115       | 188      | -      | -        | 1,532       |
+| Zig   | 3,758     | 3,692    | -      | -        | 251         |
+| Goose | 562       | 558      | -      | -        | 35          |
+| Faun  | 69        | 69       | -      | -        | 32          |
 
 ### richards, 20,000,000
 
@@ -1048,19 +1075,21 @@ Compiling, and the binary:
 
 ## plb2
 
-[plb2](origins/plb2), as its README says. Measured 2026-12-20. Each language's figures as a multiple of C's on each program:
+[plb2](origins/plb2), as its README says. Measured 2026-12-20 with faun 0.1.0 (3c876bf). Each language's figures as a multiple of C's on each program:
 
 Time:
 
 |        | C    | Rust | Go   | Zig  | Goose | Faun |
 | ------ | ---- | ---- | ---- | ---- | ----- | ---- |
+| bedcov | 1.00 | 0.95 | 1.01 | 1.02 | 1.00  | 1.48 |
 | matmul | 1.00 | 1.06 | 1.47 | 1.62 | 1.97  | 1.70 |
-| mean   | 1.00 | 1.06 | 1.47 | 1.62 | 1.97  | 1.70 |
+| mean   | 1.00 | 1.01 | 1.22 | 1.29 | 1.41  | 1.59 |
 
 Instructions:
 
 |        |
 | ------ |
+| bedcov |
 | matmul |
 | mean   |
 
@@ -1068,8 +1097,33 @@ Memory:
 
 |        | C    | Rust | Go   | Zig  | Goose | Faun |
 | ------ | ---- | ---- | ---- | ---- | ----- | ---- |
+| bedcov | 1.00 | 0.68 | 0.69 | 0.66 | 0.68  | 0.58 |
 | matmul | 1.00 | 1.00 | 1.01 | 0.97 | 1.00  | 0.67 |
-| mean   | 1.00 | 1.00 | 1.01 | 0.97 | 1.00  | 0.67 |
+| mean   | 1.00 | 0.82 | 0.83 | 0.80 | 0.83  | 0.63 |
+
+### bedcov, 1,000,000
+
+Running, and the source:
+
+|       | Time (s) | Times | Instr. | RSS (MB) | Lines | gz (B) |
+| ----- | -------- | ----- | ------ | -------- | ----- | ------ |
+| C     | 1.01     | 1.05  | -      | 73.9     | 107   | 1,291  |
+| Rust  | 0.96     | 1.00  | -      | 50.2     | 108   | 1,151  |
+| Go    | 1.02     | 1.06  | -      | 50.8     | 105   | 1,001  |
+| Zig   | 1.03     | 1.07  | -      | 48.5     | 109   | 1,383  |
+| Goose | 1.01     | 1.05  | -      | 50.4     | 94    | 1,007  |
+| Faun  | 1.50     | 1.56  | -      | 43.2     | 82    | 1,273  |
+
+Compiling, and the binary:
+
+|       | Time (ms) | CPU (ms) | Instr. | Mem. (B) | Binary (kB) |
+| ----- | --------- | -------- | ------ | -------- | ----------- |
+| C     | 148       | 147      | -      | -        | 14          |
+| Rust  | 379       | 381      | -      | -        | 390         |
+| Go    | 113       | 187      | -      | -        | 1,540       |
+| Zig   | 4,310     | 4,293    | -      | -        | 268         |
+| Goose | 651       | 643      | -      | -        | 35          |
+| Faun  | 58        | 56       | -      | -        | 19          |
 
 ### matmul, 1,500
 
@@ -1097,7 +1151,7 @@ Compiling, and the binary:
 
 ## PolyBench
 
-[PolyBench](origins/polybench), as its README says. Measured 2026-12-20. Each language's figures as a multiple of C's on each program:
+[PolyBench](origins/polybench), as its README says. Measured 2026-12-20 with faun 0.1.0 (3c876bf). Each language's figures as a multiple of C's on each program:
 
 Time:
 
@@ -1146,12 +1200,13 @@ Compiling, and the binary:
 
 ## hbench
 
-[hbench](origins/hbench), as its README says. Measured 2026-12-20. Each language's figures as a multiple of C's on each program:
+[hbench](origins/hbench), as its README says. Measured 2026-12-20 with faun 0.1.0 (3c876bf). Each language's figures as a multiple of C's on each program:
 
 Time:
 
 |           | C    | Rust | Go   | Zig  | Goose | Faun |
 | --------- | ---- | ---- | ---- | ---- | ----- | ---- |
+| blake3    | 1.00 | 0.94 | 2.92 | 0.96 | 1.48  | 3.60 |
 | dijkstra  | 1.00 | 1.43 | 2.16 | 1.01 | 1.16  | 1.82 |
 | fft       | 1.00 | 0.87 | 1.01 | 0.84 | 1.01  | 2.62 |
 | hashmap   | 1.00 | 0.84 | 1.06 | 0.86 | 0.82  | 0.92 |
@@ -1160,12 +1215,13 @@ Time:
 | raytrace  | 1.00 | 0.96 | 1.18 | 0.98 | 0.93  | 2.15 |
 | regex-nfa | 1.00 | 0.97 | 1.17 | 1.01 | 1.16  | 1.96 |
 | sha256    | 1.00 | 0.87 | 1.27 | 0.97 | 0.97  | 2.24 |
-| mean      | 1.00 | 0.99 | 1.33 | 0.97 | 1.03  | 1.82 |
+| mean      | 1.00 | 0.98 | 1.45 | 0.97 | 1.07  | 1.97 |
 
 Instructions:
 
 |           |
 | --------- |
+| blake3    |
 | dijkstra  |
 | fft       |
 | hashmap   |
@@ -1180,6 +1236,7 @@ Memory:
 
 |           | C    | Rust | Go   | Zig  | Goose | Faun |
 | --------- | ---- | ---- | ---- | ---- | ----- | ---- |
+| blake3    | 1.00 | 1.02 | 1.01 | 0.46 | 1.08  | 0.71 |
 | dijkstra  | 1.00 | 1.00 | 1.94 | 0.97 | 1.00  | 0.98 |
 | fft       | 1.00 | 1.06 | 1.00 | 0.69 | 1.01  | 0.68 |
 | hashmap   | 1.00 | 1.00 | 1.34 | 0.99 | 0.95  | 0.66 |
@@ -1188,7 +1245,31 @@ Memory:
 | raytrace  | 1.00 | 1.01 | 0.89 | 0.26 | 1.01  | 0.03 |
 | regex-nfa | 1.00 | 0.99 | 3.03 | 0.25 | 1.00  | 0.02 |
 | sha256    | 1.00 | 1.00 | 0.89 | 0.25 | 1.00  | 0.02 |
-| mean      | 1.00 | 1.01 | 1.41 | 0.57 | 0.99  | 0.21 |
+| mean      | 1.00 | 1.01 | 1.36 | 0.55 | 1.00  | 0.24 |
+
+### blake3, 600
+
+Running, and the source:
+
+|       | Time (s) | Times | Instr. | RSS (MB) | Lines | gz (B) |
+| ----- | -------- | ----- | ------ | -------- | ----- | ------ |
+| C     | 0.86     | 1.06  | -      | 3.16     | 99    | 1,487  |
+| Rust  | 0.81     | 1.00  | -      | 3.24     | 107   | 1,439  |
+| Go    | 2.51     | 3.11  | -      | 3.18     | 113   | 1,276  |
+| Zig   | 0.83     | 1.03  | -      | 1.45     | 87    | 1,515  |
+| Goose | 1.27     | 1.58  | -      | 3.41     | 104   | 1,430  |
+| Faun  | 3.10     | 3.84  | -      | 2.25     | 85    | 1,441  |
+
+Compiling, and the binary:
+
+|       | Time (ms) | CPU (ms) | Instr. | Mem. (B) | Binary (kB) |
+| ----- | --------- | -------- | ------ | -------- | ----------- |
+| C     | 164       | 162      | -      | -        | 19          |
+| Rust  | 351       | 352      | -      | -        | 386         |
+| Go    | 118       | 190      | -      | -        | 1,540       |
+| Zig   | 3,401     | 3,368    | -      | -        | 243         |
+| Goose | 463       | 460      | -      | -        | 31          |
+| Faun  | 73        | 73       | -      | -        | 17          |
 
 ### dijkstra, 1,000,000
 
@@ -1381,3 +1462,464 @@ Compiling, and the binary:
 | Zig   | 3,555     | 3,553    | -      | -        | 240         |
 | Goose | 345       | 345      | -      | -        | 23          |
 | Faun  | 40        | 40       | -      | -        | 13          |
+
+## Alien
+
+[Alien](origins/alien), as its README says. Measured 2026-12-20. Each language's figures as a multiple of C's on each program:
+
+Time:
+
+|              | C    | Rust | Go   | Zig  | Goose | Faun |
+| ------------ | ---- | ---- | ---- | ---- | ----- | ---- |
+| aho-corasick | 1.00 | 0.97 | 0.98 | 0.97 | 0.93  | 2.13 |
+| datalog      | 1.00 | 1.82 | 3.73 | 1.49 | 1.25  | 2.17 |
+| gorilla      | 1.00 | 1.16 | 1.45 | 1.13 | 1.31  | 1.94 |
+| sat          | 1.00 | 0.98 | 1.50 | 0.99 | 1.41  | 2.13 |
+| suffix-array | 1.00 | 1.04 | 1.05 | 1.12 | 1.29  | 4.05 |
+| mean         | 1.00 | 1.16 | 1.53 | 1.12 | 1.23  | 2.39 |
+
+Instructions:
+
+|              |
+| ------------ |
+| aho-corasick |
+| datalog      |
+| gorilla      |
+| sat          |
+| suffix-array |
+| mean         |
+
+Memory:
+
+|              | C    | Rust | Go   | Zig  | Goose | Faun |
+| ------------ | ---- | ---- | ---- | ---- | ----- | ---- |
+| aho-corasick | 1.00 | 1.00 | 1.02 | 0.99 | 1.00  | 0.99 |
+| datalog      | 1.00 | 0.61 | 0.92 | 0.66 | 0.57  | 0.84 |
+| gorilla      | 1.00 | 1.00 | 1.07 | 1.00 | 1.00  | 1.39 |
+| sat          | 1.00 | 1.01 | 3.00 | 0.27 | 1.20  | 0.04 |
+| suffix-array | 1.00 | 1.00 | 1.39 | 0.98 | 1.19  | 1.72 |
+| mean         | 1.00 | 0.91 | 1.33 | 0.70 | 0.96  | 0.59 |
+
+### aho-corasick, 100,000,000
+
+Running, and the source:
+
+|       | Time (s) | Times | Instr. | RSS (MB) | Lines | gz (B) |
+| ----- | -------- | ----- | ------ | -------- | ----- | ------ |
+| C     | 0.57     | 1.07  | -      | 103      | 71    | 905    |
+| Rust  | 0.55     | 1.04  | -      | 103      | 76    | 898    |
+| Go    | 0.56     | 1.05  | -      | 105      | 81    | 820    |
+| Zig   | 0.56     | 1.04  | -      | 101      | 93    | 1,154  |
+| Goose | 0.53     | 1.00  | -      | 103      | 81    | 796    |
+| Faun  | 1.22     | 2.28  | -      | 102      | 65    | 1,208  |
+
+Compiling, and the binary:
+
+|       | Time (ms) | CPU (ms) | Instr. | Mem. (B) | Binary (kB) |
+| ----- | --------- | -------- | ------ | -------- | ----------- |
+| C     | 222       | 221      | -      | -        | 23          |
+| Rust  | 313       | 313      | -      | -        | 390         |
+| Go    | 126       | 183      | -      | -        | 1,540       |
+| Zig   | 4,293     | 4,297    | -      | -        | 245         |
+| Goose | 467       | 465      | -      | -        | 27          |
+| Faun  | 60        | 59       | -      | -        | 24          |
+
+### datalog, 100,000
+
+Running, and the source:
+
+|       | Time (s) | Times | Instr. | RSS (MB) | Lines | gz (B) |
+| ----- | -------- | ----- | ------ | -------- | ----- | ------ |
+| C     | 0.76     | 1.00  | -      | 235      | 144   | 1,462  |
+| Rust  | 1.38     | 1.82  | -      | 144      | 50    | 655    |
+| Go    | 2.84     | 3.73  | -      | 217      | 51    | 541    |
+| Zig   | 1.13     | 1.49  | -      | 154      | 65    | 924    |
+| Goose | 0.95     | 1.25  | -      | 135      | 54    | 670    |
+| Faun  | 1.65     | 2.17  | -      | 197      | 45    | 801    |
+
+Compiling, and the binary:
+
+|       | Time (ms) | CPU (ms) | Instr. | Mem. (B) | Binary (kB) |
+| ----- | --------- | -------- | ------ | -------- | ----------- |
+| C     | 152       | 150      | -      | -        | 14          |
+| Rust  | 331       | 491      | -      | -        | 398         |
+| Go    | 106       | 165      | -      | -        | 1,528       |
+| Zig   | 4,277     | 4,258    | -      | -        | 250         |
+| Goose | 542       | 540      | -      | -        | 27          |
+| Faun  | 66        | 65       | -      | -        | 29          |
+
+### gorilla, 10,000,000
+
+Running, and the source:
+
+|       | Time (s) | Times | Instr. | RSS (MB) | Lines | gz (B) |
+| ----- | -------- | ----- | ------ | -------- | ----- | ------ |
+| C     | 0.41     | 1.00  | -      | 348      | 169   | 1,795  |
+| Rust  | 0.47     | 1.16  | -      | 348      | 200   | 1,788  |
+| Go    | 0.59     | 1.45  | -      | 372      | 188   | 1,623  |
+| Zig   | 0.46     | 1.13  | -      | 346      | 160   | 2,030  |
+| Goose | 0.53     | 1.31  | -      | 348      | 150   | 1,648  |
+| Faun  | 0.79     | 1.94  | -      | 485      | 120   | 2,041  |
+
+Compiling, and the binary:
+
+|       | Time (ms) | CPU (ms) | Instr. | Mem. (B) | Binary (kB) |
+| ----- | --------- | -------- | ------ | -------- | ----------- |
+| C     | 225       | 224      | -      | -        | 19          |
+| Rust  | 330       | 327      | -      | -        | 390         |
+| Go    | 143       | 232      | -      | -        | 1,553       |
+| Zig   | 4,844     | 4,844    | -      | -        | 253         |
+| Goose | 448       | 439      | -      | -        | 23          |
+| Faun  | 116       | 116      | -      | -        | 37          |
+
+### sat, 1,000
+
+Running, and the source:
+
+|       | Time (s) | Times | Instr. | RSS (kB) | Lines | gz (B) |
+| ----- | -------- | ----- | ------ | -------- | ----- | ------ |
+| C     | 0.61     | 1.02  | -      | 2,425    | 107   | 1,172  |
+| Rust  | 0.60     | 1.00  | -      | 2,449    | 136   | 1,323  |
+| Go    | 0.92     | 1.54  | -      | 7,266    | 128   | 1,102  |
+| Zig   | 0.60     | 1.01  | -      | 659      | 123   | 1,474  |
+| Goose | 0.86     | 1.44  | -      | 2,912    | 113   | 1,097  |
+| Faun  | 1.31     | 2.18  | -      | 86       | 101   | 1,613  |
+
+Compiling, and the binary:
+
+|       | Time (ms) | CPU (ms) | Instr. | Mem. (B) | Binary (kB) |
+| ----- | --------- | -------- | ------ | -------- | ----------- |
+| C     | 158       | 149      | -      | -        | 14          |
+| Rust  | 335       | 336      | -      | -        | 390         |
+| Go    | 143       | 229      | -      | -        | 1,528       |
+| Zig   | 4,636     | 4,632    | -      | -        | 249         |
+| Goose | 482       | 478      | -      | -        | 27          |
+| Faun  | 56        | 56       | -      | -        | 22          |
+
+### suffix-array, 4,000,000
+
+Running, and the source:
+
+|       | Time (s) | Times | Instr. | RSS (MB) | Lines | gz (B) |
+| ----- | -------- | ----- | ------ | -------- | ----- | ------ |
+| C     | 0.75     | 1.00  | -      | 86       | 90    | 1,184  |
+| Rust  | 0.78     | 1.04  | -      | 86       | 107   | 1,242  |
+| Go    | 0.79     | 1.05  | -      | 119      | 116   | 1,062  |
+| Zig   | 0.84     | 1.12  | -      | 84       | 111   | 1,406  |
+| Goose | 0.96     | 1.29  | -      | 102      | 100   | 1,096  |
+| Faun  | 3.03     | 4.05  | -      | 147      | 74    | 1,363  |
+
+Compiling, and the binary:
+
+|       | Time (ms) | CPU (ms) | Instr. | Mem. (B) | Binary (kB) |
+| ----- | --------- | -------- | ------ | -------- | ----------- |
+| C     | 245       | 245      | -      | -        | 19          |
+| Rust  | 386       | 388      | -      | -        | 390         |
+| Go    | 122       | 196      | -      | -        | 1,540       |
+| Zig   | 4,794     | 4,783    | -      | -        | 245         |
+| Goose | 572       | 568      | -      | -        | 31          |
+| Faun  | 66        | 66       | -      | -        | 29          |
+
+## Sweat
+
+[Sweat](origins/sweat), as its README says. Measured 2026-12-20. Each language's figures as a multiple of C's on each program:
+
+Time:
+
+|             | C    | Rust | Go   | Zig  | Goose | Faun |
+| ----------- | ---- | ---- | ---- | ---- | ----- | ---- |
+| sort-shapes | 1.00 | 0.18 | 0.50 | 0.70 | 0.17  | 1.97 |
+| mean        | 1.00 | 0.18 | 0.50 | 0.70 | 0.17  | 1.97 |
+
+Instructions:
+
+|             |
+| ----------- |
+| sort-shapes |
+| mean        |
+
+Memory:
+
+|             | C    | Rust | Go   | Zig  | Goose | Faun |
+| ----------- | ---- | ---- | ---- | ---- | ----- | ---- |
+| sort-shapes | 1.00 | 0.52 | 1.98 | 0.49 | 0.52  | 1.06 |
+| mean        | 1.00 | 0.52 | 1.98 | 0.49 | 0.52  | 1.06 |
+
+### sort-shapes, 4,000,000
+
+Running, and the source:
+
+|       | Time (ms) | Times | Instr. | RSS (MB) | Lines | gz (B) |
+| ----- | --------- | ----- | ------ | -------- | ----- | ------ |
+| C     | 1,030     | 5.83  | -      | 66       | 32    | 509    |
+| Rust  | 185       | 1.05  | -      | 34       | 40    | 424    |
+| Go    | 516       | 2.92  | -      | 131      | 44    | 378    |
+| Zig   | 721       | 4.08  | -      | 33       | 31    | 551    |
+| Goose | 177       | 1.00  | -      | 34       | 27    | 385    |
+| Faun  | 2,025     | 11.46 | -      | 70       | 23    | 414    |
+
+Compiling, and the binary:
+
+|       | Time (ms) | CPU (ms) | Instr. | Mem. (B) | Binary (kB) |
+| ----- | --------- | -------- | ------ | -------- | ----------- |
+| C     | 99        | 98       | -      | -        | 14          |
+| Rust  | 370       | 371      | -      | -        | 390         |
+| Go    | 124       | 211      | -      | -        | 1,532       |
+| Zig   | 5,828     | 5,815    | -      | -        | 278         |
+| Goose | 516       | 515      | -      | -        | 27          |
+| Faun  | 39        | 40       | -      | -        | 11          |
+
+## Programming Language Benchmarks
+
+[Programming Language Benchmarks](origins/programming-language-benchmarks), as its README says. Measured 2026-12-20. Each language's figures as a multiple of C's on each program:
+
+Time:
+
+|      | C    | Rust | Go   | Zig  | Goose | Faun |
+| ---- | ---- | ---- | ---- | ---- | ----- | ---- |
+| lru  | 1.00 | 1.44 | 1.84 | 3.53 | 1.28  | 2.59 |
+| mean | 1.00 | 1.44 | 1.84 | 3.53 | 1.28  | 2.59 |
+
+Instructions:
+
+|      |
+| ---- |
+| lru  |
+| mean |
+
+Memory:
+
+|      | C    | Rust | Go   | Zig  | Goose | Faun |
+| ---- | ---- | ---- | ---- | ---- | ----- | ---- |
+| lru  | 1.00 | 1.33 | 1.29 | 0.50 | 1.33  | 0.79 |
+| mean | 1.00 | 1.33 | 1.29 | 0.50 | 1.33  | 0.79 |
+
+### lru, 20,000,000
+
+Running, and the source:
+
+|       | Time (s) | Times | Instr. | RSS (MB) | Lines | gz (B) |
+| ----- | -------- | ----- | ------ | -------- | ----- | ------ |
+| C     | 1.05     | 1.00  | -      | 3.19     | 87    | 904    |
+| Rust  | 1.52     | 1.44  | -      | 4.24     | 91    | 894    |
+| Go    | 1.94     | 1.84  | -      | 4.14     | 80    | 720    |
+| Zig   | 3.72     | 3.53  | -      | 1.59     | 85    | 1,067  |
+| Goose | 1.35     | 1.28  | -      | 4.25     | 74    | 783    |
+| Faun  | 2.74     | 2.59  | -      | 2.54     | 72    | 976    |
+
+Compiling, and the binary:
+
+|       | Time (ms) | CPU (ms) | Instr. | Mem. (B) | Binary (kB) |
+| ----- | --------- | -------- | ------ | -------- | ----------- |
+| C     | 113       | 112      | -      | -        | 14          |
+| Rust  | 404       | 401      | -      | -        | 394         |
+| Go    | 114       | 183      | -      | -        | 1,532       |
+| Zig   | 5,059     | 5,066    | -      | -        | 245         |
+| Goose | 544       | 543      | -      | -        | 27          |
+| Faun  | 67        | 67       | -      | -        | 18          |
+
+## Lean
+
+[Lean](origins/lean), as its README says. Measured 2026-12-20. Each language's figures as a multiple of C's on each program:
+
+Time:
+
+|            | C    | Rust | Go   | Zig  | Goose | Faun |
+| ---------- | ---- | ---- | ---- | ---- | ----- | ---- |
+| union-find | 1.00 | 0.51 | 0.77 | 0.66 | 0.47  | 1.75 |
+| mean       | 1.00 | 0.51 | 0.77 | 0.66 | 0.47  | 1.75 |
+
+Instructions:
+
+|            |
+| ---------- |
+| union-find |
+| mean       |
+
+Memory:
+
+|            | C    | Rust | Go   | Zig  | Goose | Faun |
+| ---------- | ---- | ---- | ---- | ---- | ----- | ---- |
+| union-find | 1.00 | 1.13 | 0.88 | 0.56 | 0.88  | 1.87 |
+| mean       | 1.00 | 1.13 | 0.88 | 0.56 | 0.88  | 1.87 |
+
+### union-find, 1,000,000
+
+Running, and the source:
+
+|       | Time (s) | Times | Instr. | RSS (MB) | Lines | gz (B) |
+| ----- | -------- | ----- | ------ | -------- | ----- | ------ |
+| C     | 0.98     | 2.13  | -      | 130      | 63    | 709    |
+| Rust  | 0.50     | 1.08  | -      | 146      | 53    | 613    |
+| Go    | 0.76     | 1.64  | -      | 115      | 59    | 576    |
+| Zig   | 0.64     | 1.40  | -      | 72       | 63    | 812    |
+| Goose | 0.46     | 1.00  | -      | 114      | 49    | 594    |
+| Faun  | 1.72     | 3.74  | -      | 243      | 50    | 763    |
+
+Compiling, and the binary:
+
+|       | Time (ms) | CPU (ms) | Instr. | Mem. (B) | Binary (kB) |
+| ----- | --------- | -------- | ------ | -------- | ----------- |
+| C     | 95        | 95       | -      | -        | 14          |
+| Rust  | 352       | 352      | -      | -        | 390         |
+| Go    | 108       | 193      | -      | -        | 1,536       |
+| Zig   | 4,756     | 4,701    | -      | -        | 264         |
+| Goose | 522       | 520      | -      | -        | 27          |
+| Faun  | 51        | 47       | -      | -        | 17          |
+
+## Halide
+
+[Halide](origins/halide), as its README says. Measured 2026-12-20. Each language's figures as a multiple of C's on each program:
+
+Time:
+
+|                 | C    | Rust | Go   | Zig  | Goose | Faun |
+| --------------- | ---- | ---- | ---- | ---- | ----- | ---- |
+| bilateral-grid  | 1.00 | 0.80 | 1.06 | 0.59 | 0.70  | 3.56 |
+| camera-pipe     | 1.00 | 1.59 | 1.79 | 1.17 | 1.25  | 8.85 |
+| histogram       | 1.00 | 1.33 | 1.33 | 1.28 | 0.84  | 2.80 |
+| local-laplacian | 1.00 | 1.30 | 1.51 | 1.53 | 0.94  | 2.68 |
+| nl-means        | 1.00 | 1.52 | 3.20 | 1.08 | 1.32  | 6.39 |
+| mean            | 1.00 | 1.28 | 1.65 | 1.08 | 0.98  | 4.32 |
+
+Instructions:
+
+|                 |
+| --------------- |
+| bilateral-grid  |
+| camera-pipe     |
+| histogram       |
+| local-laplacian |
+| nl-means        |
+| mean            |
+
+Memory:
+
+|                 | C    | Rust | Go   | Zig  | Goose | Faun |
+| --------------- | ---- | ---- | ---- | ---- | ----- | ---- |
+| bilateral-grid  | 1.00 | 1.00 | 1.00 | 0.99 | 1.00  | 0.77 |
+| camera-pipe     | 1.00 | 1.00 | 1.00 | 0.99 | 1.00  | 0.75 |
+| histogram       | 1.00 | 0.98 | 0.95 | 0.39 | 1.03  | 0.27 |
+| local-laplacian | 1.00 | 1.00 | 2.37 | 0.99 | 1.10  | 1.10 |
+| nl-means        | 1.00 | 1.00 | 1.01 | 0.98 | 1.00  | 1.23 |
+| mean            | 1.00 | 1.00 | 1.18 | 0.82 | 1.03  | 0.73 |
+
+### bilateral-grid, 4,096
+
+Running, and the source:
+
+|       | Time (s) | Times | Instr. | RSS (MB) | Lines | gz (B) |
+| ----- | -------- | ----- | ------ | -------- | ----- | ------ |
+| C     | 0.52     | 1.69  | -      | 163      | 83    | 1,139  |
+| Rust  | 0.42     | 1.36  | -      | 163      | 92    | 1,198  |
+| Go    | 0.56     | 1.80  | -      | 163      | 87    | 1,002  |
+| Zig   | 0.31     | 1.00  | -      | 161      | 100   | 1,398  |
+| Goose | 0.37     | 1.18  | -      | 163      | 84    | 1,060  |
+| Faun  | 1.86     | 6.01  | -      | 125      | 69    | 1,176  |
+
+Compiling, and the binary:
+
+|       | Time (ms) | CPU (ms) | Instr. | Mem. (B) | Binary (kB) |
+| ----- | --------- | -------- | ------ | -------- | ----------- |
+| C     | 164       | 163      | -      | -        | 14          |
+| Rust  | 269       | 271      | -      | -        | 386         |
+| Go    | 128       | 202      | -      | -        | 1,528       |
+| Zig   | 4,510     | 4,492    | -      | -        | 244         |
+| Goose | 431       | 430      | -      | -        | 27          |
+| Faun  | 93        | 92       | -      | -        | 21          |
+
+### camera-pipe, 6,144
+
+Running, and the source:
+
+|       | Time (s) | Times | Instr. | RSS (MB) | Lines | gz (B) |
+| ----- | -------- | ----- | ------ | -------- | ----- | ------ |
+| C     | 0.86     | 1.00  | -      | 304      | 144   | 1,849  |
+| Rust  | 1.37     | 1.59  | -      | 304      | 169   | 1,909  |
+| Go    | 1.54     | 1.79  | -      | 305      | 162   | 1,771  |
+| Zig   | 1.00     | 1.17  | -      | 302      | 156   | 2,037  |
+| Goose | 1.08     | 1.25  | -      | 304      | 149   | 1,721  |
+| Faun  | 7.60     | 8.85  | -      | 228      | 121   | 2,262  |
+
+Compiling, and the binary:
+
+|       | Time (ms) | CPU (ms) | Instr. | Mem. (B) | Binary (kB) |
+| ----- | --------- | -------- | ------ | -------- | ----------- |
+| C     | 418       | 404      | -      | -        | 23          |
+| Rust  | 482       | 481      | -      | -        | 398         |
+| Go    | 140       | 215      | -      | -        | 1,544       |
+| Zig   | 5,307     | 5,289    | -      | -        | 247         |
+| Goose | 975       | 973      | -      | -        | 31          |
+| Faun  | 194       | 193      | -      | -        | 37          |
+
+### histogram, 250
+
+Running, and the source:
+
+|       | Time (s) | Times | Instr. | RSS (MB) | Lines | gz (B) |
+| ----- | -------- | ----- | ------ | -------- | ----- | ------ |
+| C     | 0.76     | 1.18  | -      | 3.09     | 48    | 772    |
+| Rust  | 1.02     | 1.58  | -      | 3.03     | 62    | 818    |
+| Go    | 1.02     | 1.58  | -      | 2.95     | 58    | 692    |
+| Zig   | 0.98     | 1.52  | -      | 1.19     | 63    | 979    |
+| Goose | 0.65     | 1.00  | -      | 3.19     | 50    | 740    |
+| Faun  | 2.14     | 3.32  | -      | 0.82     | 50    | 885    |
+
+Compiling, and the binary:
+
+|       | Time (ms) | CPU (ms) | Instr. | Mem. (B) | Binary (kB) |
+| ----- | --------- | -------- | ------ | -------- | ----------- |
+| C     | 140       | 140      | -      | -        | 14          |
+| Rust  | 258       | 259      | -      | -        | 390         |
+| Go    | 132       | 220      | -      | -        | 1,528       |
+| Zig   | 3,946     | 3,950    | -      | -        | 243         |
+| Goose | 377       | 372      | -      | -        | 23          |
+| Faun  | 78        | 78       | -      | -        | 20          |
+
+### local-laplacian, 2,048
+
+Running, and the source:
+
+|       | Time (s) | Times | Instr. | RSS (MB) | Lines | gz (B) |
+| ----- | -------- | ----- | ------ | -------- | ----- | ------ |
+| C     | 0.66     | 1.07  | -      | 184      | 106   | 1,259  |
+| Rust  | 0.86     | 1.39  | -      | 185      | 128   | 1,376  |
+| Go    | 1.00     | 1.61  | -      | 437      | 126   | 1,166  |
+| Zig   | 1.01     | 1.63  | -      | 182      | 141   | 1,705  |
+| Goose | 0.62     | 1.00  | -      | 204      | 105   | 1,256  |
+| Faun  | 1.77     | 2.86  | -      | 204      | 100   | 1,517  |
+
+Compiling, and the binary:
+
+|       | Time (ms) | CPU (ms) | Instr. | Mem. (B) | Binary (kB) |
+| ----- | --------- | -------- | ------ | -------- | ----------- |
+| C     | 336       | 335      | -      | -        | 23          |
+| Rust  | 500       | 501      | -      | -        | 398         |
+| Go    | 120       | 199      | -      | -        | 1,528       |
+| Zig   | 4,860     | 4,859    | -      | -        | 251         |
+| Goose | 753       | 752      | -      | -        | 35          |
+| Faun  | 121       | 121      | -      | -        | 24          |
+
+### nl-means, 1,536
+
+Running, and the source:
+
+|       | Time (s) | Times | Instr. | RSS (MB) | Lines | gz (B) |
+| ----- | -------- | ----- | ------ | -------- | ----- | ------ |
+| C     | 0.68     | 1.00  | -      | 97       | 66    | 826    |
+| Rust  | 1.03     | 1.52  | -      | 97       | 76    | 886    |
+| Go    | 2.17     | 3.20  | -      | 97       | 80    | 739    |
+| Zig   | 0.73     | 1.08  | -      | 95       | 91    | 1,134  |
+| Goose | 0.90     | 1.32  | -      | 97       | 70    | 778    |
+| Faun  | 4.34     | 6.39  | -      | 119      | 54    | 916    |
+
+Compiling, and the binary:
+
+|       | Time (ms) | CPU (ms) | Instr. | Mem. (B) | Binary (kB) |
+| ----- | --------- | -------- | ------ | -------- | ----------- |
+| C     | 225       | 224      | -      | -        | 19          |
+| Rust  | 305       | 307      | -      | -        | 390         |
+| Go    | 119       | 189      | -      | -        | 1,528       |
+| Zig   | 3,965     | 3,971    | -      | -        | 244         |
+| Goose | 485       | 482      | -      | -        | 27          |
+| Faun  | 85        | 85       | -      | -        | 16          |

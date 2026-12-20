@@ -1,0 +1,91 @@
+# LRU: a cache of fixed capacity that evicts the least recently used entry.
+
+import std.host {Host}
+
+capacity = 32768
+
+keys = U64.wrap(65536)
+
+Entry = {key: Nat, value: Nat, previous: Nat, next: Nat}
+
+# The entries are linked by their indices in a list from the most recently
+# used to the least, around entry 0, which holds no key.
+Cache = {entries: List(Entry), index: Map(Nat, Nat)}
+
+Run = {cache: Cache, seed: U64, hits: Nat, misses: Nat, sum: Nat}
+
+blank : Entry
+blank = {key: 0, value: 0, previous: 0, next: 0}
+
+at : (List(Entry), Nat) -> Entry
+at(entries, e) -> entries.get(e).ok_or(blank)
+
+unlink : (List(Entry), Nat) -> List(Entry)
+unlink(entries, e) -> (
+  {previous, next, *} = at(entries, e)
+  entries.update(previous, |entry| {next, *entry}).update(next, |entry| {previous, *entry})
+)
+
+push_front : (List(Entry), Nat) -> List(Entry)
+push_front(entries, e) -> (
+  first = at(entries, 0).next
+  entries
+    .update(e, |entry| {previous: 0, next: first, *entry})
+    .update(first, |entry| {previous: e, *entry})
+    .update(0, |entry| {next: e, *entry})
+)
+
+get : (Cache, Nat) -> (Cache, Result(Nat, [Missing]))
+get({entries, index}, key) -> index.get(key) is (
+  Ok(e) then (
+    entries = push_front(unlink(entries, e), e)
+    value = at(entries, e).value
+    ({entries, index}, Ok(value))
+  )
+  Err(Missing) then ({entries, index}, Err(Missing))
+)
+
+put : (Cache, Nat, Nat) -> Cache
+put({entries, index}, key, value) -> (
+  (entries, index, e) = index.get(key) is (
+    Ok(e) then (unlink(entries, e), index, e)
+    Err(Missing) if entries.len() <= capacity then (
+      e = entries.len()
+      (entries.append(blank), index.insert(key, e), e)
+    )
+    Err(Missing) then (
+      last = at(entries, 0).previous
+      old = at(entries, last).key
+      (unlink(entries, last), index.remove(old).insert(key, last), last)
+    )
+  )
+  {entries: push_front(entries.update(e, |entry| {key, value, *entry}), e), index}
+)
+
+# Knuth's MMIX generator: the seed after `seed`, and the key it gives.
+random_key : U64 -> (U64, Nat)
+random_key(seed) -> (
+  seed = seed * 6364136223846793005 + 1442695040888963407
+  (seed, ((seed >> 32) % keys).to_nat())
+)
+
+step : (Run, Nat) -> Run
+step(run, number) -> (
+  (seed, key) = random_key(run.seed)
+  (cache, found) = get(run.cache, key)
+  (seed, key) = random_key(seed)
+  cache = put(cache, key, number)
+  found is (
+    Ok(value) then {cache, seed, hits: run.hits + 1, misses: run.misses, sum: run.sum + value}
+    Err(Missing) then {cache, seed, hits: run.hits, misses: run.misses + 1, sum: run.sum}
+  )
+)
+
+main! : Host => []
+main!(host) -> (
+  steps = host.args!().get(1).and_then(Nat.from_utf8).ok_or(100000)
+  cache = {entries: [blank], index: Map.empty}
+  run = List.range(steps).fold({cache, seed: U64.zero, hits: 0, misses: 0, sum: 0}, step)
+  host.println!("${run.hits} ${run.misses} ${run.sum}")
+  host.exit!(0)
+)

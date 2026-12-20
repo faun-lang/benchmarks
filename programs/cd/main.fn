@@ -1,0 +1,140 @@
+# CD: detect aircraft that come within a mile of each other, testing only those that share a voxel.
+
+import std.host {Host}
+
+frames = 100
+
+width = 1000.0
+
+height = 10.0
+
+Vector : {x: F64, y: F64, z: F64}.(
+  sub : (Vector, Vector) -> Vector
+  sub(a, b) -> Vector({x: a.x - b.x, y: a.y - b.y, z: a.z - b.z})
+
+  dot : (Vector, Vector) -> F64
+  dot(a, b) -> a.x * b.x + a.y * b.y + a.z * b.z
+)
+
+Aircraft = {position: Vector, velocity: Vector}
+
+Motion = {from: Vector, to: Vector}
+
+next_random : U64 -> (U64, U64)
+next_random(state) -> (
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
+)
+
+uniform : U64 -> (U64, F64)
+uniform(state) -> (
+  (state, r) = next_random(state)
+  (state, F64.round_of_nat((r >> 11).to_nat()) / 9007199254740992.0)
+)
+
+launch : (U64, F64) -> (U64, Aircraft)
+launch(state, depth) -> (
+  (state, x) = uniform(state)
+  (state, y) = uniform(state)
+  (state, z) = uniform(state)
+  (state, vx) = uniform(state)
+  (state, vy) = uniform(state)
+  (state, vz) = uniform(state)
+  position = Vector({x: x * width, y: y * depth, z: z * height})
+  (state, {position, velocity: Vector({x: vx * 2.0 - 1.0, y: vy * 2.0 - 1.0, z: vz * 0.2 - 0.1})})
+)
+
+# One axis's position and velocity after a step, bouncing off the walls at 0 and `limit`.
+fly : (F64, F64, F64) -> (F64, F64)
+fly(position, velocity, limit) -> (
+  position = position + velocity
+  if position < 0.0 return (-position, -velocity)
+  if position > limit return (limit - (position - limit), -velocity)
+  (position, velocity)
+)
+
+step : (Aircraft, F64) -> Aircraft
+step({position, velocity}, depth) -> (
+  (x, vx) = fly(position.x, velocity.x, width)
+  (y, vy) = fly(position.y, velocity.y, depth)
+  (z, vz) = fly(position.z, velocity.z, height)
+  {position: Vector({x, y, z}), velocity: Vector({x: vx, y: vy, z: vz})}
+)
+
+voxel_of : F64 -> Int
+voxel_of(position) -> (position / 2.0).floor().integer_part().ok_or(0)
+
+# The voxels along one axis that a motion from `a` to `b` may come within half a mile of.
+reach : (F64, F64) -> List(Int)
+reach(a, b) -> (
+  first = voxel_of(a.min(b) - 0.5)
+  List.range(Nat.from_int(voxel_of(a.max(b) + 0.5) - first).ok_or(0) + 1).map(|k| first + k.to_int())
+)
+
+# The times from 0 to 1 at which a point moving from `from` by `by` is within
+# half a mile of the voxel that starts at `low`, as the first and last.
+between : (F64, F64, F64) -> (F64, F64)
+between(low, from, by) -> (
+  (low, high) = (low - 0.5, low + 2.5)
+  if by == 0.0 return (if low <= from & from <= high then (0.0, 1.0) else (1.0, 0.0))
+  (a, b) = ((low - from) / by, (high - from) / by)
+  (a.min(b), a.max(b))
+)
+
+# Whether the motion passes within half a mile of the voxel, seen from above.
+touches : (Motion, (Int, Int)) -> Bool
+touches({from, to}, (x, y)) -> (
+  (first_x, last_x) = between(F64.round_of_int(2 * x), from.x, to.x - from.x)
+  (first_y, last_y) = between(F64.round_of_int(2 * y), from.y, to.y - from.y)
+  first_x.max(first_y).max(0.0) <= last_x.min(last_y).min(1.0)
+)
+
+# Whether the two aircraft come within a mile of each other during their motions.
+collides : (Motion, Motion) -> Bool
+collides(m, o) -> (
+  p = o.from - m.from
+  w = (o.to - o.from) - (m.to - m.from)
+  (a, b, c) = (w.dot(w), 2.0 * p.dot(w), p.dot(p) - 1.0)
+  if a == 0.0 return c <= 0.0
+  discriminant = b * b - 4.0 * a * c
+  if discriminant < 0.0 return False
+  root = discriminant.sqrt()
+  (-b - root) / (2.0 * a) <= 1.0 & (-b + root) / (2.0 * a) >= 0.0
+)
+
+Counts = {entries: Nat, pairs: Nat, collisions: Nat}
+
+# The counts with every pair of a voxel's motions tested.
+tally : (Counts, List(Motion)) -> Counts
+tally(counts, []) -> counts
+tally({entries, pairs, collisions}, [m, *rest]) -> tally({
+  entries: entries + 1,
+  pairs: pairs + rest.len(),
+  collisions: collisions + rest.count(|o| collides(m, o)),
+}, rest)
+
+# Each voxel's motions, those that pass within half a mile of it.
+voxels : List(Motion) -> Map((Int, Int), List(Motion))
+voxels(motions) -> motions.fold(Map.empty, |voxels, m| reach(m.from.x, m.to.x).fold(voxels, |voxels, x|
+  reach(m.from.y, m.to.y).fold(voxels, |voxels, y|
+    if touches(m, (x, y)) then voxels.update_or((x, y), [], .append(m)) else voxels
+  )
+))
+
+frame : (Counts, List(Motion)) -> Counts
+frame(counts, motions) -> voxels(motions).fold(counts, |counts, _, group| tally(counts, group))
+
+main! : Host => []
+main!(host) -> (
+  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
+  depth = F64.round_of_nat(n) / 50.0
+  (_, aircraft) = List.range(n).map_accum(U64.wrap(42), |state, _| launch(state, depth))
+  (_, counts) = frames.times((aircraft, {entries: 0, pairs: 0, collisions: 0}), |(aircraft, counts)| (
+    flown = aircraft.map(|a| step(a, depth))
+    (flown, frame(counts, aircraft.zip(flown).map(|(a, b)| {from: a.position, to: b.position})))
+  ))
+  host.println!("${counts.entries} ${counts.pairs} ${counts.collisions}")
+  host.exit!(0)
+)

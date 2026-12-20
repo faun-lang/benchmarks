@@ -1,0 +1,83 @@
+# Aho-Corasick: find every occurrence of many generated patterns in a generated text with one automaton.
+
+import std.host {Host}
+
+letters = 8
+
+patterns = 2000
+
+next_random : U64 -> (U64, U64)
+next_random(state) -> (
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
+)
+
+# Node 0 is the root, and a child of 0 means none, since the root is no one's child.
+Automaton = {next: List(Nat), outputs: List(Nat), fail: List(Nat)}
+
+# The trie with `length` more random letters added from `node`, and the node they end at.
+insert : (Automaton, Nat, Nat, U64) -> (Automaton, Nat, U64)
+insert(automaton, node, 0, state) -> ({outputs: automaton.outputs.update(node, |count| count + 1), *automaton}, node, state)
+insert(automaton, node, length, state) -> (
+  (state, r) = next_random(state)
+  slot = node * letters + (r % 8).to_nat()
+  child = automaton.next.get(slot).ok_or(0)
+  if child != 0 return insert(automaton, child, length - 1, state)
+  child = automaton.outputs.len()
+  next = automaton.next.set(slot, child).concat(List.repeat(0, letters))
+  insert({next, outputs: automaton.outputs.append(0), *automaton}, child, length - 1, state)
+)
+
+# Breadth first, so a node's failure is settled before its children's;
+# a missing child becomes the failure's child, which makes `next` a complete automaton.
+link : (Automaton, List(Nat), Nat) -> (Automaton, List(Nat))
+link(automaton, queue, head) if head >= queue.len() then (automaton, queue)
+link({next, outputs, fail}, queue, head) -> (
+  node = queue.get(head).ok_or(0)
+  failure = fail.get(node).ok_or(0)
+  outputs = outputs.set(node, outputs.get(node).ok_or(0) + outputs.get(failure).ok_or(0))
+  (next, fail, queue) = List.range(letters).fold((next, fail, queue), |(next, fail, queue), letter| (
+    by_failure = next.get(failure * letters + letter).ok_or(0)
+    child = next.get(node * letters + letter).ok_or(0)
+    if child == 0 then (next.set(node * letters + letter, by_failure), fail, queue)
+    else (next, fail.set(child, by_failure), queue.append(child))
+  ))
+  link({next, outputs, fail}, queue, head + 1)
+)
+
+# The letters of the text are the low three bits of each byte of the random numbers, low byte first.
+generate : (List(U8), Nat, U64) -> List(U8)
+generate(text, length, _) if text.len() >= length then text.take(length)
+generate(text, length, state) -> (
+  (state, r) = next_random(state)
+  generate(text.concat(List.range(8).map(|i| U8.wrap((r >> (8 * i)) & 7))), length, state)
+)
+
+main! : Host => []
+main!(host) -> (
+  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
+  trie = {next: List.repeat(0, letters), outputs: [0], fail: []}
+  ((trie, state), ending) = List.range(patterns).map_accum((trie, U64.zero), |(trie, state), _| (
+    (state, r) = next_random(state)
+    (trie, end, state) = insert(trie, 0, 4 + (r % 8).to_nat(), state)
+    ((trie, state), end)
+  ))
+  roots = List.range(letters).map(|letter| trie.next.get(letter).ok_or(0)).filter(|child| child != 0)
+  ({next, outputs, fail}, queue) = link({fail: List.repeat(0, trie.outputs.len()), *trie}, roots, 0)
+
+  {matches, visits, *} = generate([], n, state).fold({node: 0, matches: 0, visits: List.repeat(0, outputs.len())}, |{node, matches, visits}, letter| (
+    node = next.get(node * letters + letter.to_nat()).ok_or(0)
+    {node, matches: matches + outputs.get(node).ok_or(0), visits: visits.update(node, |count| count + 1)}
+  ))
+
+  # Each visit to a node is a visit to every node on its failure chain; deepest first.
+  visits = queue.reverse().fold(visits, |visits, node| (
+    failure = fail.get(node).ok_or(0)
+    visits.set(failure, visits.get(failure).ok_or(0) + visits.get(node).ok_or(0))
+  ))
+  checksum = ending.fold(U64.zero, |checksum, end| checksum * 31 + U64.wrap(visits.get(end).ok_or(0)))
+  host.print_lines!(["${matches}", "${checksum}"])
+  host.exit!(0)
+)
