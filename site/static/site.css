@@ -297,13 +297,21 @@ main pre { max-width: 100%; overflow-x: auto; overflow-wrap: normal; }
 }
 
 /* Beneath the code, the figures of the language shown. */
-.code .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: 0.25rem 1rem; margin: 0; padding: 0.5rem 1rem; font-size: 0.8125rem; }
-.viewer .stats { border-top: 1px solid var(--grid); }
+.code .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr)); gap: 0.25rem 0.75rem; margin: 0; padding: 0.5rem 1rem; font-size: 0.8125rem; }
+.viewer .stats { border-bottom: 1px solid var(--grid); }
 .code .stats[hidden] { display: none; }
 .code .stats div { white-space: nowrap; }
 .code .stats dt { color: var(--ink-muted); font-size: 0.75rem; }
 .code .stats dd { margin: 0; font-variant-numeric: tabular-nums; }
 .code .stats .best { font-weight: var(--weight-strong); }
+/* On a phone the code is smaller, has no line numbers, and is as tall as
+   it is: the page scrolls down through it and only the code scrolls across,
+   so a swipe down never drifts sideways. */
+@media (max-width: 40rem) {
+  .viewer .body { max-height: none; overflow-y: visible; overflow-x: auto; }
+  .viewer .body pre { padding: 0.5rem 0.75rem; font-size: 0.75rem; line-height: 1.5; }
+  .viewer .gutter { display: none; }
+}
 
 pre .comment { color: var(--ink-muted); font-style: italic; }
 pre .string { color: var(--code-string); }
