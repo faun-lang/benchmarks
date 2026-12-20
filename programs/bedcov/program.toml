@@ -1,0 +1,5 @@
+origin = "plb2"
+patterns = ["arrays", "integers"]
+check = 5000
+quick = 10_000
+full = 1_000_000
