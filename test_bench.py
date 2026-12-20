@@ -42,12 +42,9 @@ from bench import (
     measured_on,
     having,
     named,
-    plain,
-    plain_and_tuned,
     programs_mean,
     selected,
     counted,
-    source_bytes,
     stripped,
     origin_of,
     written_in,
@@ -305,37 +302,18 @@ class Origins(unittest.TestCase):
         for program in PROGRAMS:
             origin = ORIGINS[origin_of(program)]
             # A program's `without` names the languages it leaves out, each
-            # for a reason its README gives. Tuned versions are optional.
+            # for a reason its README gives.
             without = PROGRAMS[program].get("without", [])
-            plain_ones = [name for name in LANGUAGES if plain(name)]
             with self.subTest(program=program):
                 self.assertEqual(
-                    written_in(program, plain_ones),
-                    [
-                        name
-                        for name in origin["languages"]
-                        if plain(name) and name not in without
-                    ],
+                    written_in(program, LANGUAGES),
+                    [name for name in origin["languages"] if name not in without],
                 )
                 for name in without:
                     self.assertIn(
                         LANGUAGES[name]["name"],
                         (folder_of(program) / "README.md").read_text(),
                     )
-
-    def test_a_tuned_version_is_built_as_its_plain_one_is(self):
-        spec = LANGUAGES["c-tuned"]
-        self.assertEqual(spec["tuned"], "c")
-        self.assertEqual(spec["name"], "C tuned")
-        self.assertEqual(
-            spec["build"],
-            [part.replace("main.c", "tuned.c") for part in LANGUAGES["c"]["build"]],
-        )
-        self.assertNotIn("baseline", spec)
-        self.assertFalse(plain("c-tuned"))
-        # A tuned source is no part of the plain version's fingerprint.
-        parts = build_parts("blur", "c", "full")
-        self.assertNotIn("tuned.c", [name for name, _ in parts["files"]])
 
     def test_a_language_is_defined_in_full(self):
         for language, spec in LANGUAGES.items():
@@ -382,8 +360,6 @@ class Origins(unittest.TestCase):
     def test_a_name_that_picks_nothing_is_refused(self):
         with self.assertRaises(SystemExit):
             selected(["union-find", "cpp"])
-        with self.assertRaises(SystemExit):
-            selected(["everyday", "c-tuned"])
 
     def test_an_unknown_name_is_refused_with_nearby_names(self):
         with self.assertRaisesRegex(SystemExit, "nearby: .*n-body"):
@@ -423,24 +399,13 @@ class Means(unittest.TestCase):
         self.assertIn("| Arrays     | 1.00 | 1.00 |", time)
         self.assertIn("| mean       | 1.00 | 1.59 |", time)
 
-    def test_a_tuned_version_is_left_out_of_the_means_and_given_as_a_speedup(self):
-        entries = {
-            "blur": {"c": entry(100), "c-tuned": entry(50)},
-            "matmul": {"c": entry(100), "go": entry(400)},
-        }
-        found = across_patterns(entries)
-        self.assertNotIn("tuned", found[3])
-        self.assertIn("| blur | 2.00    |", "\n".join(plain_and_tuned(entries)))
-        self.assertEqual(plain_and_tuned({"matmul": entries["matmul"]}), [])
-
     def test_a_program_a_language_runs_a_hundred_times_faster_is_left_out(self):
         self.assertEqual(left_out({"c": entry(100), "go": entry(1)}), {"go"})
         self.assertEqual(left_out({"c": entry(100), "go": entry(1.01)}), set())
         # Every other language, not the slowest: ahead of one is not enough.
         found = {"c": entry(100), "go": entry(50), "faun": entry(0.9)}
         self.assertEqual(left_out(found), set())
-        # Its own tuned version is not another language, and one alone is none.
-        self.assertEqual(left_out({"c": entry(100), "c-tuned": entry(0.1)}), set())
+        # One language alone is ahead of none.
         self.assertEqual(left_out({"faun": entry(1)}), set())
         entries = {
             "blur": {"c": entry(100), "go": entry(400), "faun": entry(0.9)},
@@ -605,7 +570,7 @@ class Site(unittest.TestCase):
         }
         shown = site_data.data(results)["programs"]
         self.assertEqual(len(shown["shapes"]["sources"]), 7)
-        self.assertEqual(len(shown["blur"]["sources"]), 8)
+        self.assertEqual(len(shown["blur"]["sources"]), 6)
 
     def test_instructions_per_cycle_come_from_the_samples(self):
         sample = {"wall_ns": 1, "instructions": 30, "cycles": 10}
@@ -733,21 +698,6 @@ class Shown(unittest.TestCase):
             [site_data.times(r) for r in (0.000017, 0.0051, 0.02)],
             ["1/59,000×", "1/200×", "0.02×"],
         )
-
-    def test_only_plain_versions_are_in_the_figures_across_programs(self):
-        results = {
-            "date": "2026-01-01",
-            "machine": {"cpu": "A CPU", "threads": 1, "kernel": "6"},
-            "versions": {language: "1" for language in LANGUAGES},
-            "sizes": "full",
-            "guarded": True,
-            "programs": [],
-        }
-        shown = site_data.data(results)
-        self.assertNotIn("c-tuned", [language["id"] for language in shown["languages"]])
-        self.assertNotIn("c-tuned", shown["language_pages"])
-        names = [source["name"] for source in shown["programs"]["blur"]["sources"]]
-        self.assertIn("C tuned", names)
 
 
 class Units(unittest.TestCase):

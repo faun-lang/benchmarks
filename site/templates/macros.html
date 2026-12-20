@@ -6,8 +6,8 @@
 {# A star after a name, opening the note that explains it. #}
 {% macro star(text) %}<button type="button" class="tip star" data-tip="{{ text }}" title="{{ text }}" aria-label="See the note">*</button>{% endmacro %}
 
-{# A name, linked where it has a page, with any note, as "tuned", after it. #}
-{% macro named(item) %}{% if item.page %}<a href="{{ get_url(path='@/' ~ item.page) }}">{{ item.name }}</a>{% else %}{{ item.name }}{% endif %}{% if item.note %} <span class="version">{{ item.note }}</span>{% endif %}{% if item.tip %}{{ self::tip(text=item.tip, about=item.name) }}{% endif %}{% if item.star %}{{ self::star(text=item.star) }}{% endif %}{% endmacro %}
+{# A name, linked where it has a page. #}
+{% macro named(item) %}{% if item.page %}<a href="{{ get_url(path='@/' ~ item.page) }}">{{ item.name }}</a>{% else %}{{ item.name }}{% endif %}{% if item.tip %}{{ self::tip(text=item.tip, about=item.name) }}{% endif %}{% if item.star %}{{ self::star(text=item.star) }}{% endif %}{% endmacro %}
 
 {# A chart as a table: a row a language, best first, its bar from zero, or
    on a log scale where the values span more than twenty times, and its value
@@ -121,7 +121,7 @@
     </tr>
     {%- endif %}
     {% for row in group.rows -%}
-    <tr{% if row.tuned %} class="tuned"{% endif %}>
+    <tr>
       <th scope="row">{{ self::named(item=row) }}</th>
       {% for cell in row.cells %}<td{% if cell.value %} data-value="{{ cell.value }}"{% endif %}{% if cell.best or cell.shade %} class="{% if cell.best %}best{% endif %}{% if cell.shade %} {{ cell.shade }}{% endif %}"{% endif %}{% if cell.tip %} data-tip="{{ cell.tip }}" title="{{ cell.tip }}"{% endif %}>{{ cell.text }}</td>{% endfor %}
     </tr>

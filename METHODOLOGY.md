@@ -35,19 +35,16 @@ Every compiler builds for x86-64-v3 at its usual release setting: the instructio
 
 No compiler fuses `a*b+c` into one instruction on its own, so every language gets the same answers. A fused multiply-add rounds once where the two operations round twice, so it can change a program's last digits, and whether it happens would depend on the compiler. Rust, Zig and Faun never fuse unless asked; C and C++ are built with `-ffp-contract=off`, as GCC otherwise fuses, and so is the C that Goose writes. Go has no such switch and fuses wherever it can, even across a function it inlines, so its programs round a product with `float64(…)`, which its specification says stops it; a look through every Go program's code at x86-64-v3 found no fused instruction left. Libraries are another matter: C and Rust still call glibc's maths functions, which pick versions that use FMA when the processor has it, as Go's maths library, compiled for x86-64-v3 with the program, fuses inside its own functions.
 
-## Plain and tuned versions
+## One version of each program
 
-Every program has one plain version in each of its languages, and may have tuned ones.
+Every program has one version in each of its languages: straightforward code that a competent user of the language would write, with no intrinsics, no hand-tuning and no custom allocators. In this repo's own programs it is written as one would write code others will read; a program from elsewhere keeps its source's algorithm, as [above](#where-the-programs-come-from) says. It is the file named as the language's `source` in [`languages.toml`](languages.toml), such as `main.c`.
 
-- **Plain**, required: straightforward code that a competent user of the language would write, with no intrinsics, no hand-tuning and no custom allocators. In this repo's own programs it is written as one would write code others will read; a program from elsewhere keeps its source's algorithm, as [above](#where-the-programs-come-from) says. It is the file named as the language's `source` in [`languages.toml`](languages.toml), such as `main.c`, and only plain versions are in the figures across programs: the overall table, the chart of every program, and the means of patterns and origins.
-- **Tuned**, optional: any number per language per program, each named `tuned` and the language's extension, or `tuned` followed by a few letters or digits, as `tuned.c`, `tuned2.c` or `tunedsimd.c`. A tuned version must print the same output by the same algorithm; anything else goes, from arenas to intrinsics. Each is checked, built and measured as a language of its own, such as `c-tuned`, and shown on its program's page and its language's, and in the site's view of plain and tuned, which gives the speedup a tuned version gets over its plain one, program by program.
-
-Faster programs are welcome as tuned versions: a tuned version that beats the others shows what expertise buys in that language, without changing what its plain version says about the language as most people write it.
+There are no tuned versions beside it. A faster way to write a program is welcome where it is still how the language's own people would write it, and then it takes the place of the one before; what expertise can buy past that is a question for other benchmarks.
 
 ## Rules for programs
 
 - A program's README is its specification: what it computes, what its argument means, what it reads and what it prints, and the algorithm. Each language's source is that program as the language's own people would write it, plainly, with its standard library. A source opens with a one-line comment, and the README says the rest. A program after another's, such as the benchmarks game's, keeps that program's work and output but not its code.
-- One plain program per language, as [Plain and tuned versions](#plain-and-tuned-versions) says.
+- One program per language, as [One version of each program](#one-version-of-each-program) says.
 - The same algorithm and the same work, as far as a language's own way of working allows: a language whose lists never change builds new ones where the others change theirs in place. Where a program measures allocation, every language allocates each node on its own, as the README says, rather than from an arena or a pool of its own making. Each program's README says how its languages differ.
 - One thread. Go's garbage collector may start others, which share the one CPU.
 - No intrinsics, no `unsafe` and no hints to the compiler, such as `inline` or `restrict`.
