@@ -7,7 +7,7 @@
 <p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / <a href="{{ get_url(path='@/programs/_index.md') }}#patterns">Patterns</a></p>
 <h1>{{ page.title }}</h1>
 {{ page.content | safe }}
-<p class="muted note">{{ pattern.count }} programs</p>
+<p class="muted note">{{ pattern.count }} program{{ pattern.count | pluralize }}</p>
 {{ macros::preview(shown=data.preview) }}
 {{ macros::views(metrics=pattern.metrics) }}
 </main>
