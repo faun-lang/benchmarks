@@ -1,0 +1,5 @@
+origin = "halide"
+patterns = ["floats", "arrays"]
+check = 64
+quick = 410
+full = 4096
