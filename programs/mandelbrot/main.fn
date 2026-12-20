@@ -2,7 +2,7 @@
 
 import std.host {Host, WriteError}
 
-# Whether `z` stays within two of zero for the steps `left`, from `z = 0`.
+# Whether `z` stays within two of zero over `left` more steps of `z = z² + c`.
 in_set : (F64, F64, F64, F64, Nat) -> Bool
 in_set(cr, ci, zr, zi, left) -> (
   tr = zr * zr
