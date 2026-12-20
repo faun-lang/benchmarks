@@ -25,10 +25,6 @@ Each program is a folder in [`programs`](programs): a `README.md` saying what it
 
 A new origin is an entry in [`origins.toml`](origins.toml) (its name, description, `upstream` where its code comes from and `website` where the project has one, its place among the origins) and a folder in [`origins`](origins) with a README and its license.
 
-## Tuned versions
-
-A program's source for a language, such as `main.c`, is its plain version: what a competent user would write, with no intrinsics, hand-tuning or custom allocators, and the only version in the figures across programs. Beside it a program may have any number of tuned versions, `tuned.c`, `tuned2.c` or `tunedsimd.c`, that print the same output by the same algorithm and may do anything else to be fast. Each is checked and measured as a language of its own, `c-tuned` or `c-tuned2`, so `just bench c-tuned` measures every tuned C. [METHODOLOGY.md](METHODOLOGY.md#plain-and-tuned-versions) has the rules. Faster programs are welcome as tuned versions.
-
 ## Adding a language
 
 1. Add an entry to [`languages.toml`](languages.toml): its name, the file a program is written in, how a comment starts, how to build a program and how to ask its compiler's version. The file's header says what each field means, and which are optional, such as a tree-sitter grammar to colour its code on the site.

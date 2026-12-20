@@ -450,10 +450,6 @@ details.more > summary { font-weight: var(--weight-strong); border-top: 1px soli
 details.aside > summary { color: var(--ink-muted); font-size: 0.875rem; }
 details.aside dl { font-size: 0.875rem; }
 
-/* A tuned version, marked as such wherever it is listed. */
-.version { color: var(--ink-muted); font-size: 0.8em; }
-.figures tr.tuned th { padding-left: 0.75rem; }
-
 ul.list { padding: 0; list-style: none; }
 ul.list li { margin-bottom: calc(var(--row) / 3); }
 

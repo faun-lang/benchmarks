@@ -1,0 +1,53 @@
+# Particles: drop particles under gravity, bouncing each off the floor.
+
+import std.host {Host}
+
+steps = 1000
+
+Particle = {x: F64, y: F64, z: F64, vx: F64, vy: F64, vz: F64}
+
+# SplitMix64: the next state and its number.
+next_random : U64 -> (U64, U64)
+next_random(state) -> (
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
+)
+
+place : U64 -> F64
+place(bits) -> F64.round_of_u64(bits & 1023)
+
+speed : U64 -> F64
+speed(bits) -> (F64.round_of_u64(bits & 255) - 128.0) / 16.0
+
+particle : U64 -> Particle
+particle(r) -> {
+  x: place(r), y: place(r >> 10), z: place(r >> 20),
+  vx: speed(r >> 30), vy: speed(r >> 38), vz: speed(r >> 46),
+}
+
+step : Particle -> Particle
+step(p) -> (
+  vy = p.vy - 0.0625
+  y = p.y + vy
+  moved = {x: p.x + p.vx, y, z: p.z + p.vz, vy, *p}
+  if y < 0.0 then {y: -y, vy: -vy, *moved} else moved
+)
+
+sixteenths : F64 -> Int
+sixteenths(value) -> (value * 16.0).integer_part().ok_or(0)
+
+main! : Host => []
+main!(host) -> (
+  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
+  (_, particles) = List.range(n).map_accum(42, |state, _| (
+    (state, r) = next_random(state)
+    (state, particle(r))
+  ))
+  particles = steps.times(particles, .map(step))
+  places = particles.fold(0, |sum, p| sum + sixteenths(p.x) + sixteenths(p.y) + sixteenths(p.z))
+  speeds = particles.fold(0, |sum, p| sum + sixteenths(p.vx) + sixteenths(p.vy) + sixteenths(p.vz))
+  host.println!("${places} ${speeds}")
+  host.exit!(0)
+)

@@ -41,10 +41,8 @@ from bench import (
     left_out,
     lines_of_code,
     measured_on,
-    plain,
     programs_mean,
     published,
-    speedups,
     origin_of,
     written_in,
 )
@@ -375,10 +373,8 @@ def widths(columns, groups, corner, heading=1.0):
         if group.get("name") and group.get("cells"):
             rows.append(group | {"bold": True})
         for row in rows:
-            note = row.get("note", "")
-            name = chars(row["name"]) + (chars(note) + 1 if note else 0)
+            name = chars(row["name"])
             name += 2 if row.get("star") else 0
-            name += 2 if row.get("tuned") else 0
             names.append(name * (1.1 if row.get("bold") else 1))
             figures += [chars(cell["text"]) * 1.05 for cell in row["cells"]]
     # A heading's note, its unit or version, is set at 0.8 of its size.
@@ -659,8 +655,7 @@ def figure_column(name, values):
 
 
 def program_table(entries):
-    """A program's languages, the fastest first, tuned versions among them,
-    with the median of each measure in its unit, the best in each column bold.
+    """A program's languages, the fastest first, with the median of each measure in its unit, the best in each column bold.
     A figure's tip gives it as a multiple of the baseline's, and a run time
     the range of its runs."""
     found = samples_by(entries)
@@ -757,22 +752,11 @@ def ran_table(entries):
 
 
 def version_row(language):
-    """A row's name for a language's version: a plain one by its language's
-    name, linked to its page, and a tuned one marked so, linked to its plain
-    one's."""
-    spec = LANGUAGES[language]
-    base = spec.get("tuned", language)
+    """A row's name for a language, linked to its page."""
     return {
-        "name": LANGUAGES[base]["name"],
-        "note": spec["name"].removeprefix(LANGUAGES[base]["name"]).strip(),
-        "page": f"languages/{base}.md",
-        "tuned": not plain(language),
+        "name": LANGUAGES[language]["name"],
+        "page": f"languages/{language}.md",
     }
-
-
-def tuned_of(language):
-    """A language's tuned versions, in order."""
-    return [other for other, spec in LANGUAGES.items() if spec.get("tuned") == language]
 
 
 def language_table(language, entries):
@@ -798,18 +782,6 @@ def language_table(language, entries):
                     "cells": measure_cells(got, base, {}, gone),
                 }
             )
-            for tuned in tuned_of(language):
-                found = medians(entries[program].get(tuned, {}))
-                if "time" in found:
-                    rows_shown.append(
-                        {
-                            "name": title_of(program),
-                            "note": version_row(tuned)["note"],
-                            "tuned": True,
-                            "page": page_of(program),
-                            "cells": measure_cells(found, base, {}),
-                        }
-                    )
         if rows_shown:
             groups.append(
                 {
@@ -958,33 +930,6 @@ def ranked(found):
         "count": len(found),
         "faster": sum(1 for ratio, _ in found if ratio < 1),
     }
-
-
-def tuned_view(entries):
-    """For each language with tuned versions, how many times faster each runs
-    than the plain version, program by program, the most first, with the
-    geometric mean."""
-    found = speedups(entries)
-    shown = []
-    for language in LANGUAGES:
-        for tuned, by_program in found.get(language, {}).items():
-            listed = sorted(
-                ((speedup, program) for program, speedup in by_program.items()),
-                reverse=True,
-            )
-            mean = math.exp(statistics.fmean(math.log(r) for r, _ in listed))
-            shown.append(
-                {
-                    "language": language,
-                    "name": LANGUAGES[language]["name"],
-                    "version": LANGUAGES[tuned]["name"],
-                    "mean": times(mean),
-                    "count": len(listed),
-                    "faster": sum(1 for speedup, _ in listed if speedup > 1),
-                    "rows": bar_rows(listed, reach_of(r for r, _ in listed)),
-                }
-            )
-    return shown
 
 
 def overview(metric, entries, groups, languages, corner="Pattern"):
@@ -1142,7 +1087,6 @@ def source(program, language):
     return {
         "language": language,
         "name": spec["name"],
-        "tuned": not plain(language),
         # As the measure counts them, of the whole file.
         "lines": lines_of_code(whole, spec["comment"], spec.get("checks")),
         "url": url,
@@ -1228,12 +1172,7 @@ def data(results):
             entries[entry["program"]][entry["language"]] = entry
     VERSIONS.clear()
     VERSIONS.update(results["versions"])
-    # Only plain versions are in the figures across programs.
-    languages = [
-        language
-        for language in LANGUAGES
-        if language in results["versions"] and plain(language)
-    ]
+    languages = [language for language in LANGUAGES if language in results["versions"]]
     # Each pattern's programs as a group, for the front page: a program is in
     # the group of each pattern it does.
     front = [
@@ -1288,7 +1227,6 @@ def data(results):
             ],
         }
     versions = results["versions"]
-    tuned = tuned_view(entries)
     language_pages = {
         language: {
             "id": language,
@@ -1318,7 +1256,6 @@ def data(results):
                     )
                 ]
             ),
-            "tuned": [view for view in tuned if view["language"] == language],
             "table": language_table(language, entries),
         }
         for language in languages
@@ -1344,7 +1281,6 @@ def data(results):
         "by_pattern": next(m for m in overall if m["id"] == "time")["groups_table"],
         "spread": spread(overall[0], entries, languages),
         "language_pages": language_pages,
-        "tuned": tuned,
         "programs": {
             program: {
                 "title": title_of(program),
@@ -1358,9 +1294,6 @@ def data(results):
                     for pattern in PROGRAMS[program]["patterns"]
                 ],
                 "size": PROGRAMS[program].get(results["sizes"]),
-                "tuned": any(
-                    not plain(language) for language in written_in(program, LANGUAGES)
-                ),
                 "table": program_table(entries[program]),
                 "ran": ran_table(entries[program]),
                 "sources": [
@@ -1437,9 +1370,6 @@ def main():
     content.mkdir()
     (content / "_index.md").write_text('+++\nsort_by = "weight"\n+++\n')
     page(ROOT / "METHODOLOGY.md", content / "methodology.md", "methodology.html", 1001)
-    (content / "tuned.md").write_text(
-        '+++\ntitle = "Plain and tuned"\ntemplate = "tuned.html"\nweight = 1002\n+++\n'
-    )
     # The programs' index, and each program's README as its page below it.
     programs = content / "programs"
     programs.mkdir()
