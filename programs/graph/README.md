@@ -1,0 +1,7 @@
+# Graph
+
+Joins the vertices of a graph by random edges, one edge at a time, each vertex keeping a growing list of its neighbours, then searches the graph breadth first from a few vertices and adds up how far away every vertex it reaches is. It measures growing many small lists at once, and then walking them. After Goose's [graph benchmark](https://github.com/aardappel/goose/blob/052dc6ff8d749decc0346ee1bb73dc2772385115/bench/goose/graph.goose).
+
+The argument is the number of vertices, n. Random numbers come from SplitMix64 seeded with zero, each reduced modulo n to pick a vertex. The program adds 4n edges, each between the next two vertices picked, a and b: b goes on the end of a's list of neighbours, and then a on the end of b's. Then it picks four sources in turn, and from each searches breadth first with a queue, a vertex's distance being one more than the vertex whose neighbours it was first found among. For each source it prints a line with how many vertices were reached, the source included, and the sum of their distances.
+
+C grows each list with `realloc`, doubling it from four, Rust keeps a `Vec` for each vertex, Go a slice and Zig an `ArrayList`. Goose's growable arrays cannot hold growable arrays, so it keeps every neighbour in one flat array, each linked by index to the one added before it at the same vertex, and walks a vertex's list newest first. Faun keeps a list of lists and grows each in place, and searches one distance at a time, building the list of vertices at the next distance and keeping a list of which vertices it has seen.
