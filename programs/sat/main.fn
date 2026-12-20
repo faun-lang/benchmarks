@@ -1,7 +1,5 @@
 # SAT: decide random 3-SAT instances by DPLL with two watched literals.
 
-import std.host {Host}
-
 # 4.26 clauses a variable, where random 3-SAT is hardest.
 variables : Nat
 variables = 60
@@ -114,7 +112,6 @@ instance(state) -> (
   (state, {clauses, watches, values: List.repeat(Free, variables), trail: [], propagated: 0, decisions: 0})
 )
 
-main! : Host => []
 main!(host) -> (
   instances = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1)
   (_, satisfiable, decisions) = List.range(instances).fold((U64.zero, 0, 0), |(state, satisfiable, decisions), _| (

@@ -1,4 +1,4 @@
-// DeltaBlue: an incremental constraint solver, on a chain of equalities and on scaled pairs.
+// DeltaBlue: solve constraints incrementally, on a chain of equalities and on scaled pairs.
 import std;
 import os;
 import slice_pool;
@@ -221,7 +221,7 @@ fn remove(p: Planner&, c: i64) {
         if todo.len == 0 { break; }
         v = output(p.constraints[todo.pop()]);
     }
-    sort(unsatisfied) { a, b => p.constraints[a].strength < p.constraints[b].strength };
+    stable_sort(unsatisfied) { a, b => p.constraints[a].strength < p.constraints[b].strength };
     for d in unsatisfied { add(p, d); }
 }
 

@@ -1,7 +1,5 @@
 # LRU: a cache of fixed capacity that evicts the least recently used entry.
 
-import std.host {Host}
-
 capacity = 32768
 
 keys = U64.wrap(65536)
@@ -81,7 +79,6 @@ step(run, number) -> (
   )
 )
 
-main! : Host => []
 main!(host) -> (
   steps = host.args!().get(1).and_then(Nat.from_utf8).ok_or(100000)
   cache = {entries: [blank], index: Map.empty}

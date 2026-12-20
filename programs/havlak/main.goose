@@ -136,7 +136,7 @@ fn find_loops(links: Link[:], count: i64, loops: u64&, depths: u64&) {
     var pool: i64[>..] = [];
     var w = count - 1;
     while w >= 0 {
-        pool.resize(0);
+        pool.clear();
         let back_span = back_spans[w];
         for v in back[back_span.start..back_span.start + back_span.count] {
             if v == w {

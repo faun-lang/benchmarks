@@ -1,7 +1,7 @@
 // Graph: add random edges to a graph one at a time, then search it breadth first from a few vertices.
 const std = @import("std");
 
-const edges = 4;
+const edges_per_vertex = 4;
 const sources = 4;
 
 var seed: u64 = 0;
@@ -27,7 +27,7 @@ pub fn main(init: std.process.Init) !void {
         gpa.free(graph);
     }
     @memset(graph, .empty);
-    for (0..n * edges) |_| {
+    for (0..n * edges_per_vertex) |_| {
         const a = random(n);
         const b = random(n);
         try graph[a].append(gpa, b);

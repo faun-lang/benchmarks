@@ -255,7 +255,13 @@ main pre { max-width: 100%; overflow-x: auto; overflow-wrap: normal; }
   border-bottom: 1px solid var(--code-border);
   background: var(--paper);
 }
-.viewer [role="tablist"] { display: flex; flex-wrap: wrap; }
+.viewer [role="tablist"] { display: flex; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+@media (max-width: 40rem) {
+  /* Seven languages fit a phone's width with narrower tabs, and scroll
+     sideways where they don't, rather than wrap onto a second row. */
+  .viewer .head { padding: 0 0.25rem; }
+  .viewer [role="tab"] { padding: 0 0.5rem; }
+}
 .viewer [role="tab"] {
   min-height: 2.75rem;
   padding: 0 0.75rem;

@@ -36,17 +36,17 @@ fn is(e: i32, n: i64) -> bool {
 }
 
 recursive fn add(f: i32, g: i32) -> i32 {
-    let a, f_is = number(f);
-    let b, g_is = number(g);
-    if f_is && g_is { return num(a + b); }
-    if f_is && a == 0 { return g; }
-    if g_is && b == 0 { return f; }
-    if g_is { return add(g, f); }
+    let a, f_is_number = number(f);
+    let b, g_is_number = number(g);
+    if f_is_number && g_is_number { return num(a + b); }
+    if f_is_number && a == 0 { return g; }
+    if g_is_number && b == 0 { return f; }
+    if g_is_number { return add(g, f); }
     match exprs[g] {
         Add h => {
-            let c, h_is = number(h.f);
-            if h_is && f_is { return add(num(a + c), h.g); }
-            if h_is { return add(h.f, add(f, h.g)); }
+            let c, h_is_number = number(h.f);
+            if h_is_number && f_is_number { return add(num(a + c), h.g); }
+            if h_is_number { return add(h.f, add(f, h.g)); }
         },
         _ => {},
     }
@@ -58,18 +58,18 @@ recursive fn add(f: i32, g: i32) -> i32 {
 }
 
 recursive fn mul(f: i32, g: i32) -> i32 {
-    let a, f_is = number(f);
-    let b, g_is = number(g);
-    if f_is && g_is { return num(a * b); }
-    if (f_is && a == 0) || (g_is && b == 0) { return num(0); }
-    if f_is && a == 1 { return g; }
-    if g_is && b == 1 { return f; }
-    if g_is { return mul(g, f); }
+    let a, f_is_number = number(f);
+    let b, g_is_number = number(g);
+    if f_is_number && g_is_number { return num(a * b); }
+    if (f_is_number && a == 0) || (g_is_number && b == 0) { return num(0); }
+    if f_is_number && a == 1 { return g; }
+    if g_is_number && b == 1 { return f; }
+    if g_is_number { return mul(g, f); }
     match exprs[g] {
         Mul h => {
-            let c, h_is = number(h.f);
-            if h_is && f_is { return mul(num(a * c), h.g); }
-            if h_is { return mul(h.f, mul(f, h.g)); }
+            let c, h_is_number = number(h.f);
+            if h_is_number && f_is_number { return mul(num(a * c), h.g); }
+            if h_is_number { return mul(h.f, mul(f, h.g)); }
         },
         _ => {},
     }

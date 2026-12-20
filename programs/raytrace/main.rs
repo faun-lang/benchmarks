@@ -97,16 +97,16 @@ impl Sphere {
 fn nearest(from: Vec3, dir: Vec3) -> Option<Hit> {
     let mut hit: Option<Hit> = None;
     for s in &SPHERES {
-        if let Some(t) = s.meet(from, dir) {
-            if hit.as_ref().is_none_or(|hit| t < hit.distance) {
-                let normal = (from + dir * t - s.center) * (1.0 / s.radius);
-                hit = Some(Hit {
-                    distance: t,
-                    normal,
-                    color: s.color,
-                    reflectance: s.reflectance,
-                });
-            }
+        if let Some(t) = s.meet(from, dir)
+            && hit.as_ref().is_none_or(|hit| t < hit.distance)
+        {
+            let normal = (from + dir * t - s.center) * (1.0 / s.radius);
+            hit = Some(Hit {
+                distance: t,
+                normal,
+                color: s.color,
+                reflectance: s.reflectance,
+            });
         }
     }
     let t = (-1.0 - from.y) / dir.y;

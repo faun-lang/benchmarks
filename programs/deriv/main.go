@@ -114,7 +114,7 @@ func main() {
 	n, _ := strconv.Atoi(os.Args[1])
 	x := &expr{kind: X}
 	e := pow(x, x)
-	for i := 0; i < n; i++ {
+	for range n {
 		e = derivative(e)
 		fmt.Println(leaves(e))
 	}

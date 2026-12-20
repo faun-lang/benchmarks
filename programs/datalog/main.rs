@@ -1,4 +1,4 @@
-// Datalog: the transitive closure of a random graph, by semi-naive evaluation.
+// Datalog: compute the transitive closure of a random graph by semi-naive evaluation.
 use std::collections::{HashMap, HashSet};
 
 const BLOCK: u32 = 64;

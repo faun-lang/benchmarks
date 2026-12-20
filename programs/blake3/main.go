@@ -101,11 +101,11 @@ func hashTree(bytes []byte, counter uint64, rootFlag uint32) [8]uint32 {
 	for 2*left < len(bytes) {
 		left *= 2
 	}
+	leftCV := hashTree(bytes[:left], counter, 0)
+	rightCV := hashTree(bytes[left:], counter+uint64(left/1024), 0)
 	var children [16]uint32
-	l := hashTree(bytes[:left], counter, 0)
-	r := hashTree(bytes[left:], counter+uint64(left/1024), 0)
-	copy(children[:8], l[:])
-	copy(children[8:], r[:])
+	copy(children[:8], leftCV[:])
+	copy(children[8:], rightCV[:])
 	return compress(iv, children, 0, 64, parent|rootFlag)
 }
 

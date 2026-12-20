@@ -1,7 +1,5 @@
 # Towers: solve the towers of Hanoi again and again, each pile a linked stack of disks.
 
-import std.host {Host}
-
 Pile : [Empty, Disk(Nat, Pile)].(
   put : (Pile, Nat) -> Result(Pile, [LargerOnSmaller])
   put(pile, size) -> (
@@ -39,7 +37,6 @@ solve(run, runs, moves, sizes) -> (
   solve(run + 1, runs, moves, sizes + moved.sum())
 )
 
-main! : Host => []
 main!(host) -> (
   runs = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1)
   solve(0, runs, 0, 0) is (

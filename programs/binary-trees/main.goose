@@ -1,4 +1,4 @@
-// Binary trees: build perfect binary trees and count their nodes, each tree's nodes in an array of its own.
+// Binary trees: build perfect binary trees and count their nodes.
 import std;
 import os;
 

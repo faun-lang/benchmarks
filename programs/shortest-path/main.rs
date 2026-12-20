@@ -2,8 +2,8 @@
 
 use std::io::{self, Read};
 
-/// A place is its offset in the maze's text, and the one below it is `stride`
-/// further on.
+/// How many steps there are from `start` to `goal`. A place is its offset in
+/// the maze's text, and the one below it is `stride` further on.
 fn walk(maze: &mut [u8], stride: usize, start: usize, goal: usize) -> Option<u32> {
     let mut reached = vec![start];
     maze[start] = b'#';

@@ -1,6 +1,4 @@
-# CSV stats: the mean and standard deviation of each column of readings.
-
-import std.host {Host}
+# CSV stats: print the mean and standard deviation of each column of weather readings.
 
 # The readings in one column of the rows, leaving out an empty one.
 column : (List(List(Str)), Nat) -> Result(List(F64), [Malformed])
@@ -17,7 +15,6 @@ describe(name, values) -> (
   "${name} mean ${mean.to_fixed(3)} sd ${sd.to_fixed(3)} of ${values.len()}"
 )
 
-main! : Host => []
 main!(host) -> (
   host.stdin.lines!() is Ok([header, *lines]) else return host.exit!(1)
   names = header.split(",").drop(2)

@@ -1,7 +1,5 @@
 # Suffix array: sort the suffixes of a generated text by prefix doubling, then find their common prefixes by Kasai's algorithm.
 
-import std.host {Host}
-
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
   state = state + 0x9e3779b97f4a7c15
@@ -84,7 +82,6 @@ common_prefixes(text, sa) -> (
   ))
 )
 
-main! : Host => []
 main!(host) -> (
   n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
   text = generate([], n, 0)

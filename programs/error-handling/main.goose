@@ -25,11 +25,11 @@ fn in_stock(item: const u8[:]) -> u64, OrderError {
 }
 
 fn number(text: const u8[:]) -> u64, OrderError {
-    let n, ok = parse_uint(text);
+    let value, ok = parse_uint(text);
     guard ok && text.len > 0 && ascii::is_digit(text[0]) else {
         return 0, OrderError.NotANumber { about: text };
     }
-    return n, OrderError.None;
+    return value, OrderError.None;
 }
 
 fn failed(e: OrderError) -> bool { match e { None => false, _ => true } }
@@ -64,14 +64,14 @@ fn main() {
     if lines.len > 0 {
         each_split(lines, '\n') {
             at++;
-            let p, error = price(it);
+            let cost, error = price(it);
             if failed(error) {
                 format(out, "order ", at, ": ");
                 explain(out, error);
                 out.push('\n');
                 if out.len >= 65536 { write_stdout(out); out.clear(); }
             } else {
-                total += p;
+                total += cost;
             }
         };
     }

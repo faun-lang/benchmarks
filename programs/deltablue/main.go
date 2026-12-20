@@ -1,4 +1,4 @@
-// DeltaBlue: an incremental constraint solver, on a chain of equalities and on scaled pairs.
+// DeltaBlue: solve constraints incrementally, on a chain of equalities and on scaled pairs.
 package main
 
 import (
@@ -230,7 +230,7 @@ func remove(c *Constraint) {
 		d, todo = pop(todo)
 		v = d.output()
 	}
-	slices.SortFunc(unsatisfied, func(a, b *Constraint) int { return a.strength - b.strength })
+	slices.SortStableFunc(unsatisfied, func(a, b *Constraint) int { return a.strength - b.strength })
 	for _, d := range unsatisfied {
 		add(d)
 	}

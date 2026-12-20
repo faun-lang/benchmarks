@@ -166,5 +166,4 @@ int main(int argc, char **argv) {
     free(g_r);
     free(g_b);
     free(image);
-    return 0;
 }

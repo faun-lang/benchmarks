@@ -5,7 +5,6 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
-	"log"
 	"os"
 	"strconv"
 	"strings"
@@ -95,6 +94,7 @@ func main() {
 	}
 	defer file.Close()
 	if err := report(file); err != nil {
-		log.Fatalf("can't read %s", path)
+		fmt.Fprintf(os.Stderr, "can't read %s\n", path)
+		os.Exit(1)
 	}
 }

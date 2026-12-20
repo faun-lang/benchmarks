@@ -1,6 +1,6 @@
 // Havlak: find the loops of random control-flow graphs by Havlak's algorithm.
+#include <inttypes.h>
 #include <stdbool.h>
-#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -192,6 +192,6 @@ int main(int argc, char **argv) {
         free(successors);
         free(predecessors);
     }
-    printf("%llu %llu\n", (unsigned long long)loops, (unsigned long long)depths);
+    printf("%" PRIu64 " %" PRIu64 "\n", loops, depths);
     free(links.items);
 }

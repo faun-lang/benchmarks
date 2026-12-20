@@ -1,7 +1,5 @@
 # LZ77: compress generated log text, finding matches through a hash table, decompress it, and check the round trip.
 
-import std.host {Host}
-
 phrase = "GET /api/v2/frame?engine=bitters&pass=deferred&page=".to_utf8()
 
 next_random : U64 -> (U64, U64)
@@ -68,7 +66,6 @@ decompress(input, out, at) -> (
   decompress(input, copy(out, distance, tag - 128 + 4), at + 3)
 )
 
-main! : Host => []
 main!(host) -> (
   mib = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1)
   text = generate([], mib * 1048576, 0)

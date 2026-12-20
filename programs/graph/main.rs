@@ -2,7 +2,7 @@
 
 use std::collections::VecDeque;
 
-const EDGES: usize = 4;
+const EDGES_PER_VERTEX: usize = 4;
 const SOURCES: usize = 4;
 
 fn main() {
@@ -20,7 +20,7 @@ fn main() {
         (z ^ (z >> 31)) as usize % n
     };
     let mut graph: Vec<Vec<u32>> = vec![Vec::new(); n];
-    for _ in 0..n * EDGES {
+    for _ in 0..n * EDGES_PER_VERTEX {
         let (a, b) = (random(), random());
         graph[a].push(b as u32);
         graph[b].push(a as u32);

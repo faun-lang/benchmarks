@@ -1,7 +1,5 @@
 # Regex NFA: match generated log lines against a regular expression by stepping a Thompson NFA's set of states over each byte.
 
-import std.host {Host}
-
 Inst : [Range(U8, U8), Split(Nat, Nat), Jump(Nat), Match]
 
 # .*(err|warn)[0-9]+:[a-z]+(dx|vk)[0-9a-f]+
@@ -67,7 +65,6 @@ line(r) -> (
   entry.enumerate().fold(letters, |letters, (i, byte)| letters.set(at + i, byte))
 )
 
-main! : Host => []
 main!(host) -> (
   lines = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
   (_, matched, sum) = List.range(lines).fold((U64.wrap(0), 0, 0), |(state, matched, sum), n| (

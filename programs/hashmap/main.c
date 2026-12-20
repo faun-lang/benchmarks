@@ -1,5 +1,5 @@
 // Hashmap: put, delete and look up keys in a hash table of its own, open addressing with linear probing.
-#include <stdint.h>
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -69,6 +69,6 @@ int main(int argc, char **argv) {
             sum += slot->value;
         }
     }
-    printf("%llu %llu\n", (unsigned long long)found, (unsigned long long)sum);
+    printf("%" PRIu64 " %" PRIu64 "\n", found, sum);
     free(t.slots);
 }

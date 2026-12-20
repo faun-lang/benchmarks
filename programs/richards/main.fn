@@ -1,7 +1,5 @@
 # Richards: simulate an operating system's scheduler passing packets between tasks.
 
-import std.host {Host}
-
 # A task's identity is also its priority: a higher one runs first.
 idler = 0
 
@@ -29,7 +27,7 @@ System = {tasks: List(Task), current: Nat, queued: Nat, held: Nat}
 Next = Result(Nat, [Negative])
 
 updated : (System, Nat, Task -> Task) -> System
-updated(system, id, f) -> {tasks: system.tasks.update(id, f), *system}
+updated(system, id, change) -> {tasks: system.tasks.update(id, change), *system}
 
 kept : (System, Kind) -> System
 kept(system, kind) -> updated(system, system.current, |task| {kind, *task})
@@ -123,7 +121,6 @@ schedule(system, Ok(id)) -> (
 packets : (Nat, Nat, Bool) -> List(Packet)
 packets(count, task, is_work) -> List.repeat({task, is_work, datum: 0, data: [0, 0, 0, 0]}, count)
 
-main! : Host => []
 main!(host) -> (
   count = host.args!().get(1).and_then(Nat.from_utf8).ok_or(10000)
   tasks = [

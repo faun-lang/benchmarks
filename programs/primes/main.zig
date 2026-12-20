@@ -1,5 +1,4 @@
 // Primes: count the primes below a limit with the sieve of Eratosthenes.
-
 const std = @import("std");
 
 fn sieve(gpa: std.mem.Allocator, limit: usize) ![]bool {

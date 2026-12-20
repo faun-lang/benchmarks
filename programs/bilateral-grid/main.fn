@@ -1,7 +1,5 @@
 # Bilateral grid: smooth an image but not its edges, through a coarse grid of its pixels by place and intensity.
 
-import std.host {Host}
-
 cell = 8
 
 levels = 16
@@ -75,7 +73,6 @@ sample(grid, width, x, y, k) -> (
   lerp(plane(i), plane(i + 1), fraction(k, levels))
 )
 
-main! : Host => []
 main!(host) -> (
   n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1024)
   width = n / cell + 2
