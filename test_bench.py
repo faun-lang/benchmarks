@@ -474,6 +474,11 @@ class Published(unittest.TestCase):
             with unittest.mock.patch.object(bench, "folder_of", lambda _: folder):
                 self.assertEqual(bench.own_files("x", "zig"), [folder / "main.zig"])
 
+    def test_a_version_of_a_language_no_longer_here_is_not_shown(self):
+        old = self.run_of("1", "a")
+        old["versions"] = {"c": "1", "c-gone": "1"}
+        self.assertEqual(latest([old], everything)["versions"], {"c": "1"})
+
     def test_a_run_of_one_language_keeps_the_others(self):
         faun = self.run_of("2", "a")
         faun["programs"] = [{"program": "a", "language": "faun"}]

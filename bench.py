@@ -760,7 +760,8 @@ def latest(runs, keep=current, on=None):
             if (entry["program"], entry["language"]) in found
         ]
         for language, version in results["versions"].items():
-            merged["versions"].setdefault(language, version)
+            if language in LANGUAGES:
+                merged["versions"].setdefault(language, version)
         merged["guarded"] = merged["guarded"] and results["guarded"]
         seen |= found
     return merged
