@@ -1,11 +1,9 @@
 {
-  inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+  inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
   # The compilers that nixpkgs lacks come from their own repositories.
   # `nix flake update INPUT` moves one to its newest.
-  inputs.faun = {
-    url = "github:faun-lang/faun";
-    inputs.nixpkgs.follows = "nixpkgs";
-  };
+  # Faun's compiler is built with the nixpkgs Faun pins, as its repo builds it.
+  inputs.faun.url = "github:faun-lang/faun";
   inputs.goose = {
     url = "github:aardappel/goose";
     flake = false;
