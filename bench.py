@@ -1503,7 +1503,7 @@ def main():
     results = run(programs, languages, progress)
     RESULTS.mkdir(exist_ok=True)
     stamp = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%d-%H%M")
-    (RESULTS / f"{stamp}.json").write_text(json.dumps(results, indent=1) + "\n")
+    (RESULTS / f"{stamp}.json").write_text(json.dumps(results, indent=2) + "\n")
     path.unlink(missing_ok=True)
 
 
