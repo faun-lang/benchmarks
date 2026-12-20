@@ -221,7 +221,7 @@ fn remove(p: Planner&, c: i64) {
         if todo.len == 0 { break; }
         v = output(p.constraints[todo.pop()]);
     }
-    sort(unsatisfied) { a, b => p.constraints[a].strength < p.constraints[b].strength };
+    stable_sort(unsatisfied) { a, b => p.constraints[a].strength < p.constraints[b].strength };
     for d in unsatisfied { add(p, d); }
 }
 
