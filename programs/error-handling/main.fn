@@ -43,7 +43,7 @@ main!(host) -> (
   host.files.open!(path, Read) is Ok(file) else return fail!(host, "can't open ${path}")
   reading = file.lines!()
   # The file is closed whether or not it could be read.
-  file.close!()
+  _ = file.close!()
   reading is Ok(orders) else return fail!(host, "can't read ${path}")
   host.print_lines!(report(orders))
   host.exit!(0)
@@ -51,6 +51,6 @@ main!(host) -> (
 
 fail! : (Host, Str) => []
 fail!(host, message) -> (
-  host.stderr.write_all!("${message}\n".to_utf8())
+  _ = host.stderr.write_all!("${message}\n".to_utf8())
   host.exit!(1)
 )
