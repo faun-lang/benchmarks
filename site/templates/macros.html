@@ -149,6 +149,7 @@
 <details class="source" data-language="{{ source.language }}" data-name="{{ source.name }}" data-lines="{{ source.lines }}" data-url="{{ source.url }}">
   <summary><strong>{{ source.name }}</strong> <span class="muted">{{ source.lines }} lines</span> <a href="{{ source.url }}">On GitHub</a></summary>
   {{ self::source(source=source) }}
+  {% if source.figures %}<dl class="stats">{% for figure in source.figures %}<div title="{{ figure.tip }}"><dt>{{ figure.label }}</dt><dd{% if figure.best %} class="best"{% endif %}>{{ figure.text }}</dd></div>{% endfor %}</dl>{% endif %}
 </details>
 {% endfor %}
 </div>

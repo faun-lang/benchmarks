@@ -713,6 +713,30 @@ def program_table(entries):
     )
 
 
+def figures(table, language):
+    """A language's row of a program's table, each cell with its column's
+    label, for beneath its code; dashes where it was not measured, and none
+    where the program was not."""
+    name = LANGUAGES[language]["name"]
+    cells = next(
+        (row["cells"] for group in table["groups"] for row in group["rows"] if row["name"] == name),
+        [None] * len(table["columns"]),
+    )
+    shown = []
+    for heading, cell in zip(table["columns"], cells):
+        label, _, unit = heading["label"].removesuffix(")").partition(" (")
+        text = cell["text"] if cell and cell["value"] is not None else "-"
+        shown.append(
+            {
+                "label": label,
+                "text": text if text == "-" else f"{text} {unit}".strip(),
+                "best": bool(cell and cell["best"]),
+                "tip": " · ".join(filter(None, [heading["tip"], cell and cell.get("tip")])),
+            }
+        )
+    return shown
+
+
 def ran_table(entries):
     """How each language's program ran, in the order of its table: how many
     runs, how far apart they were, and the median of each count the kernel
@@ -1259,6 +1283,7 @@ def data(results):
         }
         for language in languages
     }
+    tables = {program: program_table(entries[program]) for program in PROGRAMS}
     return {
         "repository": REPOSITORY,
         "date": results["date"][:10],
@@ -1302,10 +1327,10 @@ def data(results):
                     for pattern in PROGRAMS[program]["patterns"]
                 ],
                 "size": PROGRAMS[program].get(results["sizes"]),
-                "table": program_table(entries[program]),
+                "table": tables[program],
                 "ran": ran_table(entries[program]),
                 "sources": [
-                    source(program, language)
+                    source(program, language) | {"figures": figures(tables[program], language)}
                     for language in written_in(program, LANGUAGES)
                 ],
             }

@@ -296,6 +296,15 @@ main pre { max-width: 100%; overflow-x: auto; overflow-wrap: normal; }
   user-select: none;
 }
 
+/* Beneath the code, the figures of the language shown. */
+.code .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: 0.25rem 1rem; margin: 0; padding: 0.5rem 1rem; font-size: 0.8125rem; }
+.viewer .stats { border-top: 1px solid var(--grid); }
+.code .stats[hidden] { display: none; }
+.code .stats div { white-space: nowrap; }
+.code .stats dt { color: var(--ink-muted); font-size: 0.75rem; }
+.code .stats dd { margin: 0; font-variant-numeric: tabular-nums; }
+.code .stats .best { font-weight: var(--weight-strong); }
+
 pre .comment { color: var(--ink-muted); font-style: italic; }
 pre .string { color: var(--code-string); }
 pre .constant { color: var(--code-constant); }
