@@ -20,20 +20,12 @@
 #   that colours the source on the site. Without one it is shown plain.
 # - `environment`, optional: variables the build is run with, `{build}`
 #   being the folder bench.py builds in.
-# - `manifest` and `manifest_build`, optional: a program whose folder has the
-#   manifest is built by `manifest_build` instead.
-# - `preamble`, optional: the keyword of a block at the top of a source that
-#   names the packages it uses, as Faun's `package {...}`, which the lines
-#   and gzipped size leave out, as Go's go.mod and Rust's Cargo.toml are.
 # - `checks`, optional: the keyword of a test written among the code, as
 #   Faun's `expect`, which the program never runs; the lines and gzipped size
 #   leave it out, as Go's and Rust's tests in files of their own are.
 # - `baseline`, on one language: the one every other is compared with in the
 #   figures across programs, as a multiple of its figure on each program both
 #   have. It must be in every program.
-#
-# A program's `link` in its suite.toml adds to a language's build, after the
-# rest: `link = { c = ["-lgmp"] }` links C's to GMP.
 
 [languages.c]
 name = "C"
@@ -46,7 +38,6 @@ build = [
   "-march=x86-64-v3",
   "-ffp-contract=off",
   "-s",
-  "-I.",
   "main.c",
   "-o",
   "{output}",
@@ -66,7 +57,6 @@ build = [
   "-march=x86-64-v3",
   "-ffp-contract=off",
   "-s",
-  "-I.",
   "main.cpp",
   "-o",
   "{output}",
@@ -90,23 +80,6 @@ build = [
 ]
 version = ["rustc", "--version"]
 grammar = "rust"
-# A program whose folder has a Cargo.toml uses crates, and Cargo builds it
-# from the crates the flake keeps in $CARGO_VENDOR, never from the network.
-# Its manifest sets the same edition, optimisation and stripping, and the
-# build gives the same target CPU.
-manifest = "Cargo.toml"
-manifest_build = [
-  "sh",
-  "-ec",
-  '''
-cargo build --release --offline --locked --quiet \
-  --config "source.crates-io.replace-with='vendored'" \
-  --config "source.vendored.directory='$CARGO_VENDOR'" \
-  --config "build.rustflags=['-Ctarget-cpu=x86-64-v3']"
-cp target/release/main "$0"
-''',
-  "{output}",
-]
 
 [languages.go]
 name = "Go"
@@ -132,9 +105,6 @@ CGO_ENABLED = "0"
 # cache of its own in the fresh folder. Zig links no C library. The programs
 # start no threads, but `-fsingle-threaded` is left off: with it, the
 # allocator Zig gives `main` would be its debugging one.
-# Zig imports no file outside a program's folder by its path, so lib/rng
-# is given to every program as the module `rng`, which one that does not
-# import it never compiles.
 [languages.zig]
 name = "Zig"
 source = "main.zig"
@@ -147,12 +117,10 @@ build = [
   "-mcpu=x86_64_v3",
   "-fstrip",
   "-femit-bin={output}",
-  "--dep",
-  "rng",
-  "-Mroot=main.zig",
-  "-Mrng=../../../lib/rng/rng.zig",
+  "main.zig",
 ]
-version = ["zig", "version"]
+# Its compiler gives the number alone.
+version = ["sh", "-c", 'echo "zig $(zig version)"']
 grammar = "zig"
 
 [languages.zig.environment]
@@ -183,9 +151,8 @@ version = ["goose", "version"]
 name = "Faun"
 source = "main.fn"
 comment = "#"
-preamble = "package"
 checks = "expect"
-build = ["faun", "build", "main.fn", "-o", "{output}"]
+build = ["faun", "build", "--level=x86-64-v3", "main.fn", "-o", "{output}"]
 # Its compiler names no revision, so the flake gives it.
 version = ["sh", "-c", 'echo "$(faun --version) ($FAUN_REVISION)"']
 grammar = "faun"

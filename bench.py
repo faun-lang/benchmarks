@@ -6,8 +6,7 @@ the program built takes to run.
     bench.py run [NAME...]     measure, and add the run to results/
     bench.py report [RESULTS]  the results as Markdown, by default the newest
 
-A name is a program as `suite/program`, or by its name where only one suite
-has it, a suite, a playlist or a language. README.md says what is measured
+A name is a program, a pattern, an origin or a language. README.md says what is measured
 and how."""
 
 import argparse
@@ -24,6 +23,7 @@ import math
 import os
 import platform
 import re
+import shlex
 import shutil
 import statistics
 import subprocess
@@ -34,7 +34,7 @@ import tomllib
 from pathlib import Path
 
 from inputs import GENERATORS
-from quiet import LIMITS, Guard, core_of, last_core
+from quiet import LIMITS, Guard, can_judge, core_of, last_core
 
 ROOT = Path(__file__).resolve().parent
 # BENCH_BUILD lets bench.py run from a read-only checkout, such as a flake
@@ -58,17 +58,13 @@ def tuned_versions(languages):
         suffix = spec["source"].rpartition(".")[2]
         names = {
             path.name
-            for path in (ROOT / "suites").glob(f"*/*/tuned*.{suffix}")
+            for path in (ROOT / "programs").glob(f"*/tuned*.{suffix}")
             if re.fullmatch(rf"{TUNED}\.{suffix}", path.name)
         }
         for name in sorted(names):
             label = name.removesuffix(f".{suffix}")
             rest = label.removeprefix("tuned")
-            tuned = {
-                key: value
-                for key, value in spec.items()
-                if key not in ("baseline", "manifest", "manifest_build")
-            }
+            tuned = {key: value for key, value in spec.items() if key != "baseline"}
             found[f"{language}-{label}"] = tuned | {
                 "name": f"{spec['name']} tuned" + (f" {rest}" if rest else ""),
                 "source": name,
@@ -87,43 +83,41 @@ def plain(language):
     return "tuned" not in LANGUAGES[language]
 
 
-# A folder for each source of programs, and in it one for each program.
-SUITES = dict(
+# Where the programs come from, each with a folder in `origins` for its README
+# and license.
+ORIGINS = tomllib.loads((ROOT / "origins.toml").read_text())["origins"]
+# Every program, a folder in `programs` with its program.toml, by origin and
+# then by name.
+PROGRAMS = dict(
     sorted(
         (
             (path.parent.name, tomllib.loads(path.read_text()))
-            for path in (ROOT / "suites").glob("*/suite.toml")
+            for path in (ROOT / "programs").glob("*/program.toml")
         ),
-        key=lambda item: item[1]["order"],
+        key=lambda item: (list(ORIGINS).index(item[1]["origin"]), item[0]),
     )
 )
-# A suite's languages are those any of its programs is written in, in the
-# order of languages.toml.
-for suite, config in SUITES.items():
+# An origin's programs, and its languages: those any of them is written in,
+# in the order of languages.toml.
+for origin, config in ORIGINS.items():
+    config["programs"] = [
+        program for program, spec in PROGRAMS.items() if spec["origin"] == origin
+    ]
     config["languages"] = [
         language
         for language, spec in LANGUAGES.items()
         if any(
-            (ROOT / "suites" / suite / name / spec["source"]).exists()
-            for name in config["programs"]
+            (ROOT / "programs" / program / spec["source"]).exists()
+            for program in config["programs"]
         )
     ]
-# Every program by its `suite/program`, in the suites' order.
-PROGRAMS = {
-    f"{suite}/{name}": spec
-    for suite, config in SUITES.items()
-    for name, spec in config["programs"].items()
-}
 # The language the figures across programs are multiples of.
 BASELINE = next(name for name, spec in LANGUAGES.items() if spec.get("baseline"))
-PLAYLISTS = tomllib.loads((ROOT / "playlists.toml").read_text())["playlists"]
-# What a program mostly spends its time on, which each program names as its
-# `focus`: a second way to group the programs, beside their suites.
-FOCUSES = tomllib.loads((ROOT / "focus.toml").read_text())["focus"]
-# Code shared by programs, which each uses by a relative path.
-LIBRARY = ROOT / "lib"
+# The kinds of work a program does, which each program names as its
+# `patterns`, the one it mostly does first.
+PATTERNS = tomllib.loads((ROOT / "patterns.toml").read_text())["patterns"]
 # What makes the `fasta` input: the benchmarks game's fasta, in C.
-FASTA = ROOT / "suites/benchmarks-game/fasta/main.c"
+FASTA = ROOT / "programs/fasta/main.c"
 TIMEOUT = 600
 # How many samples of a program's runs and of its builds are taken, fewer
 # where the first took over LONG_NS, and how long a run waits for quiet in all
@@ -195,61 +189,50 @@ def measured(command, cwd=None, stdin=None, alone=False, environment=None):
 
 
 def folder_of(program):
-    return ROOT / "suites" / program
+    return ROOT / "programs" / program
 
 
-def suite_of(program):
-    return program.partition("/")[0]
+def origin_of(program):
+    return PROGRAMS[program]["origin"]
 
 
 def written_in(program, languages):
-    """Those of `languages` a program is written in: its suite's, in their
+    """Those of `languages` a program is written in: its origin's, in their
     order, that its folder has a source for."""
     return [
         language
-        for language in SUITES[suite_of(program)]["languages"]
+        for language in ORIGINS[origin_of(program)]["languages"]
         if language in languages
         and (folder_of(program) / LANGUAGES[language]["source"]).exists()
     ]
 
 
-def members(playlist):
-    """The programs of a playlist, in the suites' order: those it names, and
-    those with any of its tags."""
-    named, tags = set(playlist.get("programs", [])), set(playlist.get("tags", []))
+def having(pattern):
+    """The programs that do a pattern, whether first or among others."""
     return [
-        program
-        for program, spec in PROGRAMS.items()
-        if program in named or tags & set(spec.get("tags", []))
+        program for program, spec in PROGRAMS.items() if pattern in spec["patterns"]
     ]
 
 
 def named(name):
-    """What `name` is, and the programs or languages it picks: a program as
-    `suite/program` or by its name where only one suite has it, a suite, a
-    playlist or a language. No two kinds share a name."""
-    if name in SUITES:
-        return "suite", [program for program in PROGRAMS if suite_of(program) == name]
-    if name in PLAYLISTS:
-        return "playlist", members(PLAYLISTS[name])
+    """What `name` is, and the programs or languages it picks: a program, a
+    pattern, an origin or a language. No two kinds share a name."""
+    if name in PATTERNS:
+        return "pattern", having(name)
+    if name in ORIGINS:
+        return "origin", ORIGINS[name]["programs"]
     if name in LANGUAGES:
         return "language", [name]
     if name in PROGRAMS:
         return "program", [name]
-    found = [program for program in PROGRAMS if program.endswith(f"/{name}")]
-    if len(found) > 1:
-        raise SystemExit(f"{name} is in several suites: {', '.join(found)}")
-    if found:
-        return "program", found
-    every = [*SUITES, *PLAYLISTS, *LANGUAGES, *PROGRAMS]
-    every += [program.partition("/")[2] for program in PROGRAMS]
-    near = difflib.get_close_matches(name, dict.fromkeys(every), n=6, cutoff=0.6)
+    every = [*PATTERNS, *ORIGINS, *LANGUAGES, *PROGRAMS]
+    near = difflib.get_close_matches(name, every, n=6, cutoff=0.6)
     raise SystemExit(
-        f"{name} names no program, suite, playlist or language"
+        f"{name} names no program, pattern, origin or language"
         + (
             f"; nearby: {', '.join(near)}"
             if near
-            else f". Suites: {', '.join(SUITES)}; playlists: {', '.join(PLAYLISTS)}; "
+            else f". Patterns: {', '.join(PATTERNS)}; origins: {', '.join(ORIGINS)}; "
             f"languages: {', '.join(LANGUAGES)}"
         )
     )
@@ -257,7 +240,7 @@ def named(name):
 
 def selected(names):
     """The programs and languages `names` pick, each in its usual order.
-    Programs, suites and playlists add up, as languages do, and each narrows
+    Programs, patterns and origins add up, as languages do, and each narrows
     the other: `n-body faun` is Faun's n-body. Naming none of one leaves all."""
     picked = {}
     for name in names:
@@ -282,16 +265,6 @@ def sized(language):
     return any("{size}" in part for part in LANGUAGES[language]["build"])
 
 
-def build_command(program, language):
-    """How a program is built in a language, before `{output}` and `{size}`
-    are filled in: by its `manifest_build` where its folder has the
-    language's manifest, and with any libraries its suite.toml links."""
-    spec = LANGUAGES[language]
-    manifest = "manifest" in spec and (folder_of(program) / spec["manifest"]).exists()
-    command = spec["manifest_build"] if manifest else spec["build"]
-    return command + PROGRAMS[program].get("link", {}).get(language, [])
-
-
 def build_environment(language):
     """The variables a language's build is run with."""
     return {
@@ -309,17 +282,14 @@ def build(program, language, nonce, which="check"):
     output.parent.mkdir(parents=True, exist_ok=True)
     output.unlink(missing_ok=True)
     with tempfile.TemporaryDirectory(prefix="bench-") as directory:
-        # The repo's layout is kept, so a program finds the shared library by
-        # its path from the program's folder.
         folder = Path(directory) / folder_of(program).relative_to(ROOT)
         shutil.copytree(folder_of(program), folder)
-        shutil.copytree(LIBRARY, Path(directory) / LIBRARY.name)
         with open(folder / spec["source"], "a") as source:
             source.write(f"{spec['comment']} build {os.getpid()} {nonce}\n")
         size = str(PROGRAMS[program].get(which, ""))
         command = [
             part.replace("{output}", str(output)).replace("{size}", size)
-            for part in build_command(program, language)
+            for part in LANGUAGES[language]["build"]
         ]
         return measured(
             command, cwd=folder, alone=True, environment=build_environment(language)
@@ -474,34 +444,6 @@ def uncommented(source, comment):
     return source
 
 
-def without_preamble(source, keyword):
-    """`source`, its comments gone already, without a leading block that
-    starts with `keyword` and runs to its brace's match, as Faun's
-    `package {...}`, on one line or several. Braces in strings are passed
-    over."""
-    found = keyword and re.match(rf"\s*{re.escape(keyword)}\s*{{", source)
-    if not found:
-        return source
-    depth, at, quote = 0, found.end() - 1, None
-    while at < len(source):
-        char = source[at]
-        if quote:
-            if char == "\\":
-                at += 1
-            elif char == quote:
-                quote = None
-        elif char in "'\"":
-            quote = char
-        elif char == "{":
-            depth += 1
-        elif char == "}":
-            depth -= 1
-            if depth == 0:
-                return source[at + 1 :]
-        at += 1
-    return source
-
-
 def without_checks(source, keyword):
     """`source`, its comments gone already, without its statements that start
     with `keyword`, as Faun's `expect`, at the top level or in a block: each
@@ -551,16 +493,15 @@ def bracket_depth(line):
     return depth
 
 
-def counted(source, comment, preamble=None, checks=None):
-    """What of `source` counts as its code: neither its comments, nor a
-    preamble that only names its packages, nor its checks."""
-    found = without_preamble(uncommented(source, comment), preamble)
-    return without_checks(found, checks)
+def counted(source, comment, checks=None):
+    """What of `source` counts as its code: neither its comments nor its
+    checks."""
+    return without_checks(uncommented(source, comment), checks)
 
 
-def stripped(source, comment, preamble=None, checks=None):
+def stripped(source, comment, checks=None):
     """`source` as it counts, each run of white space one space."""
-    found = counted(source, comment, preamble, checks)
+    found = counted(source, comment, checks)
     return re.sub(r"\s+", " ", found).strip()
 
 
@@ -599,23 +540,21 @@ def source_bytes(program, language):
     spec = LANGUAGES[language]
     source = (folder_of(program) / spec["source"]).read_text()
     # Level 1, as the benchmarks game compresses them.
-    found = stripped(source, spec["comment"], spec.get("preamble"), spec.get("checks"))
+    found = stripped(source, spec["comment"], spec.get("checks"))
     return len(gzip.compress(found.encode(), 1, mtime=0))
 
 
-def lines_of_code(source, comment, preamble=None, checks=None):
-    """How many lines of `source` hold something besides comments, a
-    preamble and checks."""
-    found = counted(source, comment, preamble, checks)
+def lines_of_code(source, comment, checks=None):
+    """How many lines of `source` hold something besides comments and
+    checks."""
+    found = counted(source, comment, checks)
     return sum(1 for line in found.splitlines() if line.strip())
 
 
 def source_lines(program, language):
     spec = LANGUAGES[language]
     source = (folder_of(program) / spec["source"]).read_text()
-    return lines_of_code(
-        source, spec["comment"], spec.get("preamble"), spec.get("checks")
-    )
+    return lines_of_code(source, spec["comment"], spec.get("checks"))
 
 
 def first_line(path):
@@ -675,10 +614,57 @@ def contents(file):
         return hashlib.sha256(file.read_bytes()).hexdigest()
 
 
+def build_line(language):
+    """A language's build command as a shell would read it; a script given to
+    `sh -ec` as its lines, joined, with `{output}` for the argument it takes."""
+    build = LANGUAGES[language]["build"]
+    if build[:2] == ["sh", "-ec"]:
+        script, *_ = build[2:]
+        lines = script.strip().splitlines()
+        return "; ".join(lines).replace('"$0"', "{output}")
+    return shlex.join(build)
+
+
+def compilers(versions):
+    """The report's section naming each language's compiler and its build."""
+    return [
+        "## Compilers",
+        "Each language's compiler, as it names itself, and the command that "
+        "builds a program, from [languages.toml](languages.toml). "
+        "[METHODOLOGY.md](METHODOLOGY.md#compilers) says why each is built so.",
+        "\n".join(
+            f"- **{LANGUAGES[language]['name']}**, {versions[language]}: "
+            f"`{build_line(language)}`"
+            for language in LANGUAGES
+            if language in versions and plain(language)
+        ),
+    ]
+
+
 @functools.cache
 def version_of(language):
     """A language's compiler as its version command names it, asked once."""
     return versions([language])[language]
+
+
+def own_files(program, language):
+    """The files a program's build in `language` reads: its source and what
+    that includes, not the other languages' sources or the docs."""
+    others = {other["source"] for other in LANGUAGES.values()}
+    others -= {LANGUAGES[language]["source"]}
+    return [
+        file
+        for file in sorted(folder_of(program).iterdir())
+        if file.suffix not in (".md", ".toml") and file.name not in others
+    ]
+
+
+def source_digest(program, language):
+    """A digest of the files a program's build in `language` reads, by which
+    a measure is known to be of the code here."""
+    return digest(
+        [(file.name, contents(file)) for file in own_files(program, language)]
+    )
 
 
 def build_parts(program, language, which):
@@ -688,25 +674,11 @@ def build_parts(program, language, which):
     shell on one checkout and machine, so that a published sample is used
     again until one of them really changes."""
     spec = LANGUAGES[language]
-    # Its own source and what that includes, not the other languages'.
-    others = {other["source"] for other in LANGUAGES.values()} - {spec["source"]}
-    folder = sorted(folder_of(program).iterdir())
-    files = [
-        file for file in folder if file.suffix != ".md" and file.name not in others
-    ]
     # The code that measures, but of quiet.py only its limits, in `quiet`.
-    files.append(ROOT / "tools/measure.c")
-    # A program that uses the shared library depends on it too.
-    source = folder_of(program) / spec["source"]
-    if source.exists() and f"/{LIBRARY.name}/" in source.read_text():
-        files += sorted(
-            file
-            for file in LIBRARY.rglob("*")
-            if file.is_file() and file.suffix != ".md"
-        )
+    files = own_files(program, language) + [ROOT / "tools/measure.c"]
     return {
         "machine": machine(),
-        "build": build_command(program, language),
+        "build": LANGUAGES[language]["build"],
         # A path in the Nix store names the exact compiler where the build runs
         # it directly. Where a script runs it, the path is the shell's, so the
         # compiler's version, which names its revision, is kept too.
@@ -767,11 +739,14 @@ def computer(results):
 
 
 def current(entry):
-    """Whether a measure is of a program and source still here."""
+    """Whether a measure is of a program and source still here, unchanged
+    since it was measured, so that no figure is shown beside code it is not
+    of. A measure from before sources were recorded is not."""
     return (
         entry["program"] in PROGRAMS
         and entry["language"] in LANGUAGES
         and bool(written_in(entry["program"], [entry["language"]]))
+        and entry.get("source") == source_digest(entry["program"], entry["language"])
     )
 
 
@@ -788,7 +763,7 @@ def computers(runs):
 def latest(runs, keep=current, on=None):
     """The newest of each program's measures in each language in `runs`, each
     from the newest run to have it, with that run's date and its language's
-    compiler. A run may measure only a suite, a program or a language, so the
+    compiler. A run may measure only an origin, a program or a language, so the
     newest alone may not have them all. Only runs on the newest run's kind of
     machine are taken, since times from two machines can't be set side by
     side, and only measures that `keep` keeps: by default those of programs
@@ -945,10 +920,16 @@ def run(programs, languages, progress):
         "arch": platform.machine(),
         "sizes": which,
         "cpu": cpu,
-        "guarded": True,
+        "guarded": can_judge(),
         "programs": [],
     }
-    guard = Guard(PATIENCE_HOURS * 3600)
+    if not results["guarded"]:
+        print(
+            "This machine keeps no counters to judge quiet by: measuring "
+            "without waiting, as a preview.",
+            file=sys.stderr,
+        )
+    guard = Guard(PATIENCE_HOURS * 3600 if results["guarded"] else None)
     everywhere = os.sched_getaffinity(0)
     asked = languages
     # Each program's build and run fingerprints in each language.
@@ -1035,6 +1016,7 @@ def run(programs, languages, progress):
                     "language": language,
                     "fingerprint": ran,
                     "build_fingerprint": built,
+                    "source": source_digest(program, language),
                     "size": PROGRAMS[program].get(which),
                     "source_bytes": source_bytes(program, language),
                     "source_lines": source_lines(program, language),
@@ -1118,21 +1100,6 @@ def geometric(values):
     return math.prod(values) ** (1 / len(values)) if values else None
 
 
-def mean_of_means(groups):
-    """The geometric mean of each group's geometric mean, so that a group of
-    many counts for no more than a group of few."""
-    return geometric(geometric(group) for group in groups if group)
-
-
-def only_suite(language):
-    """The one suite a language is in, or None where it is in several. Such a
-    language's mean across suites is its one suite's, which the tables mark."""
-    found = [
-        suite for suite, config in SUITES.items() if language in config["languages"]
-    ]
-    return found[0] if len(found) == 1 and plain(language) else None
-
-
 def does_work(program):
     """Whether a program has a size to work at. One without says nothing of how
     a language runs a program, so the means leave it out."""
@@ -1187,18 +1154,13 @@ def kept(ratios, by_program):
     }
 
 
-def suite_mean(ratios):
-    """The mean of a suite's programs' ratios, `{program: ratio}`: the mean
-    of its topics' means where it has topics, so that a topic of many
-    programs counts for no more than one of few."""
-    groups = {}
-    for program, ratio in ratios.items():
-        if does_work(program):
-            groups.setdefault(PROGRAMS[program].get("topic"), []).append(ratio)
-    return mean_of_means(groups.values())
+def programs_mean(ratios):
+    """The geometric mean of programs' ratios, `{program: ratio}`, of those
+    that do work, each program counting once."""
+    return geometric(ratio for program, ratio in ratios.items() if does_work(program))
 
 
-# The measures the tables across programs and suites compare.
+# The measures the tables across programs and patterns compare.
 ACROSS = (
     ("Time", "wall_ns"),
     ("Instructions", "instructions"),
@@ -1313,13 +1275,13 @@ def ratio_table(rows, languages, marked=()):
 
 def across(by_program):
     """Each measure in a table: each language's figure as a multiple of the
-    baseline's, a row a program, and the suite's mean."""
+    baseline's, a row a program, and their mean."""
     out = []
     for label, metric in ACROSS:
         ratios = plain_only(to_baseline(by_program, metric))
         rows = [
             (
-                program.partition("/")[2],
+                program,
                 {
                     language: found[program]
                     for language, found in ratios.items()
@@ -1329,11 +1291,11 @@ def across(by_program):
             for program in by_program
         ]
         means = {
-            language: suite_mean(found)
+            language: programs_mean(found)
             for language, found in kept(ratios, by_program).items()
         }
         marked = {
-            (program.partition("/")[2], language)
+            (program, language)
             for program, entries in by_program.items()
             for language in left_out(entries)
             if language in ratios
@@ -1347,65 +1309,46 @@ def across(by_program):
     return out
 
 
-def across_suites(by_program):
+def across_patterns(by_program):
     """Each measure in a table: each language's figure as a multiple of the
-    baseline's, a row a suite, and the mean of the suites' means."""
-    alone = [
-        LANGUAGES[language]["name"] for language in LANGUAGES if only_suite(language)
-    ]
+    baseline's, a row a pattern, and the mean of every program."""
     base = LANGUAGES[BASELINE]["name"]
     out = [
-        "## Across suites",
+        "## Across patterns",
         f"Each language's time, instructions and peak memory as a multiple of {base}'s "
-        f"on each program, so {base} is 1.00 and less is better. A suite's row is the "
-        "geometric mean of its programs, and the last row the mean of the suites' "
-        "means, so that a large suite counts for no more than a small one. Only "
-        "plain versions are in these tables; tuned ones are under Plain and tuned. "
+        f"on each program, so {base} is 1.00 and less is better. A pattern's row is "
+        "the geometric mean of the programs that do it, and the last row that of "
+        "every program, each counted once. Only plain versions are in these tables; "
+        "tuned ones are under Plain and tuned. "
         f"A program a language runs at least {LEFT_OUT} times faster than every other "
-        f"is left out of that language's means, and marked {MARK} in its suite's "
-        "tables."
-        + (
-            f" {', '.join(alone)} {'is' if len(alone) == 1 else 'are'} in one suite "
-            f"alone, so {'its' if len(alone) == 1 else 'their'} mean is that suite's, "
-            "given under each table rather than in a column that would be empty but "
-            "for one row."
-            if alone
-            else ""
-        ),
+        f"is left out of that language's means, and marked {MARK} in its origin's "
+        "tables.",
     ]
     for label, metric in ACROSS:
         ratios = kept(plain_only(to_baseline(by_program, metric)), by_program)
         rows = []
-        for suite, config in SUITES.items():
+        for pattern, config in PATTERNS.items():
             means = {
                 language: mean
                 for language, found in ratios.items()
                 if (
-                    mean := suite_mean(
-                        {p: r for p, r in found.items() if suite_of(p) == suite}
+                    mean := programs_mean(
+                        {
+                            p: r
+                            for p, r in found.items()
+                            if pattern in PROGRAMS[p]["patterns"]
+                        }
                     )
                 )
             }
             if means:
                 rows.append((config["name"], means))
         overall = {
-            language: mean_of_means(
-                [[found[language]] for _, found in rows if language in found]
-            )
-            for language in ratios
+            language: mean
+            for language, found in ratios.items()
+            if (mean := programs_mean(found))
         }
-        everywhere = [language for language in ratios if not only_suite(language)]
-        out += [f"{label}:", ratio_table([*rows, ("mean", overall)], everywhere)]
-        by_suite = {}
-        for language in ratios:
-            if (suite := only_suite(language)) and language in overall:
-                by_suite.setdefault(suite, []).append(
-                    f"{LANGUAGES[language]['name']} {overall[language]:.2f}"
-                )
-        out += [
-            f"In {SUITES[suite]['name']} alone: {', '.join(found)}."
-            for suite, found in by_suite.items()
-        ]
+        out += [f"{label}:", ratio_table([*rows, ("mean", overall)], list(ratios))]
     return out
 
 
@@ -1415,11 +1358,11 @@ def report(results):
         # Results can be older than the last program or source taken out.
         if current(entry):
             by_program.setdefault(entry["program"], {})[entry["language"]] = entry
-    # In the programs' order, and each program's languages in its suite's.
+    # In the programs' order, and each program's languages in its origin's.
     by_program = {
         program: {
             language: by_program[program][language]
-            for language in SUITES[suite_of(program)]["languages"]
+            for language in ORIGINS[origin_of(program)]["languages"]
             if language in by_program[program]
         }
         for program in PROGRAMS
@@ -1435,28 +1378,17 @@ def report(results):
         "neither blank nor only comment, and `Gzip` the source compressed.",
     ]
     if not results["guarded"]:
-        others = statistics.mean(
-            sample["others"]
-            for entry in results["programs"]
-            for sample in entry["compile"] + entry["run"]
-        )
         out.append(
-            "**Measured without waiting for a quiet machine:** other work kept "
-            f"{others:.1f} threads busy on average, so the times are rough."
+            "**Measured without waiting for a quiet machine,** so the times are rough."
         )
-    # Two ways of writing a program in one language share its compiler.
-    out.append(
-        "\n".join(
-            f"- {version}" for version in dict.fromkeys(results["versions"].values())
-        )
-    )
-    out += across_suites(by_program)
+    out += compilers(results["versions"])
+    out += across_patterns(by_program)
     out += plain_and_tuned(by_program)
-    for suite, config in SUITES.items():
+    for origin, config in ORIGINS.items():
         mine = {
             program: entries
             for program, entries in by_program.items()
-            if suite_of(program) == suite
+            if origin_of(program) == origin
         }
         if not mine:
             continue
@@ -1466,7 +1398,7 @@ def report(results):
         )
         out += [
             f"## {config['name']}",
-            f"[{config['name']}](suites/{suite}), as its README says."
+            f"[{config['name']}](origins/{origin}), as its README says."
             + (f" Measured {' and '.join(runs)}." if runs else "")
             + f" Each language's figures as a multiple of {LANGUAGES[BASELINE]['name']}'s"
             " on each program:",
@@ -1571,7 +1503,7 @@ def main():
     results = run(programs, languages, progress)
     RESULTS.mkdir(exist_ok=True)
     stamp = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%d-%H%M")
-    (RESULTS / f"{stamp}.json").write_text(json.dumps(results, indent=1) + "\n")
+    (RESULTS / f"{stamp}.json").write_text(json.dumps(results, indent=2) + "\n")
     path.unlink(missing_ok=True)
 
 

@@ -1,0 +1,6 @@
+origin = "everyday"
+patterns = ["allocation", "recursion"]
+input = "numbers"
+check = 300
+quick = 50_000
+full = 1_000_000

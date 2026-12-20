@@ -1,0 +1,5 @@
+origin = "benchmarks-game"
+patterns = ["floats"]
+check = 100
+quick = 1000
+full = 5500

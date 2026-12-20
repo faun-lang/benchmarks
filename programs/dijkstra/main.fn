@@ -1,0 +1,89 @@
+# Dijkstra: shortest paths from one node through a random graph, by a binary heap.
+
+import std.host {Host}
+
+degree = 6
+
+unreached = U64.zero.not()
+
+Edge = {to: Nat, weight: U64}
+
+Entry = {distance: U64, node: Nat}
+
+# Knuth's MMIX generator: the seed after `seed`, and the number it gives.
+random : U64 -> (U64, Nat)
+random(seed) -> (
+  seed = seed * 6364136223846793005 + 1442695040888963407
+  (seed, (seed >> 32).to_nat())
+)
+
+# Six edges out of each node, the first to the next node and the rest to
+# random ones, each with a random weight.
+graph : Nat -> List(Edge)
+graph(n) -> (
+  (_, edges) = List.range(n * degree).map_accum(U64.zero, |seed, i| (
+    (seed, to) = if i % degree == 0 then (seed, (i / degree + 1) % n) else (
+      (seed, number) = random(seed)
+      (seed, number % n)
+    )
+    (seed, number) = random(seed)
+    (seed, {to, weight: U64.wrap(number % 1000 + 1)})
+  ))
+  edges
+)
+
+# The entry at `i`, or one farther than any when there is none.
+at : (List(Entry), Nat) -> Entry
+at(heap, i) -> heap.get(i).ok_or({distance: unreached, node: 0})
+
+# The heap with `new` put at `i` or above it, each farther parent moved down.
+sift_up : (List(Entry), Nat, Entry) -> List(Entry)
+sift_up(heap, 0, new) -> heap.set(0, new)
+sift_up(heap, i, new) -> (
+  parent = (i - 1) / 2
+  if at(heap, parent).distance <= new.distance then heap.set(i, new)
+  else sift_up(heap.set(i, at(heap, parent)), parent, new)
+)
+
+push : (List(Entry), Entry) -> List(Entry)
+push(heap, new) -> sift_up(heap.append(new), heap.len(), new)
+
+# The heap with `last` put at `i` or below it, each nearer child moved up.
+sift_down : (List(Entry), Nat, Entry) -> List(Entry)
+sift_down(heap, i, last) -> (
+  left = 2 * i + 1
+  child = if at(heap, left + 1).distance < at(heap, left).distance then left + 1 else left
+  if last.distance <= at(heap, child).distance then heap.set(i, last)
+  else sift_down(heap.set(i, at(heap, child)), child, last)
+)
+
+# The nearest entry, and the heap without it.
+pop : List(Entry) -> Result((Entry, List(Entry)), [Empty])
+pop([]) -> Err(Empty)
+pop([only]) -> Ok((only, []))
+pop([*rest, last]) -> Ok((at(rest, 0), sift_down(rest, 0, last)))
+
+# The distances once every entry on the heap is settled.
+settle : (List(Edge), List(U64), List(Entry)) -> List(U64)
+settle(edges, distances, heap) -> pop(heap) is (
+  Err(Empty) then distances
+  # A node is pushed again each time a shorter way to it is found.
+  Ok((nearest, heap)) if nearest.distance > distances.get(nearest.node).ok_or(0) then settle(edges, distances, heap)
+  Ok((nearest, heap)) then (
+    (distances, heap) = List.range(degree).fold((distances, heap), |(distances, heap), k| (
+      edge = edges.get(nearest.node * degree + k).ok_or({to: 0, weight: 0})
+      distance = nearest.distance + edge.weight
+      if distance < distances.get(edge.to).ok_or(0) then (distances.set(edge.to, distance), push(heap, {distance, node: edge.to}))
+      else (distances, heap)
+    ))
+    settle(edges, distances, heap)
+  )
+)
+
+main! : Host => []
+main!(host) -> (
+  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
+  distances = settle(graph(n), List.repeat(unreached, n).set(0, 0), [{distance: 0, node: 0}])
+  host.println!("${distances.sum()} ${distances.max().ok_or(0)}")
+  host.exit!(0)
+)

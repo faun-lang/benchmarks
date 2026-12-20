@@ -1,0 +1,7 @@
+# Dijkstra
+
+Finds the shortest paths from one node through a random directed graph by Dijkstra's algorithm, keeping the nodes still to visit in a binary min-heap, and prints the sum and the largest of the distances. It measures a heap and reads that jump around arrays too large for the caches. After hbench's [dijkstra](https://github.com/hlangdev/hbench/tree/5dae7ac/benchmarks/10_dijkstra).
+
+The argument is the number of nodes, n. Each node has six edges out, in order: the first to the next node, wrapping from the last to node 0, so every node is reached, and the other five to node `r % n`; each edge then has the weight `r % 1000 + 1`. Each `r` is the next number of Knuth's MMIX generator, `x = x * 6364136223846793005 + 1442695040888963407` from zero, wrapping, shifted right by 32. The paths start from node 0. A node goes on the heap again each time a shorter path to it is found, and is passed over when it comes off at a greater distance than its best. The program prints the sum of the n distances and the largest.
+
+C writes its own heap, and the others use their standard library's: Rust's `BinaryHeap`, Go's `container/heap`, Zig's `std.PriorityQueue` and Goose's `heap_push` and `heap_pop`. Each keeps the edges in one flat array, six to a node. Faun keeps the edges, the distances and the heap in lists, changed in place since nothing else holds them, and writes the heap's sifts as recursive functions.

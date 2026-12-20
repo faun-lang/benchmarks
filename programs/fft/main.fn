@@ -1,0 +1,68 @@
+# FFT: transform 262,144 complex numbers by a radix-2 fast Fourier transform, again and again.
+
+import std.host {Host}
+
+Complex : {re: F64, im: F64}.(
+  of : (F64, F64) -> Complex
+  of(re, im) -> Complex({re, im})
+
+  add : (Complex, Complex) -> Complex
+  add(a, b) -> of(a.re + b.re, a.im + b.im)
+
+  sub : (Complex, Complex) -> Complex
+  sub(a, b) -> of(a.re - b.re, a.im - b.im)
+
+  mul : (Complex, Complex) -> Complex
+  mul(a, b) -> of(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re)
+)
+
+zero = Complex.of(0.0, 0.0)
+
+# `j` after one more step of a counter whose bits run backwards, from `bit` down.
+next_reversed : (Nat, Nat) -> Nat
+next_reversed(j, bit) if (j & bit) != 0 then next_reversed(j ^ bit, bit >> 1)
+next_reversed(j, bit) -> j ^ bit
+
+# Each element from `i` on swapped with the one at `i` with its bits reversed, `j` being `i - 1` reversed.
+reorder : (List(Complex), Nat, Nat) -> List(Complex)
+reorder(x, i, _) if i >= x.len() then x
+reorder(x, i, j) -> (
+  j = next_reversed(j, x.len() >> 1)
+  reorder(if i < j then x.swap(i, j) else x, i + 1, j)
+)
+
+# The butterflies of one block, from `k` on, the twiddle `w` turned by `turn` after each.
+butterflies : (List(Complex), Nat, Nat, Nat, Complex, Complex) -> List(Complex)
+butterflies(x, k, end, _, _, _) if k == end then x
+butterflies(x, k, end, half, w, turn) -> (
+  u = x.get(k).ok_or(zero)
+  v = x.get(k + half).ok_or(zero) * w
+  butterflies(x.set(k, u + v).set(k + half, u - v), k + 1, end, half, w * turn, turn)
+)
+
+stages : (List(Complex), Nat) -> List(Complex)
+stages(x, len) if len > x.len() then x
+stages(x, len) -> (
+  angle = -2.0 * F64.pi / F64.round_of_nat(len)
+  turn = Complex.of(angle.cos(), angle.sin())
+  half = len / 2
+  x = List.range(x.len() / len).fold(x, |x, block| butterflies(x, block * len, block * len + half, half, Complex.of(1.0, 0.0), turn))
+  stages(x, len * 2)
+)
+
+fft : List(Complex) -> List(Complex)
+fft(x) -> stages(reorder(x, 1, 0), 2)
+
+signal : Nat -> List(Complex)
+signal(pass) -> List.range(262144).map(|i| Complex.of(
+  (F64.round_of_nat((i * 73 + pass * 31 + 19) & 1023) - 512.0) / 512.0,
+  (F64.round_of_nat((i * 19 + pass * 97 + 7) & 1023) - 512.0) / 1024.0,
+))
+
+main! : Host => []
+main!(host) -> (
+  passes = host.args!().get(1).and_then(Nat.from_utf8).ok_or(12)
+  sum = List.range(passes).fold(zero, |sum, pass| fft(signal(pass)).step_by(17).fold(sum, |sum, c| sum + c))
+  host.println!("${sum.re.to_fixed(6)} ${sum.im.to_fixed(6)}")
+  host.exit!(0)
+)

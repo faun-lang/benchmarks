@@ -1,0 +1,7 @@
+# Regex NFA
+
+Matches generated log lines against `.*(err|warn)[0-9]+:[a-z]+(dx|vk)[0-9a-f]+` by stepping the set of states of a Thompson NFA, compiled by hand into 29 instructions, over each byte, as a Pike VM does. It measures a small state machine dispatching on each instruction and recursion through its splits. After hbench's [Regex NFA](https://github.com/hlangdev/hbench/tree/5dae7ac/benchmarks/15_regex_nfa).
+
+The argument is the number of lines. Line n, counting from zero, takes the next number r from SplitMix64, started at 0: its 64 bytes are the letters `'a' + (r + 7i) mod 26`, with entry `(r >> 8) & 7` of eight, such as `err42:shddx3f` or `warn13_shddx3f`, written over them from byte `(r >> 16) mod 32`. Three entries match. An instruction is a range of bytes to step over, a split to two states, a jump to one, or the match; adding a state follows its splits and jumps and keeps each byte-consuming state once. The program prints how many lines match and the sum of their numbers.
+
+C and Goose keep an instruction as a record of an operation and two numbers and the sets of states in arrays on the stack, C's with a count beside; Rust keeps an enum and the sets in two `Vec`s it swaps, Go a record and slices it swaps, and Zig a tagged union and sets in a record of an array and a count. Faun keeps the program as a list of a sum type, builds each byte's set as a new list, and steps over the line with `try_fold`, which stops at the match.

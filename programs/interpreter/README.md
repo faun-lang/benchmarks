@@ -1,0 +1,7 @@
+# Interpreter
+
+Parses a small Lisp program into trees and runs it by walking them. It measures recursion, a branch on the kind of each node, and a call in the interpreter for each call the Lisp makes, as in the interpreter of a language of one's own.
+
+The input is the Lisp program, [`program.lisp`](program.lisp), and the argument is `n`. `(def name (parameters) body)` defines a function, and a body is made of numbers, the function's parameters, `(if condition then else)`, which takes `else` where the condition is 0, the operators `+`, `-`, `*`, `%` and `<` on whole numbers modulo 2⁶⁴, `<` giving 1 or 0, and calls of the function itself or of those defined before it. The program calls the last function defined with `n` and prints what it returns. For `program.lisp` that is the sum, over each number from 1 to `n`, of how many numbers from 1 to it share no factor with it, each pair checked by Euclid's algorithm.
+
+Each call's arguments go where the language would plainly put them: in an array on the stack in C, on one stack that every call shares in Goose, and in a new list in the others. C, Rust and Go allocate each node on its own, C++ keeps a node's parts in a `std::vector` of nodes, Zig keeps the trees in an arena freed when the program ends, and Goose keeps them in one growable array, each node linked to its parts by offsets. In Faun a mistake in the Lisp, such as an unknown name, is an `Err`, where the others stop with a message.

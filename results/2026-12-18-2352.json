@@ -27,7 +27,7 @@
   "guarded": true,
   "programs": [
     {
-      "program": "everyday/perfect-tree",
+      "program": "perfect-tree",
       "language": "c",
       "fingerprint": "304bec5b23491e87cd5f9bba23f3a5b1e72b6f4a966fc6d416f756760579a3f0",
       "build_fingerprint": "9a57fef427e5fdd6a1eac1a034ecfabfbc4de62ca4fb5c890010ace580ad4979",
@@ -169,7 +169,7 @@
       ]
     },
     {
-      "program": "everyday/perfect-tree",
+      "program": "perfect-tree",
       "language": "cpp",
       "fingerprint": "117b2da51efb45c92b1538f5e25d375c81a2570d23215324c690f31d01e065fc",
       "build_fingerprint": "839a978a8445e594d6d01bd3879745171a07fa051eaf800ae470919ef5aa0871",
@@ -279,7 +279,7 @@
       ]
     },
     {
-      "program": "everyday/perfect-tree",
+      "program": "perfect-tree",
       "language": "rust",
       "fingerprint": "4eb9bd13cec2f8b155d8ec2ae62cf4a3822488b400d6a6be57db01f4abd5967d",
       "build_fingerprint": "2716308c1d54ec08c743eaf8cdad481547ab0e058249f7bebb7a332040e70897",
@@ -421,7 +421,7 @@
       ]
     },
     {
-      "program": "everyday/perfect-tree",
+      "program": "perfect-tree",
       "language": "go",
       "fingerprint": "745ef384fce8be05b9f845c6fccc01c65905ebc242bc8dce9f6e5ea3ab1838d9",
       "build_fingerprint": "6e97682143a9800ff6b8543b82c975efb345a164b2901a4250619286cd350ee1",
@@ -563,7 +563,7 @@
       ]
     },
     {
-      "program": "everyday/perfect-tree",
+      "program": "perfect-tree",
       "language": "zig",
       "fingerprint": "b622aa11337d62921de0d14394c388e50987460b7f50aed38dd5b19b7e615265",
       "build_fingerprint": "e467529c132512bf129f08850f6b43a1d004a56ebb0f08ae47b7923360bb8705",
@@ -673,7 +673,7 @@
       ]
     },
     {
-      "program": "everyday/perfect-tree",
+      "program": "perfect-tree",
       "language": "goose",
       "fingerprint": "18267d27cd6fe5eea72a61e29b01b2b45c4f4367eac7c9c7817a5d430460876a",
       "build_fingerprint": "a317784e3819f783bd2883a103ea8e8f5ae5d7b8fa31ab2346de2ec257cf9dd4",
@@ -815,7 +815,7 @@
       ]
     },
     {
-      "program": "everyday/perfect-tree",
+      "program": "perfect-tree",
       "language": "faun",
       "fingerprint": "502f977c5f62b1865454551cfc42b659e9ac9d7186df7c62ae90baf301da1b7f",
       "build_fingerprint": "e0f14efffb3eb2310a3c0a7a6ddf30c9588811c866e8603d5cc901e1f814b12e",

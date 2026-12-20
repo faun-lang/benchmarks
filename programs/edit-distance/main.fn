@@ -1,0 +1,33 @@
+# Edit distance: how many letters to change to turn one word into another.
+
+# A row holds how far the letters of `from` so far are from each beginning
+# of `to`, the empty one first.
+distance : (List(U8), List(U8)) -> Nat
+distance(from, to) -> from.fold(List.range(to.len() + 1), |row, letter| next(row, letter, to))
+  .last().ok_or(0)
+
+next : (List(Nat), U8, List(U8)) -> List(Nat)
+next([], _, _) -> []
+next([corner, *above], letter, to) -> [corner + 1, *along(corner, corner + 1, above, letter, to)]
+
+# The rest of a row, where `corner` is above and to the left, and `left` is
+# what came before.
+along : (Nat, Nat, List(Nat), U8, List(U8)) -> List(Nat)
+along(corner, left, [up, *above], letter, [other, *to]) -> (
+  change = if letter == other then corner else corner + 1
+  here = change.min(left + 1).min(up + 1)
+  [here, *along(up, here, above, letter, to)]
+)
+along(_, _, _, _, _) -> []
+
+compared : Str -> Str
+compared(line) -> line.split(" ") is (
+  [from, to] then "${from} ${to} ${distance(from.to_utf8(), to.to_utf8())}"
+  _ then "not two words"
+)
+
+main!(host) -> (
+  host.stdin.lines!() is Ok(lines) else return host.exit!(1)
+  host.print_lines!(lines.map(compared))
+  host.exit!(0)
+)

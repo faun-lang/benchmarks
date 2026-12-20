@@ -1,0 +1,50 @@
+# Towers: solve the towers of Hanoi again and again, each pile a linked stack of disks.
+
+import std.host {Host}
+
+Pile : [Empty, Disk(Nat, Pile)].(
+  put : (Pile, Nat) -> Result(Pile, [LargerOnSmaller])
+  put(pile, size) -> (
+    if pile is Disk(top, _) & size > top return Err(LargerOnSmaller)
+    Ok(Disk(size, pile))
+  )
+
+  sum : Pile -> Nat
+  sum(Empty) -> 0
+  sum(Disk(size, below)) -> size + below.sum()
+)
+
+# A tower of `count` disks, the smallest, `size`, on top.
+tower : (Nat, Nat) -> Pile
+tower(_, 0) -> Empty
+tower(size, count) -> Disk(size, tower(size + 1, count - 1))
+
+# The top `disks` of `from` moved onto `to` by way of `via`: the three piles
+# again, in that order, and the moves counted.
+move : (Nat, Pile, Pile, Pile, Nat) -> Result((Pile, Pile, Pile, Nat), [LargerOnSmaller])
+move(0, from, to, via, moves) -> Ok((from, to, via, moves))
+move(disks, from, to, via, moves) -> (
+  (from, via, to, moves) = move(disks - 1, from, via, to, moves)?
+  from is Disk(size, below) else return Ok((from, to, via, moves))
+  to = to.put(size)?
+  (via, to, below, moves) = move(disks - 1, via, to, below, moves + 1)?
+  Ok((below, to, via, moves))
+)
+
+# Runs from `run` to `runs`, each moving a tower of 13 disks from `run` up.
+solve : (Nat, Nat, Nat, Nat) -> Result((Nat, Nat), [LargerOnSmaller])
+solve(run, runs, moves, sizes) -> (
+  if run == runs return Ok((moves, sizes))
+  (_, moved, _, moves) = move(13, tower(run, 13), Empty, Empty, moves)?
+  solve(run + 1, runs, moves, sizes + moved.sum())
+)
+
+main! : Host => []
+main!(host) -> (
+  runs = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1)
+  solve(0, runs, 0, 0) is (
+    Ok((moves, sizes)) then host.println!("${moves} ${sizes}")
+    Err(LargerOnSmaller) then host.println!("a larger disk on a smaller one")
+  )
+  host.exit!(0)
+)
