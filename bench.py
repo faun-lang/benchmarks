@@ -647,6 +647,26 @@ def version_of(language):
     return versions([language])[language]
 
 
+def own_files(program, language):
+    """The files a program's build in `language` reads: its source and what
+    that includes, not the other languages' sources or the docs."""
+    others = {other["source"] for other in LANGUAGES.values()}
+    others -= {LANGUAGES[language]["source"]}
+    return [
+        file
+        for file in sorted(folder_of(program).iterdir())
+        if file.suffix not in (".md", ".toml") and file.name not in others
+    ]
+
+
+def source_digest(program, language):
+    """A digest of the files a program's build in `language` reads, by which
+    a measure is known to be of the code here."""
+    return digest(
+        [(file.name, contents(file)) for file in own_files(program, language)]
+    )
+
+
 def build_parts(program, language, which):
     """What a build's samples depend on, by name: the program's own sources
     and what they include, the build command, the compiler and its version,
@@ -654,16 +674,8 @@ def build_parts(program, language, which):
     shell on one checkout and machine, so that a published sample is used
     again until one of them really changes."""
     spec = LANGUAGES[language]
-    # Its own source and what that includes, not the other languages'.
-    others = {other["source"] for other in LANGUAGES.values()} - {spec["source"]}
-    folder = sorted(folder_of(program).iterdir())
-    files = [
-        file
-        for file in folder
-        if file.suffix not in (".md", ".toml") and file.name not in others
-    ]
     # The code that measures, but of quiet.py only its limits, in `quiet`.
-    files.append(ROOT / "tools/measure.c")
+    files = own_files(program, language) + [ROOT / "tools/measure.c"]
     return {
         "machine": machine(),
         "build": LANGUAGES[language]["build"],
@@ -727,11 +739,14 @@ def computer(results):
 
 
 def current(entry):
-    """Whether a measure is of a program and source still here."""
+    """Whether a measure is of a program and source still here, unchanged
+    since it was measured, so that no figure is shown beside code it is not
+    of. A measure from before sources were recorded is not."""
     return (
         entry["program"] in PROGRAMS
         and entry["language"] in LANGUAGES
         and bool(written_in(entry["program"], [entry["language"]]))
+        and entry.get("source") == source_digest(entry["program"], entry["language"])
     )
 
 
@@ -1001,6 +1016,7 @@ def run(programs, languages, progress):
                     "language": language,
                     "fingerprint": ran,
                     "build_fingerprint": built,
+                    "source": source_digest(program, language),
                     "size": PROGRAMS[program].get(which),
                     "source_bytes": source_bytes(program, language),
                     "source_lines": source_lines(program, language),

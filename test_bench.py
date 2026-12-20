@@ -492,6 +492,14 @@ class Published(unittest.TestCase):
             ["1111 with cc 1111", "2222"],
         )
 
+    def test_a_measure_of_source_since_changed_is_not_shown(self):
+        entry = {"program": "n-body", "language": "c"}
+        self.assertFalse(bench.current(entry))
+        entry["source"] = bench.source_digest("n-body", "c")
+        self.assertTrue(bench.current(entry))
+        entry["source"] = bench.source_digest("n-body", "rust")
+        self.assertFalse(bench.current(entry))
+
     def test_a_run_of_one_language_keeps_the_others(self):
         faun = self.run_of("2", "a")
         faun["programs"] = [{"program": "a", "language": "faun"}]
@@ -503,6 +511,7 @@ class Published(unittest.TestCase):
         # The newest run waited for quiet; an older one that did not has only
         # a measure of a source since taken out.
         newest = self.run_of("2", "towers")
+        newest["programs"][0]["source"] = bench.source_digest("towers", "c")
         older = self.run_of("1") | {"guarded": False}
         older["programs"] = [{"program": "towers", "language": "rust-gone"}]
         merged = latest([older, newest])
