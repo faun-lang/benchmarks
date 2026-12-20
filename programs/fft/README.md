@@ -1,6 +1,6 @@
 # FFT
 
-Transforms 262,144 complex numbers by a radix-2 Cooley-Tukey fast Fourier transform, again and again, and prints a sum of samples of the results. It measures floating-point butterflies over an array larger than the first caches, and a bit-reversal permutation. After hbench's [FFT](https://github.com/hlangdev/hbench/tree/main/benchmarks/11_fft).
+Transforms 262,144 complex numbers by a radix-2 Cooley-Tukey fast Fourier transform, again and again, and prints a sum of samples of the results. It measures floating-point butterflies over an array larger than the first caches, and a bit-reversal permutation. After hbench's [FFT](https://github.com/hlangdev/hbench/tree/5dae7ac/benchmarks/11_fft).
 
 The argument is the number of passes. Pass `p` fills element `i` with the real part `(((73i + 31p + 19) & 1023) - 512) / 512` and the imaginary part `(((19i + 97p + 7) & 1023) - 512) / 1024`, transforms it in place, first reordering the elements by their bit-reversed index and then combining blocks of 2, 4 and so on, each block's twiddle factor turned by multiplying it by the block's root of unity, and adds every seventeenth element to a running sum. The program prints the sum's real and imaginary parts to six decimals.
 

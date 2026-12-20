@@ -1,6 +1,6 @@
 # Raytrace
 
-Traces a ray through each pixel of a picture of six shiny spheres over a checkered floor, with a shadow, a highlight and up to four reflections, and prints the mean colour. It measures floating-point arithmetic on small records, square roots, and branches on what a ray hits. After hbench's [raytrace](https://github.com/hlangdev/hbench/tree/main/benchmarks/12_raytrace).
+Traces a ray through each pixel of a picture of six shiny spheres over a checkered floor, with a shadow, a highlight and up to four reflections, and prints the mean colour. It measures floating-point arithmetic on small records, square roots, and branches on what a ray hits. After hbench's [raytrace](https://github.com/hlangdev/hbench/tree/5dae7ac/benchmarks/12_raytrace).
 
 The argument is n, the picture's width and height in pixels. The ray through each pixel starts at the camera and meets the nearest sphere or the floor, which is lit by one light unless a sphere stands between them, and is reflected from it, up to four times; a ray that meets nothing takes the sky's colour. The program prints the mean of the pixels' red, green and blue, each clamped to between 0 and 1, to six decimals.
 
