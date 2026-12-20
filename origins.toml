@@ -25,12 +25,12 @@ website = "https://koka-lang.github.io/koka/doc/index.html"
 
 [origins.are-we-fast-yet]
 name = "Are We Fast Yet"
-description = "After Are We Fast Yet's larger programs: a scheduler, a constraint solver, a JSON parser and a puzzle, each written as its language's own people would."
+description = "After Are We Fast Yet's larger programs: a scheduler, a constraint solver, a JSON parser, a puzzle, loop finding and collision detection, each written as its language's own people would."
 upstream = "https://github.com/smarr/are-we-fast-yet"
 
 [origins.plb2]
 name = "plb2"
-description = "After Attractive Chaos's programming language benchmark v2: a matrix multiplication."
+description = "After Attractive Chaos's programming language benchmark v2: a matrix multiplication and interval overlaps."
 upstream = "https://github.com/attractivechaos/plb2"
 
 [origins.polybench]
@@ -41,5 +41,32 @@ website = "https://sourceforge.net/projects/polybench/"
 
 [origins.hbench]
 name = "hbench"
-description = "After H's benchmarks: shortest paths, a Fourier transform, a hash table, compression, sorting, a ray tracer, a regex machine and SHA-256."
+description = "After H's benchmarks: shortest paths, a Fourier transform, a hash table, compression, sorting, a ray tracer, a regex machine, SHA-256 and BLAKE3."
 upstream = "https://github.com/hlangdev/hbench"
+
+[origins.alien]
+name = "Alien"
+description = "After Alien's benchmarks: a Datalog closure, a suffix array, a string-matching automaton, a SAT solver and time-series compression."
+upstream = "https://github.com/alienlang/alien/tree/4e81fcc/bench"
+
+[origins.sweat]
+name = "Sweat"
+description = "After Sweat's benchmarks: sorting inputs of several shapes."
+upstream = "https://github.com/taserob/sweat-lang/tree/a79c12c/tests"
+
+[origins.programming-language-benchmarks]
+name = "Programming Language Benchmarks"
+description = "After hanabi1224's Programming Language Benchmarks: a least-recently-used cache."
+upstream = "https://github.com/hanabi1224/Programming-Language-Benchmarks/tree/ad18b20/bench/algorithm"
+
+[origins.lean]
+name = "Lean"
+description = "After Lean 4's benchmarks: union-find."
+upstream = "https://github.com/leanprover/lean4/tree/023439d/tests/bench"
+website = "https://lean-lang.org"
+
+[origins.halide]
+name = "Halide"
+description = "After Halide's image-processing apps: a bilateral grid, a local Laplacian filter, a camera pipeline, non-local means and histogram equalisation, each written as plain loops."
+upstream = "https://github.com/halide/Halide/tree/11a22b4/apps"
+website = "https://halide-lang.org"
