@@ -278,20 +278,32 @@ main pre { max-width: 100%; overflow-x: auto; overflow-wrap: normal; }
 .viewer [role="tab"][aria-selected="true"] { border-bottom-color: var(--ink); color: var(--ink); font-weight: var(--weight-strong); }
 .viewer [role="tab"]:focus-visible { outline: 2px solid var(--caret); outline-offset: -2px; }
 .viewer .about { display: flex; gap: 0.75rem; padding: 0.25rem 0; color: var(--ink-muted); font-size: 0.8125rem; }
-.viewer .body { display: flex; max-height: 40rem; overflow-y: auto; }
-.viewer .body pre { margin: 0; padding: 0.75rem 1rem; line-height: 1.6; font-size: 0.8125rem; }
-.viewer .body pre:not(.gutter) { flex: 1; min-width: 0; }
-.viewer .body pre:focus-visible { outline: 2px solid var(--caret); outline-offset: -2px; }
+/* The body is the one scroller, both ways, so the line numbers move with
+   the code down and stay put across. */
+.viewer .body { display: flex; align-items: flex-start; max-height: 40rem; overflow: auto; }
+.viewer .body pre { margin: 0; padding: 0.75rem 1rem; line-height: 1.6; font-size: 0.8125rem; max-width: none; overflow: visible; }
+.viewer .body pre:not(.gutter) { flex: 1 0 auto; }
+.viewer .body:focus-visible { outline: 2px solid var(--caret); outline-offset: -2px; }
 .viewer .gutter {
   flex: none;
   padding-right: 0.75rem;
   border-right: 1px solid var(--grid);
-  overflow: visible;
-  color: var(--ink-muted);
+  position: sticky;
+  left: 0;
+  background: var(--code-paper);
+  color: color-mix(in srgb, var(--ink-muted) 70%, var(--code-paper));
   text-align: right;
   user-select: none;
-  opacity: 0.7;
 }
+
+/* Beneath the code, the figures of the language shown. */
+.code .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: 0.25rem 1rem; margin: 0; padding: 0.5rem 1rem; font-size: 0.8125rem; }
+.viewer .stats { border-top: 1px solid var(--grid); }
+.code .stats[hidden] { display: none; }
+.code .stats div { white-space: nowrap; }
+.code .stats dt { color: var(--ink-muted); font-size: 0.75rem; }
+.code .stats dd { margin: 0; font-variant-numeric: tabular-nums; }
+.code .stats .best { font-weight: var(--weight-strong); }
 
 pre .comment { color: var(--ink-muted); font-style: italic; }
 pre .string { color: var(--code-string); }
