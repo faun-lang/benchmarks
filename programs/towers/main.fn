@@ -1,25 +1,25 @@
 # Towers: solve the towers of Hanoi again and again, each pile a linked stack of disks.
 
-Pile : [Empty, Disk(Nat, Pile)].(
-  put : (Pile, Nat) -> Result(Pile, [LargerOnSmaller])
+Pile : [Empty, Disk(U64, Pile)].(
+  put : (Pile, U64) -> Result(Pile, [LargerOnSmaller])
   put(pile, size) -> (
     if pile is Disk(top, _) & size > top return Err(LargerOnSmaller)
     Ok(Disk(size, pile))
   )
 
-  sum : Pile -> Nat
+  sum : Pile -> U64
   sum(Empty) -> 0
   sum(Disk(size, below)) -> size + below.sum()
 )
 
 # A tower of `count` disks, the smallest, `size`, on top.
-tower : (Nat, Nat) -> Pile
+tower : (U64, Nat) -> Pile
 tower(_, 0) -> Empty
 tower(size, count) -> Disk(size, tower(size + 1, count - 1))
 
 # The top `disks` of `from` moved onto `to` by way of `via`: the three piles
 # again, in that order, and the moves counted.
-move : (Nat, Pile, Pile, Pile, Nat) -> Result((Pile, Pile, Pile, Nat), [LargerOnSmaller])
+move : (Nat, Pile, Pile, Pile, U64) -> Result((Pile, Pile, Pile, U64), [LargerOnSmaller])
 move(0, from, to, via, moves) -> Ok((from, to, via, moves))
 move(disks, from, to, via, moves) -> (
   (from, via, to, moves) = move(disks - 1, from, via, to, moves)?
@@ -30,10 +30,10 @@ move(disks, from, to, via, moves) -> (
 )
 
 # Runs from `run` to `runs`, each moving a tower of 13 disks from `run` up.
-solve : (Nat, Nat, Nat, Nat) -> Result((Nat, Nat), [LargerOnSmaller])
+solve : (Nat, Nat, U64, U64) -> Result((U64, U64), [LargerOnSmaller])
 solve(run, runs, moves, sizes) -> (
   if run == runs return Ok((moves, sizes))
-  (_, moved, _, moves) = move(13, tower(run, 13), Empty, Empty, moves)?
+  (_, moved, _, moves) = move(13, tower(U64.wrap(run), 13), Empty, Empty, moves)?
   solve(run + 1, runs, moves, sizes + moved.sum())
 )
 

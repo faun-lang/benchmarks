@@ -14,14 +14,14 @@ device_a = 4
 device_b = 5
 
 # A packet's `task` is the task it is sent to, and once queued, the task that sent it.
-Packet = {task: Nat, is_work: Bool, datum: Nat, data: List(Nat)}
+Packet = {task: Nat, is_work: Bool, datum: U32, data: List(Nat)}
 
 # What each kind of task keeps between its runs.
-Kind : [Idler(Nat, Nat), Worker(Nat, Nat), Handler(List(Packet), List(Packet)), Device(Result(Packet, [Empty]))]
+Kind : [Idler(U32, U32), Worker(Nat, Nat), Handler(List(Packet), List(Packet)), Device(Result(Packet, [Empty]))]
 
 Task = {waiting: Bool, holding: Bool, input: List(Packet), kind: Kind}
 
-System = {tasks: List(Task), current: Nat, queued: Nat, held: Nat}
+System = {tasks: List(Task), current: Nat, queued: U64, held: U64}
 
 # The task to run next, where there is one.
 Next = Result(Nat, [Negative])
@@ -53,7 +53,7 @@ send(system, packet) -> (
   ({queued: system.queued + 1, *system}, Ok(if had_none then to.max(system.current) else system.current))
 )
 
-idle : (System, Nat, Nat) -> (System, Next)
+idle : (System, U32, U32) -> (System, Next)
 idle(system, control, 1) -> hold(kept(system, Idler(control, 0)))
 idle(system, control, count)
   if control % 2 == 0 then release(kept(system, Idler(control / 2, count - 1)), device_a)
@@ -80,7 +80,7 @@ handle(system, Ok(packet), works, devices)
 handle(system, _, [work, *works], devices) if work.datum == 4 then
   send(kept(system, Handler(works, devices)), work)
 handle(system, _, [work, *works], [device, *devices]) -> (
-  letter = work.data.get(work.datum).ok_or(0)
+  letter = U32.wrap(work.data.get(work.datum.to_nat()).ok_or(0))
   system = kept(system, Handler([{datum: work.datum + 1, *work}, *works], devices))
   send(system, {datum: letter, *device})
 )
@@ -124,7 +124,7 @@ packets(count, task, is_work) -> List.repeat({task, is_work, datum: 0, data: [0,
 main!(host) -> (
   count = host.args!().get(1).and_then(Nat.from_utf8).ok_or(10000)
   tasks = [
-    {waiting: False, holding: False, input: [], kind: Idler(1, count)},
+    {waiting: False, holding: False, input: [], kind: Idler(1, U32.wrap(count))},
     {waiting: True, holding: False, input: packets(2, worker, True), kind: Worker(handler_a, 0)},
     {waiting: True, holding: False, input: packets(3, device_a, False), kind: Handler([], [])},
     {waiting: True, holding: False, input: packets(3, device_b, False), kind: Handler([], [])},
