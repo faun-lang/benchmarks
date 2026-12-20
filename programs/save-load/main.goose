@@ -3,11 +3,11 @@ import std;
 import os;
 import slice_pool;
 
-let ITEMS = ["sword", "shield", "bow", "arrow", "potion", "scroll", "ring", "amulet",
-             "helmet", "boots", "gloves", "cloak", "lantern", "rope", "map", "key"];
+let ITEM_NAMES = ["sword", "shield", "bow", "arrow", "potion", "scroll", "ring", "amulet",
+                  "helmet", "boots", "gloves", "cloak", "lantern", "rope", "map", "key"];
 
 // A player's name and items are views of the text it was loaded from, or of
-// `ITEMS`, and its list of items is a run of a round's pool.
+// `ITEM_NAMES`, and its list of items is a run of a round's pool.
 struct Player { name: const u8[:], level: i64, gold: i64, x: i64, y: i64, items: const u8[:][:] }
 
 fn next_random(state: u64&) -> u64 {
@@ -30,7 +30,7 @@ fn change(players: Player[:], items: slice_pool<const u8[:]>&, state: u64&) {
         1 => { p.gold += below(state, 1000) - 400; },
         2 => {
             p.items = items.realloc_slice(p.items, p.items.len + 1);
-            p.items[p.items.len - 1] = ITEMS[below(state, 16)];
+            p.items[p.items.len - 1] = ITEM_NAMES[below(state, 16)];
         },
         3 => {
             if p.items.len > 0 {

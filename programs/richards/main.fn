@@ -29,7 +29,7 @@ System = {tasks: List(Task), current: Nat, queued: Nat, held: Nat}
 Next = Result(Nat, [Negative])
 
 updated : (System, Nat, Task -> Task) -> System
-updated(system, id, f) -> {tasks: system.tasks.update(id, f), *system}
+updated(system, id, change) -> {tasks: system.tasks.update(id, change), *system}
 
 kept : (System, Kind) -> System
 kept(system, kind) -> updated(system, system.current, |task| {kind, *task})

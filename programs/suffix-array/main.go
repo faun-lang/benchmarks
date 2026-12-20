@@ -34,7 +34,7 @@ func generate(length int) []byte {
 	return text[:length]
 }
 
-// sortByRank sorts order stably by rank into sa; ranks are below classes.
+// sortByRank sorts order stably by rank into sa; ranks are below len(count).
 func sortByRank(order, rank []uint32, count []uint32, sa []uint32) {
 	clear(count)
 	for _, r := range rank {

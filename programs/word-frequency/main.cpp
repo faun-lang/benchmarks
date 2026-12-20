@@ -27,10 +27,10 @@ int main() {
 
     std::vector<std::pair<std::string, int>> entries(counts.begin(), counts.end());
     // The most frequent first, and words as frequent in order.
-    std::ranges::sort(entries, [](const auto &a, const auto &b) {
+    std::ranges::sort(entries, [](const auto& a, const auto& b) {
         return a.second != b.second ? a.second > b.second : a.first < b.first;
     });
     std::println("{} words", entries.size());
-    for (size_t i = 0; i < entries.size() && i < 20; i++)
+    for (std::size_t i = 0; i < entries.size() && i < 20; i++)
         std::println("{}\t{}", entries[i].second, entries[i].first);
 }
