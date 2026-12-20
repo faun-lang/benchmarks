@@ -22,7 +22,7 @@
 
 {% for view in language.tuned %}
 <h2>Tuned</h2>
-<p>{{ view.version }}: {{ view.mean }} as fast as plain, over {{ view.count }} programs. <a href="{{ get_url(path='@/tuned.md') }}#{{ view.language }}">By program</a></p>
+<p>{{ view.version }}: {{ view.mean }} as fast as plain, over {{ view.count }} program{{ view.count | pluralize }}. <a href="{{ get_url(path='@/tuned.md') }}#{{ view.language }}">By program</a></p>
 {% endfor %}
 
 <details class="more">
