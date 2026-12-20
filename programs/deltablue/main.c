@@ -1,4 +1,4 @@
-// DeltaBlue: an incremental constraint solver, on a chain of equalities and on scaled pairs.
+// DeltaBlue: solve constraints incrementally, on a chain of equalities and on scaled pairs.
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -163,8 +163,18 @@ static void add(Constraint *c) {
     while (overridden) overridden = satisfy(overridden, mark);
 }
 
+// An unsatisfied constraint and where the walk found it, so that the sort
+// keeps equal strengths in that order: qsort need not be stable.
+typedef struct {
+    Constraint *constraint;
+    size_t position;
+} Found;
+
 static int by_strength(const void *a, const void *b) {
-    return (*(Constraint *const *)a)->strength - (*(Constraint *const *)b)->strength;
+    const Found *x = a, *y = b;
+    if (x->constraint->strength != y->constraint->strength)
+        return x->constraint->strength < y->constraint->strength ? -1 : 1;
+    return (x->position > y->position) - (x->position < y->position);
 }
 
 // Takes `c` away, works out the strengths downstream of its output again, and
@@ -189,19 +199,22 @@ static void remove_constraint(Constraint *c) {
         if (!todo.count) break;
         v = output(pop(&todo));
     }
-    qsort(unsatisfied.items, unsatisfied.count, sizeof *unsatisfied.items, by_strength);
-    for (size_t i = 0; i < unsatisfied.count; i++) add(unsatisfied.items[i]);
+    Found *found = malloc(unsatisfied.count * sizeof *found);
+    for (size_t i = 0; i < unsatisfied.count; i++) found[i] = (Found){unsatisfied.items[i], i};
+    qsort(found, unsatisfied.count, sizeof *found, by_strength);
+    for (size_t i = 0; i < unsatisfied.count; i++) add(found[i].constraint);
     free(todo.items);
     free(unsatisfied.items);
+    free(found);
 }
 
 static Constraint *constrain(Constraint c) {
-    Constraint *made_one = malloc(sizeof *made_one);
-    *made_one = c;
-    push(&made, made_one);
-    attach(made_one);
-    add(made_one);
-    return made_one;
+    Constraint *constraint = malloc(sizeof *constraint);
+    *constraint = c;
+    push(&made, constraint);
+    attach(constraint);
+    add(constraint);
+    return constraint;
 }
 
 static Constraint *edit(Variable *v) {

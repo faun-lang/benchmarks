@@ -8,8 +8,8 @@ import (
 )
 
 const (
-	edges   = 4
-	sources = 4
+	edgesPerVertex = 4
+	sources        = 4
 )
 
 func main() {
@@ -24,7 +24,7 @@ func main() {
 		return int((z ^ z>>31) % uint64(n))
 	}
 	graph := make([][]int32, n)
-	for range n * edges {
+	for range n * edgesPerVertex {
 		a, b := random(), random()
 		graph[a] = append(graph[a], int32(b))
 		graph[b] = append(graph[b], int32(a))

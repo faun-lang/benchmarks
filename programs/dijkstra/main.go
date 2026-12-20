@@ -1,4 +1,4 @@
-// Dijkstra: shortest paths from one node through a random graph, by a binary heap.
+// Dijkstra: find the shortest paths from one node through a random graph with a binary heap.
 package main
 
 import (
@@ -59,7 +59,7 @@ func main() {
 	h := &entries{{0, 0}}
 	for h.Len() > 0 {
 		nearest := heap.Pop(h).(entry)
-		// A node is pushed again each time a shorter way to it is found.
+		// A node is pushed again each time a shorter path to it is found.
 		if nearest.distance > distances[nearest.node] {
 			continue
 		}

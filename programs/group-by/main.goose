@@ -54,15 +54,15 @@ fn main() {
 
     var spenders: Spender[>..] = [];
     group_by<const u8[:]>(purchases, customer) { name, bought =>
-        spenders.push(Spender { customer: name, cents: fold(bought, 0) { total, p => total + p.cents } });
+        spenders.push(Spender { customer: name, cents: fold(bought, 0) { total, purchase => total + purchase.cents } });
     };
     sort(spenders) { a, b => a.cents > b.cents || (a.cents == b.cents && compare(a.customer, b.customer) < 0) };
-    for s in spenders[..min(spenders.len, 3)] { print(s.customer, " spent ", s.cents); }
+    for spender in spenders[..min(spenders.len, 3)] { print(spender.customer, " spent ", spender.cents); }
 
     var lengths: Length[>..] = [];
     group_by<i64>(purchases, item_length) { letters, bought =>
         lengths.push(Length { letters: letters, count: bought.len });
     };
     sort(lengths) { a, b => a.letters < b.letters };
-    for l in lengths { print(l.count, " items of ", l.letters, " letters"); }
+    for length in lengths { print(length.count, " items of ", length.letters, " letters"); }
 }

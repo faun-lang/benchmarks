@@ -59,9 +59,9 @@ fn main() {
         for dx in -RADIUS..=RADIUS {
             for y in 0..p {
                 for x in 0..p {
-                    let (x, y) = (x as isize - RADIUS, y as isize - RADIUS);
-                    let d = pixel(&image, n, x, y) - pixel(&image, n, x + dx, y + dy);
-                    differences[(y + RADIUS) as usize * p + (x + RADIUS) as usize] = d * d;
+                    let (sx, sy) = (x as isize - RADIUS, y as isize - RADIUS);
+                    let d = pixel(&image, n, sx, sy) - pixel(&image, n, sx + dx, sy + dy);
+                    differences[y * p + x] = d * d;
                 }
             }
             for y in 0..n {

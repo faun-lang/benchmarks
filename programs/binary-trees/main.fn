@@ -1,6 +1,4 @@
-# Binary trees: build perfect binary trees and count their nodes, each node allocated on its own.
-
-import std.host {Host}
+# Binary trees: build perfect binary trees and count their nodes.
 
 # A leaf is a `Node` with nothing below it, so that it is allocated as every other node is.
 Tree : [Empty, Node(Tree, Tree)].(
@@ -27,7 +25,6 @@ lines(max_depth) -> (
   [stretch, *rounds, "long lived tree of depth ${max_depth}\t check: ${long_lived.count()}"]
 )
 
-main! : Host => []
 main!(host) -> (
   depth = host.args!().get(1).and_then(Nat.from_utf8).ok_or(10)
   host.print_lines!(lines(depth.max(min_depth + 2)))

@@ -43,7 +43,7 @@ fn main() {
     while read_line(line) {
         grid.width = line.len;
         grid.height++;
-        for c in line { first.push(c == '#'); }
+        for cell in line { first.push(cell == '#'); }
         line.clear();
     }
     var second: bool[>..] = [];

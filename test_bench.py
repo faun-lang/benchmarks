@@ -358,8 +358,11 @@ class Origins(unittest.TestCase):
         )
 
     def test_a_name_that_picks_nothing_is_refused(self):
-        with self.assertRaises(SystemExit):
-            selected(["union-find", "cpp"])
+        # Every program is in every language, so a language that has none is
+        # made up for the test.
+        with unittest.mock.patch("bench.written_in", return_value=[]):
+            with self.assertRaises(SystemExit):
+                selected(["union-find", "cpp"])
 
     def test_an_unknown_name_is_refused_with_nearby_names(self):
         with self.assertRaisesRegex(SystemExit, "nearby: .*n-body"):
@@ -574,8 +577,7 @@ class Site(unittest.TestCase):
             "programs": [],
         }
         shown = site_data.data(results)["programs"]
-        self.assertEqual(len(shown["shapes"]["sources"]), 7)
-        self.assertEqual(len(shown["blur"]["sources"]), 6)
+        self.assertEqual(len(shown["shapes"]["sources"]), len(LANGUAGES))
 
     def test_instructions_per_cycle_come_from_the_samples(self):
         sample = {"wall_ns": 1, "instructions": 30, "cycles": 10}

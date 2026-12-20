@@ -1,4 +1,4 @@
-// CSV stats: the mean and standard deviation of each column of readings.
+// CSV stats: print the mean and standard deviation of each column of weather readings.
 #include <charconv>
 #include <cmath>
 #include <iostream>

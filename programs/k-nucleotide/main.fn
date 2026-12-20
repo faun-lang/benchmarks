@@ -1,7 +1,6 @@
 # K-nucleotide: count every run of k bases of a DNA sequence in a hash map.
 
 import std {Reverse}
-import std.host {Host}
 
 code : U8 -> U64
 code(base) -> base is (
@@ -67,7 +66,6 @@ report(lines) -> (
   [*frequencies(sequence, 1), "", *frequencies(sequence, 2), "", *runs.map(|bases| occurrences(sequence, bases))]
 )
 
-main! : Host => []
 main!(host) -> (
   host.stdin.lines!() is Ok(lines) else return host.exit!(1)
   host.print_lines!(report(lines))

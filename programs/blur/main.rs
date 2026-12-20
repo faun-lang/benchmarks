@@ -38,6 +38,6 @@ fn main() {
         blur(n, &a, &mut b);
         blur(n, &b, &mut a);
     }
-    let total: u64 = a.iter().map(|&p| p as u64).sum();
+    let total: u64 = a.iter().map(|&pixel| pixel as u64).sum();
     println!("{total}");
 }

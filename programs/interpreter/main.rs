@@ -149,7 +149,7 @@ fn evaluate(expr: &Expr, arguments: &[u64], bodies: &[Expr]) -> u64 {
 fn main() -> io::Result<()> {
     let n: u64 = std::env::args()
         .nth(1)
-        .and_then(|n| n.parse().ok())
+        .and_then(|arg| arg.parse().ok())
         .expect("usage: interpreter N < PROGRAM");
     let source = io::read_to_string(io::stdin())?;
     let bodies = Parser::new(&source).program();

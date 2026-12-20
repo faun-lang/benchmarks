@@ -8,7 +8,7 @@ enum Expr {
     Number { n: u64 },
     Argument { index: i64 },
     If { condition: Expr..&<u32>, then: Expr..&<u32>, otherwise: Expr..&<u32> },
-    Binary { op: Operator, a: Expr..&<u32>, b: Expr..&<u32> },
+    Binary { operator: Operator, a: Expr..&<u32>, b: Expr..&<u32> },
     Call { function: i64, arguments: (Expr..&<u32>)[..8] },
 }
 
@@ -78,7 +78,7 @@ fn main() {
             parts.resize(mark);
             return node;
         }
-        let op = if head == "+" { Operator.Add }
+        let operator = if head == "+" { Operator.Add }
             else if head == "-" { Operator.Subtract }
             else if head == "*" { Operator.Multiply }
             else if head == "%" { Operator.Remainder }
@@ -93,7 +93,7 @@ fn main() {
                 return node;
             };
         guard count == 2 else { abort("wrong number of operands"); }
-        let node: Expr..& = pool.push(Expr.Binary { op: op, a: parts[mark], b: parts[mark + 1] });
+        let node: Expr..& = pool.push(Expr.Binary { operator: operator, a: parts[mark], b: parts[mark + 1] });
         parts.resize(mark);
         return node;
     }
@@ -127,7 +127,7 @@ fn main() {
             Binary &x => {
                 let a = evaluate(x.a, base);
                 let b = evaluate(x.b, base);
-                match x.op {
+                match x.operator {
                     Add => a + b,
                     Subtract => a - b,
                     Multiply => a * b,

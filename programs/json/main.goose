@@ -117,10 +117,10 @@ recursive fn add(totals: Totals&, node: Node?) {
         totals.values++;
         totals.bytes += next.name.len;
         match next.value {
-            Number &n => { totals.sum += n.value; },
-            String &s => { totals.bytes += s.text.len; },
-            Array &a => add(totals, a.first),
-            Object &o => add(totals, o.first),
+            Number &number => { totals.sum += number.value; },
+            String &string => { totals.bytes += string.text.len; },
+            Array &array => add(totals, array.first),
+            Object &object => add(totals, object.first),
             _ => {},
         }
         next .= next.next;

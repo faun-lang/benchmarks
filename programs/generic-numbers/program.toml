@@ -1,0 +1,5 @@
+origin = "everyday"
+patterns = ["dispatch", "integers", "floats"]
+check = 1000
+quick = 20_000
+full = 2_000_000

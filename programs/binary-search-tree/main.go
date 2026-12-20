@@ -15,30 +15,30 @@ type Tree[T cmp.Ordered] struct {
 	item        T
 }
 
-func (t *Tree[T]) Insert(item T) *Tree[T] {
+func (t *Tree[T]) insert(item T) *Tree[T] {
 	switch {
 	case t == nil:
 		return &Tree[T]{item: item}
 	case item < t.item:
-		t.left = t.left.Insert(item)
+		t.left = t.left.insert(item)
 	case item > t.item:
-		t.right = t.right.Insert(item)
+		t.right = t.right.insert(item)
 	}
 	return t
 }
 
-func (t *Tree[T]) Size() int {
+func (t *Tree[T]) size() int {
 	if t == nil {
 		return 0
 	}
-	return t.left.Size() + 1 + t.right.Size()
+	return t.left.size() + 1 + t.right.size()
 }
 
-func (t *Tree[T]) Height() int {
+func (t *Tree[T]) height() int {
 	if t == nil {
 		return 0
 	}
-	return 1 + max(t.left.Height(), t.right.Height())
+	return 1 + max(t.left.height(), t.right.height())
 }
 
 func main() {
@@ -49,10 +49,10 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
-		tree = tree.Insert(number)
+		tree = tree.insert(number)
 	}
 	if err := lines.Err(); err != nil {
 		log.Fatal(err)
 	}
-	fmt.Printf("size %d\nheight %d\n", tree.Size(), tree.Height())
+	fmt.Printf("size %d\nheight %d\n", tree.size(), tree.height())
 }

@@ -17,6 +17,7 @@ func notInWord(r rune) bool {
 	return r < utf8.RuneSelf && (r < 'a' || r > 'z')
 }
 
+// lower folds ASCII letters only.
 func lower(r rune) rune {
 	if 'A' <= r && r <= 'Z' {
 		return r + 'a' - 'A'

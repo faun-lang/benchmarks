@@ -1,4 +1,4 @@
-// Datalog: the transitive closure of a random graph, by semi-naive evaluation.
+// Datalog: compute the transitive closure of a random graph by semi-naive evaluation.
 const std = @import("std");
 
 const block = 64;

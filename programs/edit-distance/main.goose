@@ -6,11 +6,11 @@ fn distance(from: u8[:], to: u8[:]) -> i64 {
     // How far the letters of `from` so far are from each beginning of `to`.
     var row: i64[>..] = [];
     for i in to.len + 1 { row.push(i); }
-    for c in from {
+    for letter in from {
         var corner = row[0];
         row[0] += 1;
         for i in to.len {
-            let change = corner + (if c != to[i] { 1 } else { 0 });
+            let change = corner + (if letter != to[i] { 1 } else { 0 });
             corner = row[i + 1];
             row[i + 1] = min(change, min(row[i], corner) + 1);
         }

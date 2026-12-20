@@ -1,0 +1,64 @@
+# Generic numbers: one polynomial evaluator used with integers, doubles and integers modulo a prime.
+
+prime : U64
+prime = 1000000007
+
+Modular : U64.(
+  zero : Modular
+  zero = Modular(0)
+
+  of : U64 -> Modular
+  of(draw) -> Modular(draw % prime)
+
+  add : (Modular, Modular) -> Modular
+  add(Modular(a), Modular(b)) -> Modular((a + b) % prime)
+
+  mul : (Modular, Modular) -> Modular
+  mul(Modular(a), Modular(b)) -> Modular(a * b % prime)
+
+  to_u64 : Modular -> U64
+  to_u64(Modular(value)) -> value
+)
+
+# A type with a zero, an addition and a multiplication of its own.
+Number(a) = where
+  a.zero : a &
+  a.add : (a, a) -> a &
+  a.mul : (a, a) -> a
+
+horner : (List(a), a) -> a where Number(a)
+horner(coefficients, x) -> coefficients.fold_right(a.zero, |c, p| p * x + c)
+
+sum_at : (List(a), List(a)) -> a where Number(a)
+sum_at(coefficients, points) -> points.fold(a.zero, |sum, x| sum + horner(coefficients, x))
+
+# SplitMix64: the next state and its number.
+next_random : U64 -> (U64, U64)
+next_random(state) -> (
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
+)
+
+# The sum at `count` points of the polynomial of degree 63, its coefficients
+# and then the points drawn from a fresh generator.
+evaluate : (Nat, U64 -> a) -> a where Number(a)
+evaluate(count, convert) -> (
+  (_, draws) = List.range(64 + count).map_accum(U64.zero, |state, _| next_random(state))
+  numbers = draws.map(convert)
+  sum_at(numbers.take(64), numbers.drop(64))
+)
+
+double : U64 -> F64
+double(draw) -> F64.round_of_u64(draw >> 11) / 9007199254740992.0 * 2.0 - 1.0
+
+main!(host) -> (
+  count = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
+  host.print_lines!([
+    "integers ${evaluate(count, |draw| draw)}",
+    "doubles ${evaluate(count, double).to_fixed(9)}",
+    "modular ${evaluate(count, Modular.of).to_u64()}",
+  ])
+  host.exit!(0)
+)

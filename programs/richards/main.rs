@@ -204,29 +204,29 @@ fn main() {
         .nth(1)
         .and_then(|arg| arg.parse().ok())
         .unwrap_or(10000);
-    let mut s = Scheduler {
+    let mut scheduler = Scheduler {
         control: 1,
         count,
         destination: HANDLER_A,
         ..Default::default()
     };
-    s.tasks[WORKER] = Task {
+    scheduler.tasks[WORKER] = Task {
         waiting: true,
         holding: false,
         input: packets(2, WORKER, true),
     };
-    s.tasks[HANDLER_A] = Task {
+    scheduler.tasks[HANDLER_A] = Task {
         waiting: true,
         holding: false,
         input: packets(3, DEVICE_A, false),
     };
-    s.tasks[HANDLER_B] = Task {
+    scheduler.tasks[HANDLER_B] = Task {
         waiting: true,
         holding: false,
         input: packets(3, DEVICE_B, false),
     };
-    s.tasks[DEVICE_A].waiting = true;
-    s.tasks[DEVICE_B].waiting = true;
+    scheduler.tasks[DEVICE_A].waiting = true;
+    scheduler.tasks[DEVICE_B].waiting = true;
 
     let mut task = Some(DEVICE_B);
     while let Some(t) = task {
@@ -234,12 +234,12 @@ fn main() {
             waiting,
             holding,
             input,
-        } = &s.tasks[t];
+        } = &scheduler.tasks[t];
         task = if *holding || (*waiting && input.is_none()) {
             t.checked_sub(1)
         } else {
-            s.run(t)
+            scheduler.run(t)
         };
     }
-    println!("{} {}", s.queued, s.held);
+    println!("{} {}", scheduler.queued, scheduler.held);
 }

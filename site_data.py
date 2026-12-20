@@ -1275,6 +1275,15 @@ def data(results):
         ],
         "hardware": hardware(results),
         "patterns": patterns,
+        "every_program": [
+            overview(
+                metric,
+                entries,
+                [({"name": "Every program"}, sorted(PROGRAMS, key=title_of))],
+                languages,
+            )
+            for metric in METRICS
+        ],
         "origins": list(origins.values()),
         "metrics": overall,
         "summary": summary(overall, languages),

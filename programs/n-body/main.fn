@@ -1,7 +1,5 @@
 # N-body: simulate the Sun and the four largest planets, a hundredth of a year at a time.
 
-import std.host {Host}
-
 Vec3 : {x: F64, y: F64, z: F64}.(
   of : (F64, F64, F64) -> Vec3
   of(x, y, z) -> Vec3({x, y, z})
@@ -75,8 +73,8 @@ pull(a, b, dt) -> (
   distance = d.norm()
   magnitude = dt / (distance * distance * distance)
   (
-    {velocity: a.velocity - d * (b.mass * magnitude), *a},
-    {velocity: b.velocity + d * (a.mass * magnitude), *b},
+    {velocity: a.velocity - d * b.mass * magnitude, *a},
+    {velocity: b.velocity + d * a.mass * magnitude, *b},
   )
 )
 
@@ -92,14 +90,16 @@ advance : (List(Body), F64) -> List(Body)
 advance(bodies, dt) -> pull_all(bodies, dt).map(|a| {position: a.position + a.velocity * dt, *a})
 
 energy : List(Body) -> F64
-energy([]) -> 0.0
-energy([a, *rest]) -> (
-  kinetic = 0.5 * a.mass * a.velocity.dot(a.velocity)
-  potential = rest.fold(0.0, |e, b| e - a.mass * b.mass / (a.position - b.position).norm())
-  kinetic + potential + energy(rest)
+energy(bodies) -> add_energy(0.0, bodies)
+
+add_energy : (F64, List(Body)) -> F64
+add_energy(total, []) -> total
+add_energy(total, [a, *rest]) -> (
+  with_kinetic = total + 0.5 * a.mass * a.velocity.dot(a.velocity)
+  with_potential = rest.fold(with_kinetic, |sum, b| sum - a.mass * b.mass / (a.position - b.position).norm())
+  add_energy(with_potential, rest)
 )
 
-main! : Host => []
 main!(host) -> (
   steps = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
   after = steps.times(system, |bodies| advance(bodies, 0.01))

@@ -30,14 +30,14 @@ attempt(board, at, [digit, *rest]) if fits(board, at, digit) then solve(board.se
 )
 attempt(board, at, [_, *rest]) -> attempt(board, at, rest)
 
-answer : Str -> Str
-answer(puzzle) -> solve(puzzle.to_utf8()) is (
+solution : Str -> Str
+solution(puzzle) -> solve(puzzle.to_utf8()) is (
   Ok(board) then Str.from_ascii(board).ok_or("")
   Err(_) then "no solution"
 )
 
 main!(host) -> (
   host.stdin.lines!() is Ok(lines) else return host.exit!(1)
-  host.print_lines!(lines.map(answer))
+  host.print_lines!(lines.map(solution))
   host.exit!(0)
 )

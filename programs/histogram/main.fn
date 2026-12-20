@@ -1,7 +1,5 @@
 # Histogram: equalise the brightness of colour frames through a histogram of it.
 
-import std.host {Host}
-
 Pixel = {red: Nat, green: Nat, blue: Nat}
 
 size = 512
@@ -52,7 +50,6 @@ equalise(image) -> (
   ))
 )
 
-main! : Host => []
 main!(host) -> (
   frames = host.args!().get(1).and_then(Nat.from_utf8).ok_or(10)
   (_, (red, green, blue)) = frames.times((42, (0, 0, 0)), |(state, (red, green, blue))| (

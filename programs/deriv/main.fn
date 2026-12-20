@@ -1,7 +1,5 @@
 # Deriv: differentiate x^x again and again, simplifying as it goes.
 
-import std.host {Host}
-
 Expr : [Num(Int), X, Add(Expr, Expr), Mul(Expr, Expr), Pow(Expr, Expr), Ln(Expr)].(
   add : (Expr, Expr) -> Expr
   add(Num(a), Num(b)) -> Num(a + b)
@@ -54,7 +52,6 @@ derivatives(e, n) -> (
   [next, *derivatives(next, n - 1)]
 )
 
-main! : Host => []
 main!(host) -> (
   n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(5)
   host.print_lines!(derivatives(Expr.pow(X, X), n).map(|e| "${e.leaves()}"))

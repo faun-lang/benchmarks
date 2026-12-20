@@ -51,9 +51,11 @@ func (r *random) request() *response {
 	resp.user = r.text(nameChars, 3+r.below(8))
 	resp.items = make([]item, 1+r.below(8))
 	for i := range resp.items {
-		sku := r.text(skuChars, 4+r.below(5))
-		quantity := 1 + r.below(5)
-		resp.items[i] = item{sku, quantity, 100 + r.below(99900)}
+		resp.items[i] = item{
+			sku:      r.text(skuChars, 4+r.below(5)),
+			quantity: 1 + r.below(5),
+			price:    100 + r.below(99900),
+		}
 	}
 	return resp
 }

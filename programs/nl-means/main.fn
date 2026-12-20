@@ -1,7 +1,5 @@
 # NL-means: denoise an image, each pixel the mean of those around it weighted by how alike their patches are.
 
-import std.host {Host}
-
 # Offsets and patches both reach 3 pixels each way: a 7 by 7 window, 7 by 7 patches.
 radius = 3
 
@@ -52,7 +50,6 @@ accumulate(image, n, sums, dx, dy) -> (
   }
 )
 
-main! : Host => []
 main!(host) -> (
   n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(512)
   image = List.range(n * n)

@@ -1,7 +1,5 @@
 # Matmul: multiply two n-by-n matrices of doubles by the plain triple loop.
 
-import std.host {Host}
-
 Matrix = List(List(F64))
 
 generate : Nat -> Matrix
@@ -17,7 +15,6 @@ multiply(a, b) -> (
   a.map(|row| row.zip(b).fold(zero, |sum, (x, other)| sum.zip(other).map(|(s, y)| s + x * y)))
 )
 
-main! : Host => []
 main!(host) -> (
   n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
   c = multiply(generate(n), generate(n))

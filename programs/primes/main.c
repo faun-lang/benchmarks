@@ -4,7 +4,7 @@
 #include <stdlib.h>
 
 static bool *sieve(size_t limit) {
-    bool *prime = malloc(limit + 1);
+    bool *prime = malloc(limit);
     for (size_t n = 0; n < limit; n++) prime[n] = n >= 2;
     for (size_t n = 2; n * n < limit; n++)
         if (prime[n])

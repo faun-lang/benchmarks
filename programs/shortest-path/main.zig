@@ -3,8 +3,8 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 
-// A place is its offset in the maze's text, and the one below it is `stride`
-// further on.
+// How many steps there are from `start` to `goal`. A place is its offset in
+// the maze's text, and the one below it is `stride` further on.
 fn walk(gpa: Allocator, maze: []u8, stride: usize, start: usize, goal: usize) !?u32 {
     var reached: std.ArrayList(usize) = .empty;
     defer reached.deinit(gpa);

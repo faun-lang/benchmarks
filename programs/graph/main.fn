@@ -1,7 +1,5 @@
 # Graph: add random edges to a graph one at a time, then search it breadth first from a few vertices.
 
-import std.host {Host}
-
 edges_per_vertex = 4
 
 sources = 4
@@ -45,7 +43,6 @@ visit : ((List(Bool), List(Nat)), Nat) -> (List(Bool), List(Nat))
 visit((seen, next), vertex) if seen.get(vertex) == Ok(False) then (seen.set(vertex, True), next.append(vertex))
 visit(found, _) -> found
 
-main! : Host => []
 main!(host) -> (
   n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
   (state, graph) = build(0, n)
