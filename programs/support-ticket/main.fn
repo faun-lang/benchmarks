@@ -1,7 +1,5 @@
 # Support tickets: follow tickets, and turn down what should not happen to one.
 
-import std.host {Host}
-
 Ticket : [Open, Assigned(Str), Closed].(
   assign : (Ticket, Str) -> Result(Ticket, [AlreadyClosed, AlreadyAssigned])
   assign(Closed, _) -> Err(AlreadyClosed)
@@ -33,7 +31,6 @@ record(desk, _, Err(AlreadyClosed)) -> {already_closed: desk.already_closed + 1,
 record(desk, _, Err(NotAssigned)) -> {not_assigned: desk.not_assigned + 1, *desk}
 record(desk, _, Err(AlreadyAssigned)) -> {already_assigned: desk.already_assigned + 1, *desk}
 
-main! : Host => []
 main!(host) -> (
   host.stdin.lines!() is Ok(events) else return host.exit!(1)
   desk = events.fold({tickets: Map.empty, already_closed: 0, not_assigned: 0, already_assigned: 0}, handle)

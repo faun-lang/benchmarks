@@ -1,7 +1,5 @@
 # Datalog: compute the transitive closure of a random graph by semi-naive evaluation.
 
-import std.host {Host}
-
 block = 64
 
 Closure = {path: Set((Nat, Nat)), delta: List((Nat, Nat)), checksum: U64}
@@ -48,7 +46,6 @@ evaluate(edge, closure, rounds) -> if closure.delta.is_empty() then (closure, ro
   evaluate(edge, joined, rounds + 1)
 )
 
-main! : Host => []
 main!(host) -> (
   n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
   edges = graph(n)

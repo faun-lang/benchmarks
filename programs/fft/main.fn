@@ -1,7 +1,5 @@
 # FFT: transform 262,144 complex numbers by a radix-2 fast Fourier transform, again and again.
 
-import std.host {Host}
-
 Complex : {re: F64, im: F64}.(
   of : (F64, F64) -> Complex
   of(re, im) -> Complex({re, im})
@@ -59,7 +57,6 @@ signal(pass) -> List.range(262144).map(|i| Complex.of(
   (F64.round_of_nat((i * 19 + pass * 97 + 7) & 1023) - 512.0) / 1024.0,
 ))
 
-main! : Host => []
 main!(host) -> (
   passes = host.args!().get(1).and_then(Nat.from_utf8).ok_or(12)
   sum = List.range(passes).fold(zero, |sum, pass| fft(signal(pass)).step_by(17).fold(sum, |sum, c| sum + c))

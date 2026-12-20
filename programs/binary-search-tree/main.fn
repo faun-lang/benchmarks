@@ -1,7 +1,5 @@
 # Binary search tree: insert numbers into a tree, and print its size and height.
 
-import std.host {Host}
-
 Tree(a) : [Empty, Node(Tree(a), a, Tree(a))].(
   insert : (Tree(a), a) -> Tree(a) where Ordered(a)
   insert(Empty, item) -> Node(Empty, item, Empty)
@@ -18,7 +16,6 @@ Tree(a) : [Empty, Node(Tree(a), a, Tree(a))].(
   height(Node(left, _, right)) -> 1 + left.height().max(right.height())
 )
 
-main! : Host => []
 main!(host) -> (
   host.stdin.lines!() is Ok(lines) else return host.exit!(1)
   lines.try_map(Nat.from_str) is Ok(numbers) else return host.exit!(1)

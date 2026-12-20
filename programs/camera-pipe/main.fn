@@ -1,7 +1,5 @@
 # Camera pipe: turn a generated Bayer raw image into sharpened 8-bit colour.
 
-import std.host {Host}
-
 Colour = {red: Int, green: Int, blue: Int}
 
 # A row of the colour matrix in Q8.8.
@@ -141,7 +139,6 @@ sharpened(image, m, i) -> (
 hashed : (U64, Nat) -> U64
 hashed(hash, byte) -> (hash ^ U64.wrap(byte)) * 0x100000001b3
 
-main! : Host => []
 main!(host) -> (
   n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1024)
   raw = generate(n)

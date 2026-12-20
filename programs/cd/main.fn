@@ -1,7 +1,5 @@
 # CD: detect aircraft that come within a mile of each other, testing only those that share a voxel.
 
-import std.host {Host}
-
 frames = 100
 
 width = 1000.0
@@ -126,7 +124,6 @@ voxels(motions) -> motions.fold(Map.empty, |voxels, m| reach(m.from.x, m.to.x).f
 frame : (Counts, List(Motion)) -> Counts
 frame(counts, motions) -> voxels(motions).fold(counts, |counts, _, group| tally(counts, group))
 
-main! : Host => []
 main!(host) -> (
   n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
   depth = F64.round_of_nat(n) / 50.0

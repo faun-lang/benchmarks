@@ -1,7 +1,5 @@
 # Conjugate gradient: solve a sparse symmetric system stored in compressed rows.
 
-import std.host {Host}
-
 rounds = 20
 
 Edge = {from: Nat, to: Nat, weight: F64}
@@ -64,7 +62,6 @@ step(rows, {x, r, p, rr}) -> (
   {x: x.map2(p, |x, p| x + alpha * p), r: next_r, p: next_r.map2(p, |r, p| r + beta * p), rr: next_rr}
 )
 
-main! : Host => []
 main!(host) -> (
   n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
   (state, edges) = edges(U64.zero, n)

@@ -1,7 +1,5 @@
 # Hashmap: put, delete and look up keys in a hash table of its own, open addressing with linear probing.
 
-import std.host {Host}
-
 Slot : [Empty, Full(U64, U64), Deleted]
 
 # `used` counts the slots that are not empty, deleted ones included.
@@ -55,7 +53,6 @@ get(t, key) -> t.slots.get(find(t, key)) is (
   _ then Err(Missing)
 )
 
-main! : Host => []
 main!(host) -> (
   n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
   t = List.range(n).fold(table(16), |t, key| put(t, U64.wrap(key), U64.wrap(2 * key)))
