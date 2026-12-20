@@ -35,7 +35,9 @@ static Error number(const char *text, uint64_t *number) {
 static Error price(char *order, uint64_t *price) {
     char *words[3];
     size_t length = 0;
-    for (char *word = strtok(order, " \n"); word; word = strtok(NULL, " \n")) {
+    order[strcspn(order, "\n")] = '\0';
+    char *word;
+    while ((word = strsep(&order, " "))) {
         if (length == 3) return (Error){MALFORMED, NULL};
         words[length++] = word;
     }
