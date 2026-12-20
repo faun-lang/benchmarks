@@ -80,7 +80,7 @@ Node : {local: Transform, world: Transform, children: List(Node)}.(
 main!(host) -> (
   depth = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1)
   (state, scene) = Node.new(depth, U64.wrap(42))
-  (_, _, total) = frames.times((state, scene, 0), |(state, scene, total)| (
+  (_, scene, total) = frames.times((state, scene, 0), |(state, scene, total)| (
     (state, scene) = moves.times((state, scene), |(state, scene)| (
       (state, r) = next_random(state)
       scene.moved(below(r, depth + 1), state)
