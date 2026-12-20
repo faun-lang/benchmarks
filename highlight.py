@@ -33,6 +33,10 @@ CLASSES = [
     ("function", "function"),
     ("type", "type"),
     ("constructor", "type"),
+    ("property", "property"),
+    ("field", "property"),
+    ("operator", "operator"),
+    ("punctuation", "punctuation"),
 ]
 
 
