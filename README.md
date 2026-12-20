@@ -33,8 +33,8 @@ A program's source for a language, such as `main.c`, is its plain version: what 
 
 1. Add an entry to [`languages.toml`](languages.toml): its name, the file a program is written in, how a comment starts, how to build a program and how to ask its compiler's version. The file's header says what each field means, and which are optional, such as a tree-sitter grammar to colour its code on the site.
 2. Put its compiler in the flake's default shell, from nixpkgs or from a flake input of its own, and a grammar, if it has one, in the flake's `grammars`.
-3. Write a source for each program it is to be measured on, beside the others' in the program's folder, as [Adding a program](#adding-a-program) says. 
-Nothing else names a language.
+3. Write a source for each program it is to be measured on, beside the others' in the program's folder, as [Adding a program](#adding-a-program) says.
+   Nothing else names a language.
 
 ## Running
 
