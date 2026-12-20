@@ -23,6 +23,7 @@ import math
 import os
 import platform
 import re
+import shlex
 import shutil
 import statistics
 import subprocess
@@ -611,6 +612,33 @@ def contents(file):
         return file.read_text()
     except UnicodeDecodeError:
         return hashlib.sha256(file.read_bytes()).hexdigest()
+
+
+def build_line(language):
+    """A language's build command as a shell would read it; a script given to
+    `sh -ec` as its lines, joined, with `{output}` for the argument it takes."""
+    build = LANGUAGES[language]["build"]
+    if build[:2] == ["sh", "-ec"]:
+        script, *_ = build[2:]
+        lines = script.strip().splitlines()
+        return "; ".join(lines).replace('"$0"', "{output}")
+    return shlex.join(build)
+
+
+def compilers(versions):
+    """The report's section naming each language's compiler and its build."""
+    return [
+        "## Compilers",
+        "Each language's compiler, as it names itself, and the command that "
+        "builds a program, from [languages.toml](languages.toml). "
+        "[METHODOLOGY.md](METHODOLOGY.md#compilers) says why each is built so.",
+        "\n".join(
+            f"- **{LANGUAGES[language]['name']}**, {versions[language]}: "
+            f"`{build_line(language)}`"
+            for language in LANGUAGES
+            if language in versions and plain(language)
+        ),
+    ]
 
 
 @functools.cache
@@ -1337,12 +1365,7 @@ def report(results):
             "**Measured without waiting for a quiet machine:** other work kept "
             f"{others:.1f} threads busy on average, so the times are rough."
         )
-    # Two ways of writing a program in one language share its compiler.
-    out.append(
-        "\n".join(
-            f"- {version}" for version in dict.fromkeys(results["versions"].values())
-        )
-    )
+    out += compilers(results["versions"])
     out += across_patterns(by_program)
     out += plain_and_tuned(by_program)
     for origin, config in ORIGINS.items():
