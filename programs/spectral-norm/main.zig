@@ -19,7 +19,9 @@ fn timesTransposed(u: []const f64, out: []f64) void {
     }
 }
 
-fn timesBoth(u: []const f64, out: []f64, v: []f64) void {
+fn timesBoth(gpa: std.mem.Allocator, u: []const f64, out: []f64) !void {
+    const v = try gpa.alloc(f64, u.len);
+    defer gpa.free(v);
     times(u, v);
     timesTransposed(v, out);
 }
@@ -34,12 +36,10 @@ pub fn main(init: std.process.Init) !void {
     defer gpa.free(u);
     const v = try gpa.alloc(f64, n);
     defer gpa.free(v);
-    const scratch = try gpa.alloc(f64, n);
-    defer gpa.free(scratch);
     @memset(u, 1);
     for (0..10) |_| {
-        timesBoth(u, v, scratch);
-        timesBoth(v, u, scratch);
+        try timesBoth(gpa, u, v);
+        try timesBoth(gpa, v, u);
     }
     var uv: f64 = 0;
     var vv: f64 = 0;
