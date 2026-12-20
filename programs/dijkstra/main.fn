@@ -50,6 +50,7 @@ push(heap, new) -> sift_up(heap.append(new), heap.len(), new)
 sift_down : (List(Entry), Nat, Entry) -> List(Entry)
 sift_down(heap, i, last) -> (
   left = 2 * i + 1
+  if left >= heap.len() return heap.set(i, last)
   child = if at(heap, left + 1).distance < at(heap, left).distance then left + 1 else left
   if last.distance <= at(heap, child).distance then heap.set(i, last)
   else sift_down(heap.set(i, at(heap, child)), child, last)
