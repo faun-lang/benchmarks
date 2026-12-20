@@ -21,6 +21,9 @@
       # x86-64.
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
+      # Zola from the nixpkgs Faun pins, whose site shares this one's
+      # modules: Zola 0.23 changed its templates, and both are written for 0.22.
+      zola = faun.inputs.nixpkgs.legacyPackages.${system}.zola;
       # A compiler's tests are its own repo's to run.
       faunCompiler = faun.packages.${system}.default.overrideAttrs { doCheck = false; };
       # Goose has no package: its compiler is built as its README says, and
@@ -63,7 +66,7 @@
         site = pkgs.mkShell {
           packages = [
             python
-            pkgs.zola
+            zola
           ];
           GRAMMARS = grammars;
         };
