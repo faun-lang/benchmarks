@@ -1,0 +1,6 @@
+origin = "everyday"
+patterns = ["strings", "floats", "io"]
+input = "readings"
+check = 300
+quick = 20_000
+full = 2_000_000
