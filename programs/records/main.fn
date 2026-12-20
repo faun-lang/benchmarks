@@ -2,6 +2,7 @@
 
 import std.host {Host}
 
+# SplitMix64: the next state and its number.
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
   state = state + 0x9e3779b97f4a7c15

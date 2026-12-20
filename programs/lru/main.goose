@@ -3,8 +3,8 @@ import std;
 import os;
 import dictionary;
 
-let capacity = 32768;
-let keys: u64 = 65536;
+let CAPACITY = 32768;
+let KEYS: u64 = 65536;
 
 struct Entry { key: u32, value: u32, previous: i64, next: i64 }
 
@@ -43,7 +43,7 @@ fn put(c: Lru&, key: u32, value: u32) {
     if found {
         e = found;
         unlink(c, e);
-    } else if c.entries.len <= capacity {
+    } else if c.entries.len <= CAPACITY {
         e = c.entries.len;
         c.entries.push(Entry { key: key, value: value, previous: 0, next: 0 });
         c.index.insert(key, e);
@@ -61,7 +61,7 @@ fn put(c: Lru&, key: u32, value: u32) {
 // Knuth's MMIX generator.
 fn random_key(seed: u64&) -> u32 {
     seed = seed * 6364136223846793005 + 1442695040888963407;
-    return ((seed >> 32) % keys) as! u32;
+    return ((seed >> 32) % KEYS) as! u32;
 }
 
 fn main() {

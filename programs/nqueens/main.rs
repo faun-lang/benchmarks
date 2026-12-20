@@ -1,5 +1,4 @@
 // Nqueens: count the ways to place n queens on an n by n board, a row at a time.
-
 use std::rc::Rc;
 
 // A placement: the column of the queen in each row so far, the latest first.

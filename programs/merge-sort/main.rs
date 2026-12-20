@@ -53,7 +53,7 @@ fn main() {
     list = sort(list, length);
     let smallest = list.as_ref().unwrap().value;
     let (mut middle, mut largest) = (0, 0);
-    // Taking the list apart a node at a time, where dropping it whole would recurse once a node.
+    // Taking the list apart a node at a time, since dropping it whole would recurse once per node.
     let mut i = 0;
     while let Some(node) = list {
         if i == length / 2 {
