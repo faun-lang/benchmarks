@@ -140,17 +140,13 @@
 {%- endif %}
 {% endmacro %}
 
-{# A program's code: a pill for each language, which shows its source, and a
-   second to set one beside another. Without scripts each source is folded
-   under its name. #}
+{# A program's code, each language's folded under its name. The script sets
+   two panes side by side instead, each with a tab for every language. #}
 {% macro code(sources) %}
 <div class="code">
-<div class="pills" role="group" aria-label="Languages" hidden>
-  {% for source in sources %}<button type="button" data-language="{{ source.language }}" aria-pressed="false">{{ source.name }}</button>{% endfor %}
-</div>
 <div class="panes">
 {% for source in sources %}
-<details class="source" data-language="{{ source.language }}">
+<details class="source" data-language="{{ source.language }}" data-name="{{ source.name }}" data-lines="{{ source.lines }}" data-url="{{ source.url }}">
   <summary><strong>{{ source.name }}</strong> <span class="muted">{{ source.lines }} lines</span> <a href="{{ source.url }}">On GitHub</a></summary>
   {{ self::source(source=source) }}
 </details>
