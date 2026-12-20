@@ -14,7 +14,7 @@ website = "https://benchmarksgame-team.pages.debian.net/benchmarksgame/"
 
 [origins.goose-bench]
 name = "Goose bench"
-description = "After Goose's benchmarks of building values in place, with tuned C and Rust beside the plain versions."
+description = "After Goose's benchmarks of building values in place."
 upstream = "https://github.com/aardappel/goose/tree/master/bench"
 
 [origins.koka]

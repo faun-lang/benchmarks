@@ -42,47 +42,6 @@ ROOT = Path(__file__).resolve().parent
 BUILD = Path(os.environ.get("BENCH_BUILD", ROOT / "build"))
 RESULTS = ROOT / "results"
 LANGUAGES = tomllib.loads((ROOT / "languages.toml").read_text())["languages"]
-# A program's plain version in a language is its `source`, as `main.c`: what a
-# competent user would write, and the only version in the figures across
-# programs. Any number of tuned versions may sit beside it, as `tuned.c`,
-# `tuned2.c` or `tunedsimd.c`, each built as the plain one is and measured as a
-# language of its own, `c-tuned`, `c-tuned2` or `c-tunedsimd`, after every
-# plain language.
-TUNED = r"tuned[a-z0-9]*"
-
-
-def tuned_versions(languages):
-    """A spec for each tuned version any program has, from its language's."""
-    found = {}
-    for language, spec in languages.items():
-        suffix = spec["source"].rpartition(".")[2]
-        names = {
-            path.name
-            for path in (ROOT / "programs").glob(f"*/tuned*.{suffix}")
-            if re.fullmatch(rf"{TUNED}\.{suffix}", path.name)
-        }
-        for name in sorted(names):
-            label = name.removesuffix(f".{suffix}")
-            rest = label.removeprefix("tuned")
-            tuned = {key: value for key, value in spec.items() if key != "baseline"}
-            found[f"{language}-{label}"] = tuned | {
-                "name": f"{spec['name']} tuned" + (f" {rest}" if rest else ""),
-                "source": name,
-                "build": [part.replace(spec["source"], name) for part in spec["build"]],
-                "tuned": language,
-            }
-    return found
-
-
-LANGUAGES |= tuned_versions(LANGUAGES)
-
-
-def plain(language):
-    """Whether a language is a plain version, which the figures across
-    programs are made of, rather than a tuned one."""
-    return "tuned" not in LANGUAGES[language]
-
-
 # Where the programs come from, each with a folder in `origins` for its README
 # and license.
 ORIGINS = tomllib.loads((ROOT / "origins.toml").read_text())["origins"]
@@ -636,7 +595,7 @@ def compilers(versions):
             f"- **{LANGUAGES[language]['name']}**, {versions[language]}: "
             f"`{build_line(language)}`"
             for language in LANGUAGES
-            if language in versions and plain(language)
+            if language in versions
         ),
     ]
 
@@ -649,13 +608,17 @@ def version_of(language):
 
 def own_files(program, language):
     """The files a program's build in `language` reads: its source and what
-    that includes, not the other languages' sources or the docs."""
+    that includes, not the other languages' sources or the docs, nor what a
+    tool left hidden beside them, such as Zig's cache."""
     others = {other["source"] for other in LANGUAGES.values()}
     others -= {LANGUAGES[language]["source"]}
     return [
         file
         for file in sorted(folder_of(program).iterdir())
-        if file.suffix not in (".md", ".toml") and file.name not in others
+        if file.is_file()
+        and not file.name.startswith(".")
+        and file.suffix not in (".md", ".toml")
+        and file.name not in others
     ]
 
 
@@ -797,7 +760,8 @@ def latest(runs, keep=current, on=None):
             if (entry["program"], entry["language"]) in found
         ]
         for language, version in results["versions"].items():
-            merged["versions"].setdefault(language, version)
+            if language in LANGUAGES:
+                merged["versions"].setdefault(language, version)
         merged["guarded"] = merged["guarded"] and results["guarded"]
         seen |= found
     return merged
@@ -1121,13 +1085,13 @@ LEFT_OUT_NOTE = (
 
 
 def left_out(entries):
-    """The plain languages whose time on a program, `{language: entry}`, is at
-    least LEFT_OUT times less than every other plain language's, which the
-    means leave out of that program."""
+    """The languages whose time on a program, `{language: entry}`, is at
+    least LEFT_OUT times less than every other language's, which the means
+    leave out of that program."""
     found = {
         language: time
         for language, entry in entries.items()
-        if plain(language) and (time := middle(entry.get("run", []), "wall_ns"))
+        if (time := middle(entry.get("run", []), "wall_ns"))
     }
     return {
         language
@@ -1166,72 +1130,6 @@ ACROSS = (
     ("Instructions", "instructions"),
     ("Memory", "rss_bytes"),
 )
-
-
-def plain_only(found):
-    """`{language: ...}` without its tuned versions."""
-    return {language: got for language, got in found.items() if plain(language)}
-
-
-def speedups(by_program, metric="wall_ns"):
-    """How many times faster each tuned version is than its plain one, on each
-    program that has both: `{language: {tuned: {program: speedup}}}`."""
-    found = {}
-    for program, entries in by_program.items():
-        for language, entry in entries.items():
-            base = LANGUAGES[language].get("tuned")
-            if base is None or base not in entries:
-                continue
-            tuned, plain_time = (
-                middle(entry["run"], metric),
-                middle(entries[base]["run"], metric),
-            )
-            if tuned and plain_time:
-                found.setdefault(base, {}).setdefault(language, {})[program] = (
-                    plain_time / tuned
-                )
-    return found
-
-
-def plain_and_tuned(by_program):
-    """The tuned versions' speedups over the plain, a row a program."""
-    found = speedups(by_program)
-    if not found:
-        return []
-    versions = [tuned for byversion in found.values() for tuned in byversion]
-    programs = [
-        program
-        for program in by_program
-        if any(program in found[LANGUAGES[v]["tuned"]][v] for v in versions)
-    ]
-    header = ["", *(LANGUAGES[version]["name"] for version in versions)]
-    rows = [
-        [
-            program,
-            *(
-                "-"
-                if (got := found[LANGUAGES[v]["tuned"]][v].get(program)) is None
-                else f"{got:.2f}"
-                for v in versions
-            ),
-        ]
-        for program in programs
-    ]
-    rows.append(
-        [
-            "mean",
-            *(
-                f"{geometric(found[LANGUAGES[v]['tuned']][v].values()):.2f}"
-                for v in versions
-            ),
-        ]
-    )
-    return [
-        "## Plain and tuned",
-        "How many times faster each tuned version runs than its language's plain "
-        "one, on each program that has both, and the geometric mean.",
-        table(header, rows),
-    ]
 
 
 def to_baseline(by_program, metric):
@@ -1278,7 +1176,7 @@ def across(by_program):
     baseline's, a row a program, and their mean."""
     out = []
     for label, metric in ACROSS:
-        ratios = plain_only(to_baseline(by_program, metric))
+        ratios = to_baseline(by_program, metric)
         rows = [
             (
                 program,
@@ -1318,14 +1216,13 @@ def across_patterns(by_program):
         f"Each language's time, instructions and peak memory as a multiple of {base}'s "
         f"on each program, so {base} is 1.00 and less is better. A pattern's row is "
         "the geometric mean of the programs that do it, and the last row that of "
-        "every program, each counted once. Only plain versions are in these tables; "
-        "tuned ones are under Plain and tuned. "
+        "every program, each counted once. "
         f"A program a language runs at least {LEFT_OUT} times faster than every other "
         f"is left out of that language's means, and marked {MARK} in its origin's "
         "tables.",
     ]
     for label, metric in ACROSS:
-        ratios = kept(plain_only(to_baseline(by_program, metric)), by_program)
+        ratios = kept(to_baseline(by_program, metric), by_program)
         rows = []
         for pattern, config in PATTERNS.items():
             means = {
@@ -1383,7 +1280,6 @@ def report(results):
         )
     out += compilers(results["versions"])
     out += across_patterns(by_program)
-    out += plain_and_tuned(by_program)
     for origin, config in ORIGINS.items():
         mine = {
             program: entries
@@ -1502,7 +1398,7 @@ def main():
     progress.take_published(RESULTS)
     results = run(programs, languages, progress)
     RESULTS.mkdir(exist_ok=True)
-    stamp = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%d-%H%M")
+    stamp = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%d-%H%M%S")
     (RESULTS / f"{stamp}.json").write_text(json.dumps(results, indent=2) + "\n")
     path.unlink(missing_ok=True)
 
