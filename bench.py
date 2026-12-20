@@ -1246,7 +1246,41 @@ def across_patterns(by_program):
             if (mean := programs_mean(found))
         }
         out += [f"{label}:", ratio_table([*rows, ("mean", overall)], list(ratios))]
-    return out
+    return out + spread(by_program)
+
+
+def spread(by_program):
+    """How far each language's times lie from the baseline's, program by
+    program: a mean says nothing of whether its programs agree."""
+    label, metric = ACROSS[0]
+    ratios = {
+        language: sorted(r for p, r in found.items() if does_work(p))
+        for language, found in kept(to_baseline(by_program, metric), by_program).items()
+    }
+    ratios = {language: found for language, found in ratios.items() if len(found) > 1}
+    if not ratios:
+        return []
+    cuts = {
+        language: statistics.quantiles(found, n=4, method="inclusive")
+        for language, found in ratios.items()
+    }
+    rows = [
+        ("fastest", {language: found[0] for language, found in ratios.items()}),
+        *(
+            (name, {language: found[at] for language, found in cuts.items()})
+            for at, name in enumerate(("lower quartile", "median", "upper quartile"))
+        ),
+        ("slowest", {language: found[-1] for language, found in ratios.items()}),
+    ]
+    base = LANGUAGES[BASELINE]["name"]
+    return [
+        f"{label}, program by program: the least, the quartiles and the greatest of "
+        f"each language's multiples of {base}'s. Half of a language's programs lie "
+        "between its quartiles, so a mean near 1.00 with quartiles far apart comes "
+        "from programs well ahead and programs well behind, not from programs that "
+        "match.",
+        ratio_table(rows, list(ratios)),
+    ]
 
 
 def report(results):
