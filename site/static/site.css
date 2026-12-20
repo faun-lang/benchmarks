@@ -13,6 +13,10 @@
   --code-keyword: light-dark(#8a2386, #d99ae0);
   --code-function: light-dark(#1f5fb0, #8bbcf2);
   --code-type: light-dark(#755000, #d9bd6a);
+  --code-property: light-dark(#1b6a78, #7fd0dc);
+  --code-punctuation: color-mix(in srgb, var(--ink) 62%, transparent);
+  --code-border: color-mix(in srgb, var(--ink) 20%, transparent);
+  --code-paper: color-mix(in srgb, var(--ink) 3%, var(--paper));
 }
 
 /* The type: a plain sans for reading, its figures all one width so that a
@@ -219,45 +223,78 @@ main dl.index { display: block; }
 
 :target { background: color-mix(in srgb, var(--caret) 15%, transparent); }
 
-/* A source is folded until asked for, and scrolls inside its own box. */
+/* Code sits in a framed box of its own, on a faint tint of the ink, and
+   scrolls inside it. Without scripts each language is folded under its name. */
 main pre { max-width: 100%; overflow-x: auto; overflow-wrap: normal; }
 .source { margin-bottom: calc(var(--row) / 2); }
-/* A program's code: a row of pills, one a language, and the sources picked,
-   two side by side where there is room. */
-.pills { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: var(--row); }
-.pills button {
-  min-height: 2.75rem;
-  padding: 0 1rem;
-  border: 1px solid var(--boundary);
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--ink-muted);
-  font: inherit;
-  cursor: pointer;
-}
-.pills button:hover { border-color: var(--ink); color: var(--ink); }
-.pills button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
-.pills button:focus-visible { outline: 2px solid var(--caret); outline-offset: 2px; }
-.code.picking .panes { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
-.code.picking .source { margin: 0; }
-.code.picking .source > summary { list-style: none; pointer-events: none; }
-.code.picking .source > summary::-webkit-details-marker { display: none; }
-.code.picking .source > summary::before { content: none; }
-.code.picking .source > summary a { pointer-events: auto; }
-.code.picking .source pre { max-height: 36rem; overflow: auto; }
-@media (width >= 60rem) {
-  .code.picking.two { width: min(100vw - 4rem, 72rem); margin-left: 50%; transform: translateX(-50%); }
-  .code.picking.two .panes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-}
 .source summary { cursor: pointer; }
 .source[open] summary { margin-bottom: calc(var(--row) / 2); }
+.source pre, .viewer {
+  border: 1px solid var(--code-border);
+  border-radius: 8px;
+  background: var(--code-paper);
+}
+.source pre { padding: 0.75rem 1rem; }
+/* With scripts: two panes side by side, each a frame with a tab for every
+   language above its code; where there is room for one, one. */
+.compare { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+.compare .viewer + .viewer { display: none; }
+@media (width >= 60rem) {
+  .code:has(.compare) { width: min(100vw - 4rem, 76rem); margin-left: 50%; transform: translateX(-50%); }
+  .compare { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .compare .viewer + .viewer { display: block; }
+}
+.viewer { min-width: 0; overflow: hidden; }
+.viewer .head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0 0.75rem;
+  border-bottom: 1px solid var(--code-border);
+  background: var(--paper);
+}
+.viewer [role="tablist"] { display: flex; flex-wrap: wrap; }
+.viewer [role="tab"] {
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.viewer [role="tab"]:hover { color: var(--ink); }
+.viewer [role="tab"][aria-selected="true"] { border-bottom-color: var(--ink); color: var(--ink); font-weight: var(--weight-strong); }
+.viewer [role="tab"]:focus-visible { outline: 2px solid var(--caret); outline-offset: -2px; }
+.viewer .about { display: flex; gap: 0.75rem; padding: 0.25rem 0; color: var(--ink-muted); font-size: 0.8125rem; }
+.viewer .body { display: flex; max-height: 40rem; overflow-y: auto; }
+.viewer .body pre { margin: 0; padding: 0.75rem 1rem; line-height: 1.6; font-size: 0.8125rem; }
+.viewer .body pre:not(.gutter) { flex: 1; min-width: 0; }
+.viewer .body pre:focus-visible { outline: 2px solid var(--caret); outline-offset: -2px; }
+.viewer .gutter {
+  flex: none;
+  padding-right: 0.75rem;
+  border-right: 1px solid var(--grid);
+  overflow: visible;
+  color: var(--ink-muted);
+  text-align: right;
+  user-select: none;
+  opacity: 0.7;
+}
 
-pre .comment { color: var(--ink-muted); }
+pre .comment { color: var(--ink-muted); font-style: italic; }
 pre .string { color: var(--code-string); }
 pre .constant { color: var(--code-constant); }
 pre .keyword { color: var(--code-keyword); }
 pre .function { color: var(--code-function); }
 pre .type { color: var(--code-type); }
+pre .property { color: var(--code-property); }
+pre :is(.operator, .punctuation) { color: var(--code-punctuation); }
 
 footer { margin-top: calc(var(--row) * 2); padding-top: calc(var(--row) / 2); border-top: 1px solid color-mix(in srgb, var(--ink) 15%, transparent); font-size: 0.875rem; }
 
