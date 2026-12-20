@@ -3,7 +3,7 @@
 Slot : [Empty, Full(U64, U64), Deleted]
 
 # `used` counts the slots that are not empty, deleted ones included.
-Table = {slots: List(Slot), used: Nat}
+Table = {slots: List(Slot), used: U64}
 
 table : Nat -> Table
 table(capacity) -> {slots: List.repeat(Empty, capacity), used: 0}
@@ -35,7 +35,7 @@ grow({slots, *}) -> slots.fold(table(2 * slots.len()), |grown, slot| slot is (
 
 put : (Table, U64, U64) -> Table
 put(t, key, value) -> (
-  t = if t.used * 10 >= t.slots.len() * 7 then grow(t) else t
+  t = if t.used * 10 >= U64.wrap(t.slots.len() * 7) then grow(t) else t
   i = find(t, key)
   used = if t.slots.get(i) is Ok(Empty) then t.used + 1 else t.used
   {slots: t.slots.set(i, Full(key, value)), used}

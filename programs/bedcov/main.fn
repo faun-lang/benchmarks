@@ -62,16 +62,16 @@ scan(a, i, past, q, hits) -> (
 )
 
 # The hits with the intervals under node x, at level k, that overlap q, in order.
-query : (List(Interval), Nat, Nat, Interval, List(Interval)) -> List(Interval)
+query : (List(Interval), U64, Nat, Interval, List(Interval)) -> List(Interval)
 query(a, x, k, q, hits) if k <= 3 then (
-  first = (x >> k) << k
+  first = ((x >> k) << k).to_nat()
   scan(a, first, (first + (2 << k) - 1).min(a.len()), q, hits)
 )
 query(a, x, k, q, hits) -> (
-  half = 1 << (k - 1)
-  hits = if x - half >= a.len() | at(a, x - half).max > q.start then query(a, x - half, k - 1, q, hits) else hits
-  if x >= a.len() return hits
-  node = at(a, x)
+  half = U64.wrap(1) << (k - 1)
+  hits = if (x - half).to_nat() >= a.len() | at(a, (x - half).to_nat()).max > q.start then query(a, x - half, k - 1, q, hits) else hits
+  if x.to_nat() >= a.len() return hits
+  node = at(a, x.to_nat())
   if node.start >= q.end return hits
   query(a, x + half, k - 1, q, if q.start < node.end then hits.append(node) else hits)
 )
@@ -93,7 +93,7 @@ main!(host) -> (
   (_, queries) = List.range(n).map_accum(state, |state, _| draw(state))
   (index, root) = build(index)
   (overlaps, covered) = queries.fold((0, 0), |(overlaps, covered), q| (
-    hits = query(index, (1 << root) - 1, root, q, [])
+    hits = query(index, (U64.wrap(1) << root) - 1, root, q, [])
     (overlaps + hits.len(), covered + coverage(q, hits))
   ))
   host.println!("${overlaps} ${covered}")
