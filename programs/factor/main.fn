@@ -1,0 +1,95 @@
+# Factor: factor random numbers into primes by Pollard's rho and Miller–Rabin.
+
+import std.host {Host}
+
+next_random : U64 -> (U64, U64)
+next_random(state) -> (
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
+)
+
+# `result` times `base` to the power `exponent`, mod m.
+power : (U64, U64, U64, U64) -> U64
+power(result, base, exponent, m) -> (
+  if exponent == 0 return result
+  result = if (exponent & 1) == 1 then result * base % m else result
+  power(result, base * base % m, exponent >> 1, m)
+)
+
+gcd : (U64, U64) -> U64
+gcd(a, b) -> if b == 0 then a else gcd(b, a % b)
+
+# Whether x reaches m - 1 by squaring it mod m at most `squarings` times.
+reaches : (U64, Nat, U64) -> Bool
+reaches(x, squarings, m) -> (
+  if x == m - 1 return True
+  if squarings == 0 return False
+  reaches(x * x % m, squarings - 1, m)
+)
+
+# Miller–Rabin with the bases 2, 7 and 61, exact below 2^32.
+is_prime : U64 -> Bool
+is_prime(m) -> (
+  s = (m - 1).trailing_zeros()
+  d = (m - 1) >> s
+  [2, 7, 61].all(|base| base >= m | (
+    x = power(1, base % m, d, m)
+    x == 1 | reaches(x, s - 1, m)
+  ))
+)
+
+step : (U64, U64, U64) -> U64
+step(value, c, m) -> (value * value + c) % m
+
+# Floyd's cycle-finding from x and y, until the gap between them shares a factor with m.
+cycle : (U64, U64, U64, U64) -> U64
+cycle(x, y, c, m) -> (
+  x = step(x, c, m)
+  y = step(step(y, c, m), c, m)
+  d = gcd(if x > y then x - y else y - x, m)
+  if d == 1 then cycle(x, y, c, m) else d
+)
+
+# A divisor of the composite m other than 1 and m, by Pollard's rho.
+rho : (U64, U64) -> U64
+rho(c, m) -> (
+  d = cycle(2, 2, c, m)
+  if d == m then rho(c + 1, m) else d
+)
+
+factor : (List(U64), U64) -> List(U64)
+factor(primes, m) -> (
+  if m == 1 return primes
+  if is_prime(m) return primes.append(m)
+  d = rho(1, m)
+  factor(factor(primes, d), m / d)
+)
+
+divide_out : ((List(U64), U64), U64) -> (List(U64), U64)
+divide_out((primes, m), p) -> if m % p == 0 then divide_out((primes.append(p), m / p), p) else (primes, m)
+
+# Rho does poorly on the smallest primes, so they are divided out first.
+prime_factors : U64 -> List(U64)
+prime_factors(number) -> (
+  (primes, m) = [3, 5, 7].fold(([], number), divide_out)
+  factor(primes, m)
+)
+
+main! : Host => []
+main!(host) -> (
+  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
+  (_, numbers) = List.range(n).map_accum(U64.zero, |state, _| (
+    (state, random) = next_random(state)
+    (state, (random >> 32) | 1)
+  ))
+  factored = numbers.map(prime_factors)
+  count = factored.map(|primes| primes.len()).sum()
+  largest = factored.map(|primes| primes.max().ok_or(0)).sum()
+  smallest = factored.map(|primes| primes.min().ok_or(0)).sum()
+  host.println!("factors ${count}")
+  host.println!("largest ${largest}")
+  host.println!("smallest ${smallest}")
+  host.exit!(0)
+)
