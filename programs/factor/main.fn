@@ -1,7 +1,5 @@
 # Factor: factor random numbers into primes by Pollard's rho and Miller–Rabin.
 
-import std.host {Host}
-
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
   state = state + 0x9e3779b97f4a7c15
@@ -77,7 +75,6 @@ prime_factors(number) -> (
   factor(primes, m)
 )
 
-main! : Host => []
 main!(host) -> (
   n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
   (_, numbers) = List.range(n).map_accum(U64.zero, |state, _| (

@@ -1,7 +1,5 @@
 # Dijkstra: find the shortest paths from one node through a random graph with a binary heap.
 
-import std.host {Host}
-
 degree = 6
 
 unreached = U64.zero.not()
@@ -80,7 +78,6 @@ settle(edges, distances, heap) -> pop(heap) is (
   )
 )
 
-main! : Host => []
 main!(host) -> (
   n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
   distances = settle(graph(n), List.repeat(unreached, n).set(0, 0), [{distance: 0, node: 0}])

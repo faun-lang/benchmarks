@@ -1,7 +1,5 @@
 # Gorilla: compress generated time series by delta-of-delta and XOR into bits, decompress it, and check the round trip.
 
-import std.host {Host}
-
 Sample = {time: U64, value: F64}
 
 Generator = {state: U64, time: U64, eighths: Int}
@@ -132,7 +130,6 @@ decompress(words, n) -> (
   rest.prepend(first)
 )
 
-main! : Host => []
 main!(host) -> (
   n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1)
   (_, samples) = List.range(n).map_accum({state: U64.zero, time: U64.wrap(1700000000), eighths: Int.of_nat(80000)}, |generator, _| next_sample(generator))

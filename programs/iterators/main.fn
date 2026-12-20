@@ -1,7 +1,5 @@
 # Iterators: filter and map a long sequence of numbers, and sum what is left.
 
-import std.host {Host}
-
 Totals = {count: U64, sum: U64, largest: U64}
 
 mix : U64 -> U64
@@ -26,7 +24,6 @@ round(totals, start, n) ->
     .map(|(k, b)| b + U64.wrap(k))
     .fold(totals, add)
 
-main! : Host => []
 main!(host) -> (
   n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
   totals = List.range(10).fold({count: U64.zero, sum: U64.zero, largest: U64.zero}, |totals, r| round(totals, r * n, n))

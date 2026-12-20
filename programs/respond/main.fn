@@ -1,7 +1,5 @@
 # Respond: build a response to each request, write it out as JSON, and drop both.
 
-import std.host {Host}
-
 name_chars = "abcdefghijklmnopqrstuvwxyz\"\\".to_utf8()
 sku_chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".to_utf8()
 
@@ -68,7 +66,6 @@ to_json({id, user, items}) -> (
 fnv : (U64, List(U8)) -> U64
 fnv(hash, bytes) -> bytes.fold(hash, |hash, byte| (hash ^ U64.of_u8(byte)) * 0x100000001b3)
 
-main! : Host => []
 main!(host) -> (
   requests = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
   (_, bytes, hash) = List.range(requests).fold((U64.zero, 0, U64.wrap(0xcbf29ce484222325)), |(state, bytes, hash), _| (

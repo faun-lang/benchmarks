@@ -1,7 +1,5 @@
 # Aho-Corasick: find every occurrence of many generated patterns in a generated text with one automaton.
 
-import std.host {Host}
-
 letters = 8
 
 patterns = 2000
@@ -55,7 +53,6 @@ generate(text, length, state) -> (
   generate(text.concat(List.range(8).map(|i| U8.wrap((r >> (8 * i)) & 7))), length, state)
 )
 
-main! : Host => []
 main!(host) -> (
   n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
   trie = {next: List.repeat(0, letters), outputs: [0], fail: []}

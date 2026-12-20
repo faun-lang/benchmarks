@@ -1,7 +1,5 @@
 # Save and load: change players at random, save them all as text, and load them back.
 
-import std.host {Host}
-
 item_names = ["sword", "shield", "bow", "arrow", "potion", "scroll", "ring", "amulet", "helmet", "boots", "gloves", "cloak", "lantern", "rope", "map", "key"]
 
 Player = {name: Str, level: Int, gold: Int, x: Int, y: Int, items: List(Str)}
@@ -87,7 +85,6 @@ round((state, text), n) -> (
 fnv : List(U8) -> U64
 fnv(bytes) -> bytes.fold(U64.wrap(0xcbf29ce484222325), |hash, byte| (hash ^ U64.of_u8(byte)) * 0x100000001b3)
 
-main! : Host => []
 main!(host) -> (
   n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
   (state, players) = List.range(n).map_accum(U64.zero, |state, _| player(state))

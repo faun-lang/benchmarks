@@ -1,7 +1,5 @@
 # Records: log events of four kinds, and add the log up ten times.
 
-import std.host {Host}
-
 # SplitMix64: the next state and its number.
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
@@ -69,7 +67,6 @@ Event : [
   weight(Quit({id, code}), pass) -> Int.of_nat(id) + pass * Int.of_nat(code)
 )
 
-main! : Host => []
 main!(host) -> (
   n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
   (_, log) = List.range(n).map_accum(U64.zero, |state, _| Event.random(state))

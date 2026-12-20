@@ -1,7 +1,5 @@
 # Bedcov: find how much of each query interval a sorted array of intervals, indexed as a tree, covers.
 
-import std.host {Host}
-
 # `max` is the largest end in the subtree under the interval.
 Interval = {start: Nat, end: Nat, max: Nat}
 
@@ -89,7 +87,6 @@ coverage(q, [first, *rest]) -> (
   covered + to - from
 )
 
-main! : Host => []
 main!(host) -> (
   n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000000)
   (state, index) = List.range(n).map_accum(U64.wrap(11), |state, _| draw(state))

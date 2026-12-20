@@ -34,7 +34,6 @@ rows!(host, y, n) -> (
   rows!(host, y + 1, n)
 )
 
-main! : Host => []
 main!(host) -> (
   n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(200)
   host.print!("P4\n${n} ${n}\n")
