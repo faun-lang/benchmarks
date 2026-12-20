@@ -285,7 +285,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const link = element("a", {}, "On GitHub");
       const gutter = element("pre", { class: "gutter", "aria-hidden": "true" });
       const text = element("code");
-      const body = element("pre", { tabindex: "0" }, text);
+      const body = element("pre", {}, text);
       const show = (language) => {
         const source = named(language);
         for (const tab of tabs) {
@@ -320,7 +320,7 @@ document.addEventListener("DOMContentLoaded", () => {
           element("div", { role: "tablist", "aria-label": "Language" }, ...tabs),
           element("span", { class: "about" }, lines, link),
         ),
-        element("div", { class: "body", id, role: "tabpanel" }, gutter, body),
+        element("div", { class: "body", id, role: "tabpanel", tabindex: "0" }, gutter, body),
       );
     };
     code.querySelector(".panes").replaceWith(element("div", { class: "compare" }, pane(first), pane(second)));
