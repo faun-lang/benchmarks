@@ -19,7 +19,7 @@ struct Voxel { x: i64, y: i64 }
 fn hash(v: Voxel) -> u64 { hash_combine(hash(v.x), hash(v.y)) }
 
 // A motion in a voxel's list, and the entry before it in that list.
-struct Entry { motion: i64, next: i64 }
+struct Entry { motion: i64, previous: i64 }
 
 // The times from 0 to 1 at which a point moving from `from` by `by` is within
 // half a mile of the voxel that starts at `low`, as the first and last.
@@ -126,16 +126,16 @@ fn main() {
         }
 
         for last in lasts {
-            var e = last;
-            while e >= 0 {
+            var entry = last;
+            while entry >= 0 {
                 entries++;
-                var f = lists[e].next;
-                while f >= 0 {
+                var other = lists[entry].previous;
+                while other >= 0 {
                     pairs++;
-                    if motions[lists[e].motion].collides(motions[lists[f].motion]) { collisions++; }
-                    f = lists[f].next;
+                    if motions[lists[entry].motion].collides(motions[lists[other].motion]) { collisions++; }
+                    other = lists[other].previous;
                 }
-                e = lists[e].next;
+                entry = lists[entry].previous;
             }
         }
     }

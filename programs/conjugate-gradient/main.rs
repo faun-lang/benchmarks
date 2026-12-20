@@ -37,10 +37,8 @@ impl Matrix {
             }
         }
 
-        let mut starts = vec![0; n + 1];
-        for i in 0..n {
-            starts[i + 1] = 1;
-        }
+        let mut starts = vec![1; n + 1];
+        starts[0] = 0;
         for &(i, j, _) in &edges {
             starts[i + 1] += 1;
             starts[j + 1] += 1;
@@ -86,11 +84,7 @@ impl Matrix {
 }
 
 fn dot(u: &[f64], v: &[f64]) -> f64 {
-    let mut sum = 0.0;
-    for (a, b) in u.iter().zip(v) {
-        sum += a * b;
-    }
-    sum
+    u.iter().zip(v).map(|(a, b)| a * b).sum()
 }
 
 fn main() {
@@ -121,10 +115,7 @@ fn main() {
         rr = next;
     }
 
-    let mut sum = 0.0;
-    for value in &x {
-        sum += value;
-    }
+    let sum: f64 = x.iter().sum();
     println!("residual {:.9}", rr.sqrt());
     println!("sum {sum:.9}");
 }

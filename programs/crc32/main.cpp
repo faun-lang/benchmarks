@@ -34,11 +34,7 @@ std::uint32_t crc32(std::span<const std::uint8_t> bytes) {
 }
 
 int main(int argc, char** argv) {
-    if (argc < 2) {
-        std::println(stderr, "usage: crc32 PASSES");
-        return 2;
-    }
-    std::size_t passes = std::stoull(argv[1]);
+    std::size_t passes = argc > 1 ? std::stoull(argv[1]) : 1;
     Random random;
     std::vector<std::uint8_t> buffer(1 << 20);
     for (std::size_t at = 0; at < buffer.size(); at += 8) {

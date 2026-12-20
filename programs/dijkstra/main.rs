@@ -1,4 +1,4 @@
-// Dijkstra: shortest paths from one node through a random graph, by a binary heap.
+// Dijkstra: find the shortest paths from one node through a random graph with a binary heap.
 
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
@@ -42,7 +42,7 @@ fn main() {
     distances[0] = 0;
     heap.push(Reverse((0, 0)));
     while let Some(Reverse((distance, node))) = heap.pop() {
-        // A node is pushed again each time a shorter way to it is found.
+        // A node is pushed again each time a shorter path to it is found.
         if distance > distances[node] {
             continue;
         }

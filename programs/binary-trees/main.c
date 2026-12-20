@@ -1,4 +1,4 @@
-// Binary trees: build perfect binary trees and count their nodes, each node allocated on its own.
+// Binary trees: build perfect binary trees and count their nodes.
 #include <stdio.h>
 #include <stdlib.h>
 

@@ -1,4 +1,4 @@
-// DeltaBlue: an incremental constraint solver, on a chain of equalities and on scaled pairs.
+// DeltaBlue: solve constraints incrementally, on a chain of equalities and on scaled pairs.
 
 // Strengths, strongest first: a smaller number is stronger.
 const REQUIRED: i32 = -800;
@@ -393,7 +393,7 @@ fn projection(n: usize) {
 fn main() {
     let n = std::env::args()
         .nth(1)
-        .and_then(|n| n.parse().ok())
+        .and_then(|arg| arg.parse().ok())
         .unwrap_or(100);
     chain(n);
     projection(n);

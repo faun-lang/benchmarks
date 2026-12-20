@@ -38,9 +38,9 @@ fn main() {
     var line: u8[>..] = [];
     var nodes: Node<u64>[>..] = [];
     while read_line(line) {
-        let n, ok = parse_uint(line);
+        let number, ok = parse_uint(line);
         guard ok else { abort(str("not a number: ", line)); }
-        insert(nodes, n);
+        insert(nodes, number);
         line.clear();
     }
     let root: Node<u64>? = if nodes.len > 0 { nodes[0] } else { null };

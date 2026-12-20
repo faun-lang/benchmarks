@@ -14,7 +14,7 @@ table : List(U32)
 table = List.range(256).map(|i| 8.times(U32.wrap(i), |c| (c >> 1) ^ (if (c & 1) == 1 then 0xedb88320 else 0)))
 
 crc32 : List(U8) -> U32
-crc32(bytes) -> bytes.fold(0xffffffff, |crc, byte| table.get(U32.to_nat((crc ^ U32.of_u8(byte)) & 0xff)).ok_or(0) ^ (crc >> 8)) ^ 0xffffffff
+crc32(bytes) -> bytes.fold(0xffffffff, |crc, byte| table.get(((crc ^ U32.of_u8(byte)) & 0xff).to_nat()).ok_or(0) ^ (crc >> 8)) ^ 0xffffffff
 
 main! : Host => []
 main!(host) -> (

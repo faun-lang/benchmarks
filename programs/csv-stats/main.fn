@@ -1,4 +1,4 @@
-# CSV stats: the mean and standard deviation of each column of readings.
+# CSV stats: print the mean and standard deviation of each column of weather readings.
 
 import std.host {Host}
 

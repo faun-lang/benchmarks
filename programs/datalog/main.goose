@@ -1,4 +1,4 @@
-// Datalog: the transitive closure of a random graph, by semi-naive evaluation.
+// Datalog: compute the transitive closure of a random graph by semi-naive evaluation.
 import std;
 import os;
 import dictionary;

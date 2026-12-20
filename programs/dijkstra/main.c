@@ -1,4 +1,4 @@
-// Dijkstra: shortest paths from one node through a random graph, by a binary heap.
+// Dijkstra: find the shortest paths from one node through a random graph with a binary heap.
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -67,7 +67,7 @@ int main(int argc, char **argv) {
     push(0, 0);
     while (heap_size > 0) {
         Entry nearest = pop();
-        // A node is pushed again each time a shorter way to it is found.
+        // A node is pushed again each time a shorter path to it is found.
         if (nearest.distance > distances[nearest.node]) continue;
         for (size_t k = 0; k < DEGREE; k++) {
             Edge edge = edges[nearest.node * DEGREE + k];
