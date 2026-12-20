@@ -1,0 +1,5 @@
+origin = "are-we-fast-yet"
+patterns = ["allocation", "arrays", "recursion"]
+check = 1
+quick = 10
+full = 1000
