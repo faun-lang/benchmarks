@@ -1,6 +1,6 @@
 // Factor: factor random numbers into primes by Pollard's rho and Miller–Rabin.
+#include <inttypes.h>
 #include <stdbool.h>
-#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -103,6 +103,5 @@ int main(int argc, char **argv) {
         largest += f.largest;
         smallest += f.smallest;
     }
-    printf("factors %llu\nlargest %llu\nsmallest %llu\n", (unsigned long long)count, (unsigned long long)largest,
-           (unsigned long long)smallest);
+    printf("factors %" PRIu64 "\nlargest %" PRIu64 "\nsmallest %" PRIu64 "\n", count, largest, smallest);
 }

@@ -5,9 +5,9 @@
 
 enum { SIZE = 512, PIXELS = SIZE * SIZE };
 
-struct pixel {
+typedef struct {
     uint8_t red, green, blue;
-};
+} Pixel;
 
 static uint64_t state = 42;
 
@@ -19,20 +19,20 @@ static uint64_t next(void) {
     return z ^ z >> 31;
 }
 
-static double luma(struct pixel p) { return 0.299 * p.red + 0.587 * p.green + 0.114 * p.blue; }
+static double luma(Pixel p) { return 0.299 * p.red + 0.587 * p.green + 0.114 * p.blue; }
 
 // The value clamped to 0 to 255 and truncated.
 static int to_byte(double value) { return value < 0 ? 0 : value > 255 ? 255 : (int)value; }
 
 int main(int argc, char **argv) {
     int frames = argc > 1 ? atoi(argv[1]) : 10;
-    struct pixel *image = malloc(PIXELS * sizeof(struct pixel));
+    Pixel *image = malloc(PIXELS * sizeof(Pixel));
     long red = 0, green = 0, blue = 0;
     for (int frame = 0; frame < frames; frame++) {
         for (int y = 0; y < SIZE; y++) {
             for (int x = 0; x < SIZE; x++) {
                 uint64_t noise = next();
-                image[y * SIZE + x] = (struct pixel){
+                image[y * SIZE + x] = (Pixel){
                     x * 192 / SIZE + (noise & 63),
                     y * 192 / SIZE + (noise >> 8 & 63),
                     (x + y) * 96 / SIZE + (noise >> 16 & 63),
@@ -45,7 +45,7 @@ int main(int argc, char **argv) {
         for (int level = 1; level < 256; level++) cdf[level] += cdf[level - 1];
 
         for (int i = 0; i < PIXELS; i++) {
-            struct pixel p = image[i];
+            Pixel p = image[i];
             double y = luma(p);
             double cr = (p.red - y) * 0.713 + 128;
             double cb = (p.blue - y) * 0.564 + 128;

@@ -67,7 +67,7 @@ impl Grid {
 fn main() -> io::Result<()> {
     let generations: u32 = std::env::args()
         .nth(1)
-        .and_then(|n| n.parse().ok())
+        .and_then(|arg| arg.parse().ok())
         .expect("usage: game-of-life GENERATIONS < PATTERN");
     let mut grid = Grid::parse(&io::read_to_string(io::stdin())?);
     let mut next = Grid {

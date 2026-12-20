@@ -34,10 +34,8 @@ pub fn main(init: std.process.Init) !void {
     defer gpa.free(turns);
     const perm = try gpa.alloc(usize, n);
     defer gpa.free(perm);
-    for (order, turns, 0..) |*o, *t, i| {
-        o.* = i;
-        t.* = 0;
-    }
+    for (order, 0..) |*element, i| element.* = i;
+    @memset(turns, 0);
 
     var checksum: i64 = 0;
     var max_flips: i64 = 0;

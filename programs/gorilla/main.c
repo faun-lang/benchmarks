@@ -1,6 +1,6 @@
 // Gorilla: compress generated time series by delta-of-delta and XOR into bits, decompress it, and check the round trip.
+#include <inttypes.h>
 #include <stdbit.h>
-#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -180,7 +180,7 @@ int main(int argc, char **argv) {
         }
         checksum += (uint64_t)restored_times[i] ^ bits_of(restored_values[i]);
     }
-    printf("%zu\n%llu\n", bits.length, (unsigned long long)checksum);
+    printf("%zu\n%" PRIu64 "\n", bits.length, checksum);
     free(times);
     free(values);
     free(bits.words);
