@@ -1371,6 +1371,11 @@ def page(markdown, output, template, weight=0, extra=None):
     """A repository's Markdown file as a page of the site: its heading becomes
     the title, and its links to files lead to the repository."""
     heading, _, body = markdown.read_text().partition("\n")
+    if template == "program.html":
+        # Its first paragraph says what it is, above the figures; the rest,
+        # what it does exactly and how each language's differs, is beside
+        # the code.
+        body = body.replace("\n\n", "\n\n<!-- more -->\n\n", 1)
     at = markdown.parent.relative_to(ROOT).as_posix()
     base = f"{REPOSITORY}/blob/main/" + ("" if at == "." else f"{at}/")
     # The methodology, and the list of programs, are pages of the site; other

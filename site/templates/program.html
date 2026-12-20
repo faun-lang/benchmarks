@@ -6,7 +6,8 @@
 <main>
 <p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / <a href="{{ get_url(path='@/programs/_index.md') }}">Programs</a></p>
 <h1>{{ page.title }}</h1>
-{{ page.content | safe }}
+{% set parts = page.content | split(pat='<span id="continue-reading"></span>') %}
+{{ parts | first | safe }}
 <p class="muted note">{% for pattern in program.patterns %}<a href="{{ get_url(path='@/' ~ pattern.page) }}">{{ pattern.name }}</a>{% if not loop.last %} · {% endif %}{% endfor %} · from <a href="{{ get_url(path='@/' ~ program.origin_page) }}">{{ program.origin }}</a></p>
 {{ macros::preview(shown=data.preview) }}
 
@@ -17,6 +18,9 @@
 <h2 id="ran">How it ran</h2>
 {{ macros::table(t=program.ran, kind="measures") }}
 {% endif %}
+
+<h2 id="program">The program</h2>
+{{ parts | last | safe }}
 
 <h2 id="code">Code</h2>
 {{ macros::code(sources=program.sources) }}
