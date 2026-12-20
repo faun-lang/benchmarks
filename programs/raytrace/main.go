@@ -10,10 +10,12 @@ import (
 
 type vec struct{ x, y, z float64 }
 
-func (a vec) add(b vec) vec       { return vec{a.x + b.x, a.y + b.y, a.z + b.z} }
-func (a vec) sub(b vec) vec       { return vec{a.x - b.x, a.y - b.y, a.z - b.z} }
-func (a vec) scale(k float64) vec { return vec{a.x * k, a.y * k, a.z * k} }
-func (a vec) dot(b vec) float64   { return a.x*b.x + a.y*b.y + a.z*b.z }
+func (a vec) add(b vec) vec { return vec{a.x + b.x, a.y + b.y, a.z + b.z} }
+func (a vec) sub(b vec) vec { return vec{a.x - b.x, a.y - b.y, a.z - b.z} }
+
+// Each product is rounded on its own, with float64(…), so that Go does not fuse it with an addition, as no other language does.
+func (a vec) scale(k float64) vec { return vec{float64(a.x * k), float64(a.y * k), float64(a.z * k)} }
+func (a vec) dot(b vec) float64   { return float64(a.x*b.x) + float64(a.y*b.y) + float64(a.z*b.z) }
 func (a vec) unit() vec           { return a.scale(1 / math.Sqrt(a.dot(a))) }
 
 type sphere struct {
@@ -44,7 +46,7 @@ type hit struct {
 func (s *sphere) meet(from, dir vec) float64 {
 	offset := from.sub(s.center)
 	b := offset.dot(dir)
-	d := b*b - (offset.dot(offset) - s.radius*s.radius)
+	d := float64(b*b) - (offset.dot(offset) - float64(s.radius*s.radius))
 	if d <= 0 {
 		return math.Inf(1)
 	}
@@ -94,7 +96,7 @@ func trace(from, dir vec) vec {
 		h := nearest(from, dir)
 		if math.IsInf(h.distance, 1) {
 			sky := 0.5 * (dir.y + 1)
-			blue := vec{0.15 + 0.35*sky, 0.25 + 0.45*sky, 0.45 + 0.50*sky}
+			blue := vec{0.15 + float64(0.35*sky), 0.25 + float64(0.45*sky), 0.45 + float64(0.50*sky)}
 			return color.add(blue.scale(weight))
 		}
 		n := h.normal
@@ -112,7 +114,7 @@ func trace(from, dir vec) vec {
 				highlight = 0.6 * c
 			}
 		}
-		lit := h.color.scale(0.14 + 0.86*diffuse).add(vec{highlight, highlight, highlight})
+		lit := h.color.scale(0.14 + float64(0.86*diffuse)).add(vec{highlight, highlight, highlight})
 		color = color.add(lit.scale(weight * (1 - h.reflectance)))
 		weight *= h.reflectance
 		dir = dir.sub(n.scale(2 * dir.dot(n))).unit()
