@@ -14,7 +14,7 @@ Each language's compiler, as it names itself, and the command that builds a prog
 - **Go**, go version go1.27.4 linux/amd64: `go build '-ldflags=-s -w' -o '{output}' main.go`
 - **Zig**, zig 0.17.1: `zig build-exe -O ReleaseFast -mcpu=x86_64_v3 -fstrip '-femit-bin={output}' main.zig`
 - **Goose**, goose 052dc6f (runtime 7dae532b125a): `sed -E -i 's|^(let [A-Z]+ = )[0-9]+(;.*// BENCH_N)|\1{size}\2|' main.goose; goose -O2 --standalone -o goose.c main.goose; cc -O3 -march=x86-64-v3 -ffp-contract=off -s goose.c -o {output} -pthread -lm -ldl`
-- **Faun**, faun 0.1.0 (11efeaf): `faun build --level=x86-64-v3 main.fn -o '{output}'`
+- **Faun**, faun 0.1.0 (2076336): `faun build --level=x86-64-v3 main.fn -o '{output}'`
 
 ## Across patterns
 
@@ -31,9 +31,9 @@ Time:
 | Strings    | 1.00 | 1.12 | 1.01 | 1.02 | 0.79 | 0.71  | 1.85 |
 | Maps       | 1.00 | 1.17 | 1.21 | 1.91 | 0.94 | 0.83  | 1.58 |
 | Recursion  | 1.00 | 1.07 | 1.29 | 1.26 | 1.22 | 0.57  | 1.86 |
-| Dispatch   | 1.00 | 1.06 | 1.01 | 1.29 | 0.79 | 0.58  | 1.61 |
-| I/O        | 1.00 | 0.93 | 0.86 | 1.09 | 0.54 | 0.63  | 1.03 |
-| mean       | 1.00 | 0.99 | 1.08 | 1.43 | 1.00 | 0.85  | 1.90 |
+| Dispatch   | 1.00 | 1.06 | 1.01 | 1.29 | 0.79 | 0.58  | 1.64 |
+| I/O        | 1.00 | 0.93 | 0.86 | 1.09 | 0.54 | 0.63  | 1.06 |
+| mean       | 1.00 | 0.99 | 1.08 | 1.43 | 1.00 | 0.85  | 1.91 |
 
 Instructions:
 
@@ -67,7 +67,7 @@ Time:
 | access-log         | 1.00 | 0.80 | 0.58 | 1.00 | 0.30 | 0.65  | 1.09 |
 | binary-search-tree | 1.00 | 0.96 | 1.03 | 0.86 | 0.99 | 0.54  | 0.89 |
 | edit-distance      | 1.00 | 1.02 | 2.04 | 1.38 | 0.81 | 0.61  | 1.67 |
-| error-handling     | 1.00 | 0.88 | 0.72 | 1.13 | 0.35 | 0.39  | 0.83 |
+| error-handling     | 1.00 | 0.88 | 0.72 | 1.13 | 0.35 | 0.39  | 1.01 |
 | expression-problem | 1.00 | 1.02 | 0.98 | 0.85 | 0.96 | 0.27  | 0.50 |
 | game-of-life       | 1.00 | 1.04 | 1.02 | 5.07 | 0.61 | 1.62  | 3.59 |
 | group-by           | 1.00 | 1.45 | 1.54 | 3.41 | 0.63 | 0.75  | 1.86 |
@@ -79,7 +79,7 @@ Time:
 | sudoku             | 1.00 | 0.96 | 1.21 | 1.40 | 0.98 | 1.08  | 1.96 |
 | support-ticket     | 1.00 | 1.25 | 1.08 | 1.13 | 0.53 | 0.45  | 0.73 |
 | word-frequency     | 1.00 | 1.30 | 0.87 | 1.48 | 0.55 | 0.60  | 1.60 |
-| mean               | 1.00 | 0.99 | 0.97 | 1.22 | 0.66 | 0.62  | 1.15 |
+| mean               | 1.00 | 0.99 | 0.97 | 1.22 | 0.66 | 0.62  | 1.16 |
 
 Instructions:
 
@@ -213,7 +213,7 @@ Running, and the source:
 | Go    | 531       | 3.21  | -      | 7.34     | 90    | 798    |
 | Zig   | 166       | 1.00  | -      | 0.61     | 85    | 1,080  |
 | Goose | 186       | 1.12  | -      | 69.58    | 69    | 886    |
-| Faun  | 394       | 2.38  | -      | 42.76    | 45    | 767    |
+| Faun  | 475       | 2.87  | -      | 42.76    | 45    | 770    |
 
 Compiling, and the binary:
 
@@ -225,7 +225,7 @@ Compiling, and the binary:
 | Go    | 107       | 177      | -      | -        | 1,618       |
 | Zig   | 3,323     | 3,311    | -      | -        | 244         |
 | Goose | 376       | 374      | -      | -        | 27          |
-| Faun  | 52        | 51       | -      | -        | 20          |
+| Faun  | 65        | 65       | -      | -        | 20          |
 
 ### expression-problem, 22
 
@@ -728,7 +728,7 @@ Compiling, and the binary:
 
 ## Goose bench
 
-[Goose bench](origins/goose-bench), as its README says. Measured 2026-12-20. Each language's figures as a multiple of C's on each program:
+[Goose bench](origins/goose-bench), as its README says. Measured 2026-12-20 with faun 0.1.0 (11efeaf). Each language's figures as a multiple of C's on each program:
 
 Time:
 
@@ -1042,7 +1042,7 @@ Compiling, and the binary:
 
 ## Are We Fast Yet
 
-[Are We Fast Yet](origins/are-we-fast-yet), as its README says. Measured 2026-12-20 with faun 0.1.0 (3c876bf). Each language's figures as a multiple of C's on each program:
+[Are We Fast Yet](origins/are-we-fast-yet), as its README says. Measured 2026-12-20 with faun 0.1.0 (11efeaf), faun 0.1.0 (3c876bf). Each language's figures as a multiple of C's on each program:
 
 Time:
 
@@ -1199,7 +1199,7 @@ Compiling, and the binary:
 
 ## plb2
 
-[plb2](origins/plb2), as its README says. Measured 2026-12-20 with faun 0.1.0 (3c876bf). Each language's figures as a multiple of C's on each program:
+[plb2](origins/plb2), as its README says. Measured 2026-12-20 with faun 0.1.0 (11efeaf), faun 0.1.0 (3c876bf). Each language's figures as a multiple of C's on each program:
 
 Time:
 
@@ -1324,7 +1324,7 @@ Compiling, and the binary:
 
 ## hbench
 
-[hbench](origins/hbench), as its README says. Measured 2026-12-20 with faun 0.1.0 (3c876bf). Each language's figures as a multiple of C's on each program:
+[hbench](origins/hbench), as its README says. Measured 2026-12-20 with faun 0.1.0 (11efeaf), faun 0.1.0 (3c876bf). Each language's figures as a multiple of C's on each program:
 
 Time:
 
@@ -1589,7 +1589,7 @@ Compiling, and the binary:
 
 ## Alien
 
-[Alien](origins/alien), as its README says. Measured 2026-12-20. Each language's figures as a multiple of C's on each program:
+[Alien](origins/alien), as its README says. Measured 2026-12-20 with faun 0.1.0 (11efeaf). Each language's figures as a multiple of C's on each program:
 
 Time:
 
@@ -1746,7 +1746,7 @@ Compiling, and the binary:
 
 ## Sweat
 
-[Sweat](origins/sweat), as its README says. Measured 2026-12-20. Each language's figures as a multiple of C's on each program:
+[Sweat](origins/sweat), as its README says. Measured 2026-12-20 with faun 0.1.0 (11efeaf). Each language's figures as a multiple of C's on each program:
 
 Time:
 
@@ -1795,7 +1795,7 @@ Compiling, and the binary:
 
 ## Programming Language Benchmarks
 
-[Programming Language Benchmarks](origins/programming-language-benchmarks), as its README says. Measured 2026-12-20. Each language's figures as a multiple of C's on each program:
+[Programming Language Benchmarks](origins/programming-language-benchmarks), as its README says. Measured 2026-12-20 with faun 0.1.0 (11efeaf). Each language's figures as a multiple of C's on each program:
 
 Time:
 
@@ -1844,7 +1844,7 @@ Compiling, and the binary:
 
 ## Lean
 
-[Lean](origins/lean), as its README says. Measured 2026-12-20. Each language's figures as a multiple of C's on each program:
+[Lean](origins/lean), as its README says. Measured 2026-12-20 with faun 0.1.0 (11efeaf). Each language's figures as a multiple of C's on each program:
 
 Time:
 
@@ -1893,7 +1893,7 @@ Compiling, and the binary:
 
 ## Halide
 
-[Halide](origins/halide), as its README says. Measured 2026-12-20. Each language's figures as a multiple of C's on each program:
+[Halide](origins/halide), as its README says. Measured 2026-12-20 with faun 0.1.0 (11efeaf). Each language's figures as a multiple of C's on each program:
 
 Time:
 
