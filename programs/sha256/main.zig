@@ -51,7 +51,7 @@ fn sha256(message: []const u8) [32]u8 {
     while (at < whole) : (at += 64) compress(&state, message[at..][0..64]);
 
     // The rest of the message, a one bit, zeros, and the length in bits.
-    var tail = [_]u8{0} ** 128;
+    var tail: [128]u8 = @splat(0);
     const rest = message.len - whole;
     @memcpy(tail[0..rest], message[whole..]);
     tail[rest] = 0x80;
@@ -70,7 +70,7 @@ pub fn main(init: std.process.Init) !void {
     _ = args.skip();
     const hashes = try std.fmt.parseInt(usize, args.next() orelse "1", 10);
 
-    var digest = [_]u8{0} ** 32;
+    var digest: [32]u8 = @splat(0);
     for (0..hashes) |_| digest = sha256(&digest);
 
     var buffer: [128]u8 = undefined;
