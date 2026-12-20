@@ -58,6 +58,12 @@
         go = pkgs.tree-sitter-grammars.tree-sitter-go;
         zig = pkgs.tree-sitter-grammars.tree-sitter-zig;
         faun = faun.packages.${system}.tree-sitter-faun;
+        # Goose keeps its grammar, parser generated, in its own repository.
+        goose = pkgs.tree-sitter.buildGrammar {
+          language = "goose";
+          version = goose.shortRev;
+          src = "${goose}/tree-sitter";
+        };
       };
     in
     {
