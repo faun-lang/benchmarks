@@ -119,7 +119,8 @@ build = [
   "-femit-bin={output}",
   "main.zig",
 ]
-version = ["zig", "version"]
+# Its compiler gives the number alone.
+version = ["sh", "-c", 'echo "zig $(zig version)"']
 grammar = "zig"
 
 [languages.zig.environment]
@@ -151,7 +152,7 @@ name = "Faun"
 source = "main.fn"
 comment = "#"
 checks = "expect"
-build = ["faun", "build", "main.fn", "-o", "{output}"]
+build = ["faun", "build", "--level=x86-64-v3", "main.fn", "-o", "{output}"]
 # Its compiler names no revision, so the flake gives it.
 version = ["sh", "-c", 'echo "$(faun --version) ($FAUN_REVISION)"']
 grammar = "faun"
