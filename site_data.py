@@ -33,6 +33,7 @@ from bench import (
     TIME,
     WARM_UP_SECONDS,
     Column,
+    build_line,
     does_work,
     folder_of,
     having,
@@ -1283,6 +1284,7 @@ def data(results):
             "id": language,
             "name": LANGUAGES[language]["name"],
             "version": versions.get(language),
+            "build": build_line(language),
             "figures": [
                 {
                     "label": SUMMARY[metric["id"]],

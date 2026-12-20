@@ -2,13 +2,17 @@
 
 2026-12-19, AMD Ryzen 9 9950X 16-Core Processor, Linux 6.12.120, full sizes. [README.md](README.md) says what is measured. Each figure is the median of its samples. `Times` is the time as a multiple of the fastest, `RSS` the peak memory, `Lines` the source's lines that are neither blank nor only comment, and `Gzip` the source compressed.
 
-- gcc (GCC) 15.3.0
-- rustc 1.95.0 (59807616e 2026-04-14) (built from a source tarball)
-- go version go1.26.10 linux/amd64
-- 0.16.0
-- faun 0.1.0 (5bb882f)
-- g++ (GCC) 15.3.0
-- goose 052dc6f (runtime 7dae532b125a)
+## Compilers
+
+Each language's compiler, as it names itself, and the command that builds a program, from [languages.toml](languages.toml). [METHODOLOGY.md](METHODOLOGY.md#compilers) says why each is built so.
+
+- **C**, gcc (GCC) 15.3.0: `cc -O3 -march=x86-64-v3 -ffp-contract=off -s main.c -o '{output}' -lm`
+- **C++**, g++ (GCC) 15.3.0: `c++ -std=c++23 -O3 -march=x86-64-v3 -ffp-contract=off -s main.cpp -o '{output}'`
+- **Rust**, rustc 1.95.0 (59807616e 2026-04-14) (built from a source tarball): `rustc --edition=2024 -Copt-level=3 -Ctarget-cpu=x86-64-v3 -Cstrip=symbols main.rs -o '{output}'`
+- **Go**, go version go1.26.10 linux/amd64: `go build '-ldflags=-s -w' -o '{output}' main.go`
+- **Zig**, 0.16.0: `zig build-exe -O ReleaseFast -mcpu=x86_64_v3 -fstrip '-femit-bin={output}' main.zig`
+- **Goose**, goose 052dc6f (runtime 7dae532b125a): `sed -E -i 's|^(let [A-Z]+ = )[0-9]+(;.*// BENCH_N)|\1{size}\2|' main.goose; goose -O2 --standalone -o goose.c main.goose; cc -O3 -march=x86-64-v3 -ffp-contract=off -s goose.c -o {output} -pthread -lm -ldl`
+- **Faun**, faun 0.1.0 (5bb882f): `faun build --level=x86-64-v3 main.fn -o '{output}'`
 
 ## Across patterns
 
