@@ -2,7 +2,7 @@
 
 block = 64
 
-Closure = {path: Set((Nat, Nat)), delta: List((Nat, Nat)), checksum: U64}
+Closure = {path: Set((U32, U32)), delta: List((U32, U32)), checksum: U64}
 
 # SplitMix64: the state after `state`, and the number it gives.
 random : U64 -> (U64, U64)
@@ -14,7 +14,7 @@ random(state) -> (
 )
 
 # One to three edges out of each node, each to a random node of its block.
-graph : Nat -> List((Nat, Nat))
+graph : Nat -> List((U32, U32))
 graph(n) -> (
   (_, edges) = List.range(n).fold((U64.zero, []), |(state, edges), x| (
     start = x / block * block
@@ -22,7 +22,7 @@ graph(n) -> (
     (state, count) = random(state)
     List.range((count % 3).to_nat() + 1).fold((state, edges), |(state, edges), _| (
       (state, number) = random(state)
-      (state, edges.append((x, start + (number % size).to_nat())))
+      (state, edges.append((U32.wrap(x), U32.wrap(start + (number % size).to_nat()))))
     ))
   ))
   edges
@@ -30,15 +30,15 @@ graph(n) -> (
 
 # The closure with the pair added to the path and the new delta, unless the
 # path has it already.
-add : (Closure, (Nat, Nat)) -> Closure
+add : (Closure, (U32, U32)) -> Closure
 add(closure, (x, y)) -> if closure.path.contains((x, y)) then closure else {
   path: closure.path.insert((x, y)),
   delta: closure.delta.append((x, y)),
-  checksum: closure.checksum + U64.wrap(x * y),
+  checksum: closure.checksum + U64.wrap(x) * U64.wrap(y),
 }
 
 # Joins each round's delta with the edges until a round finds nothing new.
-evaluate : (Map(Nat, List(Nat)), Closure, Nat) -> (Closure, Nat)
+evaluate : (Map(U32, List(U32)), Closure, Nat) -> (Closure, Nat)
 evaluate(edge, closure, rounds) -> if closure.delta.is_empty() then (closure, rounds) else (
   joined = closure.delta.fold({delta: [], *closure}, |closure, (x, y)|
     edge.get(y).ok_or([]).fold(closure, |closure, z| add(closure, (x, z)))
