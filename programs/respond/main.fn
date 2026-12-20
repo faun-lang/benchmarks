@@ -1,0 +1,82 @@
+# Respond: build a response to each request, write it out as JSON, and drop both.
+
+import std.host {Host}
+
+name_chars = "abcdefghijklmnopqrstuvwxyz\"\\".to_utf8()
+sku_chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".to_utf8()
+
+Item = {sku: Str, quantity: Nat, price: Nat}
+
+Response = {id: Nat, user: Str, items: List(Item)}
+
+next_random : U64 -> (U64, U64)
+next_random(state) -> (
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
+)
+
+below : (U64, Nat) -> (U64, Nat)
+below(state, n) -> (
+  (state, r) = next_random(state)
+  (state, (r % U64.wrap(n)).to_nat())
+)
+
+random_text : (U64, List(U8), Nat) -> (U64, Str)
+random_text(state, chars, length) -> (
+  (state, picked) = List.range(length).map_accum(state, |state, _| (
+    (state, i) = below(state, chars.len())
+    (state, chars.get(i).ok_or(' '))
+  ))
+  (state, Str.from_ascii(picked).ok_or(""))
+)
+
+item : U64 -> (U64, Item)
+item(state) -> (
+  (state, length) = below(state, 5)
+  (state, sku) = random_text(state, sku_chars, 4 + length)
+  (state, quantity) = below(state, 5)
+  (state, price) = below(state, 99900)
+  (state, {sku, quantity: 1 + quantity, price: 100 + price})
+)
+
+request : U64 -> (U64, Response)
+request(state) -> (
+  (state, id) = below(state, 1000000)
+  (state, length) = below(state, 8)
+  (state, user) = random_text(state, name_chars, 3 + length)
+  (state, count) = below(state, 8)
+  (state, items) = List.range(1 + count).map_accum(state, |state, _| item(state))
+  (state, {id, user, items})
+)
+
+quoted : Str -> Str
+quoted(text) -> (
+  escaped = text.to_utf8().flat_map(|byte| if byte == '"' | byte == '\\' then ['\\', byte] else [byte])
+  Str.from_ascii(['"', *escaped, '"']).ok_or("")
+)
+
+to_json : Response -> Str
+to_json({id, user, items}) -> (
+  rows = items.map(|item| "{\"sku\":${quoted(item.sku)},\"qty\":${item.quantity},\"price\":${item.price}}").join(",")
+  total = items.map(|item| item.quantity * item.price).sum()
+  "{\"id\":${id},\"user\":${quoted(user)},\"items\":[${rows}],\"total\":${total}}"
+)
+
+# FNV-1a, carried on from `hash`.
+fnv : (U64, List(U8)) -> U64
+fnv(hash, bytes) -> bytes.fold(hash, |hash, byte| (hash ^ U64.of_u8(byte)) * 0x100000001b3)
+
+main! : Host => []
+main!(host) -> (
+  requests = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
+  (_, bytes, hash) = List.range(requests).fold((U64.zero, 0, U64.wrap(0xcbf29ce484222325)), |(state, bytes, hash), _| (
+    (state, response) = request(state)
+    json = to_json(response).to_utf8()
+    (state, bytes + json.len(), fnv(hash, json))
+  ))
+  host.println!("${bytes}")
+  host.println!("${hash}")
+  host.exit!(0)
+)
