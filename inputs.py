@@ -256,6 +256,28 @@ def users(size, output):
     output.write(text.encode())
 
 
+def readings(size, output):
+    """A CSV of `size` weather readings under a header: a station, an hour,
+    then the temperature, humidity, pressure and wind, one in a hundred of
+    them left empty."""
+    chance = random.Random(10)
+    stations = [
+        "".join(chance.choices(string.ascii_lowercase, k=chance.randint(4, 9)))
+        for _ in range(200)
+    ]
+    output.write(b"station,hour,temperature,humidity,pressure,wind\n")
+    for hour in range(size):
+        measures = [
+            f"{chance.gauss(11, 9):.1f}",
+            f"{chance.random():.2f}",
+            f"{chance.gauss(1013, 11):.1f}",
+            f"{abs(chance.gauss(0, 6)):.2f}",
+        ]
+        measures = ["" if chance.random() < 0.01 else m for m in measures]
+        row = [chance.choice(stations), str(hour), *measures]
+        output.write((",".join(row) + "\n").encode())
+
+
 GENERATORS = {
     "data": data,
     "users": users,
@@ -272,4 +294,5 @@ GENERATORS = {
     "puzzles": puzzles,
     "pairs": pairs,
     "maze": maze,
+    "readings": readings,
 }

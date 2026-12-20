@@ -1,0 +1,28 @@
+# CSV stats: the mean and standard deviation of each column of readings.
+
+import std.host {Host}
+
+# The readings in one column of the rows, leaving out an empty one.
+column : (List(List(Str)), Nat) -> Result(List(F64), [Malformed])
+column(rows, at) -> rows
+  .map(|fields| fields.get(at).ok_or(""))
+  .filter(|field| field != "")
+  .try_map(F64.from_str)
+
+describe : (Str, List(F64)) -> Str
+describe(name, values) -> (
+  count = F64.round_of_nat(values.len())
+  mean = values.sum() / count
+  sd = (values.map(|value| (value - mean) * (value - mean)).sum() / count).sqrt()
+  "${name} mean ${mean.to_fixed(3)} sd ${sd.to_fixed(3)} of ${values.len()}"
+)
+
+main! : Host => []
+main!(host) -> (
+  host.stdin.lines!() is Ok([header, *lines]) else return host.exit!(1)
+  names = header.split(",").drop(2)
+  rows = lines.map(|line| line.split(",").drop(2))
+  List.range(names.len()).try_map(|at| column(rows, at)) is Ok(columns) else return host.exit!(1)
+  host.print_lines!(names.zip(columns).map(|(name, values)| describe(name, values)))
+  host.exit!(0)
+)
