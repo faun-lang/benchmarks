@@ -24,7 +24,7 @@ func multiply(n int, a, b []float64) []float64 {
 		row := c[i*n : i*n+n]
 		for k, x := range a[i*n : i*n+n] {
 			for j, y := range b[k*n : k*n+n] {
-				// float64(…) rounds the product, so that Go does not fuse it with the addition, as no other language does.
+				// float64(…) rounds the product, so that Go does not fuse it with the addition.
 				row[j] += float64(x * y)
 			}
 		}

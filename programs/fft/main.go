@@ -12,7 +12,7 @@ const n = 262144
 
 type complex struct{ re, im float64 }
 
-// Each product is rounded on its own, with float64(…), so that Go does not fuse it with the addition, as no other language does.
+// Each product is rounded on its own, with float64(…), so that Go does not fuse it with the addition.
 func (a complex) mul(b complex) complex {
 	return complex{float64(a.re*b.re) - float64(a.im*b.im), float64(a.re*b.im) + float64(a.im*b.re)}
 }

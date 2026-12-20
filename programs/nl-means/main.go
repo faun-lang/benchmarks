@@ -8,7 +8,7 @@ import (
 )
 
 // A product added to another value is rounded with float64(…), which keeps
-// Go from fusing the two into one instruction, as no other language does.
+// Go from fusing the two into one instruction.
 
 // Offsets and patches both reach 3 pixels each way: a 7 by 7 window, 7 by 7 patches.
 const radius = 3
