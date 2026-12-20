@@ -23,42 +23,42 @@ copy(text, _, 0) -> text
 copy(text, from, count) -> copy(text.append(text.get(from).ok_or(0)), from + 1, count - 1)
 
 # `order` sorted stably by rank, every rank being below `classes`.
-sort_by_rank : (List(Nat), List(Nat), Nat) -> List(Nat)
+sort_by_rank : (List(U32), List(U32), Nat) -> List(U32)
 sort_by_rank(order, rank, classes) -> (
-  ends = rank.fold(List.repeat(0, classes), |counts, r| counts.update(r, |count| count + 1))
+  ends = rank.fold(List.repeat(U32.zero, classes), |counts, r| counts.update(r.to_nat(), |count| count + 1))
     .trail(0, |total, count| total + count)
   (_, sorted) = order.fold_right((ends, List.repeat(0, order.len())), |i, (ends, sorted)| (
-    r = rank.get(i).ok_or(0)
+    r = rank.get(i.to_nat()).ok_or(0).to_nat()
     end = ends.get(r).ok_or(0) - 1
-    (ends.set(r, end), sorted.set(end, i))
+    (ends.set(r, end), sorted.set(end.to_nat(), i))
   ))
   sorted
 )
 
 # The rank `k` past `i`, where a position past the end ranks 0.
-rank_after : (List(Nat), Nat, Nat) -> Nat
-rank_after(rank, i, k) -> rank.get(i + k).ok_or(0)
+rank_after : (List(U32), U32, Nat) -> U32
+rank_after(rank, i, k) -> rank.get(i.to_nat() + k).ok_or(0)
 
 # The suffixes sorted by their first `2k` letters, from `sa` sorted by their
 # first `k` and ranked from 1 in `rank`, until every rank differs.
-double : (List(Nat), List(Nat), Nat) -> List(Nat)
+double : (List(U32), List(U32), Nat) -> List(U32)
 double(sa, rank, k) -> (
   n = sa.len()
   # By the rank k further on: those past the end first, then in the order of sa.
-  order = List.range(n.min(k)).map(|i| n - k + i).concat(sa.filter(|i| i >= k).map(|i| i - k))
-  sa = sort_by_rank(order, rank, rank.get(sa.last().ok_or(0)).ok_or(0) + 1)
+  order = List.range(n.min(k)).map(|i| U32.wrap(n - k + i)).concat(sa.filter(|i| i.to_nat() >= k).map(|i| U32.wrap(i.to_nat() - k)))
+  sa = sort_by_rank(order, rank, rank.get(sa.last().ok_or(0).to_nat()).ok_or(0).to_nat() + 1)
   first = sa.first().ok_or(0)
-  (_, next) = sa.drop(1).fold((first, List.repeat(0, n).set(first, 1)), |(previous, next), i| (
-    same = rank.get(previous) == rank.get(i) & rank_after(rank, previous, k) == rank_after(rank, i, k)
-    (i, next.set(i, next.get(previous).ok_or(0) + (if same then 0 else 1)))
+  (_, next) = sa.drop(1).fold((first, List.repeat(0, n).set(first.to_nat(), 1)), |(previous, next), i| (
+    same = rank.get(previous.to_nat()) == rank.get(i.to_nat()) & rank_after(rank, previous, k) == rank_after(rank, i, k)
+    (i, next.set(i.to_nat(), next.get(previous.to_nat()).ok_or(0) + (if same then 0 else 1)))
   ))
-  if next.get(sa.last().ok_or(0)) == Ok(n) then sa else double(sa, next, 2 * k)
+  if next.get(sa.last().ok_or(0).to_nat()) == Ok(U32.wrap(n)) then sa else double(sa, next, 2 * k)
 )
 
-suffix_array : List(U8) -> List(Nat)
+suffix_array : List(U8) -> List(U32)
 suffix_array(text) -> (
-  rank = text.map(|letter| letter.to_nat())
-  double(sort_by_rank(List.range(text.len()), rank, 256), rank, 1)
+  rank = text.map(|letter| U32.wrap(letter))
+  double(sort_by_rank(List.range(text.len()).map(|i| U32.wrap(i)), rank, 256), rank, 1)
 )
 
 # How far the suffixes at `i` and `j` agree from `length` on. They differ, so at most one runs off the end.
@@ -70,13 +70,13 @@ Prefixes = {length: Nat, sum: Nat, largest: Nat}
 
 # Kasai's algorithm: each suffix shares at least one letter less with its
 # neighbour in `sa` than the suffix before it did.
-common_prefixes : (List(U8), List(Nat)) -> Prefixes
+common_prefixes : (List(U8), List(U32)) -> Prefixes
 common_prefixes(text, sa) -> (
-  rank = sa.enumerate().fold(List.repeat(0, sa.len()), |rank, (r, i)| rank.set(i, r))
+  rank = sa.enumerate().fold(List.repeat(0, sa.len()), |rank, (r, i)| rank.set(i.to_nat(), r))
   List.range(sa.len()).fold({length: 0, sum: 0, largest: 0}, |{length, sum, largest}, i| rank.get(i) is (
     Ok(0) | Err(_) then {length: 0, sum, largest}
     Ok(r) then (
-      length = matching(text, i, sa.get(r - 1).ok_or(0), length)
+      length = matching(text, i, sa.get(r - 1).ok_or(0).to_nat(), length)
       {length: length - 1, sum: sum + length, largest: largest.max(length)}
     )
   ))
