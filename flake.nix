@@ -48,6 +48,16 @@
           cp -r ../stdlib $out/share/goose/stdlib
         '';
       };
+      formatting = with pkgs; [
+        just
+        dprint
+        fd
+        ripgrep
+        nixfmt
+        rustfmt
+        go
+        zig
+      ];
       # The page is coloured by tree-sitter, each language by the grammar its
       # entry in languages.toml names.
       python = pkgs.python3.withPackages (python: [ python.tree-sitter ]);
@@ -68,6 +78,7 @@
     in
     {
       devShells.${system} = {
+        format = pkgs.mkShellNoCC { packages = formatting; };
         # What building the page takes, without the compilers.
         site = pkgs.mkShell {
           packages = [
@@ -78,19 +89,11 @@
         };
         default = pkgs.mkShell {
           GRAMMARS = grammars;
-          packages = with pkgs; [
-            just
-            dprint
-            fd
-            ripgrep
-            nixfmt
+          packages = formatting ++ [
             python
             zola
             # The languages compared. C and C++ are the shell's own gcc.
-            rustc
-            rustfmt
-            go
-            zig
+            pkgs.rustc
             gooseCompiler
             faunCompiler
           ];

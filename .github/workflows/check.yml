@@ -1,17 +1,20 @@
-# Checks formatting, and that every program builds and prints the right
-# answer, on every pull request. Nothing is timed here: a shared machine's
-# times say little, so results come from `just bench` on an idle one.
 name: Check
 
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
 
-# A new push to a pull request cancels its run still in progress.
+permissions:
+  contents: read
+
+# Never let a push cancel a full run.
 concurrency:
-  group: check-${{ github.ref }}
-  cancel-in-progress: true
+  group: check-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
 jobs:
   check:
@@ -19,11 +22,24 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: cachix/install-nix-action@v31
-      - run: nix develop --command just check
+      - run: nix develop .#format --command just check
 
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: cachix/install-nix-action@v31
-      - run: nix develop --command just test
+      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+        with:
+          primary-key: benchmarks-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
+      - name: Check affected implementations or the full nightly suite
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -n "$BASE" ]] && git cat-file -e "$BASE^{commit}"; then
+            nix develop --command bash -ec 'python3 -B test_bench.py && python3 ci.py "$BASE"'
+          else
+            nix develop --command just test
+          fi
