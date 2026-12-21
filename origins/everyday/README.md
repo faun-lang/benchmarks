@@ -4,6 +4,7 @@ This repo's own programs of everyday kinds, each in every language: parsing inpu
 
 - [access-log](../../programs/access-log)
 - [binary-search-tree](../../programs/binary-search-tree)
+- [echo](../../programs/echo)
 - [edit-distance](../../programs/edit-distance)
 - [error-handling](../../programs/error-handling)
 - [expression-problem](../../programs/expression-problem)

@@ -1,0 +1,29 @@
+# Echo: mix a byte signal with a delayed copy of itself 64 times.
+
+next : U64 -> U64
+next(state) -> (
+  state = state ^ (state << 13)
+  state = state ^ (state >> 7)
+  state ^ (state << 17)
+)
+
+sample : (List(U8), Nat) -> Nat
+sample(signal, i) -> signal.get(i).ok_or(0).to_nat()
+
+echo : (List(U8), List(U8)) -> List(U8)
+echo(signal, out) -> out.enumerate().map(|(i, _)| (
+  if i >= 4096 then U8.wrap((sample(signal, i) + sample(signal, i - 4096)) / 2)
+  else signal.get(i).ok_or(0)
+))
+
+main!(host) -> (
+  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1048576)
+  a = List.range(n).trail(12345, |state, _| next(state)).map(U8.wrap)
+  b = List.repeat(0, n)
+  (a, _) = 32.times((a, b), |(a, b)| (
+    b = echo(a, b)
+    (echo(b, a), b)
+  ))
+  host.println!("${a.fold(0, |total, byte| total + byte.to_nat())}")
+  host.exit!(0)
+)

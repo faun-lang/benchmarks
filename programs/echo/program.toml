@@ -1,0 +1,5 @@
+origin = "everyday"
+patterns = ["arrays", "integers"]
+check = 16387
+quick = 262147
+full = 16777219
