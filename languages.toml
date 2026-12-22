@@ -8,9 +8,9 @@
 # - `comment`: what starts a comment that runs to the end of the line, `//`
 #   or `#`, by which the source's lines and gzipped size are counted.
 # - `build`: the command that builds a program, run in a fresh copy of its
-#   folder, `{output}` being the program to write and `{size}` the size it
-#   will run at. Every language builds for x86-64-v3, optimised as its
-#   users would for a release, and stripped. C and C++ are built with
+#   folder, `{output}` being the program to write. Every language builds
+#   for x86-64-v3, which is Faun's default, optimised as its users would
+#   for a release, and stripped. C and C++ are built with
 #   -ffp-contract=off, as no other language fuses `a*b+c` on its own.
 # - `version`: the command whose first line names the compiler.
 # - `grammar`, optional: the tree-sitter grammar in the flake's `grammars`
@@ -124,10 +124,7 @@ grammar = "zig"
 ZIG_GLOBAL_CACHE_DIR = "{build}/zig-cache"
 ZIG_LOCAL_CACHE_DIR = ".zig-cache"
 
-# A program reads its size from its arguments, but Goose's own, in Goose
-# bench, have it as a constant marked `BENCH_N`, as Goose's harness sets it,
-# so the build sets that constant where there is one, and Goose is built
-# again for each size. The C that Goose writes is compiled as this repo's C is.
+# The C that Goose writes is compiled as this repo's C is.
 [languages.goose]
 name = "Goose"
 source = "main.goose"
@@ -136,7 +133,6 @@ build = [
   "sh",
   "-ec",
   '''
-sed -E -i 's|^(let [A-Z]+ = )[0-9]+(;.*// BENCH_N)|\1{size}\2|' main.goose
 goose -O2 --standalone -o goose.c main.goose
 cc -O3 -march=x86-64-v3 -ffp-contract=off -s goose.c -o "$0" -pthread -lm -ldl
 ''',
@@ -150,7 +146,7 @@ name = "Faun"
 source = "main.fn"
 comment = "#"
 checks = "expect"
-build = ["faun", "build", "--level=x86-64-v3", "main.fn", "-o", "{output}"]
+build = ["faun", "build", "main.fn", "-o", "{output}"]
 # Its compiler names no revision, so the flake gives it.
 version = ["sh", "-c", 'echo "$(faun --version) ($FAUN_REVISION)"']
 grammar = "faun"

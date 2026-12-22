@@ -216,12 +216,6 @@ def selected(names):
     return programs, languages
 
 
-def sized(language):
-    """Whether a language builds a program for one size, which is then the
-    size it must be run at."""
-    return any("{size}" in part for part in LANGUAGES[language]["build"])
-
-
 def build_environment(language):
     """The variables a language's build is run with."""
     return {
@@ -230,7 +224,7 @@ def build_environment(language):
     }
 
 
-def build(program, language, nonce, which="check"):
+def build(program, language, nonce):
     """Build a program from scratch, returning what that took. The source is
     copied to a new folder and ends in a comment of its own, so no compiler's
     cache can answer for it."""
@@ -243,9 +237,8 @@ def build(program, language, nonce, which="check"):
         shutil.copytree(folder_of(program), folder)
         with open(folder / spec["source"], "a") as source:
             source.write(f"{spec['comment']} build {os.getpid()} {nonce}\n")
-        size = str(PROGRAMS[program].get(which, ""))
         command = [
-            part.replace("{output}", str(output)).replace("{size}", size)
+            part.replace("{output}", str(output))
             for part in LANGUAGES[language]["build"]
         ]
         return measured(
@@ -351,8 +344,6 @@ def prepare(programs, languages, cpus, which=None):
             check(program, [language])
             if not which:
                 return None
-            if sized(language):
-                build(program, language, "sized", which)
             return hashlib.sha256(printed(program, language, which)).digest()
 
         answers = {
@@ -629,7 +620,7 @@ def build_parts(program, language, which):
         # compiler's version, which names its revision, is kept too.
         "compiler": os.path.realpath(shutil.which(spec["build"][0]) or ""),
         "version": version_of(language),
-        # A build command may write the size into the source.
+        # No build depends on it, but samples taken so far are known with it.
         "size": PROGRAMS[program].get(which, PROGRAMS[program].get("args")),
         "files": [(file.name, contents(file)) for file in files],
         "quiet": LIMITS,
@@ -911,7 +902,7 @@ def run(programs, languages, progress):
                 guard.wait()
 
             def once():
-                return build(program, language, time.time_ns(), which)
+                return build(program, language, time.time_ns())
 
             warmed("compile", language, once, BUILD_WARM_UP_SECONDS)
             progress.add(
