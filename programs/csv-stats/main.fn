@@ -16,7 +16,7 @@ describe(name, values) -> (
 )
 
 main!(host) -> (
-  host.stdin.lines!() is Ok([header, *lines]) else return host.exit!(1)
+  host.stdin.read_lines!() is Ok([header, *lines]) else return host.exit!(1)
   names = header.split(",").drop(2)
   rows = lines.map(|line| line.split(",").drop(2))
   List.range(names.len()).try_map(|at| column(rows, at)) is Ok(columns) else return host.exit!(1)

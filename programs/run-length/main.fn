@@ -9,7 +9,7 @@ encode(text is [letter, *_]) -> (
 )
 
 main!(host) -> (
-  host.stdin.lines!() is Ok(lines) else return host.exit!(1)
+  host.stdin.read_lines!() is Ok(lines) else return host.exit!(1)
   host.print_lines!(lines.map(|line| encode(line.to_utf8())))
   host.exit!(0)
 )

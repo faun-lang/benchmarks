@@ -30,7 +30,7 @@ add(log, line) -> parse(line) is (
 )
 
 main!(host) -> (
-  host.stdin.lines!() is Ok(lines) else return host.exit!(1)
+  host.stdin.read_lines!() is Ok(lines) else return host.exit!(1)
   log = lines.fold({pages: Map.empty, errors: 0, unreadable: 0}, add)
   busiest = log.pages.to_list().sort_on(|(path, page)| (Reverse(page.bytes), path)).take(10)
   host.println!("${log.pages.len()} pages, ${log.errors} errors, ${log.unreadable} unreadable lines")

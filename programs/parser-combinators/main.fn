@@ -143,7 +143,7 @@ line : Input -> Parsed(Int)
 line(input) -> right(input, |input| many(input, definition), |input| left(input, expression, end))
 
 main!(host) -> (
-  host.stdin.lines!() is Ok(lines) else return host.exit!(1)
+  host.stdin.read_lines!() is Ok(lines) else return host.exit!(1)
   values = lines.map(|text| line({rest: text.to_utf8(), bindings: []}))
   wrong = values.count(.is_err())
   total = values.fold(0, |total, value| value is (

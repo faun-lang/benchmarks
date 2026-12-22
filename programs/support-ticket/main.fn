@@ -32,7 +32,7 @@ record(desk, _, Err(NotAssigned)) -> {not_assigned: desk.not_assigned + 1, *desk
 record(desk, _, Err(AlreadyAssigned)) -> {already_assigned: desk.already_assigned + 1, *desk}
 
 main!(host) -> (
-  host.stdin.lines!() is Ok(events) else return host.exit!(1)
+  host.stdin.read_lines!() is Ok(events) else return host.exit!(1)
   desk = events.fold({tickets: Map.empty, already_closed: 0, not_assigned: 0, already_assigned: 0}, handle)
   closed = desk.tickets.values().count(|ticket| ticket is Closed)
   host.println!("${desk.tickets.len() - closed} assigned, ${closed} closed")

@@ -30,7 +30,7 @@ expect row(0, 8) == [2]
 rows! : (Host, Nat, Nat) => Result({}, WriteError)
 rows!(_, y, n) if y == n then Ok({})
 rows!(host, y, n) -> (
-  host.stdout.write_all!(row(y, n))?
+  host.stdout.write!(row(y, n))?
   rows!(host, y + 1, n)
 )
 
