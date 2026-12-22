@@ -1,28 +1,55 @@
 {% extends "base.html" %}
-{% import "macros.html" as macros %}
-{% block title %}{{ page.title }} · {{ config.title }}{% endblock %}
+{% block script %}<script src="{{ get_url(path='code.js', cachebust=true) }}" defer></script>{% endblock %}
 {% block content %}
 {% set program = data.programs[page.extra.program] %}
-<main>
-<p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / <a href="{{ get_url(path='@/programs/_index.md') }}">Programs</a></p>
-<h1>{{ page.title }}</h1>
+{% set home = get_url(path='@/_index.md') %}
 {% set parts = page.content | split(pat='<span id="continue-reading"></span>') %}
+<h1>{{ page.title }}</h1>
 {{ parts | first | safe }}
-<p class="muted note">{% for pattern in program.patterns %}<a href="{{ get_url(path='@/' ~ pattern.page) }}">{{ pattern.name }}</a>{% if not loop.last %} · {% endif %}{% endfor %} · from <a href="{{ get_url(path='@/' ~ program.origin_page) }}">{{ program.origin }}</a></p>
-{{ macros::preview(shown=data.preview) }}
+<p class="note">{% for pattern in program.patterns %}<a href="{{ home | safe }}#work={{ pattern.id }}">{{ pattern.name }}</a> · {% endfor %}{% if program.origin.url %}after <a href="{{ program.origin.url }}" title="{{ program.origin.about }}">{{ program.origin.name }}</a>{% else %}this repo’s own{% endif %} · <a href="{{ program.origin.license_url }}">{{ program.origin.license }} license</a></p>
 
-{% if not program.ran %}<p class="muted">Not measured yet.</p>{% else %}
-{% if program.size %}<p class="muted note">Size {{ program.size | num_format }}</p>{% endif %}
-{{ macros::table(t=program.table, kind="measures heat", less="less than " ~ data.summary.baseline, more="more") }}
+{% if program.rows -%}
+<table class="program">
+  <thead><tr><th scope="col">Language</th>{% for measure in data.view.measures %}<th scope="col" title="{{ measure.tip }}">{{ measure.heading }}</th>{% endfor %}</tr></thead>
+  <tbody>
+    {% for row in program.rows -%}
+    <tr{% if row.baseline %} class="baseline"{% endif %}><th scope="row">{{ row.name }}</th>{% for cell in row.cells %}<td class="{{ cell.class }}">{{ cell.text }}{% if cell.times %}<small>{{ cell.times }}</small>{% endif %}</td>{% endfor %}</tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p class="note">Medians{% if program.size %} at size {{ program.size | num_format }}{% endif %}, over their multiple of {{ data.baseline }}’s; less is better. Grey ones are too close to call: the samples overlap.{% if program.gone %} † At least 100 times faster than every other language, so its compiler worked the program out ahead of time, and its means leave this out.{% endif %}</p>
+{% if program.edited %}<p class="note">Source edited since it was measured: {{ program.edited | join(sep=", ") }}.</p>{% endif %}
 
-<h2 id="ran">How it ran</h2>
-{{ macros::table(t=program.ran, kind="measures") }}
-{% endif %}
-
-<h2 id="program">The program</h2>
-{{ parts | last | safe }}
+<details>
+  <summary>How it ran</summary>
+  <div class="wide" tabindex="0" role="region" aria-label="How it ran">
+  <table class="program ran">
+    <thead><tr><th scope="col">Median</th>{% for name in program.ran.languages %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for row in program.ran.rows -%}
+      <tr><th scope="row">{{ row.name }}<small>{{ row.tip }}</small></th>{% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}</tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</details>
+{% else -%}
+<p>Not measured yet.</p>
+{% endif -%}
+<details class="prose">
+  <summary>What it does exactly, and how each language’s program differs</summary>
+  {{ parts | last | safe }}
+</details>
 
 <h2 id="code">Code</h2>
-{{ macros::code(sources=program.sources) }}
-</main>
+<div class="code">
+  <div class="panes">
+    {% for source in program.sources -%}
+    <details class="source" data-language="{{ source.language }}" data-name="{{ source.name }}" data-lines="{{ source.lines }}" data-url="{{ source.url }}">
+      <summary>{{ source.name }}, {{ source.lines }} lines</summary>
+      <pre tabindex="0" aria-label="{{ source.name }} source"><code>{{ source.html | safe }}</code></pre>
+    </details>
+    {% endfor %}
+  </div>
+</div>
 {% endblock %}

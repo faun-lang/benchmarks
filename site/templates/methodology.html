@@ -1,14 +1,16 @@
 {% extends "base.html" %}
-{% block title %}{{ page.title }} · {{ config.title }}{% endblock %}
 {% block content %}
-<main>
-  <h1>{{ page.title }}</h1>
-  {{ page.content | safe }}
-  <h2 id="machine">Machine and compilers</h2>
-  <dl>
-    {% for item in data.hardware -%}
-    <dt>{{ item.name }}</dt><dd>{{ item.fact }}</dd>
-    {% endfor %}
-  </dl>
-</main>
+<div class="prose">
+<h1>{{ page.title }}</h1>
+{{ page.content | safe }}
+<h2 id="machine">Machine and compilers</h2>
+<dl class="facts">
+  {% for item in data.hardware -%}
+  <dt>{{ item.name }}</dt><dd>{{ item.fact }}</dd>
+  {% endfor -%}
+  {% for compiler in data.compilers -%}
+  <dt>{{ compiler.name }}</dt><dd>{{ compiler.version }}<br><code>{{ compiler.build }}</code></dd>
+  {% endfor %}
+</dl>
+</div>
 {% endblock %}
