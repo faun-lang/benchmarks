@@ -1,6 +1,6 @@
 # Errors that add up: price orders, and explain each that can't be.
 
-import std.host {Host, Mode.*}
+import std.host {Host}
 
 in_stock : Str -> Result(Nat, [UnknownItem(Str)])
 in_stock("apple") -> Ok(50)
@@ -40,7 +40,7 @@ report(orders) -> (
 main!(host) -> (
   args = host.args!()
   args.get(1).try_map(Str.from_utf8) is Ok(path) else return fail!(host, "path must be UTF-8")
-  host.files.open!(path, Read) is Ok(file) else return fail!(host, "can't open ${path}")
+  host.files.open!(path) is Ok(file) else return fail!(host, "can't open ${path}")
   reading = file.read_lines!()
   # The file is closed whether or not it could be read.
   _ = file.close!()
