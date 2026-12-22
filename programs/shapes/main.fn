@@ -18,15 +18,14 @@ Shape : [Square(Nat), Rectangle(Nat, Nat), Triangle(Nat, Nat)].(
 # The total area, and how many lines were not shapes.
 Tally = {area: Nat, bad: Nat}
 
-measure : List(Str) -> Tally
-measure(lines) -> lines.fold({area: 0, bad: 0}, |tally, line| Shape.from_str(line) is (
+add : (Tally, Str) -> Tally
+add(tally, line) -> Shape.from_str(line) is (
   Ok(shape) then {area: tally.area + shape.area(), *tally}
   Err(_) then {bad: tally.bad + 1, *tally}
-))
+)
 
 main!(host) -> (
-  host.stdin.read_lines!() is Ok(lines) else return host.exit!(1)
-  {area, bad} = measure(lines)
+  host.stdin.fold_lines!({area: 0, bad: 0}, add) is Ok({area, bad}) else return host.exit!(1)
   host.println!("total area ${area}")
   host.println!("bad lines ${bad}")
   host.exit!(0)
