@@ -5,7 +5,7 @@ import os;
 
 struct Entry { key: u64, count: i64 }
 
-fn code(base: u8) -> u64 {
+fn code(base: u8) -> u8 {
     if base == 'A' || base == 'a' { return 0; }
     if base == 'C' || base == 'c' { return 1; }
     if base == 'G' || base == 'g' { return 2; }
@@ -13,7 +13,7 @@ fn code(base: u8) -> u64 {
 }
 
 // Each run of k bases is keyed by its bases, two bits each.
-fn count(sequence: u64[:], k: i64) -> dictionary<u64, i64> {
+fn count(sequence: u8[:], k: i64) -> dictionary<u64, i64> {
     let mask: u64 = (1 << (2 * k)) - 1;
     var counts = dictionary<u64, i64> {};
     var key: u64 = 0;
@@ -24,7 +24,7 @@ fn count(sequence: u64[:], k: i64) -> dictionary<u64, i64> {
     return counts;
 }
 
-fn print_frequencies(out: u8[>..]&, sequence: u64[:], k: i64) {
+fn print_frequencies(out: u8[>..]&, sequence: u8[:], k: i64) {
     var counts = count(sequence, k);
     var entries: Entry[>..] = [];
     counts.each() { key, count => entries.push(Entry { key: key, count: count }); };
@@ -40,7 +40,7 @@ fn print_frequencies(out: u8[>..]&, sequence: u64[:], k: i64) {
     out.push('\n');
 }
 
-fn print_count(out: u8[>..]&, sequence: u64[:], run: u8[:]) {
+fn print_count(out: u8[>..]&, sequence: u8[:], run: u8[:]) {
     var key: u64 = 0;
     for base in run { key = (key << 2) | code(base); }
     var counts = count(sequence, run.len);
@@ -54,7 +54,7 @@ fn main() {
         if starts_with(line, ">THREE") { break; }
         line.clear();
     }
-    var sequence: u64[>..] = [];
+    var sequence: u8[>..] = [];
     line.clear();
     while read_line(line) {
         if starts_with(line, ">") { break; }

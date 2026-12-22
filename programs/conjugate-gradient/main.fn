@@ -6,6 +6,9 @@ Edge = {from: Nat, to: Nat, weight: F64}
 
 Entry = {column: Nat, value: F64}
 
+# Row `i` is the entries from `starts` at `i` up to `starts` at `i + 1`.
+Matrix = {starts: List(Nat), columns: List(Nat), values: List(F64)}
+
 Solution = {x: List(F64), r: List(F64), p: List(F64), rr: F64}
 
 # SplitMix64: the next state and its number.
@@ -46,15 +49,26 @@ rows(edges, n) -> (
   ))
 )
 
-multiply : (List(List(Entry)), List(F64)) -> List(F64)
-multiply(rows, p) -> rows.map(.fold(0.0, |sum, entry| sum + entry.value * p.get(entry.column).ok_or(0.0)))
+compress : List(List(Entry)) -> Matrix
+compress(rows) -> (
+  entries = rows.flatten()
+  starts = [0].concat(rows.running_fold(0, |start, row| start + row.size()))
+  {starts, columns: entries.map(.column), values: entries.map(.value)}
+)
+
+multiply : (Matrix, List(F64)) -> List(F64)
+multiply({starts, columns, values}, p) -> starts.map2(starts.drop(1), |start, end|
+  List.range(end - start).fold(0.0, |sum, i| (
+    column = columns.get(start + i).ok_or(0)
+    sum + values.get(start + i).ok_or(0.0) * p.get(column).ok_or(0.0)
+  )))
 
 dot : (List(F64), List(F64)) -> F64
 dot(u, v) -> u.map2(v, |a, b| a * b).sum()
 
-step : (List(List(Entry)), Solution) -> Solution
-step(rows, {x, r, p, rr}) -> (
-  q = multiply(rows, p)
+step : (Matrix, Solution) -> Solution
+step(matrix, {x, r, p, rr}) -> (
+  q = multiply(matrix, p)
   alpha = rr / dot(p, q)
   next_r = r.map2(q, |r, q| r - alpha * q)
   next_rr = dot(next_r, next_r)
@@ -65,9 +79,9 @@ step(rows, {x, r, p, rr}) -> (
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   (state, edges) = edges(U64.zero, n)
-  rows = rows(edges, n)
+  matrix = compress(rows(edges, n))
   (_, b) = List.range(n).map_with_state(state, |state, _| fraction(state))
-  solution = rounds.times({x: List.repeat(0.0, n), r: b, p: b, rr: dot(b, b)}, |solution| step(rows, solution))
+  solution = rounds.times({x: List.repeat(0.0, n), r: b, p: b, rr: dot(b, b)}, |solution| step(matrix, solution))
   host.println!("residual ${solution.rr.sqrt().to_fixed(9)}")
   host.println!("sum ${solution.x.sum().to_fixed(9)}")
   host.exit!(0)

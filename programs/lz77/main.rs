@@ -77,8 +77,9 @@ fn compress(text: &[u8]) -> Vec<u8> {
     out
 }
 
-fn decompress(input: &[u8]) -> Vec<u8> {
-    let mut out = Vec::new();
+/// `length` is the text's.
+fn decompress(input: &[u8], length: usize) -> Vec<u8> {
+    let mut out = Vec::with_capacity(length);
     let mut at = 0;
     while at < input.len() {
         let tag = input[at] as usize;
@@ -105,7 +106,7 @@ fn main() {
     let text = generate(mib << 20);
     let compressed = compress(&text);
     assert!(
-        decompress(&compressed) == text,
+        decompress(&compressed, text.len()) == text,
         "the round trip changed the text"
     );
     println!("{}", compressed.len());

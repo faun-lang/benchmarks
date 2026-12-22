@@ -74,18 +74,19 @@ fn compress(gpa: std.mem.Allocator, text: []const u8) !std.ArrayList(u8) {
     return out;
 }
 
-fn decompress(gpa: std.mem.Allocator, in: []const u8) !std.ArrayList(u8) {
-    var out: std.ArrayList(u8) = .empty;
+// `length` is the text's.
+fn decompress(gpa: std.mem.Allocator, in: []const u8, length: usize) !std.ArrayList(u8) {
+    var out: std.ArrayList(u8) = try .initCapacity(gpa, length);
     var at: usize = 0;
     while (at < in.len) {
         const tag: usize = in[at];
         if (tag < 128) {
-            try out.appendSlice(gpa, in[at + 1 .. at + tag + 2]);
+            out.appendSliceAssumeCapacity(in[at + 1 .. at + tag + 2]);
             at += tag + 2;
         } else {
             const distance = @as(usize, in[at + 1]) | @as(usize, in[at + 2]) << 8;
             // Byte by byte, since a match may overlap what it copies.
-            for (0..tag - 128 + 4) |_| try out.append(gpa, out.items[out.items.len - distance]);
+            for (0..tag - 128 + 4) |_| out.appendAssumeCapacity(out.items[out.items.len - distance]);
             at += 3;
         }
     }
@@ -101,7 +102,7 @@ pub fn main(init: std.process.Init) !void {
     defer text.deinit(init.gpa);
     var compressed = try compress(init.gpa, text.items);
     defer compressed.deinit(init.gpa);
-    var restored = try decompress(init.gpa, compressed.items);
+    var restored = try decompress(init.gpa, compressed.items, text.items.len);
     defer restored.deinit(init.gpa);
     if (!std.mem.eql(u8, text.items, restored.items)) @panic("the round trip changed the text");
 

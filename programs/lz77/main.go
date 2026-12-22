@@ -77,8 +77,9 @@ func compress(text []byte) []byte {
 	return putLiterals(out, text[start:])
 }
 
-func decompress(in []byte) []byte {
-	var out []byte
+// decompress returns the text, which is length bytes long.
+func decompress(in []byte, length int) []byte {
+	out := make([]byte, 0, length)
 	for at := 0; at < len(in); {
 		tag := int(in[at])
 		if tag < 128 {
@@ -100,7 +101,7 @@ func main() {
 	mib, _ := strconv.Atoi(os.Args[1])
 	text := generate(mib << 20)
 	compressed := compress(text)
-	if !bytes.Equal(decompress(compressed), text) {
+	if !bytes.Equal(decompress(compressed, len(text)), text) {
 		panic("the round trip changed the text")
 	}
 	fmt.Println(len(compressed))
