@@ -28,31 +28,31 @@ luma : Pixel -> F64
 luma(p) -> 0.299 * F64.round_of_nat(p.red) + 0.587 * F64.round_of_nat(p.green) + 0.114 * F64.round_of_nat(p.blue)
 
 # The value clamped to 0 to 255 and truncated.
-to_byte : F64 -> Nat
-to_byte(value) -> Nat.from_int(value.max(0.0).min(255.0).integer_part().ok_or(0)).ok_or(0)
+to_byte : F64 -> U8
+to_byte(value) -> U8.wrap(value.max(0.0).min(255.0).integer_part().ok_or(0))
 
 # The sums of the red, green and blue of the frame with its brightness equalised.
-equalise : List(Pixel) -> (Nat, Nat, Nat)
+equalise : List(Pixel) -> (U64, U64, U64)
 equalise(image) -> (
-  counts = image.fold(List.repeat(0, 256), |counts, p| counts.update(to_byte(luma(p)), |count| count + 1))
-  cdf = counts.running_fold(0, |sum, count| sum + count)
+  counts = image.fold(List.repeat(U64.zero, 256), |counts, p| counts.update(to_byte(luma(p)).to_nat(), |count| count + 1))
+  cdf = counts.running_fold(U64.zero, |sum, count| sum + count)
   scale = 255.0 / F64.round_of_nat(pixels)
-  image.fold((0, 0, 0), |(red, green, blue), p| (
+  image.fold((U64.zero, U64.zero, U64.zero), |(red, green, blue), p| (
     y = luma(p)
     cr = (F64.round_of_nat(p.red) - y) * 0.713 + 128.0
     cb = (F64.round_of_nat(p.blue) - y) * 0.564 + 128.0
-    equalised = F64.round_of_nat(cdf.get(to_byte(y)).ok_or(0)) * scale
+    equalised = F64.round_of_nat(cdf.get(to_byte(y).to_nat()).ok_or(0).to_nat()) * scale
     (
-      red + to_byte(equalised + (cr - 128.0) * 1.4),
-      green + to_byte(equalised - 0.343 * (cb - 128.0) - 0.711 * (cr - 128.0)),
-      blue + to_byte(equalised + 1.765 * (cb - 128.0)),
+      red + U64.wrap(to_byte(equalised + (cr - 128.0) * 1.4)),
+      green + U64.wrap(to_byte(equalised - 0.343 * (cb - 128.0) - 0.711 * (cr - 128.0))),
+      blue + U64.wrap(to_byte(equalised + 1.765 * (cb - 128.0))),
     )
   ))
 )
 
 main!(host) -> (
   frames = host.args!().get(1).try_map(Nat.from_utf8).ok_or(10)
-  (_, (red, green, blue)) = frames.times((42, (0, 0, 0)), |(state, (red, green, blue))| (
+  (_, (red, green, blue)) = frames.times((42, (U64.zero, U64.zero, U64.zero)), |(state, (red, green, blue))| (
     (state, image) = frame(state)
     (r, g, b) = equalise(image)
     (state, (red + r, green + g, blue + b))
