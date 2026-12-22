@@ -23,7 +23,7 @@ lengths(purchases) -> Map.grouped(purchases, .item.len()).to_list()
   .map(|(length, bought)| "${bought.len()} items of ${length} letters")
 
 main!(host) -> (
-  host.stdin.lines!() is Ok(lines) else return host.exit!(1)
+  host.stdin.read_lines!() is Ok(lines) else return host.exit!(1)
   lines.try_map(parse) is Ok(purchases) else return host.exit!(1)
   host.print_lines!(spending(purchases).concat(lengths(purchases)))
   host.exit!(0)

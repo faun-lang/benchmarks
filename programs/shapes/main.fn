@@ -25,7 +25,7 @@ measure(lines) -> lines.fold({area: 0, bad: 0}, |tally, line| Shape.from_str(lin
 ))
 
 main!(host) -> (
-  host.stdin.lines!() is Ok(lines) else return host.exit!(1)
+  host.stdin.read_lines!() is Ok(lines) else return host.exit!(1)
   {area, bad} = measure(lines)
   host.println!("total area ${area}")
   host.println!("bad lines ${bad}")

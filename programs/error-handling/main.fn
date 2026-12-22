@@ -41,7 +41,7 @@ main!(host) -> (
   args = host.args!()
   args.get(1).and_then(Str.from_utf8) is Ok(path) else return fail!(host, "path must be UTF-8")
   host.files.open!(path, Read) is Ok(file) else return fail!(host, "can't open ${path}")
-  reading = file.lines!()
+  reading = file.read_lines!()
   # The file is closed whether or not it could be read.
   _ = file.close!()
   reading is Ok(orders) else return fail!(host, "can't read ${path}")
@@ -51,6 +51,6 @@ main!(host) -> (
 
 fail! : (Host, Str) => []
 fail!(host, message) -> (
-  _ = host.stderr.write_all!("${message}\n".to_utf8())
+  _ = host.stderr.write!("${message}\n".to_utf8())
   host.exit!(1)
 )

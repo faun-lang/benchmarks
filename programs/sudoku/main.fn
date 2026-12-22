@@ -37,7 +37,7 @@ solution(puzzle) -> solve(puzzle.to_utf8()) is (
 )
 
 main!(host) -> (
-  host.stdin.lines!() is Ok(lines) else return host.exit!(1)
+  host.stdin.read_lines!() is Ok(lines) else return host.exit!(1)
   host.print_lines!(lines.map(solution))
   host.exit!(0)
 )

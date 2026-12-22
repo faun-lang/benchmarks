@@ -94,7 +94,7 @@ add(totals, json) -> (
 
 main!(host) -> (
   runs = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1)
-  host.stdin.read_to_str!() is Ok(document) else return host.exit!(1)
+  host.stdin.read_text!() is Ok(document) else return host.exit!(1)
   totals = List.range(runs).try_fold({values: 0, bytes: 0, sum: 0}, |totals, run| (
     json = parse("[${run},${document}]".to_utf8())?
     Ok(add(totals, json))
