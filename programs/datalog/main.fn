@@ -47,10 +47,10 @@ evaluate(edge, closure, rounds) -> if closure.delta.is_empty() then (closure, ro
 )
 
 main!(host) -> (
-  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
+  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   edges = graph(n)
   edge = Map.grouped(edges, |(x, _)| x).map_values(.map(|(_, y)| y))
   (closure, rounds) = evaluate(edge, edges.fold({path: Set.empty, delta: [], checksum: U64.zero}, add), 0)
-  host.println!("${closure.path.len()} ${rounds} ${closure.checksum}")
+  host.println!("${closure.path.size()} ${rounds} ${closure.checksum}")
   host.exit!(0)
 )

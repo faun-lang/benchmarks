@@ -3,15 +3,15 @@
 flips : List(Nat) -> U32
 flips(perm) -> perm is (
   [0, *_] | [] then 0
-  [first, *_] then 1 + flips(perm.take(first + 1).reverse().concat(perm.drop(first + 1)))
+  [first, *_] then 1 + flips(perm.keep(first + 1).reverse().concat(perm.drop(first + 1)))
 )
 
 # The permutation after `order`: its first `i + 1` turned left by one, for the
 # shortest such prefix not yet turned `i + 1` times. `Done` after the last.
 next : (List(Nat), List(Nat), Nat) -> Result((List(Nat), List(Nat)), [Done])
 next(order, turns, i) -> (
-  if i >= order.len() return Err(Done)
-  order = order.take(i + 1) is (
+  if i >= order.size() return Error(Done)
+  order = order.keep(i + 1) is (
     [first, *rest] then [*rest, first, *order.drop(i + 1)]
     [] then order
   )
@@ -30,12 +30,12 @@ walk(order, turns, {index, checksum, max_flips}) -> (
   tally = {index: index + 1, checksum: checksum + signed, max_flips: max_flips.max(count)}
   next(order, turns, 1) is (
     Ok((order, turns)) then walk(order, turns, tally)
-    Err(Done) then tally
+    Error(Done) then tally
   )
 )
 
 main!(host) -> (
-  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(7)
+  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(7)
   {checksum, max_flips, *} = walk(List.range(n), List.repeat(0, n), {index: 0, checksum: 0, max_flips: 0})
   host.print_lines!(["${checksum}", "Pfannkuchen(${n}) = ${max_flips}"])
   host.exit!(0)

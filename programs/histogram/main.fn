@@ -17,7 +17,7 @@ next_random(state) -> (
 
 # A frame's pixels, row after row, and the generator's state after them.
 frame : U64 -> (U64, List(Pixel))
-frame(state) -> List.range(pixels).map_accum(state, |state, i| (
+frame(state) -> List.range(pixels).map_with_state(state, |state, i| (
   (state, noise) = next_random(state)
   bits = |shift| ((noise >> shift) & 63).to_nat()
   (x, y) = (i % size, i / size)
@@ -35,7 +35,7 @@ to_byte(value) -> Nat.from_int(value.max(0.0).min(255.0).integer_part().ok_or(0)
 equalise : List(Pixel) -> (Nat, Nat, Nat)
 equalise(image) -> (
   counts = image.fold(List.repeat(0, 256), |counts, p| counts.update(to_byte(luma(p)), |count| count + 1))
-  cdf = counts.trail(0, |sum, count| sum + count)
+  cdf = counts.running_fold(0, |sum, count| sum + count)
   scale = 255.0 / F64.round_of_nat(pixels)
   image.fold((0, 0, 0), |(red, green, blue), p| (
     y = luma(p)
@@ -51,7 +51,7 @@ equalise(image) -> (
 )
 
 main!(host) -> (
-  frames = host.args!().get(1).and_then(Nat.from_utf8).ok_or(10)
+  frames = host.args!().get(1).try_map(Nat.from_utf8).ok_or(10)
   (_, (red, green, blue)) = frames.times((42, (0, 0, 0)), |(state, (red, green, blue))| (
     (state, image) = frame(state)
     (r, g, b) = equalise(image)

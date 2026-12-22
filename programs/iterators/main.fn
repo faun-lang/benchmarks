@@ -17,15 +17,15 @@ round : (Totals, Nat, Nat) -> Totals
 round(totals, start, n) ->
   List.range(n)
     .map(|offset| mix(U64.wrap(start + offset)) % 1000)
-    .filter(|a| a % 3 != 0)
+    .keep_if(|a| a % 3 != 0)
     .map(|a| a * a)
-    .enumerate()
-    .filter(|(k, _)| k % 2 == 0)
+    .with_index()
+    .keep_if(|(k, _)| k % 2 == 0)
     .map(|(k, b)| b + U64.wrap(k))
     .fold(totals, add)
 
 main!(host) -> (
-  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
+  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   totals = List.range(10).fold({count: U64.zero, sum: U64.zero, largest: U64.zero}, |totals, r| round(totals, r * n, n))
   host.println!("count ${totals.count}\nsum ${totals.sum}\nlargest ${totals.largest}")
   host.exit!(0)

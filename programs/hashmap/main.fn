@@ -21,21 +21,21 @@ probe : (List(Slot), U64, Nat) -> Nat
 probe(slots, key, i) -> slots.get(i).ok_or(Empty) is (
   Empty then i
   Full(held, _) if held == key then i
-  _ then probe(slots, key, (i + 1) & (slots.len() - 1))
+  _ then probe(slots, key, (i + 1) & (slots.size() - 1))
 )
 
 find : (Table, U64) -> Nat
-find({slots, *}, key) -> probe(slots, key, (mix(key) & U64.wrap(slots.len() - 1)).to_nat())
+find({slots, *}, key) -> probe(slots, key, (mix(key) & U64.wrap(slots.size() - 1)).to_nat())
 
 grow : Table -> Table
-grow({slots, *}) -> slots.fold(table(2 * slots.len()), |grown, slot| slot is (
+grow({slots, *}) -> slots.fold(table(2 * slots.size()), |grown, slot| slot is (
   Full(key, value) then put(grown, key, value)
   _ then grown
 ))
 
 put : (Table, U64, U64) -> Table
 put(t, key, value) -> (
-  t = if t.used * 10 >= U64.wrap(t.slots.len() * 7) then grow(t) else t
+  t = if t.used * 10 >= U64.wrap(t.slots.size() * 7) then grow(t) else t
   i = find(t, key)
   used = if t.slots.get(i) is Ok(Empty) then t.used + 1 else t.used
   {slots: t.slots.set(i, Full(key, value)), used}
@@ -50,17 +50,17 @@ delete(t, key) -> (
 get : (Table, U64) -> Result(U64, [Missing])
 get(t, key) -> t.slots.get(find(t, key)) is (
   Ok(Full(_, value)) then Ok(value)
-  _ then Err(Missing)
+  _ then Error(Missing)
 )
 
 main!(host) -> (
-  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
+  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   t = List.range(n).fold(table(16), |t, key| put(t, U64.wrap(key), U64.wrap(2 * key)))
   t = List.range(n).step_by(2).fold(t, |t, key| delete(t, U64.wrap(key)))
   t = List.range(n / 2).fold(t, |t, i| put(t, U64.wrap(n + i), U64.wrap(2 * (n + i))))
   (found, sum) = List.range(n + n / 2).fold((0, U64.wrap(0)), |(found, sum), key| get(t, U64.wrap(key)) is (
     Ok(value) then (found + 1, sum + value)
-    Err(Missing) then (found, sum)
+    Error(Missing) then (found, sum)
   ))
   host.println!("${found} ${sum}")
   host.exit!(0)

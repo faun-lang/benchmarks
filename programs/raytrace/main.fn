@@ -52,7 +52,7 @@ Hit = {distance: F64, normal: Vec, color: Vec, reflectance: F64}
 
 distance : Result(Hit, [Missed]) -> F64
 distance(Ok(hit)) -> hit.distance
-distance(Err(Missed)) -> F64.infinity
+distance(Error(Missed)) -> F64.infinity
 
 nearer_sphere : (Result(Hit, [Missed]), Sphere, Vec, Vec) -> Result(Hit, [Missed])
 nearer_sphere(best, sphere, from, direction) -> (
@@ -74,7 +74,7 @@ nearer_floor(best, from, direction) -> (
 
 nearest : (Vec, Vec) -> Result(Hit, [Missed])
 nearest(from, direction) -> (
-  best = spheres.fold(Err(Missed), |best, sphere| nearer_sphere(best, sphere, from, direction))
+  best = spheres.fold(Error(Missed), |best, sphere| nearer_sphere(best, sphere, from, direction))
   nearer_floor(best, from, direction)
 )
 
@@ -109,7 +109,7 @@ trace(from, direction, color, weight, hits) -> (
 )
 
 main!(host) -> (
-  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(512)
+  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(512)
   size = F64.round_of_nat(n)
   camera = Vec.of(0.0, 0.35, 1.2)
   black = Vec.of(0.0, 0.0, 0.0)

@@ -20,9 +20,9 @@ word(words, i) -> words.get(i).ok_or(0)
 
 # The message schedule: the block's sixteen words, then 48 more from them.
 schedule : List(U32) -> List(U32)
-schedule(w) if w.len() == 64 then w
+schedule(w) if w.size() == 64 then w
 schedule(w) -> (
-  i = w.len()
+  i = w.size()
   a = word(w, i - 15)
   b = word(w, i - 2)
   s0 = a.rotate_right(7) ^ a.rotate_right(18) ^ (a >> 3)
@@ -44,7 +44,7 @@ round({a, b, c, d, e, f, g, h}, (k, w)) -> (
 
 compress : (List(U32), List(U8)) -> List(U32)
 compress(state, block) -> (
-  w = schedule(List.range(16).map(|i| block.drop(4 * i).take(4).fold(U32.zero, |w, byte| (w << 8) | U32.wrap(byte))))
+  w = schedule(List.range(16).map(|i| block.drop(4 * i).keep(4).fold(U32.zero, |w, byte| (w << 8) | U32.wrap(byte))))
   start = {a: word(state, 0), b: word(state, 1), c: word(state, 2), d: word(state, 3), e: word(state, 4), f: word(state, 5), g: word(state, 6), h: word(state, 7)}
   {a, b, c, d, e, f, g, h} = round_constants.zip(w).fold(start, round)
   state.zip([a, b, c, d, e, f, g, h]).map(|(x, y)| x + y)
@@ -52,15 +52,15 @@ compress(state, block) -> (
 
 sha256 : List(U8) -> List(U8)
 sha256(message) -> (
-  bits = U64.wrap(message.len() * 8)
-  zeros = (64 + 55 - message.len() % 64) % 64
+  bits = U64.wrap(message.size() * 8)
+  zeros = (64 + 55 - message.size() % 64) % 64
   padded = [*message, 0x80, *List.repeat(0, zeros), *List.range(8).map(|i| U8.wrap(bits >> (56 - 8 * i)))]
   state = padded.blocks(64).complete.fold(initial_state, compress)
   state.flat_map(|x| [U8.wrap(x >> 24), U8.wrap(x >> 16), U8.wrap(x >> 8), U8.wrap(x)])
 )
 
 main!(host) -> (
-  hashes = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1)
+  hashes = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1)
   digest = hashes.times(List.repeat(0, 32), sha256)
   host.println!(Str.hex(digest))
   host.exit!(0)

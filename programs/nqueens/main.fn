@@ -12,12 +12,12 @@ Placement : [Empty, Queen(U32, Placement)].(
 
 extended : (List(Placement), U32) -> List(Placement)
 extended(placements, size) -> placements.flat_map(|placement|
-  List.range(size.to_nat()).map(U32.wrap).filter(|column| placement.is_safe(column, 1)).map(|column| Queen(column, placement))
+  List.range(size.to_nat()).map(U32.wrap).keep_if(|column| placement.is_safe(column, 1)).map(|column| Queen(column, placement))
 )
 
 main!(host) -> (
-  size = host.args!().get(1).and_then(Nat.from_utf8).ok_or(8)
+  size = host.args!().get(1).try_map(Nat.from_utf8).ok_or(8)
   placements = List.range(size).fold([Empty], |placements, _| extended(placements, U32.wrap(size)))
-  host.println!("${placements.len()}")
+  host.println!("${placements.size()}")
   host.exit!(0)
 )

@@ -109,7 +109,7 @@ tally : (Counts, List(Motion)) -> Counts
 tally(counts, []) -> counts
 tally({entries, pairs, collisions}, [m, *rest]) -> tally({
   entries: entries + 1,
-  pairs: pairs + rest.len(),
+  pairs: pairs + rest.size(),
   collisions: collisions + rest.count(|o| collides(m, o)),
 }, rest)
 
@@ -125,9 +125,9 @@ frame : (Counts, List(Motion)) -> Counts
 frame(counts, motions) -> voxels(motions).fold(counts, |counts, _, group| tally(counts, group))
 
 main!(host) -> (
-  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
+  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   depth = F64.round_of_nat(n) / 50.0
-  (_, aircraft) = List.range(n).map_accum(U64.wrap(42), |state, _| launch(state, depth))
+  (_, aircraft) = List.range(n).map_with_state(U64.wrap(42), |state, _| launch(state, depth))
   (_, counts) = frames.times((aircraft, {entries: 0, pairs: 0, collisions: 0}), |(aircraft, counts)| (
     flown = aircraft.map(|a| step(a, depth))
     (flown, frame(counts, aircraft.zip(flown).map(|(a, b)| {from: a.position, to: b.position})))

@@ -28,7 +28,7 @@ between(state, n, low) -> (
 player : U64 -> (U64, Player)
 player(state) -> (
   (state, length) = below(state, 8)
-  (state, letters) = List.range(3 + length).map_accum(state, |state, _| (
+  (state, letters) = List.range(3 + length).map_with_state(state, |state, _| (
     (state, letter) = below(state, 26)
     (state, 'a' + U8.wrap(letter))
   ))
@@ -65,7 +65,7 @@ save(players) -> players.map(|p| (
 
 parse : Str -> Result(Player, [Malformed])
 parse(line) -> (
-  line.split(" ") is [name, level, gold, x, y, items] else return Err(Malformed)
+  line.split(" ") is [name, level, gold, x, y, items] else return Error(Malformed)
   items = if items == "" then [] else items.split(",")
   Ok({name, level: Int.from_str(level)?, gold: Int.from_str(gold)?, x: Int.from_str(x)?, y: Int.from_str(y)?, items})
 )
@@ -86,11 +86,11 @@ fnv : List(U8) -> U64
 fnv(bytes) -> bytes.fold(U64.wrap(0xcbf29ce484222325), |hash, byte| (hash ^ U64.of_u8(byte)) * 0x100000001b3)
 
 main!(host) -> (
-  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
-  (state, players) = List.range(n).map_accum(U64.zero, |state, _| player(state))
+  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
+  (state, players) = List.range(n).map_with_state(U64.zero, |state, _| player(state))
   List.repeat(n, 20).try_fold((state, save(players)), round) is Ok((_, text)) else return host.exit!(1)
   bytes = text.to_utf8()
-  host.println!("bytes ${bytes.len()}")
+  host.println!("bytes ${bytes.size()}")
   host.println!("hash ${fnv(bytes)}")
   host.exit!(0)
 )

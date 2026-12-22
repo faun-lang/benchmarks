@@ -53,7 +53,7 @@ derivatives(e, n) -> (
 )
 
 main!(host) -> (
-  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(5)
+  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(5)
   host.print_lines!(derivatives(Expr.pow(X, X), n).map(|e| "${e.leaves()}"))
   host.exit!(0)
 )

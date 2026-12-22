@@ -4,7 +4,7 @@
 # which are `steps` from the start. A place is its offset in the maze's text,
 # and the one below it is `stride` further on.
 walk : (List(U8), Nat, List(Nat), Nat, Nat) -> Result(Nat, [NoWayThrough])
-walk(_, _, [], _, _) -> Err(NoWayThrough)
+walk(_, _, [], _, _) -> Error(NoWayThrough)
 walk(_, _, reached, goal, steps) if reached.contains(goal) then Ok(steps)
 walk(maze, stride, reached, goal, steps) -> (
   (filled, next) = reached.fold((maze, []), |found, at|
@@ -23,10 +23,10 @@ cross(maze) -> (
   # The edges are wall, so the corners to walk between are one place in.
   stride = maze.find_index(|place| place == '\n').ok_or(0) + 1
   start = stride + 1
-  goal = maze.len() - stride - 3
+  goal = maze.size() - stride - 3
   walk(maze.set(start, '#'), stride, [start], goal, 0) is (
     Ok(steps) then "${steps} steps"
-    Err(_) then "no way through"
+    Error(_) then "no way through"
   )
 )
 

@@ -37,7 +37,7 @@ add(set, s) -> instruction(s) is (
 # The states that `byte` steps `current` to, or `Matched` if one of them is the match.
 step : (List(Nat), U8) -> Result(List(Nat), [Matched])
 step(current, byte) -> current.try_fold([], |next, s| instruction(s) is (
-  Match then Err(Matched)
+  Match then Error(Matched)
   Range(low, high) then Ok(if byte >= low & byte <= high then add(next, s + 1) else next)
   _ then Ok(next)
 ))
@@ -45,7 +45,7 @@ step(current, byte) -> current.try_fold([], |next, s| instruction(s) is (
 matches : List(U8) -> Bool
 matches(line) -> line.try_fold(add([], 0), step) is (
   Ok(states) then states.any(|s| instruction(s) is Match)
-  Err(Matched) then True
+  Error(Matched) then True
 )
 
 next_random : U64 -> (U64, U64)
@@ -62,11 +62,11 @@ line(r) -> (
   letters = List.range(64).map(|i| 'a' + U8.wrap((r + U64.wrap(7 * i)) % 26))
   entry = entries.get(((r >> 8) & 7).to_nat()).ok_or([])
   at = ((r >> 16) % 32).to_nat()
-  entry.enumerate().fold(letters, |letters, (i, byte)| letters.set(at + i, byte))
+  entry.with_index().fold(letters, |letters, (i, byte)| letters.set(at + i, byte))
 )
 
 main!(host) -> (
-  lines = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
+  lines = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   (_, matched, sum) = List.range(lines).fold((U64.wrap(0), 0, 0), |(state, matched, sum), n| (
     (state, r) = next_random(state)
     if matches(line(r)) then (state, matched + 1, sum + n) else (state, matched, sum)

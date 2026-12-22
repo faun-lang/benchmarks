@@ -47,7 +47,7 @@ built(tree, 0) -> tree
 built(tree, key) -> built(tree.insert(U32.wrap(key - 1), (key - 1) % 10 == 0), key - 1)
 
 main!(host) -> (
-  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
+  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   tree = built(Leaf, n)
   host.println!("${tree.count()} ${tree.height()}")
   host.exit!(0)

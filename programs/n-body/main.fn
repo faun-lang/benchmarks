@@ -81,7 +81,7 @@ pull(a, b, dt) -> (
 # The first body pulls on each after it in turn, then the rest on each other.
 pull_all : (List(Body), F64) -> List(Body)
 pull_all([first, *rest], dt) -> (
-  (first, rest) = rest.map_accum(first, |a, b| pull(a, b, dt))
+  (first, rest) = rest.map_with_state(first, |a, b| pull(a, b, dt))
   [first, *pull_all(rest, dt)]
 )
 pull_all(bodies, _) -> bodies
@@ -101,7 +101,7 @@ add_energy(total, [a, *rest]) -> (
 )
 
 main!(host) -> (
-  steps = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
+  steps = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   after = steps.times(system, |bodies| advance(bodies, 0.01))
   host.print_lines!([energy(system).to_fixed(9), energy(after).to_fixed(9)])
   host.exit!(0)
