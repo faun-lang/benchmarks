@@ -3,7 +3,8 @@
 The same small programs, written plainly in each of several compiled languages and measured side by side: how long they take to run and to compile, how much memory they use, and how large they are.
 
 - **[The site](https://faun-lang.github.io/benchmarks/)** has the results, and every program's code.
-- **[METHODOLOGY.md](METHODOLOGY.md)** says what is measured, how it is kept fair, and the rules programs follow.
+- **[METHODOLOGY.md](METHODOLOGY.md)** says what is measured, how it is kept fair, and what the figures mean.
+- **[STYLE.md](STYLE.md)** says how a program is written, and when it is changed.
 - **[RESULTS.md](RESULTS.md)** has the results as tables, and [`results`](results) every sample behind them.
 
 ## Running
@@ -48,7 +49,7 @@ A program is a folder in [`programs`](programs), and its name there is its name 
 
 The size is the program's argument or, with `input`, the size of the file to make, which it reads from standard input.
 
-Follow the [rules for programs](METHODOLOGY.md#rules-for-programs), then run `just test` and `just bench` with its name. One from somewhere new also needs an entry in [`origins.toml`](origins.toml), and its license in a folder in [`origins`](origins).
+Follow [STYLE.md](STYLE.md), then run `just test` and `just bench` with its name. One from somewhere new also needs an entry in [`origins.toml`](origins.toml), and its license in a folder in [`origins`](origins).
 
 ## Adding a language
 

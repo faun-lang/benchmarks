@@ -6,15 +6,15 @@ Every language does the same work by the same algorithm on one thread, and none 
 
 ## Rules for programs
 
-- **Plain code.** A program is what a competent user of the language would write for others to read, with its standard library. There is one version in each language and no tuned one beside it. A faster way to write it is welcome where people would still write it that way, and then it replaces the old one.
-- **The same algorithm and the same work,** as far as a language's own way of working allows: one whose lists never change builds new ones where others change theirs in place. Where a program measures allocation, each node is allocated on its own, not from an arena or a pool the program makes.
-- **No libraries.** A program uses its language and standard library alone, so that the numbers are the language's. Work that some language would need a library for, such as big integers in C, is left out. C has no hash map, so a C program that needs one writes a small one, open addressing with linear probing.
+A program is what someone who knows the language well would write from its README, for others to read. They have the documentation, the compiler's warnings and a linter, but no profiler: they write it once and never time it. So the figures are of the obvious way to write something in each language, its slow parts included, and not of what an expert could make of it. A program isn't changed because another way is faster, and is changed back where it was tuned.
+
+- **The same task.** The algorithm, the work and what a program is told are the same in every language, as far as a language's own way of working allows: one whose lists never change builds new ones where others change theirs in place. Where a program is about allocation, each node is allocated on its own. Goose has no general heap to do that with, and keeps the nodes in one growing array, which is freed all at once, so its figures there are of a different thing.
+- **No libraries** but the language's own, so that the numbers are the language's. Work that some language would need one for, such as big integers in C, is left out. C has no hash map, so a C program that needs one writes a small one, open addressing with linear probing.
 - **One thread.** A garbage collector may start others, but they share the program's one CPU.
 - **No intrinsics, no `unsafe` and no hints to the compiler,** such as `inline` or `restrict`.
-- **Nothing worked out ahead of time.** A compiler may run a computation on constants once and never repeat it. So a program that repeats its work varies each run's input, by the run's number or by what the last run left.
-- **Output that depends on all of the work,** so that none can be skipped. A few numbers are enough, and `expected.out` holds them.
-- **Its README is its specification:** what it computes and how, what its argument means, and what it reads and prints. A sentence for each language says what that program does where they differ, naming no other language and quoting no measure.
-- A missing or malformed argument is handled however reads simplest. The harness always passes one.
+- **Nothing worked out ahead of time.** A program that repeats its work varies each run's input, and prints something that depends on all of it.
+
+[STYLE.md](STYLE.md) has the rules in full, with when a program may be changed.
 
 A program is either this repo's own or follows one from [elsewhere](origins.toml). One from elsewhere keeps its source's algorithm and work, so that the figures can be set beside the source's, but is written afresh. Its README names what it follows and says where it differs. Inputs are made from fixed seeds by [`inputs.py`](inputs.py) and [fasta](programs/fasta)'s C.
 
