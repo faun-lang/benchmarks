@@ -616,19 +616,20 @@ class Site(unittest.TestCase):
         )
 
     def test_a_programs_table_is_fastest_first_against_the_baseline(self):
-        found = site_data.program_rows(
-            {
-                "c": {
-                    "run": [
-                        {"wall_ns": 2e9, "rss_bytes": 4e6},
-                        {"wall_ns": 2.2e9, "rss_bytes": 4e6},
-                    ]
-                },
-                "go": entry(1e9, rss=8e6),
-                "faun": {"run": [{"wall_ns": 2.1e9, "rss_bytes": 4e6}]},
-                "rust": {},
-            }
-        )
+        with unittest.mock.patch.object(site_data, "edited", lambda _: False):
+            found = site_data.program_rows(
+                {
+                    "c": {
+                        "run": [
+                            {"wall_ns": 2e9, "rss_bytes": 4e6},
+                            {"wall_ns": 2.2e9, "rss_bytes": 4e6},
+                        ]
+                    },
+                    "go": entry(1e9, rss=8e6),
+                    "faun": {"run": [{"wall_ns": 2.1e9, "rss_bytes": 4e6}]},
+                    "rust": {},
+                }
+            )
         self.assertEqual([row["name"] for row in found], ["Go", "C", "Faun"])
         self.assertEqual([row["baseline"] for row in found], [False, True, False])
         self.assertEqual(
@@ -639,7 +640,7 @@ class Site(unittest.TestCase):
             ],
         )
         self.assertEqual(
-            found[1]["cells"][0], {"text": "2.10 s", "times": "", "class": ""}
+            found[1]["cells"][0], {"text": "2.10 s", "times": "1.00×", "class": ""}
         )
         # Its one run is among the baseline's, so neither is ahead.
         self.assertEqual(found[2]["cells"][0]["class"], "close")
@@ -655,8 +656,6 @@ class Site(unittest.TestCase):
             shown = site_data.view(entries, languages)
         faun = shown["languages"][0]
         self.assertEqual(faun["means"][0], {"id": "time", "text": "0.50"})
-        self.assertEqual(faun["wins"], "2 of 2")
-        self.assertIn("Faun on Blur is left out", shown["notes"][0])
         cells = {row["page"]: row["cells"] for row in shown["programs"]}
         self.assertEqual(cells["programs/blur.md"][0]["text"], "1/111†")
         self.assertEqual(cells["programs/deriv.md"][2]["text"], "4.00")

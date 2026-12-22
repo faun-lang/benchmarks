@@ -78,8 +78,7 @@ function draw() {
   scale();
   const base = D.languages[L[state.against]].name, work = D.kinds.find((k) => k.id === state.work), within = new Set(programs());
   for (const element of all("[data-base]")) say(element, base);
-  say($("scope"), `${kind().name} against ${base}, over ${state.work === "all" ? `all ${within.size} programs` : `the ${within.size} ${work.name} programs`}`);
-  say($("work-title"), kind().name);
+  say($("scope").firstElementChild, state.work === "all" ? kind().name : `${kind().name}, ${work.name.toLowerCase()}`);
   for (const button of all("[data-measure]")) button.setAttribute("aria-pressed", button.dataset.measure === state.measure);
   for (const button of all("[data-against]")) button.setAttribute("aria-pressed", button.dataset.against === state.against);
   for (const button of all("[data-work]")) {
@@ -87,7 +86,7 @@ function draw() {
     button.closest("tr").classList.toggle("is-picked", button.dataset.work === state.work);
   }
 
-  const rows = all("#languages tbody tr"), notes = [];
+  const rows = all("#languages tbody tr");
   for (const row of rows) {
     const l = L[row.dataset.language], own = mean(l);
     row.mean = own ?? Infinity;
@@ -98,7 +97,7 @@ function draw() {
     }
     const track = row.querySelector(".track");
     track.classList.toggle("empty", own === null);
-    let wins = 0, of = 0;
+    let of = 0;
     all("i[data-p]", track).forEach((dot, p) => {
       const r = within.has(p) ? ratio(p, l) : null;
       dot.hidden = r === null;
@@ -107,18 +106,12 @@ function draw() {
       dot.className = [out && "gone", old(p, l) && "old", pinned === p && "on"].filter(Boolean).join(" ");
       dot.style.left = `${place(r).toFixed(2)}%`;
       of++;
-      if (r < 1 && !close(p, l)) wins++;
-      if (out && gone(p, l)) notes.push(D.notes.gone[`${D.languages[l].id} ${D.programs[p].url.split("/").at(-2)}`]);
     });
     if (own !== null) track.querySelector(".mean").style.left = `${place(own).toFixed(2)}%`;
     track.setAttribute("aria-label", `${D.languages[l].name}, ${of} programs. Left and right step through them.`);
-    say(row.querySelector("td.wins"), row.dataset.language === state.against || own === null ? "" : `${wins} of ${of}`);
   }
   rows.sort((a, b) => a.mean - b.mean);
   if (rows.some((row, i) => row !== row.parentNode.rows[i])) keep(() => rows[0].parentNode.append(...rows));
-
-  notes.push(...Object.values(D.notes.old));
-  $("notes").replaceChildren(...notes.map((text) => Object.assign(document.createElement("p"), { textContent: text })));
 
   // The kinds of work and the programs.
   for (const row of all("#kinds tr")) for (const cell of all("td", row)) {
@@ -132,7 +125,6 @@ function draw() {
     else cell.removeAttribute("aria-sort");
     cell.classList.toggle("base", sort === state.against);
   }
-  say($("about"), `${state.work === "all" ? "Every program." : `${work.name}: ${work.description}`} ${base}’s column is its own figure; the rest are multiples of it.`);
   const lines = all("#programs tr[data-p]");
   for (const row of lines) {
     const p = Number(row.dataset.p);
@@ -159,7 +151,7 @@ function draw() {
     return (state.sort === state.against ? median(p, L[state.sort]) : ratio(p, L[state.sort])) ?? (state.down ? -Infinity : Infinity);
   };
   lines.sort((a, b) => (key(a) - key(b)) * (state.down ? -1 : 1) || a.dataset.p - b.dataset.p);
-  if (lines.some((row, i) => row !== $("programs").rows[i + 1])) keep(() => $("programs").append(...lines));
+  if (lines.some((row, i) => row !== $("programs").rows[i])) keep(() => $("programs").append(...lines));
 }
 // Moving a row drops the focus inside it, so put it back.
 function keep(move) {
@@ -216,11 +208,11 @@ function show(p, l, mark, pin = false) {
   if (l === L[state.against]) lines.shift();
   else {
     lines.push(line(`${base}: ${written(own)}`));
-    if (close(p, l)) lines.push(line("Too close to call: the samples overlap."));
+    if (close(p, l)) lines.push(line("Too close to call"));
   }
-  if (gone(p, l)) lines.push(line("† Left out of the means."));
-  if (old(p, l)) lines.push(line("Measured before the source was last edited."));
-  if (pin) lines.push(Object.assign(line("The program and its code", "a"), { href: program.url }));
+  if (gone(p, l)) lines.push(line("† Worked out by the compiler"));
+  if (old(p, l)) lines.push(line("Edited since it was measured"));
+  if (pin) lines.push(Object.assign(line("Code", "a"), { href: program.url }));
   tip.replaceChildren(...lines);
   tip.classList.toggle("pinned", pin);
   tip.hidden = false;

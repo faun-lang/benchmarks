@@ -19,7 +19,6 @@ from bench import (
     BASELINE,
     COUNT,
     LANGUAGES,
-    LEFT_OUT,
     MARK,
     ORIGINS,
     PATTERNS,
@@ -187,36 +186,6 @@ def fastest_first(entries):
     return sorted(LANGUAGES, key=lambda language: means.get(language) or math.inf)
 
 
-def notes(languages, old, gone):
-    """What the main view says of a language whose programs were edited since
-    they were measured, by language, and of a program left out of a language's
-    means, by the two of them."""
-    old_notes = {}
-    for language in languages:
-        edits = sum(language in found for found in old.values())
-        if edits:
-            which = (
-                "programs were"
-                if edits == len(PROGRAMS)
-                else f"{edits} programs with hollow dots were"
-                if edits > 1
-                else "program with a hollow dot was"
-            )
-            old_notes[language] = (
-                f"{LANGUAGES[language]['name']}’s {which} edited after being measured, so "
-                f"{'these figures are' if edits > 1 else 'its figures are'} of the "
-                "earlier code."
-            )
-    gone_notes = {
-        f"{language} {program}": f"{MARK} {LANGUAGES[language]['name']} on {title_of(program)} is "
-        f"left out of its means: at least {LEFT_OUT} times faster than every other "
-        "language, so its compiler worked the program out ahead of time."
-        for program in gone
-        for language in gone[program]
-    }
-    return old_notes, gone_notes
-
-
 def view(entries, languages):
     """The main view as it is first drawn, run time against the baseline over
     every program, and the figures its script draws every other view from."""
@@ -250,14 +219,6 @@ def view(entries, languages):
     def language_row(language):
         found = ratios["time"].get(language, {})
         overall = mean("time", language, programs)
-        wins = sum(
-            ratio < 1
-            and not overlap(
-                spanned(entries[program][language], "time"),
-                spanned(entries[program][BASELINE], "time"),
-            )
-            for program, ratio in found.items()
-        )
         return {
             "id": language,
             "name": names[language],
@@ -277,7 +238,6 @@ def view(entries, languages):
                 for program in programs
             ],
             "mean": place(overall) if overall else None,
-            "wins": f"{wins} of {len(found)}" if found and language != BASELINE else "",
         }
 
     def program_cell(program, language):
@@ -295,7 +255,6 @@ def view(entries, languages):
             look = f"{look} long".strip()
         return {"language": language, "text": text, "class": look}
 
-    old_notes, gone_notes = notes(languages, old, gone)
     ticks = [
         step * 10.0**power
         for power in range(-4, 5)
@@ -334,7 +293,6 @@ def view(entries, languages):
             ]
             for name in MEASURES
         },
-        "notes": {"old": old_notes, "gone": gone_notes},
     }
     return {
         "measures": [
@@ -346,11 +304,11 @@ def view(entries, languages):
             {"at": place(tick), "text": f"{tick:g}", "one": tick == 1} for tick in ticks
         ],
         "languages": [language_row(language) for language in languages],
-        "notes": [*gone_notes.values(), *old_notes.values()],
         "kinds": [
             {
                 "id": kind["id"],
                 "name": kind["name"],
+                "description": kind["description"],
                 "count": len(kind["programs"]),
                 "cells": [
                     {
@@ -408,9 +366,7 @@ def program_rows(entries):
             cells.append(
                 {
                     "text": written(got[0], units),
-                    "times": ""
-                    if language == BASELINE or ratio is None
-                    else f"{multiple(ratio)}×{mark}",
+                    "times": "" if ratio is None else f"{multiple(ratio)}×{mark}",
                     "class": "close" if close else shade(ratio),
                 }
             )
@@ -418,6 +374,7 @@ def program_rows(entries):
             {
                 "name": LANGUAGES[language]["name"],
                 "baseline": language == BASELINE,
+                "edited": edited(entries[language]),
                 "cells": cells,
             }
         )
@@ -565,6 +522,7 @@ def data(results):
         "baseline": BASE,
         "preview": not results["guarded"] or results["sizes"] != "full",
         "measured": measured_dates(results),
+        "machine": results["machine"]["cpu"],
         "hardware": hardware(results),
         "compilers": [
             {
@@ -585,14 +543,7 @@ def data(results):
                 "origin": origin_shown(origin_of(program)),
                 "size": PROGRAMS[program].get(results["sizes"]),
                 "rows": program_rows(entries[program]),
-                "gone": bool(left_out(entries[program])),
                 "ran": ran_table(entries[program], languages),
-                "edited": [
-                    LANGUAGES[language]["name"]
-                    for language in languages
-                    if language in entries[program]
-                    and edited(entries[program][language])
-                ],
                 "sources": [
                     source(program, language)
                     for language in written_in(program, LANGUAGES)
@@ -608,9 +559,11 @@ def page(markdown, output, template, extra=None):
     the title, and its links to files lead to the repository."""
     heading, _, body = markdown.read_text().partition("\n")
     if template == "program.html":
-        # Its first paragraph says what it is, above the figures; the rest is
+        # Its first sentence says what it is, above the figures; the rest is
         # its specification.
-        body = body.replace("\n\n", "\n\n<!-- more -->\n\n", 1)
+        body = re.sub(
+            r"(?<=\.)\s+(?=[A-Z])", "\n\n<!-- more -->\n\n", body.lstrip(), count=1
+        )
     at = markdown.parent.relative_to(ROOT).as_posix()
     base = f"{REPOSITORY}/blob/main/" + ("" if at == "." else f"{at}/")
 
