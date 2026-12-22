@@ -1,0 +1,34 @@
+# Reverse-complement: write each DNA record as its strand's other half, back to front.
+
+codes = "ACGTUMRWSYKVHDBN".to_utf8().zip("TGCAAKYWSRMBDHVN".to_utf8())
+
+# Each byte's complement, and any other byte itself.
+complements : List(U8)
+complements = codes.fold(List.range(256).map(U8.wrap), |table, (code, other)|
+  table.set(code.to_nat(), other).set(code.to_ascii_lower().to_nat(), other))
+
+# Lines of sixty bases, the last perhaps shorter.
+lines : List(U8) -> List(List(U8))
+lines(bases) -> (
+  {complete, remainder} = bases.blocks(60)
+  if remainder.is_empty() then complete else complete.append(remainder)
+)
+
+reversed : (List(U8), List(U8)) -> List(U8)
+reversed(bases, table) -> bases.reverse().map(|base| table.get(base.to_nat()).ok_or(base))
+
+# Each record's header, and its bases reversed.
+records : (List(Str), List(U8)) -> List(Str)
+records([], _) -> []
+records([header, *rest], table) -> (
+  own = rest.keep_while(|line| !line.starts_with(">"))
+  bases = reversed(own.flat_map(.to_utf8()), table)
+  shown = lines(bases).map(|line| Str.from_ascii(line).ok_or(""))
+  [header, *shown.concat(records(rest.drop(own.size()), table))]
+)
+
+main!(host) -> (
+  host.stdin.read_lines!() is Ok(input) else return host.exit!(1)
+  host.print_lines!(records(input, complements))
+  host.exit!(0)
+)
