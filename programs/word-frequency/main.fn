@@ -10,8 +10,8 @@ in_word(byte) -> byte.is_ascii_letter() | byte >= 128
 words : (List(U8), List(Str)) -> List(Str)
 words([], found) -> found
 words(text, found) -> (
-  word = text.take_while(in_word)
-  rest = text.drop(word.len() + 1)
+  word = text.keep_while(in_word)
+  rest = text.drop(word.size() + 1)
   if word.is_empty() then words(rest, found)
   else words(rest, found.append(Str.from_utf8(word.map(.to_ascii_lower())).ok_or("")))
 )
@@ -21,7 +21,7 @@ words(text, found) -> (
 report : Map(Str, Nat) -> List(Str)
 report(counts) -> (
   entries = counts.to_list().sort_on(|(word, count)| (Reverse(count), word))
-  ["${entries.len()} words", *entries.take(20).map(|(word, count)| "${count}\t${word}")]
+  ["${entries.size()} words", *entries.keep(20).map(|(word, count)| "${count}\t${word}")]
 )
 
 main!(host) -> host.run_stdin!(|{stdin, *}| report(Map.counted(words(stdin, []))).join("\n"))

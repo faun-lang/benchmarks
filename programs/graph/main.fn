@@ -28,7 +28,7 @@ build(state, n) -> List.range(n * edges_per_vertex).fold((state, List.repeat([],
 
 # How many vertices `source` reaches, and their distances from it added together.
 search : (Graph, Nat) -> Search
-search(graph, source) -> spread(graph, List.repeat(False, graph.len()).set(source, True), [source], 0)
+search(graph, source) -> spread(graph, List.repeat(False, graph.size()).set(source, True), [source], 0)
 
 # The search onward from `frontier`, the vertices `steps` from the source.
 spread : (Graph, List(Bool), List(Nat), Nat) -> Search
@@ -36,7 +36,7 @@ spread(_, _, [], _) -> {reached: 0, total: 0}
 spread(graph, seen, frontier, steps) -> (
   (seen, next) = frontier.fold((seen, []), |found, vertex| graph.get(vertex).ok_or([]).fold(found, visit))
   rest = spread(graph, seen, next, steps + 1)
-  {reached: rest.reached + frontier.len(), total: rest.total + steps * frontier.len()}
+  {reached: rest.reached + frontier.size(), total: rest.total + steps * frontier.size()}
 )
 
 visit : ((List(Bool), List(Nat)), Nat) -> (List(Bool), List(Nat))
@@ -44,9 +44,9 @@ visit((seen, next), vertex) if seen.get(vertex) == Ok(False) then (seen.set(vert
 visit(found, _) -> found
 
 main!(host) -> (
-  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
+  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   (state, graph) = build(0, n)
-  (_, starts) = List.range(sources).map_accum(state, |state, _| random(state, n))
+  (_, starts) = List.range(sources).map_with_state(state, |state, _| random(state, n))
   starts.each!(|source| (
     search = search(graph, source)
     host.println!("${search.reached} ${search.total}")

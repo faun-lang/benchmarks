@@ -48,7 +48,7 @@ release(system, id) -> (updated(system, id, |task| {holding: False, *task}), Ok(
 send : (System, Packet) -> (System, Next)
 send(system, packet) -> (
   to = packet.task
-  had_none = system.tasks.get(to).map_ok(|task| task.input.is_empty()).ok_or(False)
+  had_none = system.tasks.get(to).map(|task| task.input.is_empty()).ok_or(False)
   system = updated(system, to, |task| {input: task.input.append({task: system.current, *packet}), *task})
   ({queued: system.queued + 1, *system}, Ok(if had_none then to.max(system.current) else system.current))
 )
@@ -61,10 +61,10 @@ idle(system, control, count)
 
 # Fills a work packet with the next four letters and sends it to the other handler.
 work : (System, Result(Packet, [Empty]), Nat, Nat) -> (System, Next)
-work(system, Err(_), _, _) -> wait(system)
+work(system, Error(_), _, _) -> wait(system)
 work(system, Ok(packet), destination, letter) -> (
   destination = if destination == handler_a then handler_b else handler_a
-  (letter, data) = packet.data.map_accum(letter, |letter, _| (
+  (letter, data) = packet.data.map_with_state(letter, |letter, _| (
     letter = letter % 26 + 1
     (letter, 'A'.to_nat() + letter - 1)
   ))
@@ -75,8 +75,8 @@ work(system, Ok(packet), destination, letter) -> (
 # on, and sends a work packet with no letters left back to the worker.
 handle : (System, Result(Packet, [Empty]), List(Packet), List(Packet)) -> (System, Next)
 handle(system, Ok(packet), works, devices)
-  if packet.is_work then handle(system, Err(Empty), works.append(packet), devices)
-  else handle(system, Err(Empty), works, devices.append(packet))
+  if packet.is_work then handle(system, Error(Empty), works.append(packet), devices)
+  else handle(system, Error(Empty), works, devices.append(packet))
 handle(system, _, [work, *works], devices) if work.datum == 4 then
   send(kept(system, Handler(works, devices)), work)
 handle(system, _, [work, *works], [device, *devices]) -> (
@@ -89,13 +89,13 @@ handle(system, _, works, devices) -> wait(kept(system, Handler(works, devices)))
 # Keeps a packet until the idler releases the device, then sends it back.
 device : (System, Result(Packet, [Empty]), Result(Packet, [Empty])) -> (System, Next)
 device(system, Ok(packet), _) -> hold(kept(system, Device(Ok(packet))))
-device(system, _, Ok(pending)) -> send(kept(system, Device(Err(Empty))), pending)
-device(system, _, Err(_)) -> wait(system)
+device(system, _, Ok(pending)) -> send(kept(system, Device(Error(Empty))), pending)
+device(system, _, Error(_)) -> wait(system)
 
 # A waiting task with a packet queued takes it and stops waiting.
 taken : Task -> (Result(Packet, [Empty]), Task)
 taken(task is {waiting: True, input: [packet, *input], *}) -> (Ok(packet), {waiting: False, input, *task})
-taken(task) -> (Err(Empty), task)
+taken(task) -> (Error(Empty), task)
 
 run : (System, Nat, Task) -> (System, Next)
 run(system, id, task) -> (
@@ -110,7 +110,7 @@ run(system, id, task) -> (
 )
 
 schedule : (System, Next) -> System
-schedule(system, Err(_)) -> system
+schedule(system, Error(_)) -> system
 schedule(system, Ok(id)) -> (
   system.tasks.get(id) is Ok(task) else return system
   if task.holding | (task.waiting & task.input.is_empty()) return schedule(system, id.checked_sub(1))
@@ -122,14 +122,14 @@ packets : (Nat, Nat, Bool) -> List(Packet)
 packets(count, task, is_work) -> List.repeat({task, is_work, datum: 0, data: [0, 0, 0, 0]}, count)
 
 main!(host) -> (
-  count = host.args!().get(1).and_then(Nat.from_utf8).ok_or(10000)
+  count = host.args!().get(1).try_map(Nat.from_utf8).ok_or(10000)
   tasks = [
     {waiting: False, holding: False, input: [], kind: Idler(1, U32.wrap(count))},
     {waiting: True, holding: False, input: packets(2, worker, True), kind: Worker(handler_a, 0)},
     {waiting: True, holding: False, input: packets(3, device_a, False), kind: Handler([], [])},
     {waiting: True, holding: False, input: packets(3, device_b, False), kind: Handler([], [])},
-    {waiting: True, holding: False, input: [], kind: Device(Err(Empty))},
-    {waiting: True, holding: False, input: [], kind: Device(Err(Empty))},
+    {waiting: True, holding: False, input: [], kind: Device(Error(Empty))},
+    {waiting: True, holding: False, input: [], kind: Device(Error(Empty))},
   ]
   system = schedule({tasks, current: idler, queued: 0, held: 0}, Ok(device_b))
   host.println!("${system.queued} ${system.held}")

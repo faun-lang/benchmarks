@@ -3,9 +3,9 @@
 encode : List(U8) -> Str
 encode([]) -> ""
 encode(text is [letter, *_]) -> (
-  run = text.take_while(|other| other == letter)
+  run = text.keep_while(|other| other == letter)
   first = Str.from_ascii([letter]).ok_or("")
-  "${first}${run.len()}${encode(text.drop(run.len()))}"
+  "${first}${run.size()}${encode(text.drop(run.size()))}"
 )
 
 main!(host) -> (

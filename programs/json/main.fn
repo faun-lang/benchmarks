@@ -10,7 +10,7 @@ is_space(byte) -> byte is (' ' | '\n' | '\r' | '\t')
 parse : List(U8) -> Result(Json, [Malformed])
 parse(text) -> (
   (json, rest) = value(text)?
-  rest.all(is_space) else return Err(Malformed)
+  rest.all(is_space) else return Error(Malformed)
   Ok(json)
 )
 
@@ -43,37 +43,37 @@ array(text, items) -> (
   text.drop_while(is_space) is (
     [',', *rest] then array(rest, items)
     [']', *rest] then Ok((Array(items), rest))
-    _ then Err(Malformed)
+    _ then Error(Malformed)
   )
 )
 
 # The rest of an object, `members` those before.
 object : (List(U8), List((Str, Json))) -> Parsed(Json)
 object(text, members) -> (
-  text.drop_while(is_space) is ['"', *text] else return Err(Malformed)
+  text.drop_while(is_space) is ['"', *text] else return Error(Malformed)
   (name, text) = string(text)?
-  text.drop_while(is_space) is [':', *text] else return Err(Malformed)
+  text.drop_while(is_space) is [':', *text] else return Error(Malformed)
   (item, text) = value(text)?
   members = members.append((name, item))
   text.drop_while(is_space) is (
     [',', *rest] then object(rest, members)
     ['}', *rest] then Ok((Object(members), rest))
-    _ then Err(Malformed)
+    _ then Error(Malformed)
   )
 )
 
 # A string after its opening quote.
 string : List(U8) -> Parsed(Str)
 string(text) -> (
-  bytes = text.take_while(|byte| byte != '"')
-  text.drop(bytes.len()) is ['"', *rest] else return Err(Malformed)
-  Ok((Str.from_utf8(bytes).err_as(Malformed)?, rest))
+  bytes = text.keep_while(|byte| byte != '"')
+  text.drop(bytes.size()) is ['"', *rest] else return Error(Malformed)
+  Ok((Str.from_utf8(bytes).error_as(Malformed)?, rest))
 )
 
 number : List(U8) -> Parsed(Json)
 number(text) -> (
-  digits = text.take_while(|byte| byte == '-' | byte.is_digit())
-  Ok((Number(Int.from_utf8(digits).err_as(Malformed)?), text.drop(digits.len())))
+  digits = text.keep_while(|byte| byte == '-' | byte.is_digit())
+  Ok((Number(Int.from_utf8(digits).error_as(Malformed)?), text.drop(digits.size())))
 )
 
 Totals = {values: Nat, bytes: Nat, sum: Int}
@@ -85,15 +85,15 @@ add(totals, json) -> (
   totals = {values: totals.values + 1, *totals}
   json is (
     Number(number) then {sum: totals.sum + number, *totals}
-    String(string) then {bytes: totals.bytes + string.len(), *totals}
+    String(string) then {bytes: totals.bytes + string.size(), *totals}
     Array(items) then items.fold(totals, add)
-    Object(members) then members.fold(totals, |totals, (name, item)| add({bytes: totals.bytes + name.len(), *totals}, item))
+    Object(members) then members.fold(totals, |totals, (name, item)| add({bytes: totals.bytes + name.size(), *totals}, item))
     _ then totals
   )
 )
 
 main!(host) -> (
-  runs = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1)
+  runs = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1)
   host.stdin.read_text!() is Ok(document) else return host.exit!(1)
   totals = List.range(runs).try_fold({values: 0, bytes: 0, sum: 0}, |totals, run| (
     json = parse("[${run},${document}]".to_utf8())?

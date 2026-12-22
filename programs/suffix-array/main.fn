@@ -10,11 +10,11 @@ next_random(state) -> (
 
 # Now and then a letter, and otherwise a copy of a stretch of the text so far.
 generate : (List(U8), Nat, U64) -> List(U8)
-generate(text, length, _) if text.len() >= length then text.take(length)
+generate(text, length, _) if text.size() >= length then text.keep(length)
 generate(text, length, state) -> (
   (state, r) = next_random(state)
-  if text.len() < 64 | r % 4 == 0 return generate(text.append('a' + U8.wrap(r / 4 % 4)), length, state)
-  from = ((r >> 32) % U64.wrap(text.len())).to_nat()
+  if text.size() < 64 | r % 4 == 0 return generate(text.append('a' + U8.wrap(r / 4 % 4)), length, state)
+  from = ((r >> 32) % U64.wrap(text.size())).to_nat()
   generate(copy(text, from, (8 + r / 16 % 56).to_nat()), length, state)
 )
 
@@ -26,8 +26,8 @@ copy(text, from, count) -> copy(text.append(text.get(from).ok_or(0)), from + 1, 
 sort_by_rank : (List(U32), List(U32), Nat) -> List(U32)
 sort_by_rank(order, rank, classes) -> (
   ends = rank.fold(List.repeat(U32.zero, classes), |counts, r| counts.update(r.to_nat(), |count| count + 1))
-    .trail(0, |total, count| total + count)
-  (_, sorted) = order.fold_right((ends, List.repeat(0, order.len())), |i, (ends, sorted)| (
+    .running_fold(0, |total, count| total + count)
+  (_, sorted) = order.fold_right((ends, List.repeat(0, order.size())), |i, (ends, sorted)| (
     r = rank.get(i.to_nat()).ok_or(0).to_nat()
     end = ends.get(r).ok_or(0) - 1
     (ends.set(r, end), sorted.set(end.to_nat(), i))
@@ -43,9 +43,9 @@ rank_after(rank, i, k) -> rank.get(i.to_nat() + k).ok_or(0)
 # first `k` and ranked from 1 in `rank`, until every rank differs.
 double : (List(U32), List(U32), Nat) -> List(U32)
 double(sa, rank, k) -> (
-  n = sa.len()
+  n = sa.size()
   # By the rank k further on: those past the end first, then in the order of sa.
-  order = List.range(n.min(k)).map(|i| U32.wrap(n - k + i)).concat(sa.filter(|i| i.to_nat() >= k).map(|i| U32.wrap(i.to_nat() - k)))
+  order = List.range(n.min(k)).map(|i| U32.wrap(n - k + i)).concat(sa.keep_if(|i| i.to_nat() >= k).map(|i| U32.wrap(i.to_nat() - k)))
   sa = sort_by_rank(order, rank, rank.get(sa.last().ok_or(0).to_nat()).ok_or(0).to_nat() + 1)
   first = sa.first().ok_or(0)
   (_, next) = sa.drop(1).fold((first, List.repeat(0, n).set(first.to_nat(), 1)), |(previous, next), i| (
@@ -58,7 +58,7 @@ double(sa, rank, k) -> (
 suffix_array : List(U8) -> List(U32)
 suffix_array(text) -> (
   rank = text.map(|letter| U32.wrap(letter))
-  double(sort_by_rank(List.range(text.len()).map(|i| U32.wrap(i)), rank, 256), rank, 1)
+  double(sort_by_rank(List.range(text.size()).map(|i| U32.wrap(i)), rank, 256), rank, 1)
 )
 
 # How far the suffixes at `i` and `j` agree from `length` on. They differ, so at most one runs off the end.
@@ -72,9 +72,9 @@ Prefixes = {length: Nat, sum: Nat, largest: Nat}
 # neighbour in `sa` than the suffix before it did.
 common_prefixes : (List(U8), List(U32)) -> Prefixes
 common_prefixes(text, sa) -> (
-  rank = sa.enumerate().fold(List.repeat(0, sa.len()), |rank, (r, i)| rank.set(i.to_nat(), r))
-  List.range(sa.len()).fold({length: 0, sum: 0, largest: 0}, |{length, sum, largest}, i| rank.get(i) is (
-    Ok(0) | Err(_) then {length: 0, sum, largest}
+  rank = sa.with_index().fold(List.repeat(0, sa.size()), |rank, (r, i)| rank.set(i.to_nat(), r))
+  List.range(sa.size()).fold({length: 0, sum: 0, largest: 0}, |{length, sum, largest}, i| rank.get(i) is (
+    Ok(0) | Error(_) then {length: 0, sum, largest}
     Ok(r) then (
       length = matching(text, i, sa.get(r - 1).ok_or(0).to_nat(), length)
       {length: length - 1, sum: sum + length, largest: largest.max(length)}
@@ -83,7 +83,7 @@ common_prefixes(text, sa) -> (
 )
 
 main!(host) -> (
-  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
+  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   text = generate([], n, 0)
   sa = suffix_array(text)
   {sum, largest, *} = common_prefixes(text, sa)

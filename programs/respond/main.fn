@@ -23,8 +23,8 @@ below(state, n) -> (
 
 random_text : (U64, List(U8), Nat) -> (U64, Str)
 random_text(state, chars, length) -> (
-  (state, picked) = List.range(length).map_accum(state, |state, _| (
-    (state, i) = below(state, chars.len())
+  (state, picked) = List.range(length).map_with_state(state, |state, _| (
+    (state, i) = below(state, chars.size())
     (state, chars.get(i).ok_or(' '))
   ))
   (state, Str.from_ascii(picked).ok_or(""))
@@ -45,7 +45,7 @@ request(state) -> (
   (state, length) = below(state, 8)
   (state, user) = random_text(state, name_chars, 3 + length)
   (state, count) = below(state, 8)
-  (state, items) = List.range(1 + count).map_accum(state, |state, _| item(state))
+  (state, items) = List.range(1 + count).map_with_state(state, |state, _| item(state))
   (state, {id, user, items})
 )
 
@@ -67,11 +67,11 @@ fnv : (U64, List(U8)) -> U64
 fnv(hash, bytes) -> bytes.fold(hash, |hash, byte| (hash ^ U64.of_u8(byte)) * 0x100000001b3)
 
 main!(host) -> (
-  requests = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
+  requests = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   (_, bytes, hash) = List.range(requests).fold((U64.zero, 0, U64.wrap(0xcbf29ce484222325)), |(state, bytes, hash), _| (
     (state, response) = request(state)
     json = to_json(response).to_utf8()
-    (state, bytes + json.len(), fnv(hash, json))
+    (state, bytes + json.size(), fnv(hash, json))
   ))
   host.println!("${bytes}")
   host.println!("${hash}")

@@ -12,7 +12,7 @@ Image : {pixels: List(F64), width: Nat}.(
   at : (Image, Nat, Nat) -> F64
   at(image, x, y) -> (
     width = image.width
-    image.pixels.get(y.min(image.pixels.len() / width - 1) * width + x.min(width - 1)).ok_or(0.0)
+    image.pixels.get(y.min(image.pixels.size() / width - 1) * width + x.min(width - 1)).ok_or(0.0)
   )
 )
 
@@ -25,7 +25,7 @@ mix(state) -> (
 )
 
 whole : F64 -> Nat
-whole(x) -> x.integer_part().and_then(Nat.from_int).ok_or(0)
+whole(x) -> x.integer_part().try_map(Nat.from_int).ok_or(0)
 
 # The other coarse pixel that fine pixel `i` lies between: the next for an odd `i`, the one before for an even one.
 far : Nat -> Nat
@@ -64,7 +64,7 @@ upsample(image, n) -> (
 )
 
 gaussian : Image -> List(Image)
-gaussian(image) -> [image, *List.range(depth - 1).trail(image, |image, _| downsample(image))]
+gaussian(image) -> [image, *List.range(depth - 1).running_fold(image, |image, _| downsample(image))]
 
 # Each level of the Gaussian pyramid less the next level up, stretched to its size; the last level as it is.
 laplacian : List(Image) -> List(Image)
@@ -95,10 +95,10 @@ collapse(pyramid) -> (
 )
 
 main!(host) -> (
-  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1024)
+  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1024)
   gray = Image({width: n, pixels: List.range(n * n)
-    .trail(U64.wrap(42), |state, _| state + 0x9e3779b97f4a7c15)
-    .enumerate()
+    .running_fold(U64.wrap(42), |state, _| state + 0x9e3779b97f4a7c15)
+    .with_index()
     .map(|(i, state)| (
       noise = F64.round_of_nat((mix(state) >> 11).to_nat()) / 9007199254740992.0
       0.75 * (F64.round_of_nat(i % n + i / n) / F64.round_of_nat(2 * n)) + 0.25 * noise
@@ -111,7 +111,7 @@ main!(host) -> (
   ))
 
   input = gaussian(gray)
-  empty = input.map(|image| List.repeat(0.0, image.pixels.len()))
+  empty = input.map(|image| List.repeat(0.0, image.pixels.size()))
   output = List.range(levels).fold(empty, |output, k| (
     processed = gray.pixels.map(|value| value + remap.get(whole(value * F64.round_of_nat(levels - 1) * 256.0) + 256 * (levels - 1 - k)).ok_or(0.0))
     details = laplacian(gaussian(Image({pixels: processed, width: n})))

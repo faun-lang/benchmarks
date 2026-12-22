@@ -3,7 +3,7 @@
 # A row holds how far the letters of `from` so far are from each beginning
 # of `to`, the empty one first.
 distance : (List(U8), List(U8)) -> Nat
-distance(from, to) -> from.fold(List.range(to.len() + 1), |row, letter| next(row, letter, to))
+distance(from, to) -> from.fold(List.range(to.size() + 1), |row, letter| next(row, letter, to))
   .last().ok_or(0)
 
 next : (List(Nat), U8, List(U8)) -> List(Nat)

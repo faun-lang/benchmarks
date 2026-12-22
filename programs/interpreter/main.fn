@@ -22,7 +22,7 @@ Expr : [
   # bodies of every function it can call.
   evaluate : (Expr, List(U64), List(Expr)) -> Result(U64, Problem)
   evaluate(Number(number), _, _) -> Ok(number)
-  evaluate(Argument(index), arguments, _) -> arguments.get(index).err_as(MissingArgument)
+  evaluate(Argument(index), arguments, _) -> arguments.get(index).error_as(MissingArgument)
   evaluate(If(condition, then_, else_), arguments, bodies) ->
     if condition.evaluate(arguments, bodies)? != 0 then then_.evaluate(arguments, bodies)
     else else_.evaluate(arguments, bodies)
@@ -30,7 +30,7 @@ Expr : [
     Ok(operator.apply(a.evaluate(arguments, bodies)?, b.evaluate(arguments, bodies)?))
   evaluate(Call(function, parts), arguments, bodies) -> (
     values = parts.try_map(.evaluate(arguments, bodies))?
-    bodies.get(function).err_as(MissingFunction)?.evaluate(values, bodies)
+    bodies.get(function).error_as(MissingFunction)?.evaluate(values, bodies)
   )
 )
 
@@ -41,12 +41,12 @@ Program : List(Expr).(
 
   # What the last function defined returns for `n`.
   run : (Program, U64) -> Result(U64, Problem)
-  run(Program(bodies), n) -> bodies.last().err_as(NoFunctions)?.evaluate([n], bodies)
+  run(Program(bodies), n) -> bodies.last().error_as(NoFunctions)?.evaluate([n], bodies)
 )
 
 tokens : Str -> List(Str)
 tokens(source) -> source.split("(").join(" ( ").split(")").join(" ) ")
-  .split("\n").join(" ").split(" ").filter(|token| !token.is_empty())
+  .split("\n").join(" ").split(" ").keep_if(|token| !token.is_empty())
 
 # The bodies of every function defined, in order. A body can call its own
 # function and those before it, which `functions` names.
@@ -54,15 +54,15 @@ definitions : (List(Str), List(Str), List(Expr)) -> Result(List(Expr), Problem)
 definitions([], _, bodies) -> Ok(bodies)
 definitions(["(", "def", name, "(", *rest], functions, bodies) -> (
   functions = functions.append(name)
-  parameters = rest.take_while(|token| token != ")")
-  (body, rest) = expr(rest.drop(parameters.len() + 1), functions, parameters)?
+  parameters = rest.keep_while(|token| token != ")")
+  (body, rest) = expr(rest.drop(parameters.size() + 1), functions, parameters)?
   rest is (
     [")", *rest] then definitions(rest, functions, bodies.append(body))
-    [token, *_] then Err(UnexpectedToken(token))
-    [] then Err(UnexpectedEnd)
+    [token, *_] then Error(UnexpectedToken(token))
+    [] then Error(UnexpectedEnd)
   )
 )
-definitions([token, *_], _, _) -> Err(UnexpectedToken(token))
+definitions([token, *_], _, _) -> Error(UnexpectedToken(token))
 
 # The expression `tokens` starts with, and the tokens after it.
 expr : (List(Str), List(Str), List(Str)) -> Result((Expr, List(Str)), Problem)
@@ -72,9 +72,9 @@ expr(["(", head, *rest], functions, parameters) -> (
 )
 expr([token, *rest], _, parameters) -> U64.from_str(token) is (
   Ok(number) then Ok((Number(number), rest))
-  Err(_) then Ok((Argument(found(parameters, token)?), rest))
+  Error(_) then Ok((Argument(found(parameters, token)?), rest))
 )
-expr([], _, _) -> Err(UnexpectedEnd)
+expr([], _, _) -> Error(UnexpectedEnd)
 
 # The expressions up to a closing parenthesis, and the tokens after it.
 exprs : (List(Str), List(Str), List(Str), List(Expr)) -> Result((List(Expr), List(Str)), Problem)
@@ -91,16 +91,16 @@ applied("-", [a, b], _) -> Ok(Binary(Subtract, a, b))
 applied("*", [a, b], _) -> Ok(Binary(Multiply, a, b))
 applied("%", [a, b], _) -> Ok(Binary(Remainder, a, b))
 applied("<", [a, b], _) -> Ok(Binary(Less, a, b))
-applied(head, _, _) if ["if", "+", "-", "*", "%", "<"].contains(head) then Err(WrongOperands(head))
+applied(head, _, _) if ["if", "+", "-", "*", "%", "<"].contains(head) then Error(WrongOperands(head))
 applied(name, parts, functions) -> Ok(Call(found(functions, name)?, parts))
 
 found : (List(Str), Str) -> Result(Nat, Problem)
-found(names, name) -> names.find_index(|known| known == name).err_as(UnknownName(name))
+found(names, name) -> names.find_index(|known| known == name).error_as(UnknownName(name))
 
 main!(host) -> (
-  n = host.args!().get(1).and_then(U64.from_utf8).ok_or(1)
+  n = host.args!().get(1).try_map(U64.from_utf8).ok_or(1)
   host.stdin.read_text!() is Ok(source) else return host.exit!(1)
-  Program.from_str(source).and_then(.run(n)) is Ok(result) else return host.exit!(1)
+  Program.from_str(source).try_map(.run(n)) is Ok(result) else return host.exit!(1)
   host.println!("${result}")
   host.exit!(0)
 )

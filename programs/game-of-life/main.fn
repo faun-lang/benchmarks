@@ -5,17 +5,17 @@ Grid = List(List(Bool))
 # Whether there is life at a place, which may be past an edge.
 is_alive : (Grid, Nat, Nat) -> Bool
 is_alive(grid, x, y) -> (
-  row = grid.get(y % grid.len()).ok_or([])
-  row.get(x % row.len()).ok_or(False)
+  row = grid.get(y % grid.size()).ok_or([])
+  row.get(x % row.size()).ok_or(False)
 )
 
 # The neighbours of a cell, by how far they are from the one above its left.
 around = [(0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2)]
 
 next : Grid -> Grid
-next(grid) -> grid.enumerate().map(|(y, row)| row.enumerate().map(|(x, cell)| (
-  left = x + row.len() - 1
-  above = y + grid.len() - 1
+next(grid) -> grid.with_index().map(|(y, row)| row.with_index().map(|(x, cell)| (
+  left = x + row.size() - 1
+  above = y + grid.size() - 1
   around.count(|(dx, dy)| is_alive(grid, left + dx, above + dy)) is (
     2 then cell
     3 then True
@@ -30,7 +30,7 @@ show : Grid -> Str
 show(grid) -> grid.map(|row| row.map(|cell| if cell then "#" else ".").join("")).join("\n")
 
 main!(host) -> (
-  generations = host.args!().get(1).and_then(Nat.from_utf8).ok_or(0)
+  generations = host.args!().get(1).try_map(Nat.from_utf8).ok_or(0)
   host.stdin.read_text!() is Ok(pattern) else return host.exit!(1)
   host.println!(show(generations.times(parse(pattern), next)))
   host.exit!(0)

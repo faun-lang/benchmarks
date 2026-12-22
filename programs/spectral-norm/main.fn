@@ -7,7 +7,7 @@ entry(i, j) -> 1.0 / ((i + j) * (i + j + 1.0) * 0.5 + i + 1.0)
 
 # `u` times the matrix whose entries `at` gives by row and column.
 times : (List(F64), (F64, F64) -> F64) -> List(F64)
-times(u, at) -> List.range(u.len()).map(|i| (
+times(u, at) -> List.range(u.size()).map(|i| (
   row = F64.round_of_nat(i)
   (_, sum) = u.fold((0.0, 0.0), |(column, sum), x| (column + 1.0, sum + at(row, column) * x))
   sum
@@ -28,7 +28,7 @@ norm(n) -> (
 )
 
 main!(host) -> (
-  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(100)
+  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(100)
   host.println!(norm(n).to_fixed(9))
   host.exit!(0)
 )

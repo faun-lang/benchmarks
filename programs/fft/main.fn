@@ -23,9 +23,9 @@ next_reversed(j, bit) -> j ^ bit
 
 # Each element from `i` on swapped with the one at `i` with its bits reversed, `j` being `i - 1` reversed.
 reorder : (List(Complex), Nat, Nat) -> List(Complex)
-reorder(x, i, _) if i >= x.len() then x
+reorder(x, i, _) if i >= x.size() then x
 reorder(x, i, j) -> (
-  j = next_reversed(j, x.len() >> 1)
+  j = next_reversed(j, x.size() >> 1)
   reorder(if i < j then x.swap(i, j) else x, i + 1, j)
 )
 
@@ -39,12 +39,12 @@ butterflies(x, k, end, half, w, turn) -> (
 )
 
 stages : (List(Complex), Nat) -> List(Complex)
-stages(x, len) if len > x.len() then x
+stages(x, len) if len > x.size() then x
 stages(x, len) -> (
   angle = -2.0 * F64.pi / F64.round_of_nat(len)
   turn = Complex.of(angle.cos(), angle.sin())
   half = len / 2
-  x = List.range(x.len() / len).fold(x, |x, block| butterflies(x, block * len, block * len + half, half, Complex.of(1.0, 0.0), turn))
+  x = List.range(x.size() / len).fold(x, |x, block| butterflies(x, block * len, block * len + half, half, Complex.of(1.0, 0.0), turn))
   stages(x, len * 2)
 )
 
@@ -58,7 +58,7 @@ signal(pass) -> List.range(262144).map(|i| Complex.of(
 ))
 
 main!(host) -> (
-  passes = host.args!().get(1).and_then(Nat.from_utf8).ok_or(12)
+  passes = host.args!().get(1).try_map(Nat.from_utf8).ok_or(12)
   sum = List.range(passes).fold(zero, |sum, pass| fft(signal(pass)).step_by(17).fold(sum, |sum, c| sum + c))
   host.println!("${sum.re.to_fixed(6)} ${sum.im.to_fixed(6)}")
   host.exit!(0)

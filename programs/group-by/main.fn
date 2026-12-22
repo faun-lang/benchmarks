@@ -6,7 +6,7 @@ Purchase = {customer: Str, item: Str, cents: Nat}
 
 parse : Str -> Result(Purchase, [Malformed])
 parse(line) -> (
-  line.split(" ") is [customer, item, cents] else return Err(Malformed)
+  line.split(" ") is [customer, item, cents] else return Error(Malformed)
   Ok({customer, item, cents: Nat.from_str(cents)?})
 )
 
@@ -14,13 +14,13 @@ spending : List(Purchase) -> List(Str)
 spending(purchases) -> Map.grouped(purchases, .customer).to_list()
   .map(|(customer, bought)| (bought.map(.cents).sum(), customer))
   .sort_on(|(cents, customer)| (Reverse(cents), customer))
-  .take(3)
+  .keep(3)
   .map(|(cents, customer)| "${customer} spent ${cents}")
 
 lengths : List(Purchase) -> List(Str)
-lengths(purchases) -> Map.grouped(purchases, .item.len()).to_list()
+lengths(purchases) -> Map.grouped(purchases, .item.size()).to_list()
   .sort_on(|(length, _)| length)
-  .map(|(length, bought)| "${bought.len()} items of ${length} letters")
+  .map(|(length, bought)| "${bought.size()} items of ${length} letters")
 
 main!(host) -> (
   host.stdin.read_lines!() is Ok(lines) else return host.exit!(1)

@@ -35,7 +35,7 @@ put : (Bits, U64, Nat) -> Bits
 put({words, length}, value, width) -> (
   free = 64 - (length % 64).to_nat()
   words = if free == 64 then words.append(0) else words
-  last = words.len() - 1
+  last = words.size() - 1
   if width <= free return {words: words.update(last, |word| word | (value << (free - width))), length: length + U64.wrap(width)}
   words = words.update(last, |word| word | (value >> (width - free))).append(value << (64 - (width - free)))
   {words, length: length + U64.wrap(width)}
@@ -120,7 +120,7 @@ decompress : (List(U64), Nat) -> List(Sample)
 decompress(words, n) -> (
   first = {time: get(words, 0, 64), value: F64.of_bits(get(words, 64, 64))}
   start = {position: 128, previous: first, delta: U64.zero, window: {leading: 0, trailing: 0}}
-  (_, rest) = List.range(n - 1).map_accum(start, |{position, previous, delta, window}, _| (
+  (_, rest) = List.range(n - 1).map_with_state(start, |{position, previous, delta, window}, _| (
     (d, position) = get_delta(words, position)
     delta = delta + d
     (x, position, window) = get_xor(words, position, window)
@@ -131,8 +131,8 @@ decompress(words, n) -> (
 )
 
 main!(host) -> (
-  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1)
-  (_, samples) = List.range(n).map_accum({state: U64.zero, time: U64.wrap(1700000000), eighths: Int.of_nat(80000)}, |generator, _| next_sample(generator))
+  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1)
+  (_, samples) = List.range(n).map_with_state({state: U64.zero, time: U64.wrap(1700000000), eighths: Int.of_nat(80000)}, |generator, _| next_sample(generator))
   bits = compress(samples)
   restored = decompress(bits.words, n)
   if restored != samples return host.exit!(1)

@@ -37,8 +37,8 @@ sixteenths : F64 -> Int
 sixteenths(value) -> (value * 16.0).integer_part().ok_or(0)
 
 main!(host) -> (
-  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
-  (_, particles) = List.range(n).map_accum(42, |state, _| (
+  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
+  (_, particles) = List.range(n).map_with_state(42, |state, _| (
     (state, r) = next_random(state)
     (state, particle(r))
   ))

@@ -18,22 +18,22 @@ fits(board, at, digit) -> (
 solve : Board -> Result(Board, [NoSolution])
 solve(board) -> board.find_index(|cell| cell == '0') is (
   Ok(at) then attempt(board, at, digits)
-  Err(_) then Ok(board)
+  Error(_) then Ok(board)
 )
 
 # The board solved with one of `choices` at `at`, the first that leads there.
 attempt : (Board, Nat, List(U8)) -> Result(Board, [NoSolution])
-attempt(_, _, []) -> Err(NoSolution)
+attempt(_, _, []) -> Error(NoSolution)
 attempt(board, at, [digit, *rest]) if fits(board, at, digit) then solve(board.set(at, digit)) is (
   Ok(solved) then Ok(solved)
-  Err(_) then attempt(board, at, rest)
+  Error(_) then attempt(board, at, rest)
 )
 attempt(board, at, [_, *rest]) -> attempt(board, at, rest)
 
 solution : Str -> Str
 solution(puzzle) -> solve(puzzle.to_utf8()) is (
   Ok(board) then Str.from_ascii(board).ok_or("")
-  Err(_) then "no solution"
+  Error(_) then "no solution"
 )
 
 main!(host) -> (

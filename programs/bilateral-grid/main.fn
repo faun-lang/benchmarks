@@ -18,7 +18,7 @@ next_random(state) -> (
 # The intensities of an image `n` across, row after row.
 image : Nat -> List(Nat)
 image(n) -> (
-  (_, pixels) = List.range(n * n).map_accum(42, |state, i| (
+  (_, pixels) = List.range(n * n).map_with_state(42, |state, i| (
     (state, noise) = next_random(state)
     (x, y) = (i % n, i / n)
     square = (x / 32 + y / 32) % 2 * 128
@@ -32,7 +32,7 @@ image(n) -> (
 splat : (List(Nat), Nat, Nat) -> (List(F64), List(F64))
 splat(pixels, n, width) -> (
   empty = List.repeat(0.0, width * width * depth)
-  pixels.enumerate().fold((empty, empty), |(sums, counts), (i, k)| (
+  pixels.with_index().fold((empty, empty), |(sums, counts), (i, k)| (
     (x, y) = (i % n, i / n)
     at = ((y + cell / 2) / cell * width + (x + cell / 2) / cell) * depth + (k + levels / 2) / levels
     (sums.update(at, |sum| sum + F64.round_of_nat(k)), counts.update(at, |count| count + 1.0))
@@ -45,9 +45,9 @@ weights = [1.0, 4.0, 6.0, 4.0, 1.0]
 # along the axis are `stride` apart and it is `extent` long; cells past its
 # ends count as zero.
 blur : (List(F64), Nat, Nat) -> List(F64)
-blur(grid, stride, extent) -> List.range(grid.len()).map(|i| (
+blur(grid, stride, extent) -> List.range(grid.size()).map(|i| (
   at = i / stride % extent
-  weights.enumerate().fold(0.0, |sum, (k, weight)|
+  weights.with_index().fold(0.0, |sum, (k, weight)|
     if at + k >= 2 & at + k < extent + 2 then sum + weight * grid.get(i + k * stride - 2 * stride).ok_or(0.0) else sum
   )
 ))
@@ -74,12 +74,12 @@ sample(grid, width, x, y, k) -> (
 )
 
 main!(host) -> (
-  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1024)
+  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1024)
   width = n / cell + 2
   pixels = image(n)
   (sums, counts) = splat(pixels, n, width)
   (sums, counts) = (blur_grid(sums, width), blur_grid(counts, width))
-  (total, change) = pixels.enumerate().fold((0, 0), |(total, change), (i, k)| (
+  (total, change) = pixels.with_index().fold((0, 0), |(total, change), (i, k)| (
     (x, y) = (i % n, i / n)
     smoothed = sample(sums, width, x, y, k) / sample(counts, width, x, y, k)
     rounded = (smoothed + 0.5).integer_part().ok_or(0)

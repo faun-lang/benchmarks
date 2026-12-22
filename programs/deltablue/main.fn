@@ -82,7 +82,7 @@ with_direction(planner, c, direction) -> {constraints: planner.constraints.updat
 detach : (Planner, Nat) -> Planner
 detach(planner, c) -> (
   planner = ends(constraint(planner, c)).fold(planner, |planner, v| with_variable(planner, v, |x| {
-    constraints: x.constraints.filter(|d| d != c),
+    constraints: x.constraints.keep_if(|d| d != c),
     determined_by: if x.determined_by is By(==c) then Free else x.determined_by,
     *x,
   }))
@@ -139,7 +139,7 @@ recalculate(planner, c) -> (
 consumers : (Planner, Nat) -> List(Nat)
 consumers(planner, v) -> (
   x = variable(planner, v)
-  x.constraints.filter(|c| !(x.determined_by is By(==c)) & is_satisfied(planner, c))
+  x.constraints.keep_if(|c| !(x.determined_by is By(==c)) & is_satisfied(planner, c))
 )
 
 # Works out the strengths downstream of a constraint just satisfied.
@@ -147,7 +147,7 @@ propagate : (Planner, List(Nat), Nat) -> Result(Planner, Problem)
 propagate(planner, [], _) -> Ok(planner)
 propagate(planner, [*todo, c], mark) -> (
   out = output(constraint(planner, c))
-  if variable(planner, out).mark == mark return Err(Cycle)
+  if variable(planner, out).mark == mark return Error(Cycle)
   planner = recalculate(planner, c)
   propagate(planner, todo.concat(consumers(planner, out)), mark)
 )
@@ -158,7 +158,7 @@ satisfy(planner, c, mark) -> (
   direction = choose(planner, c, mark)
   planner = with_direction(planner, c, direction)
   constraint = constraint(planner, c)
-  if direction is Neither return (if constraint.strength == required then Err(Unsatisfiable) else Ok((planner, Free)))
+  if direction is Neither return (if constraint.strength == required then Error(Unsatisfiable) else Ok((planner, Free)))
   planner = inputs(constraint).fold(planner, |planner, v| with_mark(planner, v, mark))
   out = output(constraint)
   overridden = variable(planner, out).determined_by
@@ -199,7 +199,7 @@ remove(planner, c) -> (
 loosen : (Planner, List(Nat), List(Nat)) -> (Planner, List(Nat))
 loosen(planner, [], unsatisfied) -> (planner, unsatisfied)
 loosen(planner, [*todo, v], unsatisfied) -> (
-  unsatisfied = unsatisfied.concat(variable(planner, v).constraints.filter(|d| !is_satisfied(planner, d)))
+  unsatisfied = unsatisfied.concat(variable(planner, v).constraints.keep_if(|d| !is_satisfied(planner, d)))
   consumers = consumers(planner, v)
   planner = consumers.fold(planner, recalculate)
   loosen(planner, todo.concat(consumers.map(|d| output(constraint(planner, d)))), unsatisfied)
@@ -207,7 +207,7 @@ loosen(planner, [*todo, v], unsatisfied) -> (
 
 constrain : (Planner, Constraint) -> Result(Planner, Problem)
 constrain(planner, constraint) -> (
-  c = planner.constraints.len()
+  c = planner.constraints.size()
   planner = {constraints: planner.constraints.append(constraint), *planner}
   planner = ends(constraint).fold(planner, |planner, v| with_variable(planner, v, |x| {constraints: x.constraints.append(c), *x}))
   add(planner, c)
@@ -241,7 +241,7 @@ run(planner, planned) -> planned.fold(planner, execute)
 # Sets `v` to `value` ten times through an edit constraint, and lets it go.
 change : (Planner, Nat, Int) -> Result(Planner, Problem)
 change(planner, v, value) -> (
-  edit = planner.constraints.len()
+  edit = planner.constraints.size()
   planner = constrain(planner, new_constraint(Edit, preferred, v, v))?
   (planner, planned) = make_plan(planner, edit)
   planner = List.range(10).fold(planner, |planner, _| run(with_value(planner, v, value), planned))
@@ -254,7 +254,7 @@ chain(n) -> (
   planner = {variables: List.repeat(new_variable(0), n + 1), constraints: [], marks: 1}
   planner = List.range(n).try_fold(planner, |planner, i| constrain(planner, new_constraint(Equality, required, i, i + 1)))?
   planner = constrain(planner, new_constraint(Stay, strong_default, n, n))?
-  edit = planner.constraints.len()
+  edit = planner.constraints.size()
   planner = constrain(planner, new_constraint(Edit, preferred, 0, 0))?
   (planner, planned) = make_plan(planner, edit)
   planner = List.range(100).fold(planner, |planner, i| run(with_value(planner, 0, Int.of_nat(i)), planned))
@@ -289,11 +289,11 @@ projection(n) -> (
 )
 
 main!(host) -> (
-  n = host.args!().get(1).and_then(Nat.from_utf8).ok_or(100)
+  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(100)
   [chain(n), projection(n)].each!(|result| host.println!(result is (
     Ok(line) then line
-    Err(Cycle) then "a cycle of constraints"
-    Err(Unsatisfiable) then "a required constraint left unsatisfied"
+    Error(Cycle) then "a cycle of constraints"
+    Error(Unsatisfiable) then "a required constraint left unsatisfied"
   )))
   host.exit!(0)
 )

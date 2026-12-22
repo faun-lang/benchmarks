@@ -6,19 +6,19 @@ in_stock : Str -> Result(Nat, [UnknownItem(Str)])
 in_stock("apple") -> Ok(50)
 in_stock("banana") -> Ok(80)
 in_stock("cherry") -> Ok(100)
-in_stock(item) -> Err(UnknownItem(item))
+in_stock(item) -> Error(UnknownItem(item))
 
 number : Str -> Result(Nat, [NotANumber(Str)])
-number(text) -> Nat.from_str(text).err_as(NotANumber(text))
+number(text) -> Nat.from_str(text).error_as(NotANumber(text))
 
 # Its errors are whatever its steps' are, and its own two.
 price : Str -> Result(Nat, _)
 price(order) -> (
-  order.split(" ") is [item, quantity, each] else return Err(Malformed)
+  order.split(" ") is [item, quantity, each] else return Error(Malformed)
   stock = in_stock(item)?
   quantity = number(quantity)?
   each = number(each)?
-  if quantity > stock then Err(OutOfStock(item)) else Ok(quantity * each)
+  if quantity > stock then Error(OutOfStock(item)) else Ok(quantity * each)
 )
 
 explain : [Malformed, NotANumber(Str), OutOfStock(Str), UnknownItem(Str)] -> Str
@@ -30,16 +30,16 @@ explain(UnknownItem(item)) -> "no such item as ${item}"
 report : List(Str) -> List(Str)
 report(orders) -> (
   prices = orders.map(price)
-  problems = prices.enumerate().flat_map(|(at, priced)| priced is (
+  problems = prices.with_index().flat_map(|(at, priced)| priced is (
     Ok(_) then []
-    Err(error) then ["order ${at + 1}: ${explain(error)}"]
+    Error(error) then ["order ${at + 1}: ${explain(error)}"]
   ))
   problems.append("total ${prices.map(.ok_or(0)).sum()}")
 )
 
 main!(host) -> (
   args = host.args!()
-  args.get(1).and_then(Str.from_utf8) is Ok(path) else return fail!(host, "path must be UTF-8")
+  args.get(1).try_map(Str.from_utf8) is Ok(path) else return fail!(host, "path must be UTF-8")
   host.files.open!(path, Read) is Ok(file) else return fail!(host, "can't open ${path}")
   reading = file.read_lines!()
   # The file is closed whether or not it could be read.

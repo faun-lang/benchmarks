@@ -4,22 +4,22 @@
 column : (List(List(Str)), Nat) -> Result(List(F64), [Malformed])
 column(rows, at) -> rows
   .map(|fields| fields.get(at).ok_or(""))
-  .filter(|field| field != "")
+  .keep_if(|field| field != "")
   .try_map(F64.from_str)
 
 describe : (Str, List(F64)) -> Str
 describe(name, values) -> (
-  count = F64.round_of_nat(values.len())
+  count = F64.round_of_nat(values.size())
   mean = values.sum() / count
   sd = (values.map(|value| (value - mean) * (value - mean)).sum() / count).sqrt()
-  "${name} mean ${mean.to_fixed(3)} sd ${sd.to_fixed(3)} of ${values.len()}"
+  "${name} mean ${mean.to_fixed(3)} sd ${sd.to_fixed(3)} of ${values.size()}"
 )
 
 main!(host) -> (
   host.stdin.read_lines!() is Ok([header, *lines]) else return host.exit!(1)
   names = header.split(",").drop(2)
   rows = lines.map(|line| line.split(",").drop(2))
-  List.range(names.len()).try_map(|at| column(rows, at)) is Ok(columns) else return host.exit!(1)
+  List.range(names.size()).try_map(|at| column(rows, at)) is Ok(columns) else return host.exit!(1)
   host.print_lines!(names.zip(columns).map(|(name, values)| describe(name, values)))
   host.exit!(0)
 )

@@ -21,7 +21,7 @@ letter(bits) -> bits is (
 # The bases of the record that `>THREE` starts.
 third : List(Str) -> List(U64)
 third(lines) -> lines.drop_while(|line| !line.starts_with(">THREE")).drop(1)
-  .take_while(|line| !line.starts_with(">"))
+  .keep_while(|line| !line.starts_with(">"))
   .flat_map(.to_utf8().map(code))
 
 # Each run of `k` bases is keyed by its bases, two bits each.
@@ -46,7 +46,7 @@ run(key, k) -> (
 # The most frequent first, and those as frequent in order of their bases.
 frequencies : (List(U64), Nat) -> List(Str)
 frequencies(sequence, k) -> (
-  total = F64.round_of_nat(sequence.len() - k + 1)
+  total = F64.round_of_nat(sequence.size() - k + 1)
   count(sequence, k).to_list().sort_on(|(key, count)| (Reverse(count), key)).map(|(key, count)| (
     share = 100.0 * F64.of_u32(count) / total
     "${run(key, k)} ${share.to_fixed(3)}"
@@ -56,7 +56,7 @@ frequencies(sequence, k) -> (
 occurrences : (List(U64), Str) -> Str
 occurrences(sequence, bases) -> (
   key = bases.to_utf8().fold(0, |key, base| key.shift_left(2) | code(base))
-  "${count(sequence, bases.len()).get(key).ok_or(0)}\t${bases}"
+  "${count(sequence, bases.size()).get(key).ok_or(0)}\t${bases}"
 )
 
 report : List(Str) -> List(Str)

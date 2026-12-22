@@ -23,22 +23,22 @@ token : (Input, Str) -> Parsed(List(U8))
 token(input, word) -> (
   input = skip_spaces(input)
   bytes = word.to_utf8()
-  input.rest.take(bytes.len()) == bytes else return Err(NoMatch)
-  Ok((bytes, {rest: input.rest.drop(bytes.len()), *input}))
+  input.rest.keep(bytes.size()) == bytes else return Error(NoMatch)
+  Ok((bytes, {rest: input.rest.drop(bytes.size()), *input}))
 )
 
 span : (Input, U8 -> Bool) -> Parsed(List(U8))
 span(input, matches) -> (
   input = skip_spaces(input)
-  found = input.rest.take_while(matches)
-  !found.is_empty() else return Err(NoMatch)
-  Ok((found, {rest: input.rest.drop(found.len()), *input}))
+  found = input.rest.keep_while(matches)
+  !found.is_empty() else return Error(NoMatch)
+  Ok((found, {rest: input.rest.drop(found.size()), *input}))
 )
 
 number : Input -> Parsed(Int)
 number(input) -> (
   (digits, input) = span(input, .is_digit())?
-  Ok((Int.from_utf8(digits).err_as(NoMatch)?, input))
+  Ok((Int.from_utf8(digits).error_as(NoMatch)?, input))
 )
 
 name : Input -> Parsed(List(U8))
@@ -77,7 +77,7 @@ many(input, repeated) -> Ok(gather(input, repeated, []))
 gather : (Input, Input -> Parsed(a), List(a)) -> (List(a), Input)
 gather(input, repeated, values) -> repeated(input) is (
   Ok((value, rest)) then gather(rest, repeated, values.append(value))
-  Err(_) then (values, input)
+  Error(_) then (values, input)
 )
 
 map : (Input, Input -> Parsed(a), a -> b) -> Parsed(b)
@@ -97,14 +97,14 @@ chain(input, operand, operator) -> (
 chain_rest : (Input, Int, Input -> Parsed(Int), Input -> Parsed(Operation)) -> (Int, Input)
 chain_rest(input, value, operand, operator) -> both(input, operator, operand) is (
   Ok(((operation, next), rest)) then chain_rest(rest, operation.apply(value, next), operand, operator)
-  Err(_) then (value, input)
+  Error(_) then (value, input)
 )
 
 # The value bound to a name.
 variable : Input -> Parsed(Int)
 variable(input) -> (
   (found, input) = name(input)?
-  binding = input.bindings.find(|binding| binding.name == found).err_as(NoMatch)?
+  binding = input.bindings.find(|binding| binding.name == found).error_as(NoMatch)?
   Ok((binding.value, input))
 )
 
@@ -135,7 +135,7 @@ definition(input) -> (
 end : Input -> Parsed({})
 end(input) -> (
   input = skip_spaces(input)
-  input.rest.is_empty() else return Err(NoMatch)
+  input.rest.is_empty() else return Error(NoMatch)
   Ok(({}, input))
 )
 
@@ -145,11 +145,11 @@ line(input) -> right(input, |input| many(input, definition), |input| left(input,
 main!(host) -> (
   host.stdin.read_lines!() is Ok(lines) else return host.exit!(1)
   values = lines.map(|text| line({rest: text.to_utf8(), bindings: []}))
-  wrong = values.count(.is_err())
+  wrong = values.count(.is_error())
   total = values.fold(0, |total, value| value is (
     Ok((value, _)) then total + value
-    Err(_) then total
+    Error(_) then total
   ))
-  host.println!("lines ${lines.len()}\nwrong ${wrong}\ntotal ${total}")
+  host.println!("lines ${lines.size()}\nwrong ${wrong}\ntotal ${total}")
   host.exit!(0)
 )

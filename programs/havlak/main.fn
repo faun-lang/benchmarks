@@ -54,11 +54,11 @@ at(list, i) -> list.get(i.to_nat()).ok_or(0)
 # Until a block is visited its number is the count of blocks, which no number reaches.
 search : (List(List(U32)), Search, U32) -> Search
 search(successors, found, block) -> (
-  here = U32.wrap(found.order.len())
+  here = U32.wrap(found.order.size())
   found = {number: found.number.set(block.to_nat(), here), order: found.order.append(block), *found}
   found = successors.get(block.to_nat()).ok_or([]).fold(found, |found, next|
-    if at(found.number, next).to_nat() == successors.len() then search(successors, found, next) else found)
-  {last: found.last.set(here.to_nat(), U32.wrap(found.order.len()) - 1), *found}
+    if at(found.number, next).to_nat() == successors.size() then search(successors, found, next) else found)
+  {last: found.last.set(here.to_nat(), U32.wrap(found.order.size()) - 1), *found}
 )
 
 find : (List(U32), U32) -> (List(U32), U32)
@@ -77,7 +77,7 @@ gather((loops, pool), x) -> ({pooled: loops.pooled.set(x.to_nat(), True), *loops
 # reach each of them.
 grow : (List(List(U32)), U32, U32, (Loops, List(U32)), Nat) -> (Loops, List(U32))
 grow(other, w, last, (loops, pool), i) -> pool.get(i) is (
-  Err(_) then (loops, pool)
+  Error(_) then (loops, pool)
   Ok(x) then (
     found = other.get(x.to_nat()).ok_or([]).fold((loops, pool), |(loops, pool), y| (
       (parent, y) = find(loops.parent, y)
@@ -105,7 +105,7 @@ header_at(back, other, last, loops, w) -> (
 # The number of loops in the graph and the sum of their depths.
 find_loops : Graph -> (Nat, Nat)
 find_loops(graph) -> (
-  count = graph.successors.len()
+  count = graph.successors.size()
   blocks = List.range(count).map(|w| U32.wrap(w))
   {number, order, last} = search(graph.successors, {number: List.repeat(U32.wrap(count), count), order: [], last: List.repeat(0, count)}, 0)
 
@@ -123,7 +123,7 @@ find_loops(graph) -> (
 )
 
 main!(host) -> (
-  rounds = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1)
+  rounds = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1)
   (_, loops, depths) = List.range(rounds).fold((U64.zero, 0, 0), |(state, loops, depths), _| (
     built = List.range(outer_loops).fold({links: [{from: 0, to: 2}], state, at: 2}, |build, _| nest(build, 1))
     (round_loops, round_depths) = find_loops(graph(built.links.append({from: built.at, to: 1}), built.at.to_nat() + 1))

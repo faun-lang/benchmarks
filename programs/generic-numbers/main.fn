@@ -45,16 +45,16 @@ next_random(state) -> (
 # and then the points drawn from a fresh generator.
 evaluate : (Nat, U64 -> a) -> a where Number(a)
 evaluate(count, convert) -> (
-  (_, draws) = List.range(64 + count).map_accum(U64.zero, |state, _| next_random(state))
+  (_, draws) = List.range(64 + count).map_with_state(U64.zero, |state, _| next_random(state))
   numbers = draws.map(convert)
-  sum_at(numbers.take(64), numbers.drop(64))
+  sum_at(numbers.keep(64), numbers.drop(64))
 )
 
 double : U64 -> F64
 double(draw) -> F64.round_of_u64(draw >> 11) / 9007199254740992.0 * 2.0 - 1.0
 
 main!(host) -> (
-  count = host.args!().get(1).and_then(Nat.from_utf8).ok_or(1000)
+  count = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   host.print_lines!([
     "integers ${evaluate(count, |draw| draw)}",
     "doubles ${evaluate(count, double).to_fixed(9)}",
