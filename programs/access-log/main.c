@@ -1,4 +1,5 @@
 // Access log: find the pages that a web server sent the most for.
+#include <ctype.h>
 #include <inttypes.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -11,25 +12,33 @@ typedef struct {
 } Page;
 
 typedef struct {
-    char path[256];
-    unsigned status;
-    uint64_t bytes;
+    const char *path;
+    uint64_t status, bytes;
 } Request;
 
+static bool number(const char *text, uint64_t *number) {
+    char *end;
+    *number = strtoull(text, &end, 10);
+    return isdigit((unsigned char)*text) && !*end;
+}
+
+// The line is cut into words where it lies.
 // A line such as `203.0.113.7 - - [06/Dec/2026:10:15:32 +0000] "GET / HTTP/1.1" 200 512`.
 static bool parse(char *line, Request *request) {
     char *open = strchr(line, '"'), *close = open ? strchr(open + 1, '"') : NULL;
     if (!close || strchr(close + 1, '"')) return false;
     *close = '\0';
-    char method[16], version[16], sent[24], *end, extra;
-    if (sscanf(open + 1, "%15s %255s %15s %c", method, request->path, version, &extra) != 3) return false;
-    if (sscanf(close + 1, "%u %23s %c", &request->status, sent, &extra) != 2) return false;
-    if (!strcmp(sent, "-")) {
-        request->bytes = 0;
-        return true;
-    }
-    request->bytes = strtoull(sent, &end, 10);
-    return end != sent && !*end;
+    char *words = open + 1, *result = close + 1;
+    strsep(&words, " ");
+    request->path = strsep(&words, " ");
+    if (!words || strchr(words, ' ')) return false;
+
+    result += strspn(result, " ");
+    result[strcspn(result, "\n")] = '\0';
+    char *status = strsep(&result, " ");
+    if (!result || !number(status, &request->status)) return false;
+    request->bytes = 0;
+    return !strcmp(result, "-") || number(result, &request->bytes);
 }
 
 // C has no hash map, so the pages are kept in one of the program's own: open

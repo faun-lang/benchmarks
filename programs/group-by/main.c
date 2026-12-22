@@ -111,10 +111,18 @@ static int by_length(const void *left, const void *right) {
 int main(void) {
     size_t count = 0, capacity = 1024;
     Purchase *purchases = malloc(capacity * sizeof *purchases), *next = purchases;
-    while (scanf("%15s %15s %" SCNu64, next->customer, next->item, &next->cents) == 3) {
+    char *line = NULL;
+    size_t length = 0;
+    while (getline(&line, &length, stdin) != -1) {
+        char *rest = line;
+        *next = (Purchase){0};
+        strncpy(next->customer, strsep(&rest, " "), sizeof next->customer - 1);
+        strncpy(next->item, strsep(&rest, " "), sizeof next->item - 1);
+        next->cents = strtoull(rest, NULL, 10);
         if (++count == capacity) purchases = realloc(purchases, (capacity *= 2) * sizeof *purchases);
         next = &purchases[count];
     }
+    free(line);
 
     Groups by_customer = group_by(purchases, count, sizeof *purchases, 16, customer);
     Spender *spenders = malloc(by_customer.count * sizeof *spenders);
