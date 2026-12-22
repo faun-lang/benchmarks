@@ -23,8 +23,6 @@ from bench import (
     TIME,
     Column,
     Progress,
-    across,
-    across_patterns,
     left_out,
     LIMITS,
     BUILD_WARM_UP_SECONDS,
@@ -39,7 +37,6 @@ from bench import (
     computers,
     latest,
     lines_of_code,
-    measured_on,
     having,
     named,
     programs_mean,
@@ -383,42 +380,6 @@ class Means(unittest.TestCase):
         with unittest.mock.patch.dict(PROGRAMS, idle):
             self.assertAlmostEqual(programs_mean({"idle": 100, "shapes": 2}), 2)
 
-    def test_across_gives_each_language_as_a_multiple_of_the_baseline(self):
-        entries = {"blur": {"c": entry(100, 10), "go": entry(200, 5)}}
-        *_, time, _, _, _, memory = across(entries)
-        self.assertIn("| blur | 1.00 | 2.00 |", time)
-        self.assertIn("| mean | 1.00 | 0.50 |", memory)
-
-    def test_across_patterns_a_program_counts_in_each_of_its_patterns(self):
-        # deriv is allocation and recursion, matmul floats and arrays, blur
-        # arrays and integers.
-        entries = {
-            "deriv": {"c": entry(100), "go": entry(400)},
-            "matmul": {"c": entry(100), "go": entry(400)},
-            "blur": {"c": entry(100), "go": entry(25)},
-        }
-        time = across_patterns(entries)[3]
-        self.assertIn("| Allocation | 1.00 | 4.00 |", time)
-        self.assertIn("| Arrays     | 1.00 | 1.00 |", time)
-        self.assertIn("| mean       | 1.00 | 1.59 |", time)
-
-    def test_spread_gives_the_quartiles_of_each_languages_programs(self):
-        # Go at 4, 1 and 0.25 times C: a mean of 1.00 that no program is near.
-        entries = {
-            "deriv": {"c": entry(100), "go": entry(400)},
-            "matmul": {"c": entry(100), "go": entry(100)},
-            "blur": {"c": entry(100), "go": entry(25)},
-        }
-        table = across_patterns(entries)[-1]
-        self.assertIn("| fastest        | 1.00 | 0.25 |", table)
-        self.assertIn("| lower quartile | 1.00 | 0.62 |", table)
-        self.assertIn("| median         | 1.00 | 1.00 |", table)
-        self.assertIn("| upper quartile | 1.00 | 2.50 |", table)
-        self.assertIn("| slowest        | 1.00 | 4.00 |", table)
-        # One program has no spread to give.
-        alone = {"blur": {"c": entry(100), "go": entry(25)}}
-        self.assertNotIn("quartile", "".join(across_patterns(alone)))
-
     def test_a_program_a_language_runs_a_hundred_times_faster_is_left_out(self):
         self.assertEqual(left_out({"c": entry(100), "go": entry(1)}), {"go"})
         self.assertEqual(left_out({"c": entry(100), "go": entry(1.01)}), set())
@@ -427,17 +388,6 @@ class Means(unittest.TestCase):
         self.assertEqual(left_out(found), set())
         # One language alone is ahead of none.
         self.assertEqual(left_out({"faun": entry(1)}), set())
-        entries = {
-            "blur": {"c": entry(100), "go": entry(400), "faun": entry(0.9)},
-            "deriv": {"c": entry(100), "go": entry(400), "faun": entry(50)},
-        }
-        *_, time, _, _, _, _, note = across(entries)
-        self.assertIn("| blur  | 1.00 | 4.00 | 0.01† |", time)
-        self.assertIn("| mean  | 1.00 | 4.00 | 0.50  |", time)
-        self.assertTrue(note.startswith("† Left out"))
-        self.assertIn(
-            "| mean       | 1.00 | 4.00 | 0.50 |", across_patterns(entries)[3]
-        )
 
 
 def everything(entry):
@@ -463,15 +413,6 @@ class Published(unittest.TestCase):
         found = {entry["program"]: entry["version"] for entry in merged["programs"]}
         self.assertEqual(found, {"a": "cc 1", "b": "cc 2", "c": "cc 3"})
         self.assertEqual(merged["date"], "3")
-
-    def test_older_compilers_are_named(self):
-        merged = latest(
-            [self.run_of("1111", "a"), self.run_of("2222", "b")], everything
-        )
-        self.assertEqual(
-            measured_on(merged["programs"], merged["versions"]),
-            ["1111 with cc 1111", "2222"],
-        )
 
     def test_a_measure_of_source_since_edited_is_kept_and_marked(self):
         run = self.run_of("1", "n-body", "gone")
@@ -656,6 +597,14 @@ class Site(unittest.TestCase):
             shown = site_data.view(entries, languages)
         faun = shown["languages"][0]
         self.assertEqual(faun["means"][0], {"id": "time", "text": "0.50"})
+        # Each program counts in each of its patterns: blur in arrays and
+        # integers, deriv in allocation and recursion.
+        kinds = {
+            kind["id"]: [cell["text"] for cell in kind["cells"][:3]]
+            for kind in shown["kinds"]
+        }
+        self.assertEqual(kinds["arrays"], ["–", "1.00", "4.00"])
+        self.assertEqual(kinds["recursion"], ["0.50", "1.00", "4.00"])
         cells = {row["page"]: row["cells"] for row in shown["programs"]}
         self.assertEqual(cells["programs/blur.md"][0]["text"], "1/111†")
         self.assertEqual(cells["programs/deriv.md"][2]["text"], "4.00")

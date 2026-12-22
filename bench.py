@@ -4,7 +4,6 @@ the program built takes to run.
 
     bench.py check [NAME...]   build every program and check what it prints
     bench.py run [NAME...]     measure, and add the run to results/
-    bench.py report [RESULTS]  the results as Markdown, by default the newest
 
 A name is a program, a pattern, an origin or a language. README.md says what is measured
 and how."""
@@ -583,22 +582,6 @@ def build_line(language):
     return shlex.join(build)
 
 
-def compilers(versions):
-    """The report's section naming each language's compiler and its build."""
-    return [
-        "## Compilers",
-        "Each language's compiler, as it names itself, and the command that "
-        "builds a program, from [languages.toml](languages.toml). "
-        "[METHODOLOGY.md](METHODOLOGY.md#compilers) says why each is built so.",
-        "\n".join(
-            f"- **{LANGUAGES[language]['name']}**, {versions[language]}: "
-            f"`{build_line(language)}`"
-            for language in LANGUAGES
-            if language in versions
-        ),
-    ]
-
-
 @functools.cache
 def version_of(language):
     """A language's compiler as its version command names it, asked once."""
@@ -765,22 +748,6 @@ def latest(runs, keep=still_here, on=None):
         merged["guarded"] = merged["guarded"] and results["guarded"]
         seen |= found
     return merged
-
-
-def measured_on(entries, versions):
-    """When `entries` of merged results were measured: each date, with any
-    compiler there other than the one `versions`, the newest, names for its
-    language."""
-    found = {}
-    for entry in entries:
-        older = found.setdefault(entry["date"][:10], set())
-        version = entry.get("version")
-        if version and version != versions.get(entry["language"]):
-            older.add(version)
-    return [
-        date + (f" with {', '.join(sorted(older))}" if older else "")
-        for date, older in sorted(found.items())
-    ]
 
 
 class Progress:
@@ -1038,27 +1005,6 @@ class Column:
         return "-" if value is None else f"{value / self.scale:,.{self.decimals}f}"
 
 
-def columns(rows, kinds):
-    """A table's heading and rows, each `(label, units)` of `kinds` a column."""
-    found = [
-        Column(units, [row[i] for _, row in rows]) for i, (_, units) in enumerate(kinds)
-    ]
-    header = [column.headed(label) for column, (label, _) in zip(found, kinds)]
-    return ["", *header], [
-        [name, *(column.write(value) for column, value in zip(found, row))]
-        for name, row in rows
-    ]
-
-
-def table(header, rows):
-    widths = [max(len(row[i]) for row in [header, *rows]) for i in range(len(header))]
-    lines = [header, ["-" * width for width in widths], *rows]
-    return "\n".join(
-        "| " + " | ".join(cell.ljust(width) for cell, width in zip(line, widths)) + " |"
-        for line in lines
-    )
-
-
 def geometric(values):
     values = list(values)
     return math.prod(values) ** (1 / len(values)) if values else None
@@ -1074,14 +1020,8 @@ def does_work(program):
 # other has had its compiler work the program out once, ahead of time, so
 # the program says nothing of how it runs; its means leave that program out.
 LEFT_OUT = 100
-# What marks such a figure, and what the note under its table says.
+# What marks such a figure.
 MARK = "†"
-LEFT_OUT_NOTE = (
-    f"{MARK} Left out of the language's means: at least {LEFT_OUT} times faster "
-    "than every other language on the program, so its compiler worked the "
-    "program out once ahead of time, and one such program would sway a mean of "
-    "many."
-)
 
 
 def left_out(entries):
@@ -1124,274 +1064,6 @@ def programs_mean(ratios):
     return geometric(ratio for program, ratio in ratios.items() if does_work(program))
 
 
-# The measures the tables across programs and patterns compare.
-ACROSS = (
-    ("Time", "wall_ns"),
-    ("Instructions", "instructions"),
-    ("Memory", "rss_bytes"),
-)
-
-
-def to_baseline(by_program, metric):
-    """Each language's figure as a multiple of the baseline's on each program,
-    as the site gives them: `{language: {program: ratio}}`."""
-    found = {}
-    for program, entries in by_program.items():
-        medians = {
-            language: middle(entry["run"], metric)
-            for language, entry in entries.items()
-        }
-        base = medians.get(BASELINE)
-        if not base:
-            continue
-        for language, value in medians.items():
-            if value is not None:
-                found.setdefault(language, {})[program] = value / base
-    return {language: found[language] for language in LANGUAGES if language in found}
-
-
-def ratio_table(rows, languages, marked=()):
-    """Rows of `(label, {language: ratio})` as a table of multiples, a
-    `(label, language)` in `marked` marked as left out of the means."""
-    header = ["", *(LANGUAGES[language]["name"] for language in languages)]
-    return table(
-        header,
-        [
-            [
-                label,
-                *(
-                    "-"
-                    if (ratio := found.get(language)) is None
-                    else f"{ratio:.2f}" + (MARK if (label, language) in marked else "")
-                    for language in languages
-                ),
-            ]
-            for label, found in rows
-        ],
-    )
-
-
-def across(by_program):
-    """Each measure in a table: each language's figure as a multiple of the
-    baseline's, a row a program, and their mean."""
-    out = []
-    for label, metric in ACROSS:
-        ratios = to_baseline(by_program, metric)
-        rows = [
-            (
-                program,
-                {
-                    language: found[program]
-                    for language, found in ratios.items()
-                    if program in found
-                },
-            )
-            for program in by_program
-        ]
-        means = {
-            language: programs_mean(found)
-            for language, found in kept(ratios, by_program).items()
-        }
-        marked = {
-            (program, language)
-            for program, entries in by_program.items()
-            for language in left_out(entries)
-            if language in ratios
-        }
-        out += [
-            f"{label}:",
-            ratio_table([*rows, ("mean", means)], list(ratios), marked),
-        ]
-    if any(left_out(entries) for entries in by_program.values()):
-        out.append(LEFT_OUT_NOTE)
-    return out
-
-
-def across_patterns(by_program):
-    """Each measure in a table: each language's figure as a multiple of the
-    baseline's, a row a pattern, and the mean of every program."""
-    base = LANGUAGES[BASELINE]["name"]
-    out = [
-        "## Across patterns",
-        f"Each language's time, instructions and peak memory as a multiple of {base}'s "
-        f"on each program, so {base} is 1.00 and less is better. A pattern's row is "
-        "the geometric mean of the programs that do it, and the last row that of "
-        "every program, each counted once. "
-        f"A program a language runs at least {LEFT_OUT} times faster than every other "
-        f"is left out of that language's means, and marked {MARK} in its origin's "
-        "tables.",
-    ]
-    for label, metric in ACROSS:
-        ratios = kept(to_baseline(by_program, metric), by_program)
-        rows = []
-        for pattern, config in PATTERNS.items():
-            means = {
-                language: mean
-                for language, found in ratios.items()
-                if (
-                    mean := programs_mean(
-                        {
-                            p: r
-                            for p, r in found.items()
-                            if pattern in PROGRAMS[p]["patterns"]
-                        }
-                    )
-                )
-            }
-            if means:
-                rows.append((config["name"], means))
-        overall = {
-            language: mean
-            for language, found in ratios.items()
-            if (mean := programs_mean(found))
-        }
-        out += [f"{label}:", ratio_table([*rows, ("mean", overall)], list(ratios))]
-    return out + spread(by_program)
-
-
-def spread(by_program):
-    """How far each language's times lie from the baseline's, program by
-    program: a mean says nothing of whether its programs agree."""
-    label, metric = ACROSS[0]
-    ratios = {
-        language: sorted(r for p, r in found.items() if does_work(p))
-        for language, found in kept(to_baseline(by_program, metric), by_program).items()
-    }
-    ratios = {language: found for language, found in ratios.items() if len(found) > 1}
-    if not ratios:
-        return []
-    cuts = {
-        language: statistics.quantiles(found, n=4, method="inclusive")
-        for language, found in ratios.items()
-    }
-    rows = [
-        ("fastest", {language: found[0] for language, found in ratios.items()}),
-        *(
-            (name, {language: found[at] for language, found in cuts.items()})
-            for at, name in enumerate(("lower quartile", "median", "upper quartile"))
-        ),
-        ("slowest", {language: found[-1] for language, found in ratios.items()}),
-    ]
-    base = LANGUAGES[BASELINE]["name"]
-    return [
-        f"{label}, program by program: the least, the quartiles and the greatest of "
-        f"each language's multiples of {base}'s. Half of a language's programs lie "
-        "between its quartiles, so a mean near 1.00 with quartiles far apart comes "
-        "from programs well ahead and programs well behind, not from programs that "
-        "match.",
-        ratio_table(rows, list(ratios)),
-    ]
-
-
-def report(results):
-    by_program = {}
-    for entry in results["programs"]:
-        # Results can be older than the last program or language taken out.
-        if still_here(entry):
-            by_program.setdefault(entry["program"], {})[entry["language"]] = entry
-    # In the programs' order, and each program's languages in its origin's.
-    by_program = {
-        program: {
-            language: by_program[program][language]
-            for language in ORIGINS[origin_of(program)]["languages"]
-            if language in by_program[program]
-        }
-        for program in PROGRAMS
-        if program in by_program
-    }
-    machine = results["machine"]
-    out = [
-        "# Results",
-        f"{results['date'][:10]}, {machine['cpu']}, Linux {machine['kernel']}, "
-        f"{results['sizes']} sizes. [README.md](README.md) says what is measured. "
-        "Each figure is the median of its samples. `Times` is the time as a multiple "
-        "of the fastest, `RSS` the peak memory, `Lines` the source's lines that are "
-        "neither blank nor only comment, and `Gzip` the source compressed.",
-    ]
-    if not results["guarded"]:
-        out.append(
-            "**Measured without waiting for a quiet machine,** so the times are rough."
-        )
-    out += compilers(results["versions"])
-    out += across_patterns(by_program)
-    for origin, config in ORIGINS.items():
-        mine = {
-            program: entries
-            for program, entries in by_program.items()
-            if origin_of(program) == origin
-        }
-        if not mine:
-            continue
-        runs = measured_on(
-            [entry for entries in mine.values() for entry in entries.values()],
-            results["versions"],
-        )
-        out += [
-            f"## {config['name']}",
-            config["description"]
-            + (f" Measured {' and '.join(runs)}." if runs else "")
-            + f" Each language's figures as a multiple of {LANGUAGES[BASELINE]['name']}'s"
-            " on each program:",
-            *across(mine),
-        ]
-        for program, entries in mine.items():
-            out += program_tables(program, entries)
-    return "\n\n".join(out) + "\n"
-
-
-def program_tables(program, entries):
-    """What each language's program took to run and to build."""
-    fastest = min(middle(entry["run"], "wall_ns") for entry in entries.values())
-    rows, compiles = [], []
-    for language, entry in entries.items():
-        name = LANGUAGES[language]["name"]
-        ran, compiled = entry["run"], entry["compile"]
-        wall = middle(ran, "wall_ns")
-        ran_in = [
-            wall,
-            wall / fastest,
-            middle(ran, "instructions"),
-            middle(ran, "rss_bytes"),
-            entry.get("source_lines"),
-            entry["source_bytes"],
-        ]
-        rows.append((name, ran_in))
-        measures = ("wall_ns", "cpu_ns", "instructions", "cgroup_bytes")
-        built = [middle(compiled, measure) for measure in measures]
-        compiles.append((name, [*built, entry["binary_bytes"]]))
-    measured_at = next(iter(entries.values()))["size"]
-    return [
-        f"### {program}" + (f", {measured_at:,}" if measured_at else ""),
-        "Running, and the source:",
-        table(
-            *columns(
-                rows,
-                [
-                    ("Time", TIME),
-                    ("Times", RATIO),
-                    ("Instr.", COUNT),
-                    ("RSS", SIZE),
-                    ("Lines", COUNT[:1]),
-                    ("gz", SIZE[:1]),
-                ],
-            )
-        ),
-        "Compiling, and the binary:",
-        table(
-            *columns(
-                compiles,
-                [
-                    ("Time", TIME),
-                    ("CPU", TIME),
-                    ("Instr.", COUNT),
-                    ("Mem.", SIZE),
-                    ("Binary", SIZE),
-                ],
-            )
-        ),
-    ]
-
-
 def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -1401,18 +1073,7 @@ def main():
         commands.add_parser(command).add_argument(
             "names", nargs="*", help="by default every program in every language"
         )
-    commands.add_parser("report").add_argument(
-        "results", type=Path, nargs="*", help="by default the newest of results/"
-    )
     args = parser.parse_args()
-
-    if args.command == "report":
-        runs = [json.loads(path.read_text()) for path in args.results]
-        found = latest(sorted(runs, key=lambda results: results["date"]) or published())
-        if not found:
-            parser.error("there are no results to report")
-        sys.stdout.write(report(found))
-        return
     programs, languages = selected(args.names)
     # Two at once would share build/, and disturb each other.
     BUILD.mkdir(exist_ok=True)

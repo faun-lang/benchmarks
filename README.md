@@ -5,14 +5,14 @@ The same small programs, written plainly in each of several compiled languages a
 - **[The site](https://faun-lang.github.io/benchmarks/)** has the results, and every program's code.
 - **[METHODOLOGY.md](METHODOLOGY.md)** says what is measured, how it is kept fair, and what the figures mean.
 - **[STYLE.md](STYLE.md)** says how a program is written, and when it is changed.
-- **[RESULTS.md](RESULTS.md)** has the results as tables, and [`results`](results) every sample behind them.
+- **[`results`](results)** has every sample behind them.
 
 ## Running
 
 ```console
 $ nix develop
 $ just test     # build every program and check what it prints
-$ just bench    # measure, add the run to results/, and write RESULTS.md
+$ just bench    # measure, and add the run to results/
 ```
 
 Both take names, to do less: programs, [patterns](patterns.toml), [origins](origins.toml) or [languages](languages.toml), as many as you like.
