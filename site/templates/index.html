@@ -4,40 +4,33 @@
 {% block content %}
 {% set view = data.view %}
 {% set base = data.baseline %}
-<h1>How fast is each language?</h1>
-<p>{{ view.count }} small programs, each written plainly in {{ view.languages | length }} languages and run on one quiet machine. A figure is a multiple of <b data-base>{{ base }}</b>’s: 0.50 is half as much, 2.00 is twice, and <b>less is better</b>.</p>
-<p class="hint js-only">Pick a language to compare the rest with it, a measure to see it program by program, or a kind of work to count only its programs.</p>
-{% if data.preview %}<p><b>Preview:</b> small sizes or a busy machine.</p>{% endif %}
+<h1 id="scope" aria-live="polite"><span>Run time</span> <small>relative to <span data-base>{{ base }}</span>, lower is better</small></h1>
+{% if data.preview %}<p>Preview: small sizes or a busy machine.</p>{% endif %}
 
 {# Its layout changes on a phone, which would lose a table's roles. #}
-<table id="languages" role="table" style="--grid: {% for tick in view.ticks %}linear-gradient({% if tick.one %}var(--muted), var(--muted){% else %}var(--rule), var(--rule){% endif %}) {{ tick.at }}% 0 / 1px 100% no-repeat{% if not loop.last %}, {% endif %}{% endfor %}">
-  <caption id="scope" aria-live="polite">Run time against {{ base }}, over all {{ view.count }} programs</caption>
+<table id="languages" role="table" aria-labelledby="scope" style="--grid: {% for tick in view.ticks %}linear-gradient({% if tick.one %}var(--muted), var(--muted){% else %}var(--rule), var(--rule){% endif %}) {{ tick.at }}% 0 / 1px 100% no-repeat{% if not loop.last %}, {% endif %}{% endfor %}">
   <thead role="rowgroup">
     <tr role="row">
       <th role="columnheader" scope="col">Language</th>
       {% for measure in view.measures -%}
       <th role="columnheader" scope="col" class="measure"><button type="button" class="pick" data-measure="{{ measure.id }}" aria-pressed="{% if loop.first %}true{% else %}false{% endif %}" title="{{ measure.tip }}">{{ measure.heading }}</button></th>
       {% endfor -%}
-      <th role="columnheader" scope="col" class="strip"><span id="strip-label">Each dot is a program, on a log scale</span><div class="axis" id="axis">{% for tick in view.ticks %}<span style="left:{{ tick.at }}%">{{ tick.text }}</span>{% endfor %}</div></th>
-      <th role="columnheader" scope="col" class="wins">beats <span data-base>{{ base }}</span></th>
+      <th role="columnheader" scope="col" class="strip"><div class="axis" id="axis">{% for tick in view.ticks %}<span style="left:{{ tick.at }}%">{{ tick.text }}</span>{% endfor %}</div></th>
     </tr>
   </thead>
   <tbody role="rowgroup">
     {% for row in view.languages -%}
     <tr role="row" data-language="{{ row.id }}"{% if row.name == base %} class="baseline"{% endif %}>
-      <th role="rowheader" scope="row"><button type="button" class="pick" data-against="{{ row.id }}">{{ row.name }}</button></th>
+      <th role="rowheader" scope="row"><button type="button" class="pick" data-against="{{ row.id }}" title="Compare with {{ row.name }}">{{ row.name }}</button></th>
       {% for mean in row.means %}<td role="cell" class="measure{% if loop.first %} is-picked{% endif %}" data-of="{{ mean.id }}">{{ mean.text }}</td>{% endfor %}
       <td role="cell" class="strip"><div class="track{% if row.mean is not number %} empty{% endif %}" tabindex="0" role="group" aria-label="{{ row.name }}">{% for dot in row.dots %}<i data-p="{{ loop.index0 }}" class="{{ dot.class }}"{% if dot.at is number %} style="left:{{ dot.at }}%"{% else %} hidden{% endif %}></i>{% endfor %}<i class="mean" style="left:{{ row.mean | default(value=0) }}%"></i></div></td>
-      <td role="cell" class="wins">{{ row.wins }}</td>
     </tr>
     {% endfor %}
   </tbody>
 </table>
-<p class="note">The tall tick is the mean, the geometric mean over the programs. “Beats” counts the programs where every run was better than every one of <span data-base>{{ base }}</span>’s.</p>
-<div id="notes">{% for note in view.notes %}<p>{{ note }}</p>{% endfor %}</div>
+{% include "key.html" %}
 
-<h2><span id="work-title">Run time</span> by kind of work and program</h2>
-<table id="work">
+<table id="work" aria-labelledby="scope">
   <thead>
     <tr>
       <th scope="col" aria-sort="ascending"><button type="button" class="sort" data-sort="name">Program</button></th>
@@ -48,18 +41,16 @@
   </thead>
   <tbody id="kinds">
     {% for kind in view.kinds -%}
-    <tr data-kind="{{ kind.id }}"{% if loop.first %} class="is-picked"{% endif %}><th scope="row"><button type="button" class="pick" data-work="{{ kind.id }}">{{ kind.name }}</button> <small>{{ kind.count }}</small></th>{% for cell in kind.cells %}<td data-l="{{ cell.language }}" class="{{ cell.class }}">{{ cell.text }}</td>{% endfor %}</tr>
+    <tr data-kind="{{ kind.id }}"{% if loop.first %} class="is-picked"{% endif %}><th scope="row"><button type="button" class="pick" data-work="{{ kind.id }}" title="{{ kind.description }}">{{ kind.name }}</button> <small>{{ kind.count }}</small></th>{% for cell in kind.cells %}<td data-l="{{ cell.language }}" class="{{ cell.class }}">{{ cell.text }}</td>{% endfor %}</tr>
     {% endfor %}
   </tbody>
   <tbody id="programs">
-    <tr class="about"><th colspan="{{ view.languages | length }}" id="about">Every program. {{ base }}’s column is its own figure; the rest are multiples of it.</th></tr>
     {% for program in view.programs -%}
     {% set first = loop.first -%}
     <tr data-p="{{ loop.index0 }}"><th scope="row"><a href="{{ get_url(path='@/' ~ program.page) }}">{{ program.title }}</a><span class="abs">{% if program.base %}{{ base }} {{ program.base }}{% endif %}</span></th>{% for cell in program.cells %}<td data-l="{{ cell.language }}" tabindex="{% if first and loop.first %}0{% else %}-1{% endif %}" class="{{ cell.class }}">{{ cell.text }}</td>{% endfor %}</tr>
     {% endfor %}
   </tbody>
 </table>
-<p class="note key"><i class="b3"></i><i class="b2"></i><i class="b1"></i> less than <span data-base>{{ base }}</span> <i class="w1"></i><i class="w2"></i><i class="w3"></i> more, from 1.25, 2 and 4 times. <span class="close">Grey figures</span> are too close to call: the samples overlap.</p>
 <div id="tip" role="status" hidden></div>
 <script type="application/json" id="data">{{ view.json | safe }}</script>
 {% endblock %}

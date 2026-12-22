@@ -38,8 +38,7 @@ test *names:
     python3 -B test_bench.py
     python3 bench.py check {{ names }}
 
-# Measure at full size, or what is named, while the machine is quiet, add the run to results/, and write RESULTS.md
+# Measure at full size, or what is named, while the machine is quiet, and add the run to results/
 bench *names:
     python3 bench.py run {{ names }}
-    python3 bench.py report > RESULTS.md
     dprint fmt

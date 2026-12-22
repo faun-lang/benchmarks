@@ -10,6 +10,10 @@ Consolidate and simplify. Prefer fewer commands, scripts and recipes. When two p
 
 A language is defined once, in [`languages.toml`](languages.toml), with its compiler from the flake's default shell. No script, recipe, test or page names one: what a language needs, such as a build's variables, goes in its entry, and the code reads it from there. Docs speak of each language as of the others, and a program's README says how each language's program differs.
 
+## Data, not prose
+
+The site shows data and lets the reader draw the conclusions. A mark that needs explaining gets a line in the site's one folded key, not a sentence on the page. No doc or template holds a count, a version or a figure that changes when a program, language or measurement does: leave it out, or have the code write it.
+
 ## Layout
 
 A program is a folder in [`programs`](programs), its `program.toml` naming its origin, from [`origins.toml`](origins.toml), and its patterns, from [`patterns.toml`](patterns.toml). Patterns are views over the programs, never folders, and an origin's folder in [`origins`](origins) holds only its license.

@@ -1,10 +1,9 @@
-# What is measured: each language, in the order the tables show them. A
+# What is measured: each language, in the order the site lists its code. A
 # program is measured in each language its folder has the `source` for.
 # Adding a language is an entry here, its compiler in the flake's default
 # shell, and a source in each program's folder.
 #
-# - `name`: what the tables call it. The names are short for the tables'
-#   sake: a row may be 80 characters.
+# - `name`: what the site calls it.
 # - `source`: the file a program is written in.
 # - `comment`: what starts a comment that runs to the end of the line, `//`
 #   or `#`, by which the source's lines and gzipped size are counted.

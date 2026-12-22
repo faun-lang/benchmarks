@@ -26,7 +26,7 @@
     </header>
     <main>{% block content %}{% endblock %}</main>
     <footer>
-      <p>Measured {{ data.measured }} on <a href="{{ get_url(path='@/methodology.md') }}#machine">one machine</a>. The author of <a href="{{ get_url(path='@/methodology.md') }}">one of the languages</a> runs this site; the rules are the same for each, and the <a href="{{ data.repository }}">programs, the harness and every sample</a> are open to check.</p>
+      <a href="{{ get_url(path='@/methodology.md') }}#machine">{{ data.measured }} · {{ data.machine }}</a>
     </footer>
   </body>
 </html>

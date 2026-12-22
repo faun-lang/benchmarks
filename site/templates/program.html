@@ -6,28 +6,27 @@
 {% set parts = page.content | split(pat='<span id="continue-reading"></span>') %}
 <h1>{{ page.title }}</h1>
 {{ parts | first | safe }}
-<p class="note">{% for pattern in program.patterns %}<a href="{{ home | safe }}#work={{ pattern.id }}">{{ pattern.name }}</a> · {% endfor %}{% if program.origin.url %}after <a href="{{ program.origin.url }}" title="{{ program.origin.about }}">{{ program.origin.name }}</a>{% else %}this repo’s own{% endif %} · <a href="{{ program.origin.license_url }}">{{ program.origin.license }} license</a></p>
+<p class="note">{% for pattern in program.patterns %}<a href="{{ home | safe }}#work={{ pattern.id }}">{{ pattern.name }}</a> · {% endfor %}{% if program.origin.url %}<a href="{{ program.origin.url }}" title="{{ program.origin.about }}">{{ program.origin.name }}</a> · {% endif %}<a href="{{ program.origin.license_url }}">{{ program.origin.license }}</a>{% if program.size %} · size {{ program.size | num_format }}{% endif %}</p>
 
 {% if program.rows -%}
 <table class="program">
   <thead><tr><th scope="col">Language</th>{% for measure in data.view.measures %}<th scope="col" title="{{ measure.tip }}">{{ measure.heading }}</th>{% endfor %}</tr></thead>
   <tbody>
     {% for row in program.rows -%}
-    <tr{% if row.baseline %} class="baseline"{% endif %}><th scope="row">{{ row.name }}</th>{% for cell in row.cells %}<td class="{{ cell.class }}">{{ cell.text }}{% if cell.times %}<small>{{ cell.times }}</small>{% endif %}</td>{% endfor %}</tr>
+    <tr{% if row.baseline %} class="baseline"{% endif %}><th scope="row">{{ row.name }}{% if row.edited %} <i class="dot old" role="img" aria-label="edited since it was measured" title="Edited since it was measured"></i>{% endif %}</th>{% for cell in row.cells %}<td class="{{ cell.class }}">{{ cell.text }}{% if cell.times %}<small>{{ cell.times }}</small>{% endif %}</td>{% endfor %}</tr>
     {% endfor %}
   </tbody>
 </table>
-<p class="note">Medians{% if program.size %} at size {{ program.size | num_format }}{% endif %}, over their multiple of {{ data.baseline }}’s; less is better. Grey ones are too close to call: the samples overlap.{% if program.gone %} † At least 100 times faster than every other language, so its compiler worked the program out ahead of time, and its means leave this out.{% endif %}</p>
-{% if program.edited %}<p class="note">Source edited since it was measured: {{ program.edited | join(sep=", ") }}.</p>{% endif %}
+{% include "key.html" %}
 
 <details>
-  <summary>How it ran</summary>
-  <div class="wide" tabindex="0" role="region" aria-label="How it ran">
+  <summary>Counters</summary>
+  <div class="wide" tabindex="0" role="region" aria-label="Counters">
   <table class="program ran">
     <thead><tr><th scope="col">Median</th>{% for name in program.ran.languages %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
     <tbody>
       {% for row in program.ran.rows -%}
-      <tr><th scope="row">{{ row.name }}<small>{{ row.tip }}</small></th>{% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}</tr>
+      <tr><th scope="row" title="{{ row.tip }}">{{ row.name }}</th>{% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}</tr>
       {% endfor %}
     </tbody>
   </table>
@@ -37,7 +36,7 @@
 <p>Not measured yet.</p>
 {% endif -%}
 <details class="prose">
-  <summary>What it does exactly, and how each language’s program differs</summary>
+  <summary>Specification</summary>
   {{ parts | last | safe }}
 </details>
 
