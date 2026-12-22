@@ -9,7 +9,7 @@ in_stock("cherry") -> Ok(100)
 in_stock(item) -> Error(UnknownItem(item))
 
 number : Str -> Result(Nat, [NotANumber(Str)])
-number(text) -> Nat.from_str(text).error_as(NotANumber(text))
+number(text) -> Nat.from_str(text).set_error(NotANumber(text))
 
 # Its errors are whatever its steps' are, and its own two.
 price : Str -> Result(Nat, _)

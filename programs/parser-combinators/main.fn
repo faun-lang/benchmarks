@@ -38,7 +38,7 @@ span(input, matches) -> (
 number : Input -> Parsed(Int)
 number(input) -> (
   (digits, input) = span(input, .is_digit())?
-  Ok((Int.from_utf8(digits).error_as(NoMatch)?, input))
+  Ok((Int.from_utf8(digits).set_error(NoMatch)?, input))
 )
 
 name : Input -> Parsed(List(U8))
@@ -104,7 +104,7 @@ chain_rest(input, value, operand, operator) -> both(input, operator, operand) is
 variable : Input -> Parsed(Int)
 variable(input) -> (
   (found, input) = name(input)?
-  binding = input.bindings.find(|binding| binding.name == found).error_as(NoMatch)?
+  binding = input.bindings.find(|binding| binding.name == found).set_error(NoMatch)?
   Ok((binding.value, input))
 )
 

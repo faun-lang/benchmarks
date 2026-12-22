@@ -22,7 +22,7 @@ Expr : [
   # bodies of every function it can call.
   evaluate : (Expr, List(U64), List(Expr)) -> Result(U64, Problem)
   evaluate(Number(number), _, _) -> Ok(number)
-  evaluate(Argument(index), arguments, _) -> arguments.get(index).error_as(MissingArgument)
+  evaluate(Argument(index), arguments, _) -> arguments.get(index).set_error(MissingArgument)
   evaluate(If(condition, then_, else_), arguments, bodies) ->
     if condition.evaluate(arguments, bodies)? != 0 then then_.evaluate(arguments, bodies)
     else else_.evaluate(arguments, bodies)
@@ -30,7 +30,7 @@ Expr : [
     Ok(operator.apply(a.evaluate(arguments, bodies)?, b.evaluate(arguments, bodies)?))
   evaluate(Call(function, parts), arguments, bodies) -> (
     values = parts.try_map(.evaluate(arguments, bodies))?
-    bodies.get(function).error_as(MissingFunction)?.evaluate(values, bodies)
+    bodies.get(function).set_error(MissingFunction)?.evaluate(values, bodies)
   )
 )
 
@@ -41,7 +41,7 @@ Program : List(Expr).(
 
   # What the last function defined returns for `n`.
   run : (Program, U64) -> Result(U64, Problem)
-  run(Program(bodies), n) -> bodies.last().error_as(NoFunctions)?.evaluate([n], bodies)
+  run(Program(bodies), n) -> bodies.last().set_error(NoFunctions)?.evaluate([n], bodies)
 )
 
 tokens : Str -> List(Str)
@@ -95,7 +95,7 @@ applied(head, _, _) if ["if", "+", "-", "*", "%", "<"].contains(head) then Error
 applied(name, parts, functions) -> Ok(Call(found(functions, name)?, parts))
 
 found : (List(Str), Str) -> Result(Nat, Problem)
-found(names, name) -> names.find_index(|known| known == name).error_as(UnknownName(name))
+found(names, name) -> names.find_index(|known| known == name).set_error(UnknownName(name))
 
 main!(host) -> (
   n = host.args!().get(1).try_map(U64.from_utf8).ok_or(1)
