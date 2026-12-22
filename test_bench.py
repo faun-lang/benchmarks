@@ -477,13 +477,13 @@ class Published(unittest.TestCase):
             ["1111 with cc 1111", "2222"],
         )
 
-    def test_a_measure_of_source_since_changed_is_not_shown(self):
-        entry = {"program": "n-body", "language": "c"}
-        self.assertFalse(bench.current(entry))
+    def test_a_measure_of_source_since_edited_is_kept_and_marked(self):
+        run = self.run_of("1", "n-body", "gone")
+        [entry] = latest([run])["programs"]
+        self.assertEqual(entry["program"], "n-body")
+        self.assertTrue(bench.edited(entry))
         entry["source"] = bench.source_digest("n-body", "c")
-        self.assertTrue(bench.current(entry))
-        entry["source"] = bench.source_digest("n-body", "rust")
-        self.assertFalse(bench.current(entry))
+        self.assertFalse(bench.edited(entry))
 
     def test_what_a_tool_leaves_hidden_beside_a_source_is_not_of_it(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -508,7 +508,7 @@ class Published(unittest.TestCase):
 
     def test_a_run_whose_measures_are_all_gone_says_nothing(self):
         # The newest run waited for quiet; an older one that did not has only
-        # a measure of a source since taken out.
+        # a measure of a language since taken out.
         newest = self.run_of("2", "towers")
         newest["programs"][0]["source"] = bench.source_digest("towers", "c")
         older = self.run_of("1") | {"guarded": False}

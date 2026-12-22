@@ -701,16 +701,17 @@ def computer(results):
     return results["machine"].get("cpu"), results.get("arch", "x86_64")
 
 
-def current(entry):
-    """Whether a measure is of a program and source still here, unchanged
-    since it was measured, so that no figure is shown beside code it is not
-    of. A measure from before sources were recorded is not."""
-    return (
-        entry["program"] in PROGRAMS
-        and entry["language"] in LANGUAGES
-        and bool(written_in(entry["program"], [entry["language"]]))
-        and entry.get("source") == source_digest(entry["program"], entry["language"])
+def still_here(entry):
+    """Whether a measure is of a program and language still here. One of a
+    source edited since is, until it is measured again: `edited` says so."""
+    return entry["program"] in PROGRAMS and bool(
+        written_in(entry["program"], [entry["language"]])
     )
+
+
+def edited(entry):
+    """Whether a program's source has changed since `entry` measured it."""
+    return entry.get("source") != source_digest(entry["program"], entry["language"])
 
 
 def computers(runs):
@@ -723,14 +724,14 @@ def computers(runs):
     return found
 
 
-def latest(runs, keep=current, on=None):
+def latest(runs, keep=still_here, on=None):
     """The newest of each program's measures in each language in `runs`, each
     from the newest run to have it, with that run's date and its language's
     compiler. A run may measure only an origin, a program or a language, so the
     newest alone may not have them all. Only runs on the newest run's kind of
     machine are taken, since times from two machines can't be set side by
     side, and only measures that `keep` keeps: by default those of programs
-    and sources still here. With `on`, a kind of machine as `computer` names
+    and languages still here. With `on`, a kind of machine as `computer` names
     it, its runs are taken instead. A run says how it was measured, as
     whether it waited for quiet, only where it gives a measure."""
     if on is not None:
@@ -1286,8 +1287,8 @@ def spread(by_program):
 def report(results):
     by_program = {}
     for entry in results["programs"]:
-        # Results can be older than the last program or source taken out.
-        if current(entry):
+        # Results can be older than the last program or language taken out.
+        if still_here(entry):
             by_program.setdefault(entry["program"], {})[entry["language"]] = entry
     # In the programs' order, and each program's languages in its origin's.
     by_program = {

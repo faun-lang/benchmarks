@@ -8,6 +8,7 @@
 <p class="crumbs"><a href="{{ get_url(path='@/_index.md') }}">Benchmarks</a> / Language</p>
 <h1>{{ language.name }}</h1>
 {{ macros::preview(shown=data.preview) }}
+{% if language.edited %}<p class="muted note">{{ language.edited }} program{{ language.edited | pluralize }} edited since measured.</p>{% endif %}
 {% if language.ranked %}
 {{ macros::figures(items=language.figures) }}
 

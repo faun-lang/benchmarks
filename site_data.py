@@ -35,6 +35,7 @@ from bench import (
     Column,
     build_line,
     does_work,
+    edited,
     folder_of,
     having,
     latest,
@@ -1287,6 +1288,11 @@ def data(results):
                 ]
             ),
             "table": language_table(language, entries),
+            "edited": sum(
+                edited(found[language])
+                for found in entries.values()
+                if language in found
+            ),
         }
         for language in languages
     }
@@ -1336,6 +1342,12 @@ def data(results):
                 "size": PROGRAMS[program].get(results["sizes"]),
                 "table": tables[program],
                 "ran": ran_table(entries[program]),
+                "edited": [
+                    LANGUAGES[language]["name"]
+                    for language in languages
+                    if language in entries[program]
+                    and edited(entries[program][language])
+                ],
                 "sources": [
                     source(program, language)
                     | {"figures": figures(tables[program], language)}
