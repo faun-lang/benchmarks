@@ -1,6 +1,6 @@
 # Benchmarks
 
-Read [README.md](README.md) and [METHODOLOGY.md](METHODOLOGY.md#rules-for-programs) before adding or changing a program.
+Read [README.md](README.md) and [STYLE.md](STYLE.md) before adding or changing a program.
 
 ## Keep it small
 
@@ -18,8 +18,4 @@ Other repositories read this one from a read-only copy, as a flake input. faun-l
 
 ## Writing a program
 
-- Use the language's standard library before writing a helper. A program is one file in each language: code that several programs share is written out in each.
-- Write the program plainly, as its language's own people would. Where it is slow, let it be slow rather than work around the language or its compiler.
-- Handle a missing or malformed argument however reads simplest: a default, exiting 0, or exiting with an error. Programs need not agree, since the harness always passes one.
-- Open each source with a one-line comment. The README has the detail.
-- Let each file stand on its own, so that a change to one language's program or a new language touches nothing else. A source's comments say why, in its own language's terms, and never mention another language's program. A README's last paragraph gives each language a sentence of its own, beginning with the language's name and saying what its program does where the languages differ, never "the others" or "as Rust does". Neither a README nor a source quotes a measure, such as a time, a size or how one language compares with another: the results and the site have those.
+Follow [STYLE.md](STYLE.md) when adding, changing or reviewing one. "It is faster" is not a reason to change a program.

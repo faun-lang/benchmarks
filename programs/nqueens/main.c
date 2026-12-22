@@ -8,9 +8,10 @@ typedef struct Queen {
     struct Queen *before;
 } Queen;
 
-typedef struct Placements {
-    Queen *placement;
-    struct Placements *next;
+// The placements of a row, in a growing array.
+typedef struct {
+    Queen **items;
+    size_t length, capacity;
 } Placements;
 
 static int safe(int column, const Queen *queen) {
@@ -22,29 +23,33 @@ static int safe(int column, const Queen *queen) {
     return 1;
 }
 
-static Placements *extend(int size, Placements *placements) {
-    Placements *extended = NULL;
-    for (; placements; placements = placements->next) {
+static Placements extend(int size, const Placements *placements) {
+    Placements extended = {0};
+    for (size_t i = 0; i < placements->length; i++) {
         for (int column = 0; column < size; column++) {
-            if (!safe(column, placements->placement)) continue;
+            if (!safe(column, placements->items[i])) continue;
             Queen *queen = malloc(sizeof *queen);
             queen->column = column;
-            queen->before = placements->placement;
-            Placements *cell = malloc(sizeof *cell);
-            cell->placement = queen;
-            cell->next = extended;
-            extended = cell;
+            queen->before = placements->items[i];
+            if (extended.length == extended.capacity) {
+                extended.capacity = extended.capacity ? extended.capacity * 2 : 4;
+                extended.items = realloc(extended.items, extended.capacity * sizeof *extended.items);
+            }
+            extended.items[extended.length++] = queen;
         }
     }
     return extended;
 }
 
-// Placements share their queens, so nothing is freed before the program ends.
+// Placements share their queens, so no queen is freed before the program ends.
 int main(int argc, char **argv) {
     int size = argc > 1 ? atoi(argv[1]) : 8;
-    Placements *placements = &(Placements){NULL, NULL};
-    for (int row = 0; row < size; row++) placements = extend(size, placements);
-    long count = 0;
-    for (; placements; placements = placements->next) count++;
-    printf("%ld\n", count);
+    Placements placements = {calloc(1, sizeof(Queen *)), 1, 1};
+    for (int row = 0; row < size; row++) {
+        Placements extended = extend(size, &placements);
+        free(placements.items);
+        placements = extended;
+    }
+    printf("%zu\n", placements.length);
+    free(placements.items);
 }

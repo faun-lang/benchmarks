@@ -39,8 +39,10 @@ static void free_tree(Tree *tree) {
 
 int main(void) {
     Tree *tree = NULL;
-    uint64_t number;
-    while (scanf("%" SCNu64, &number) == 1) tree = insert(tree, number);
+    char *line = NULL;
+    size_t capacity = 0;
+    while (getline(&line, &capacity, stdin) != -1) tree = insert(tree, strtoull(line, NULL, 10));
+    free(line);
     printf("size %zu\nheight %zu\n", size(tree), height(tree));
     free_tree(tree);
 }

@@ -36,7 +36,7 @@ const SplitMix64 = struct {
 // Sorts the intervals and sets each one's `max`, the sorted array read as a
 // complete binary tree whose leaves are the even positions. Returns the root's level.
 fn build(a: []Interval) u6 {
-    std.mem.sort(Interval, a, {}, Interval.byStart);
+    std.mem.sortUnstable(Interval, a, {}, Interval.byStart);
     const n = a.len;
     // The last node present on the tree's right edge, and its `max`, stand in
     // for a right child past the end of the array.

@@ -27,7 +27,7 @@ pub fn main(init: std.process.Init) !void {
     defer init.gpa.free(numbers);
     for ([_]Shape{ .random, .duplicates, .ascending, .descending }) |shape| {
         fill(numbers, shape);
-        std.mem.sort(u64, numbers, {}, std.sort.asc(u64));
+        std.mem.sortUnstable(u64, numbers, {}, std.sort.asc(u64));
         var checksum: u64 = 0;
         for (numbers, 1..) |x, i| checksum +%= x *% i;
         try stdout.interface.print("{}\n", .{checksum});

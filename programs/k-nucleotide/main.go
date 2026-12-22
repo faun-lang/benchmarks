@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-func code(base byte) uint64 {
+func code(base byte) byte {
 	switch base {
 	case 'A', 'a':
 		return 0
@@ -23,12 +23,12 @@ func code(base byte) uint64 {
 }
 
 // count keys each run of k bases by its bases, two bits each.
-func count(sequence []uint64, k int) map[uint64]int {
+func count(sequence []byte, k int) map[uint64]int {
 	mask := uint64(1)<<(2*k) - 1
 	counts := make(map[uint64]int)
 	key := uint64(0)
 	for i, base := range sequence {
-		key = (key<<2 | base) & mask
+		key = (key<<2 | uint64(base)) & mask
 		if i+1 >= k {
 			counts[key]++
 		}
@@ -36,7 +36,7 @@ func count(sequence []uint64, k int) map[uint64]int {
 	return counts
 }
 
-func printFrequencies(sequence []uint64, k int) {
+func printFrequencies(sequence []byte, k int) {
 	counts := count(sequence, k)
 	keys := make([]uint64, 0, len(counts))
 	for key := range counts {
@@ -56,10 +56,10 @@ func printFrequencies(sequence []uint64, k int) {
 	fmt.Println()
 }
 
-func printCount(sequence []uint64, run string) {
+func printCount(sequence []byte, run string) {
 	key := uint64(0)
 	for i := range len(run) {
-		key = key<<2 | code(run[i])
+		key = key<<2 | uint64(code(run[i]))
 	}
 	fmt.Printf("%d\t%s\n", count(sequence, len(run))[key], run)
 }
@@ -68,7 +68,7 @@ func main() {
 	in := bufio.NewScanner(os.Stdin)
 	for in.Scan() && !strings.HasPrefix(in.Text(), ">THREE") {
 	}
-	var sequence []uint64
+	var sequence []byte
 	for in.Scan() && !strings.HasPrefix(in.Text(), ">") {
 		for _, base := range in.Bytes() {
 			sequence = append(sequence, code(base))

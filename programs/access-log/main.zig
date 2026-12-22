@@ -85,7 +85,7 @@ pub fn main(init: std.process.Init) !void {
     defer busiest.deinit(gpa);
     var it = pages.iterator();
     while (it.next()) |entry| try busiest.append(gpa, .{ .path = entry.key_ptr.*, .page = entry.value_ptr.* });
-    std.mem.sort(Entry, busiest.items, {}, Entry.lessThan);
+    std.mem.sortUnstable(Entry, busiest.items, {}, Entry.lessThan);
     for (busiest.items[0..@min(10, busiest.items.len)]) |entry| {
         try out.print("{d}\t{d}\t{s}\n", .{ entry.page.bytes, entry.page.requests, entry.path });
     }

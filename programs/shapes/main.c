@@ -1,4 +1,5 @@
 // Shapes: add up the areas of the shapes described, a line each.
+#include <ctype.h>
 #include <inttypes.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -10,19 +11,30 @@ typedef struct {
     uint64_t width, height;
 } Shape;
 
-static bool parse(const char *line, Shape *shape) {
-    char name[16], extra;
-    int read = sscanf(line, "%15s %" SCNu64 " %" SCNu64 " %c", name, &shape->width, &shape->height, &extra);
-    if (read == 2 && !strcmp(name, "square")) {
-        shape->kind = SQUARE;
-    } else if (read == 3 && !strcmp(name, "rectangle")) {
-        shape->kind = RECTANGLE;
-    } else if (read == 3 && !strcmp(name, "triangle")) {
-        shape->kind = TRIANGLE;
-    } else {
-        return false;
+static bool number(const char *text, uint64_t *number) {
+    char *end;
+    *number = strtoull(text, &end, 10);
+    return isdigit((unsigned char)*text) && !*end;
+}
+
+// The line is cut into words where it lies.
+static bool parse(char *line, Shape *shape) {
+    char *words[3], *word;
+    size_t length = 0;
+    line[strcspn(line, "\n")] = '\0';
+    while ((word = strsep(&line, " "))) {
+        if (length == 3) return false;
+        words[length++] = word;
     }
-    return true;
+    if (length == 2 && !strcmp(words[0], "square")) {
+        shape->kind = SQUARE;
+        return number(words[1], &shape->width);
+    }
+    if (length != 3) return false;
+    if (!strcmp(words[0], "rectangle")) shape->kind = RECTANGLE;
+    else if (!strcmp(words[0], "triangle")) shape->kind = TRIANGLE;
+    else return false;
+    return number(words[1], &shape->width) && number(words[2], &shape->height);
 }
 
 static uint64_t area(const Shape *shape) {
