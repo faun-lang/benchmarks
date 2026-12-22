@@ -438,10 +438,6 @@ class Means(unittest.TestCase):
         self.assertIn(
             "| mean       | 1.00 | 4.00 | 0.50 |", across_patterns(entries)[3]
         )
-        shown = site_data.cells({"c": 1, "faun": 0.009}, ["c", "faun"], {"faun"})
-        self.assertEqual(shown[1]["text"], site_data.times(0.009) + "†")
-        self.assertIn("Left out", shown[1]["tip"])
-        self.assertNotIn("tip", shown[0])
 
 
 def everything(entry):
@@ -533,7 +529,7 @@ class Published(unittest.TestCase):
         self.assertEqual(merged["date"], "2")
         self.assertEqual([entry["program"] for entry in merged["programs"]], ["a"])
 
-    def test_the_machine_page_names_the_target_and_days(self):
+    def test_the_machine_page_names_the_days(self):
         merged = latest(
             [self.run_of("1111", "a"), self.run_of("2222", "b")], everything
         )
@@ -544,7 +540,6 @@ class Published(unittest.TestCase):
             )
         }
         self.assertEqual(facts["Measured"], "1111 to 2222")
-        self.assertTrue(facts["Target"].startswith("x86-64-v3"))
 
 
 class Highlighting(unittest.TestCase):
@@ -572,16 +567,12 @@ class Site(unittest.TestCase):
         )
         self.assertEqual(text, "const std = 1;\n")
 
-    def test_there_are_no_questions_and_the_methodology_links_the_programs(self):
-        self.assertFalse((ROOT / "FAQ.md").exists())
-        self.assertFalse((ROOT / "site/templates/faq.html").exists())
-        for template in (ROOT / "site/templates").glob("*.html"):
-            self.assertNotIn("faq", template.read_text().lower(), template.name)
+    def test_the_methodology_links_the_site_and_the_repository(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "methodology.md"
             site_data.page(ROOT / "METHODOLOGY.md", output, "methodology.html")
             shown = output.read_text()
-        self.assertIn("](@/programs/_index.md)", shown)
+        self.assertIn("](@/programs/fasta.md)", shown)
         self.assertIn("/blob/main/languages.toml)", shown)
 
     def test_a_program_is_shown_before_it_is_measured(self):
@@ -595,23 +586,25 @@ class Site(unittest.TestCase):
         }
         shown = site_data.data(results)["programs"]
         self.assertEqual(len(shown["shapes"]["sources"]), len(LANGUAGES))
+        self.assertEqual(shown["shapes"]["rows"], [])
 
     def test_instructions_per_cycle_come_from_the_samples(self):
         sample = {"wall_ns": 1, "instructions": 30, "cycles": 10}
         self.assertEqual(site_data.instructions_per_cycle(sample), 3)
         self.assertIsNone(site_data.instructions_per_cycle({"instructions": 30}))
         shown = site_data.ran_table(
-            {"c": {"run": [sample]}, "go": {"run": [sample | {"cycles": 20}]}}
+            {"c": {"run": [sample]}, "go": {"run": [sample | {"cycles": 20}]}},
+            ["c", "go"],
         )
-        at = [column["label"] for column in shown["columns"]].index("IPC")
-        rows = shown["groups"][0]["rows"]
-        self.assertEqual([row["cells"][at]["text"] for row in rows], ["3.00", "1.50"])
+        cells = {row["name"]: row["cells"] for row in shown["rows"]}
+        self.assertEqual(cells["Per cycle"], ["3.00", "1.50"])
 
     def test_how_it_ran_leaves_out_a_count_that_is_none_everywhere(self):
         none = {"run": [{"wall_ns": 2, "major_faults": 0, "system_ns": 0}]}
         some = {"run": [{"wall_ns": 1, "major_faults": 0, "system_ns": 5000}]}
-        shown = site_data.ran_table({"c": none, "go": some})
-        labels = [column["label"] for column in shown["columns"]]
+        shown = site_data.ran_table({"c": none, "go": some}, ["go", "c", "rust"])
+        self.assertEqual(shown["languages"], ["Go", "C"])
+        labels = [row["name"] for row in shown["rows"]]
         self.assertNotIn("Major faults", labels)
         self.assertIn("System time (µs)", labels)
         self.assertEqual(labels[:2], ["Runs", "Spread"])
@@ -622,35 +615,8 @@ class Site(unittest.TestCase):
             ["", "b3", "b2", "b1", "", "", "w1", "w2", "w3"],
         )
 
-    def test_a_programs_figures_are_shaded_against_the_baselines(self):
-        found = site_data.program_table(
-            {
-                "c": {"run": [{"wall_ns": 2e9, "rss_bytes": 1e6}]},
-                "go": {"run": [{"wall_ns": 1e9, "rss_bytes": 5e6}]},
-            }
-        )
-        rows = found["groups"][0]["rows"]
-        self.assertEqual([cell["shade"] for cell in rows[0]["cells"]], ["b2", "w3"])
-        self.assertEqual([cell["shade"] for cell in rows[1]["cells"]], ["", ""])
-        summary = site_data.summary(
-            [{"id": "time", "overall": {"c": 1.0, "go": 1.6}}], ["c", "go"]
-        )
-        self.assertEqual(summary["rows"][1]["cells"][0]["shade"], "w1")
-
-    def test_the_summary_has_a_row_a_language_fastest_first(self):
-        overall = [
-            {"id": "time", "overall": {"c": 2.0, "go": 1.0}},
-            {"id": "memory", "overall": {"c": 1.0, "go": 3.0}},
-        ]
-        found = site_data.summary(overall, ["c", "go"])
-        self.assertEqual(found["columns"], ["Run time", "Memory"])
-        self.assertEqual([row["language"] for row in found["rows"]], ["go", "c"])
-        self.assertEqual(
-            [cell["best"] for cell in found["rows"][1]["cells"]], [False, True]
-        )
-
-    def test_a_programs_table_is_fastest_first_in_fixed_units(self):
-        found = site_data.program_table(
+    def test_a_programs_table_is_fastest_first_against_the_baseline(self):
+        found = site_data.program_rows(
             {
                 "c": {
                     "run": [
@@ -659,32 +625,51 @@ class Site(unittest.TestCase):
                     ]
                 },
                 "go": entry(1e9, rss=8e6),
+                "faun": {"run": [{"wall_ns": 2.1e9, "rss_bytes": 4e6}]},
                 "rust": {},
             }
         )
-        rows = found["groups"][0]["rows"]
-        self.assertEqual([row["name"] for row in rows], ["Go", "C"])
+        self.assertEqual([row["name"] for row in found], ["Go", "C", "Faun"])
+        self.assertEqual([row["baseline"] for row in found], [False, True, False])
         self.assertEqual(
-            [column["label"] for column in found["columns"]][:2],
-            ["Run time (s)", "Memory (MB)"],
+            found[0]["cells"][:2],
+            [
+                {"text": "1.00 s", "times": "0.48×", "class": "b2"},
+                {"text": "8.00 MB", "times": "2.00×", "class": "w2"},
+            ],
         )
         self.assertEqual(
-            [cell["text"] for cell in rows[0]["cells"][:2]], ["1.00", "8.00"]
+            found[1]["cells"][0], {"text": "2.10 s", "times": "", "class": ""}
         )
-        self.assertEqual(
-            [cell["text"] for cell in rows[1]["cells"][:2]], ["2.10", "4.00"]
-        )
-        self.assertEqual([cell["best"] for cell in rows[1]["cells"][:2]], [False, True])
-        # A figure's multiple of C's is in its tip, with a run time's range.
-        self.assertEqual(rows[0]["cells"][0]["tip"], "0.48× C's")
-        self.assertEqual(rows[1]["cells"][0]["tip"], "2 runs, 2.00 to 2.20 s")
+        # Its one run is among the baseline's, so neither is ahead.
+        self.assertEqual(found[2]["cells"][0]["class"], "close")
+        self.assertEqual(found[1]["cells"][2]["text"], "–")
 
-    def test_a_table_writes_multiples_as_the_summary_does(self):
-        found = site_data.cells(
-            {"c": 1.0, "go": 1.5, "rust": 24.0}, ["c", "go", "rust", "faun"]
+    def test_the_view_leaves_out_what_was_worked_out_ahead_of_time(self):
+        entries = {program: {} for program in PROGRAMS}
+        entries["blur"] = {"c": entry(100), "go": entry(400), "faun": entry(0.9)}
+        entries["deriv"] = {"c": entry(100), "go": entry(400), "faun": entry(50)}
+        languages = site_data.fastest_first(entries)
+        self.assertEqual(languages[:3], ["faun", "c", "go"])
+        with unittest.mock.patch.object(site_data, "edited", lambda _: False):
+            shown = site_data.view(entries, languages)
+        faun = shown["languages"][0]
+        self.assertEqual(faun["means"][0], {"id": "time", "text": "0.50"})
+        self.assertEqual(faun["wins"], "2 of 2")
+        self.assertIn("Faun on Blur is left out", shown["notes"][0])
+        cells = {row["page"]: row["cells"] for row in shown["programs"]}
+        self.assertEqual(cells["programs/blur.md"][0]["text"], "1/111†")
+        self.assertEqual(cells["programs/deriv.md"][2]["text"], "4.00")
+        self.assertEqual(cells["programs/shapes.md"][0]["text"], "–")
+
+    def test_a_figure_is_written_to_three_digits(self):
+        self.assertEqual(
+            [site_data.multiple(r) for r in (None, 0.000017, 0.0051, 0.02, 1.5, 24)],
+            ["–", "1/58,824", "1/196", "0.02", "1.50", "24"],
         )
         self.assertEqual(
-            [cell["text"] for cell in found], ["1.00×", "1.5×", "24×", "-"]
+            [site_data.written(v, SIZE) for v in (225, 24_600, 2_090_000, 160e6)],
+            ["225 B", "24.6 kB", "2.09 MB", "160 MB"],
         )
 
 
@@ -714,14 +699,6 @@ class WarmUp(unittest.TestCase):
                 warm=lambda: done.append("warm"),
             )
         self.assertEqual(done, ["take", "wait", "warm", "take"])
-
-
-class Shown(unittest.TestCase):
-    def test_a_tiny_multiple_is_a_fraction(self):
-        self.assertEqual(
-            [site_data.times(r) for r in (0.000017, 0.0051, 0.02)],
-            ["1/59,000×", "1/200×", "0.02×"],
-        )
 
 
 class Units(unittest.TestCase):

@@ -1,41 +1,32 @@
-{% import "macros.html" as macros -%}
 {% set data = load_data(path="data.json") -%}
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}{{ config.title }}{% endblock %}</title>
+    <title>{% block title %}{{ page.title }} · {{ config.title }}{% endblock %}</title>
     <meta name="description" content="{{ config.description }}">
     <link rel="icon" href="{{ get_url(path='favicon.svg') }}" type="image/svg+xml">
-    <link rel="preload" href="{{ get_url(path='fonts/iAWriterMonoS-Regular.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="{{ get_url(path='fonts/iAWriterMonoS-Bold.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ get_url(path='paper.css', cachebust=true) }}">
     <link rel="stylesheet" href="{{ get_url(path='site.css', cachebust=true) }}">
     <script src="{{ get_url(path='theme.js', cachebust=true) }}"></script>
-    <script src="{{ get_url(path='ui.js', cachebust=true) }}" defer></script>
-    {% block head %}{% endblock %}
+    {% block script %}{% endblock %}
   </head>
   <body>
     <header class="masthead">
       <a href="{{ get_url(path='@/_index.md') }}">benchmarks</a>
       <nav>
-        <a href="{{ get_url(path='@/programs/_index.md') }}">programs</a>
         <a href="{{ get_url(path='@/methodology.md') }}">methodology</a>
         <a href="{{ data.repository }}">github</a>
-        <button type="button" class="theme" title="Theme: system" aria-label="Theme: system" hidden>
+        <button type="button" class="theme" hidden>
           <svg class="for-system" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
           <svg class="for-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
           <svg class="for-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
         </button>
       </nav>
     </header>
-    {% block content %}{% endblock %}
+    <main>{% block content %}{% endblock %}</main>
     <footer>
-      <a href="{{ get_url(path='@/methodology.md') }}">Methodology</a> ·
-      <a href="{{ get_url(path='@/programs/_index.md') }}">Programs</a> ·
-      <a href="{{ get_url(path='@/methodology.md') }}#machine">Machine and compilers</a> ·
-      <a href="{{ data.repository }}">Code and data</a>
+      <p>Measured {{ data.measured }} on <a href="{{ get_url(path='@/methodology.md') }}#machine">one machine</a>. The author of <a href="{{ get_url(path='@/methodology.md') }}">one of the languages</a> runs this site; the rules are the same for each, and the <a href="{{ data.repository }}">programs, the harness and every sample</a> are open to check.</p>
     </footer>
   </body>
 </html>

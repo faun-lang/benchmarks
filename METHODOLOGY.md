@@ -60,13 +60,13 @@ Sizes are chosen so that a program about memory outgrows the machine's caches.
 
 ## Reading the figures
 
-A figure is the median of its samples. Across programs, it is a multiple of C's on the same program, so C is 1× and less is better. A language's overall figure is the geometric mean of its multiples, each program counted once, since that is the mean whose ranking does not depend on which language is the 1×. A [pattern](patterns.toml)'s figure is the mean of the programs that do that kind of work, and a program may do several.
+A figure is the median of its samples. Across programs, it is a multiple of C's on the same program, so C is 1× and less is better. On the site, any language can be picked to stand in for C. A language's overall figure is the geometric mean of its multiples, each program counted once, since that is the mean whose ranking does not depend on which language is the 1×. A [pattern](patterns.toml)'s figure is the mean of the programs that do that kind of work, and a program may do several.
 
-A run time's tip gives its fastest and slowest runs, and the spread is the distance between them over the median. It is the range of what was seen, not a confidence interval, so where two ranges overlap, don't read much into the difference.
+The site gives a figure's least and greatest samples when it is pointed at, and a program's page the spread, which is the distance between them over the median. That is the range of what was seen, not a confidence interval. Where two ranges overlap, the figure is grey: don't read much into the difference.
 
 Where a language runs a program at least 100 times faster than every other, its compiler has worked the program out ahead of time. That figure is marked † and left out of the language's means, which it would otherwise sway.
 
-Everything shown is from one machine, named [on the site](https://faun-lang.github.io/benchmarks/methodology/#machine), never from two side by side. A program edited since it was measured keeps its figures until it is measured again, and its page says so.
+Everything shown is from one machine, named [on the site](https://faun-lang.github.io/benchmarks/methodology/#machine), never from two side by side. A program edited since it was measured keeps its figures until it is measured again, and the site says so.
 
 ## Quiet
 
