@@ -27,7 +27,6 @@ compared(line) -> line.split(" ") is (
 )
 
 main!(host) -> (
-  host.stdin.read_lines!() is Ok(lines) else return host.exit!(1)
-  host.print_lines!(lines.map(compared))
-  host.exit!(0)
+  done = host.stdin.map_lines!(host.stdout, compared)
+  host.exit!(if done.is_ok() then 0 else 1)
 )
