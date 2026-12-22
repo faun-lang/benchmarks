@@ -8,14 +8,14 @@
 {% if data.preview %}<p>Preview: small sizes or a busy machine.</p>{% endif %}
 
 {# Its layout changes on a phone, which would lose a table's roles. #}
-<table id="languages" role="table" aria-labelledby="scope" style="--grid: {% for tick in view.ticks %}linear-gradient({% if tick.one %}var(--muted), var(--muted){% else %}var(--rule), var(--rule){% endif %}) {{ tick.at }}% 0 / 1px 100% no-repeat{% if not loop.last %}, {% endif %}{% endfor %}">
+<table id="languages" role="table" aria-labelledby="scope" style="--grid: {% for tick in view.ticks %}linear-gradient({% if tick.one %}var(--muted), var(--muted){% else %}var(--rule), var(--rule){% endif %}) {{ tick.at }}% 0 / 1px 100% no-repeat, {% endfor %}linear-gradient(var(--end), var(--end)) 0 0 / {{ view.ends.left }}% 100% no-repeat, linear-gradient(var(--end), var(--end)) 100% 0 / {{ view.ends.right }}% 100% no-repeat">
   <thead role="rowgroup">
     <tr role="row">
       <th role="columnheader" scope="col">Language</th>
       {% for measure in view.measures -%}
       <th role="columnheader" scope="col" class="measure"><button type="button" class="pick" data-measure="{{ measure.id }}" aria-pressed="{% if loop.first %}true{% else %}false{% endif %}" title="{{ measure.tip }}">{{ measure.heading }}</button></th>
       {% endfor -%}
-      <th role="columnheader" scope="col" class="strip"><div class="axis" id="axis">{% for tick in view.ticks %}<span style="left:{{ tick.at }}%">{{ tick.text }}</span>{% endfor %}</div></th>
+      <th role="columnheader" scope="col" class="strip"><div class="axis" id="axis">{% for label in view.labels %}<span style="left:{{ label.at }}%">{{ label.text }}</span>{% endfor %}</div></th>
     </tr>
   </thead>
   <tbody role="rowgroup">

@@ -576,12 +576,12 @@ class Site(unittest.TestCase):
         self.assertEqual(
             found[0]["cells"][:2],
             [
-                {"text": "1.00 s", "times": "0.48×", "class": "b2"},
-                {"text": "8.00 MB", "times": "2.00×", "class": "w2"},
+                {"text": "1.00 s", "times": "0.48", "class": "b2"},
+                {"text": "8.00 MB", "times": "2.00", "class": "w2"},
             ],
         )
         self.assertEqual(
-            found[1]["cells"][0], {"text": "2.10 s", "times": "1.00×", "class": ""}
+            found[1]["cells"][0], {"text": "2.10 s", "times": "1.00", "class": ""}
         )
         # Its one run is among the baseline's, so neither is ahead.
         self.assertEqual(found[2]["cells"][0]["class"], "close")
@@ -609,6 +609,23 @@ class Site(unittest.TestCase):
         self.assertEqual(cells["programs/blur.md"][0]["text"], "1/111†")
         self.assertEqual(cells["programs/deriv.md"][2]["text"], "4.00")
         self.assertEqual(cells["programs/shapes.md"][0]["text"], "–")
+
+    def test_the_scale_squeezes_the_few_far_from_the_baseline_into_its_ends(self):
+        near = [0.4, 0.6, *([1.0] * 60), 1.5, 2.8]
+        scale = site_data.Scale([*near, 0.001, 9, 20], [*near, 9, 20])
+        self.assertEqual((scale.low, scale.high), (0.5, 2))
+        self.assertAlmostEqual(scale.place(1), 50)
+        self.assertEqual(scale.place(0.5), scale.left)
+        self.assertEqual(scale.place(20), 100)
+        self.assertLess(scale.place(2.8), scale.place(9))
+        # One that sets no end is held at it.
+        self.assertEqual(scale.place(0.001), 0)
+        texts = [text for _, text in scale.labels()]
+        self.assertEqual(texts, ["<0.5", "1", ">2"])
+        # With none beyond, there is nothing to squeeze.
+        even = site_data.Scale([0.9, 1.0, 1.1], [0.9, 1.0, 1.1])
+        self.assertEqual((even.left, even.right), (0, 0))
+        self.assertEqual([text for _, text in even.labels()], ["0.5", "1", "2"])
 
     def test_a_figure_is_written_to_three_digits(self):
         self.assertEqual(
