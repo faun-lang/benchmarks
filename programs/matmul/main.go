@@ -21,11 +21,10 @@ func generate(n int) []float64 {
 func multiply(n int, a, b []float64) []float64 {
 	c := make([]float64, n*n)
 	for i := range n {
-		row := c[i*n : i*n+n]
-		for k, x := range a[i*n : i*n+n] {
-			for j, y := range b[k*n : k*n+n] {
+		for k := range n {
+			for j := range n {
 				// float64(…) rounds the product, so that Go does not fuse it with the addition.
-				row[j] += float64(x * y)
+				c[i*n+j] += float64(a[i*n+k] * b[k*n+j])
 			}
 		}
 	}

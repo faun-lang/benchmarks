@@ -62,6 +62,13 @@ static int height(const Node *node) {
     return 1 + (left > right ? left : right);
 }
 
+static void free_tree(Node *node) {
+    if (!node) return;
+    free_tree(node->left);
+    free_tree(node->right);
+    free(node);
+}
+
 int main(int argc, char **argv) {
     int n = argc > 1 ? atoi(argv[1]) : 1000;
     Node *tree = NULL;
@@ -70,4 +77,5 @@ int main(int argc, char **argv) {
         tree->red = false;
     }
     printf("%ld %d\n", count(tree), height(tree));
+    free_tree(tree);
 }

@@ -65,12 +65,20 @@ fn height(tree: ?*Node) usize {
     return 1 + @max(height(node.left), height(node.right));
 }
 
+fn destroy(gpa: std.mem.Allocator, tree: ?*Node) void {
+    const node = tree orelse return;
+    destroy(gpa, node.left);
+    destroy(gpa, node.right);
+    gpa.destroy(node);
+}
+
 pub fn main(init: std.process.Init) !void {
     var args = init.minimal.args.iterate();
     _ = args.skip();
     const n = try std.fmt.parseInt(u32, args.next() orelse "1000", 10);
 
     var tree: ?*Node = null;
+    defer destroy(init.gpa, tree);
     var key = n;
     while (key > 0) {
         key -= 1;

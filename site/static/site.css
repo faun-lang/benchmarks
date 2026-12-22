@@ -1,491 +1,240 @@
-/* The site's own layout. paper.css gives the palette and the base rules;
-   this file sets the type, one centred column, the tables of figures and
-   the charts. */
+/* The whole site's look: one column, a plain sans for reading, and the
+   monospace for figures and code. */
+
+@font-face { font-family: "iA Writer Mono"; font-weight: 400; font-display: swap; src: url(fonts/iAWriterMonoS-Regular.woff2) format("woff2"); }
+@font-face { font-family: "iA Writer Mono"; font-weight: 700; font-display: swap; src: url(fonts/iAWriterMonoS-Bold.woff2) format("woff2"); }
 
 :root {
-  /* Every language's bars are one colour, told apart by name. */
-  /* The measured value's one accent, checked against the paper in both themes. */
+  color-scheme: light dark;
+  --paper: light-dark(#fdfdfc, #161615);
+  --ink: light-dark(#171716, #d8d8d4);
+  --muted: light-dark(#686863, #a0a098);
+  --rule: light-dark(#e3e3df, #33332f);
   --bar: light-dark(#358ee6, #4a9ef8);
-  --grid: color-mix(in srgb, var(--ink) 12%, transparent);
-  --reference: color-mix(in srgb, var(--ink) 45%, transparent);
+  --on: light-dark(#d9480f, #e8743a);
+  --wash: light-dark(#f1f1ee, #222220);
+  --b1: light-dark(#dae8f9, #1f2d3c); --b2: light-dark(#b9d4f6, #253f5d); --b3: light-dark(#98c0f2, #2a527f);
+  --w1: light-dark(#ffddd9, #3a2523); --w2: light-dark(#ffbfb8, #58302e); --w3: light-dark(#fca098, #773c3a);
+  --code-paper: light-dark(#f8f8f7, #1c1c1b);
   --code-string: light-dark(#0a6640, #7cc99a);
   --code-constant: light-dark(#9a3c00, #f0a070);
   --code-keyword: light-dark(#8a2386, #d99ae0);
   --code-function: light-dark(#1f5fb0, #8bbcf2);
   --code-type: light-dark(#755000, #d9bd6a);
   --code-property: light-dark(#1b6a78, #7fd0dc);
-  --code-punctuation: color-mix(in srgb, var(--ink) 62%, transparent);
-  --code-border: color-mix(in srgb, var(--ink) 20%, transparent);
-  --code-paper: color-mix(in srgb, var(--ink) 3%, var(--paper));
-}
-
-/* The type: a plain sans for reading, its figures all one width so that a
-   column of them lines up, and the house monospace kept for code. */
-:root {
-  --face: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --mono: "iA Writer Mono", ui-monospace, Menlo, Consolas, monospace;
-  --text: 16px;
-  --line: 1.5;
-  /* One column, centred, as wide as a table of every language. */
-  --measure: 46rem;
 }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 3rem; }
 body {
-  max-width: var(--measure);
-  margin: 0 auto;
-  padding: var(--row) 1.25rem calc(var(--row) * 3);
-  font-variant-numeric: tabular-nums;
+  max-width: 50rem; margin: 0 auto; padding: 1.25rem 1.25rem 4rem;
+  background: var(--paper); color: var(--ink);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 }
-:is(pre, code, kbd) { font-family: var(--mono); font-size: 0.9em; }
+a { color: inherit; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+a:hover { text-decoration-color: currentColor; }
+button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; }
+.js button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; border-radius: 2px; }
+.masthead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 2rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--rule); }
+.masthead > a { font-weight: 700; text-decoration: none; }
+.masthead nav { display: flex; align-items: center; gap: 1.25rem; color: var(--muted); }
+/* The theme: an icon for the one in force, system, light or dark. */
+.theme svg { display: none; width: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2; }
+.theme[data-theme="system"] .for-system, .theme[data-theme="light"] .for-light, .theme[data-theme="dark"] .for-dark { display: block; }
+.masthead nav a { text-decoration: none; }
+h1 { margin: 2rem 0 0.5rem; font-size: 1.75rem; line-height: 1.25; }
+h2 { margin: 3rem 0 0.5rem; font-size: 1.3rem; }
+h1 small { color: var(--muted); font-size: 1rem; font-weight: 400; }
+p { margin: 0 0 0.5rem; }
+.note, .key, footer { color: var(--muted); font-size: 0.875rem; }
 
-.masthead {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  column-gap: 2rem;
-  margin-bottom: calc(var(--row) * 1.5);
-  padding-bottom: calc(var(--row) / 2);
-  border-bottom: 1px solid var(--rule, color-mix(in srgb, var(--ink) 15%, transparent));
-}
-.masthead a { color: inherit; font-weight: var(--weight-strong); text-decoration: none; }
-.masthead nav { display: flex; flex-wrap: wrap; column-gap: 1.25rem; }
-.masthead nav a { color: var(--ink-muted); font-weight: var(--weight-regular); }
-.masthead nav { align-items: center; }
-/* The theme: an icon for the one in force, system, light or dark, which a
-   click moves on to the next. */
-.theme {
-  display: inline-flex;
-  padding: 2px;
-  border: 0;
-  background: none;
-  color: var(--ink-muted);
-  cursor: pointer;
-}
-.theme svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; display: none; }
-.theme:not([data-theme]) .for-system, .theme[data-theme="system"] .for-system,
-.theme[data-theme="light"] .for-light, .theme[data-theme="dark"] .for-dark { display: block; }
-.theme .for-system path { stroke: none; }
-.theme:focus-visible { outline: 2px solid var(--caret); outline-offset: 2px; }
-.masthead nav :is(a, .theme):hover { color: var(--ink); }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.9rem; }
+th { font-weight: 400; text-align: left; }
+td { font-family: var(--mono); font-size: 0.85rem; text-align: right; white-space: nowrap; }
+thead { color: var(--muted); }
 
-main :is(p, ul, ol, dl, h1, h2, h3) { margin: 0; }
-main :is(p, ul, ol, dl) { margin-bottom: var(--row); }
-main :is(ul, ol) { padding-left: 1.25rem; }
-main h1 { margin-bottom: calc(var(--row) / 2); font-size: 1.75rem; line-height: 1.25; }
-main h2 {
-  margin: calc(var(--row) * 2) 0 calc(var(--row) / 2);
-  font-size: 1.3rem;
-  line-height: 1.3;
-}
-main h3 { margin: var(--row) 0 calc(var(--row) / 2); font-size: 1rem; }
-.muted, footer { color: var(--ink-muted); }
-.muted a, footer a { color: inherit; }
-.note { font-size: 0.875rem; }
-.crumbs { margin-bottom: calc(var(--row) / 4) !important; color: var(--ink-muted); font-size: 0.875rem; }
-.crumbs a { color: inherit; }
-.preview strong { color: var(--warning); }
-main dl:not(.headline) { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 1.5rem; }
-dt { color: var(--ink-muted); }
-dd { margin: 0; }
+/* What can be picked is underlined with dots, and what is picked is solid. */
+.js .pick, .js .sort { text-decoration: underline dotted; text-decoration-color: var(--muted); text-underline-offset: 0.3em; }
+.js :is(.pick, .sort):hover { color: var(--ink); text-decoration: underline; }
+.pick[aria-pressed="true"], [aria-sort] > .sort { color: var(--ink); font-weight: 700; text-decoration: none !important; }
 
-.chart { width: 100%; margin-bottom: var(--row); border-collapse: collapse; table-layout: fixed; }
-.chart :is(th, td) { padding: 0; border: 0; }
-.chart th { width: 8.5rem; font-weight: var(--weight-regular); text-align: left; white-space: nowrap; }
-/* What is kept clear on the right is room for the longest bar's value. */
-.plot { position: relative; height: var(--row); margin-right: 9rem; }
-.plot i { position: absolute; }
-.plot span { position: absolute; padding-left: 0.5em; white-space: nowrap; }
-.plot small { font-size: 1em; font-weight: var(--weight-regular); }
-.bar { top: 5px; bottom: 5px; min-width: 2px; border-radius: 0 3px 3px 0; background: var(--bar); }
+#languages { margin-top: 1.25rem; }
+#languages th:first-child { width: 5.5rem; }
+#languages thead th { padding: 0 0 0.35rem; vertical-align: bottom; border-bottom: 1px solid var(--muted); }
+#languages .measure { width: 4rem; text-align: right; }
+#languages thead .strip { padding-left: 1.5rem; }
+#languages tbody :is(th, td) { height: 2.1rem; padding: 0; border-bottom: 1px solid var(--rule); }
+#languages tbody .strip { padding-left: 1.5rem; }
+#languages .is-picked { color: var(--ink); font-weight: 700; }
+#languages tbody .measure:not(.is-picked) { color: var(--muted); }
+#languages .baseline { background: var(--wash); }
+#languages .baseline th::after { content: " = 1"; color: var(--muted); font-family: var(--mono); font-size: 0.85rem; }
+.axis { position: relative; height: 1.1rem; margin: 0 6px; font: 0.7rem var(--mono); }
+.axis span { position: absolute; transform: translateX(-50%); }
+.track { position: relative; height: 2rem; margin: 0 6px; touch-action: pan-y; }
+.track::before { content: ""; position: absolute; inset: 0; background: var(--grid); }
+.track i { position: absolute; top: calc(50% - 4px); width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--bar); opacity: 0.4; pointer-events: none; }
+.track i.old { border: 1.5px solid var(--bar); background: none; opacity: 0.7; }
+.track i.gone { top: 0; width: auto; height: auto; background: none; border: 0; opacity: 1; font: 700 1rem/2rem var(--mono); }
+.track i.gone::before { content: "†"; }
+.track i[hidden] { display: none; }
+.track i.on { z-index: 1; border-color: var(--on); background: var(--on); opacity: 1; box-shadow: 0 0 0 2px var(--paper); }
+.track i.gone.on { background: none; box-shadow: none; color: var(--on); }
+.track .mean { top: 5px; bottom: 5px; width: 3px; height: auto; margin-left: -1.5px; border-radius: 1px; background: var(--ink); opacity: 1; }
+.track.empty { visibility: hidden; }
 
-/* The front page's strip: a dot a program on a log scale. */
-.strip { margin: 0 0 var(--row); }
-.strip :is(tbody th, thead td:first-child) { width: 8.5rem; }
-.strip .value { width: 4rem; padding-left: 0.75rem; text-align: right; white-space: nowrap; }
-.strip thead .value { color: var(--ink-muted); font-weight: var(--weight-regular); font-size: 0.8rem; }
-.axis { position: relative; height: 1.25rem; font-size: 0.75rem; color: var(--ink-muted); }
-.axis span { position: absolute; bottom: 0; transform: translateX(-50%); white-space: nowrap; }
-.track { position: relative; height: var(--row); }
-.track i { position: absolute; }
-.grid { top: 0; bottom: 0; width: 1px; background: var(--grid); }
-.grid.one { background: var(--reference); }
-.dot {
-  top: calc(50% - 4px);
-  width: 8px;
-  height: 8px;
-  margin-left: -4px;
-  border-radius: 50%;
-  background: var(--bar);
-  opacity: 0.35;
-}
-.mean { top: 3px; bottom: 3px; width: 3px; margin-left: -1.5px; border-radius: 1px; background: var(--ink); }
+#work { margin-top: 2.5rem; }
+#work thead { position: sticky; top: 0; z-index: 2; background: var(--paper); }
+#work thead th { padding: 0.5rem 0.4rem 0.35rem; box-shadow: inset 0 -1px var(--muted); text-align: right; }
+#work :is(thead, tbody) th:first-child { width: 12.5rem; padding-left: 0; text-align: left; }
+#work [aria-sort="ascending"] .sort::after { content: "↑"; }
+#work [aria-sort="descending"] .sort::after { content: "↓"; }
+#work tbody :is(th, td) { padding: 0.2rem 0.4rem; border-bottom: 2px solid var(--paper); box-shadow: inset 0 -1px var(--rule); }
+#work tbody td:is(.b1, .b2, .b3, .w1, .w2, .w3) { box-shadow: none; }
+#work td { border-left: 2px solid var(--paper); }
+#kinds small, #work td.base { color: var(--muted); }
+#kinds small { font-size: 0.8rem; }
+#kinds .is-picked th { font-weight: 700; }
+#kinds .is-picked th { position: relative; }
+#kinds .is-picked th::before { content: "▸"; position: absolute; left: -1rem; }
+#programs::before { content: ""; display: block; height: 1.5rem; }
+#programs a { text-decoration-color: var(--rule); }
+#programs tr.on th { background: linear-gradient(var(--on), var(--on)) 0 50% / 3px 70% no-repeat; padding-left: 0.6rem !important; }
+.b1 { background: var(--b1); } .b2 { background: var(--b2); } .b3 { background: var(--b3); }
+.w1 { background: var(--w1); } .w2 { background: var(--w2); } .w3 { background: var(--w3); }
+.close, .none { color: var(--muted); }
+.abs { display: none; }
+/* What the marks mean, folded: the one place that says so. */
+.key dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0.25rem 0; }
+.key dd { margin: 0; }
+.key i:not(.dot, .tick) { display: inline-block; width: 0.9em; height: 0.9em; margin-right: 1px; vertical-align: -0.1em; }
+.key .tick { display: inline-block; width: 3px; height: 1em; border-radius: 1px; background: var(--ink); vertical-align: -0.15em; }
+.key .close { font: 0.85em var(--mono); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--bar); }
+.dot.old { border: 1.5px solid var(--bar); background: none; }
 
-/* A table of figures: a column for its names, and the rest all one width,
-   at least wide enough for a figure; one wider than the page scrolls on its
-   own, its names staying put. */
-.scroll { max-width: 100%; overflow-x: auto; margin-bottom: calc(var(--row) / 2); }
-/* A program's tables have a column for each measure, their units in their
-   headings, so on a wide screen they take more than the text's width,
-   centred on it, before they scroll. */
-@media (width >= 50rem) {
-  .scroll:has(> .measures) {
-    --wide: min(62rem, 100vw - 4rem);
-    width: var(--wide);
-    max-width: none;
-    margin-left: calc((100% - var(--wide)) / 2);
-  }
-}
-.figures {
-  /* The names as wide as the longest, and every figure column one width, as
-     wide as the widest figure or heading; a wide screen shares what is left
-     among the figures. */
-  --pad: 0.6rem;
-  --name: calc(var(--name-ch) * 1ch + 0.5rem);
-  --cell: calc(var(--cell-ch) * 1ch + var(--pad));
-  width: 100%;
-  min-width: calc(var(--name) + var(--columns) * var(--cell));
-  border-collapse: collapse;
-  table-layout: fixed;
-  font-size: 0.9rem;
-}
-.figures.summary thead { font-size: 0.85rem; }
-.figures col.name { width: var(--name); }
-.figures :is(th, td) { padding: 3px 0 3px 0.5rem; font-weight: var(--weight-regular); text-align: right; vertical-align: bottom; }
-.figures :is(th, td):first-child { padding-left: 0; text-align: left; }
-.figures tbody :is(th, td) { border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); }
-.figures tbody th { position: sticky; left: 0; z-index: 1; padding-right: 0.5rem; background: var(--paper); }
-/* The corner stays with the names, above them and the other headings. */
-.figures thead th:first-child { position: sticky; left: 0; z-index: 2; padding-right: 0.5rem; background: var(--paper); }
-/* A hairline on the right of the names, header and rows alike, where the
-   scrolled figures pass under them. */
-.scroll .figures :is(thead th:first-child, tbody th) { box-shadow: inset -1px 0 0 var(--grid); }
-/* A group's heading across the whole row scrolls with it, so its name sticks
-   inside it instead. */
-.scroll .figures tbody th[colspan] { position: static; box-shadow: none; }
-/* A name is one line too, so the column is as wide as the longest. */
-.figures tbody th:not([colspan]) { white-space: nowrap; }
-.figures tbody th[colspan] .stays { position: sticky; left: 0; }
-/* A heading is one line, its unit or version on a second. */
-.figures thead button, .figures thead small { white-space: nowrap; }
+#tip { position: fixed; z-index: 3; max-width: 19rem; padding: 0.5rem 0.75rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--paper); box-shadow: 0 4px 16px rgb(0 0 0 / 0.18); font-size: 0.8rem; pointer-events: none; }
+#tip.pinned { pointer-events: auto; }
+#tip b { font-size: 0.95rem; }
+#tip div { color: var(--muted); }
+footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
 
-.figures thead th { border-bottom: 1px solid color-mix(in srgb, var(--ink) 40%, transparent); line-height: 1.25; }
-.figures thead button {
-  display: inline;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink-muted);
-  font: inherit;
-  text-align: inherit;
-  cursor: pointer;
-}
-.figures thead button:hover { color: var(--ink); text-decoration: underline; }
-.figures thead [aria-sort] button { color: var(--ink); }
-/* A sorted heading's arrow takes no room: it hangs into the padding before a
-   figure's heading, and after the names'. */
-.figures thead [aria-sort] button::before { position: absolute; transform: translateX(-100%); padding-right: 0.15em; }
-.figures thead [aria-sort]:first-child button::before { content: none; }
-.figures thead [aria-sort="ascending"] button::before { content: "\2191"; }
-.figures thead [aria-sort="descending"] button::before { content: "\2193"; }
-.figures thead [aria-sort="ascending"]:first-child button::after { content: " \2191"; }
-.figures thead [aria-sort="descending"]:first-child button::after { content: " \2193"; }
-.figures thead small { display: block; font-size: 0.8em; }
-.figures .group :is(th, td) { padding-top: calc(var(--row) / 2); border-top: 0; color: var(--ink-muted); }
-.figures .group th { color: var(--ink); font-weight: var(--weight-strong); }
-.figures .best { font-weight: var(--weight-strong); }
-.figures td[data-value] + td:not([data-value]), .figures td:not([data-value]) { color: var(--ink-muted); }
-.figures .group td { color: var(--ink-muted); }
-/* A figure with more to say says it on a tap or hover. */
-.figures td[data-tip] { cursor: default; }
-.figures td[data-tip].on { background: var(--highlight); }
+/* The pages of prose. */
+summary { cursor: pointer; }
+li { margin-bottom: 0.25rem; }
+.prose p { margin-bottom: 1rem; }
+.prose table { table-layout: auto; }
+.prose :is(th, td) { padding: 0.3rem 1.5rem 0.3rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.prose td { font: inherit; text-align: left; white-space: normal; }
+code { overflow-wrap: anywhere; font: 0.9em var(--mono); }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.25rem 1.5rem; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
 
-/* A table of figures against the baseline, its kind "heat": each figure
-   shaded by how far it is from the baseline's, as site_data.py's shade()
-   steps it, blue for less and red for more, in three steps a side, from
-   the dataviz diverging pair mixed into the paper; within 1.25× it is left
-   plain. Each step was checked for monotone lightness and gaps of 0.06 in
-   OKLCH L, and the ink keeps 5.5:1 or more on all of them. */
-.heat .b1, .key .b1 { background: light-dark(#dae8f9, #1f2d3c); }
-.heat .b2, .key .b2 { background: light-dark(#b9d4f6, #253f5d); }
-.heat .b3, .key .b3 { background: light-dark(#98c0f2, #2a527f); }
-.heat .w1, .key .w1 { background: light-dark(#ffddd9, #3a2523); }
-.heat .w2, .key .w2 { background: light-dark(#ffbfb8, #58302e); }
-.heat .w3, .key .w3 { background: light-dark(#fca098, #773c3a); }
-/* Shaded cells sit apart, so the shading reads cell by cell. */
-.heat tbody td { border: 2px solid var(--paper); padding-right: 0.35rem; }
-.key .swatch { display: inline-block; width: 0.8em; height: 0.8em; margin-left: 0.75em; vertical-align: -0.05em; border-radius: 2px; }
-.key .swatch:first-child { margin-left: 0; }
+/* A program's page: its figures, each over its multiple of the baseline's,
+   then how it ran and what it does, folded, and the code. */
+.program { margin: 1.5rem 0 0.75rem; }
+.program :is(th, td) { padding: 0.35rem 0.5rem; border-bottom: 2px solid var(--paper); box-shadow: inset 0 -1px var(--rule); }
+.program thead th { color: var(--muted); text-align: right; box-shadow: inset 0 -1px var(--muted); }
+.program th:first-child { padding-left: 0; text-align: left; }
+.program td { border-left: 2px solid var(--paper); }
+.program td small { display: block; color: var(--muted); font-size: 0.75rem; }
+.program td:is(.b1, .b2, .b3, .w1, .w2, .w3) { box-shadow: none; }
+.program .baseline { background: var(--wash); }
+.wide { overflow-x: auto; }
+.ran th:first-child { width: 7.5rem; }
+.ran tbody th { font-size: 0.8rem; }
+.ran td { font-size: 0.75rem; }
+details { margin-top: 0.75rem; }
+details > summary { padding: 0.35rem 0; }
 
-/* The list of suites and playlists. */
-main dl.index { display: block; }
-.index dt { margin-top: calc(var(--row) / 2); color: var(--ink); }
-.index dd { color: var(--ink-muted); }
-
-:target { background: color-mix(in srgb, var(--caret) 15%, transparent); }
-
-/* Code sits in a framed box of its own, on a faint tint of the ink, and
-   scrolls inside it. Without scripts each language is folded under its name. */
-main pre { max-width: 100%; overflow-x: auto; overflow-wrap: normal; }
-.source { margin-bottom: calc(var(--row) / 2); }
-.source summary { cursor: pointer; }
-.source[open] summary { margin-bottom: calc(var(--row) / 2); }
-.source pre, .viewer {
-  border: 1px solid var(--code-border);
-  border-radius: 8px;
-  background: var(--code-paper);
-}
+/* Code sits in a frame of its own and scrolls inside it. Without scripts each
+   language is folded under its name; with them, two panes stand side by side,
+   each with a tab for every language, or one where there is room for one. */
+pre { margin: 0; overflow-x: auto; font: 0.8125rem/1.6 var(--mono); }
+pre code { overflow-wrap: normal; font: inherit; }
+.source pre, .viewer { border: 1px solid var(--rule); border-radius: 8px; background: var(--code-paper); }
 .source pre { padding: 0.75rem 1rem; }
-/* With scripts: two panes side by side, each a frame with a tab for every
-   language above its code; where there is room for one, one. */
-.compare { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+.compare { display: grid; gap: 1rem; }
 .compare .viewer + .viewer { display: none; }
-@media (width >= 60rem) {
-  .code:has(.compare) { width: min(100vw - 4rem, 76rem); margin-left: 50%; transform: translateX(-50%); }
-  .compare { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .compare .viewer + .viewer { display: block; }
-}
 .viewer { min-width: 0; overflow: hidden; }
-.viewer .head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 1rem;
-  padding: 0 0.75rem;
-  border-bottom: 1px solid var(--code-border);
-  background: var(--paper);
-}
+.viewer .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; padding: 0 0.5rem; border-bottom: 1px solid var(--rule); background: var(--paper); }
 .viewer [role="tablist"] { display: flex; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-@media (max-width: 40rem) {
-  /* Seven languages fit a phone's width with narrower tabs, and scroll
-     sideways where they don't, rather than wrap onto a second row. */
-  .viewer .head { padding: 0 0.25rem; }
-  .viewer [role="tab"] { padding: 0 0.5rem; }
-}
-.viewer [role="tab"] {
-  min-height: 2.75rem;
-  padding: 0 0.75rem;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  background: none;
-  color: var(--ink-muted);
-  font: inherit;
-  font-size: 0.875rem;
-  cursor: pointer;
-}
+.viewer [role="tab"] { min-height: 2.75rem; padding: 0 0.5rem; border-bottom: 2px solid transparent; color: var(--muted); font-size: 0.875rem; }
 .viewer [role="tab"]:hover { color: var(--ink); }
-.viewer [role="tab"][aria-selected="true"] { border-bottom-color: var(--ink); color: var(--ink); font-weight: var(--weight-strong); }
-.viewer [role="tab"]:focus-visible { outline: 2px solid var(--caret); outline-offset: -2px; }
-.viewer .about { display: flex; gap: 0.75rem; padding: 0.25rem 0; color: var(--ink-muted); font-size: 0.8125rem; }
-/* The body is the one scroller, both ways, so the line numbers move with
-   the code down and stay put across. */
+.viewer [role="tab"][aria-selected="true"] { border-color: var(--ink); color: var(--ink); font-weight: 700; }
+.viewer :is([role="tab"], .body):focus-visible { outline-offset: -2px; }
+.viewer .about { display: flex; gap: 0.75rem; padding: 0.25rem 0; color: var(--muted); font-size: 0.8125rem; }
+/* The body is the one scroller, both ways, so the line numbers move with the
+   code down and stay put across. */
 .viewer .body { display: flex; align-items: flex-start; max-height: 40rem; overflow: auto; }
-.viewer .body pre { margin: 0; padding: 0.75rem 1rem; line-height: 1.6; font-size: 0.8125rem; max-width: none; overflow: visible; }
+.viewer .body pre { padding: 0.75rem 1rem; overflow: visible; }
 .viewer .body pre:not(.gutter) { flex: 1 0 auto; }
-.viewer .body:focus-visible { outline: 2px solid var(--caret); outline-offset: -2px; }
-.viewer .gutter {
-  flex: none;
-  padding-right: 0.75rem;
-  border-right: 1px solid var(--grid);
-  position: sticky;
-  left: 0;
-  background: var(--code-paper);
-  color: color-mix(in srgb, var(--ink-muted) 70%, var(--code-paper));
-  text-align: right;
-  user-select: none;
-}
-
-/* Beneath the code, the figures of the language shown. */
-.code .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr)); gap: 0.25rem 0.75rem; margin: 0; padding: 0.5rem 1rem; font-size: 0.8125rem; }
-.viewer .stats { border-bottom: 1px solid var(--grid); }
-.code .stats[hidden] { display: none; }
-.code .stats div { white-space: nowrap; }
-.code .stats dt { color: var(--ink-muted); font-size: 0.75rem; }
-.code .stats dd { margin: 0; font-variant-numeric: tabular-nums; }
-.code .stats .best { font-weight: var(--weight-strong); }
-/* On a phone the code is smaller, has no line numbers, and is as tall as
-   it is: the page scrolls down through it and only the code scrolls across,
-   so a swipe down never drifts sideways. */
-@media (max-width: 40rem) {
-  .viewer .body { max-height: none; overflow-y: visible; overflow-x: auto; }
-  .viewer .body pre { padding: 0.5rem 0.75rem; font-size: 0.75rem; line-height: 1.5; }
-  .viewer .gutter { display: none; }
-}
-
-pre .comment { color: var(--ink-muted); font-style: italic; }
+.viewer .gutter { position: sticky; left: 0; padding-right: 0.75rem; border-right: 1px solid var(--rule); background: var(--code-paper); color: var(--muted); text-align: right; user-select: none; }
+pre .comment { color: var(--muted); }
 pre .string { color: var(--code-string); }
 pre .constant { color: var(--code-constant); }
 pre .keyword { color: var(--code-keyword); }
 pre .function { color: var(--code-function); }
 pre .type { color: var(--code-type); }
 pre .property { color: var(--code-property); }
-pre :is(.operator, .punctuation) { color: var(--code-punctuation); }
-
-footer { margin-top: calc(var(--row) * 2); padding-top: calc(var(--row) / 2); border-top: 1px solid color-mix(in srgb, var(--ink) 15%, transparent); font-size: 0.875rem; }
-
-/* A README's table scrolls inside itself, never the page. */
-main > table:not(.chart, .bars) { display: block; max-width: 100%; overflow-x: auto; }
-
-/* The short word in place of the full one, where the full ones would not fit
-   across: the label's own text is drawn at no size and its short word
-   instead, one element, so the two never show together; a screen reader
-   still reads the full one. */
-.figures.short thead .label[data-short] { font-size: 0; }
-.figures.short thead .label[data-short]::before { content: attr(data-short); content: attr(data-short) / ""; font-size: 0.9rem; }
-.figures.summary.short thead .label[data-short]::before { font-size: 0.85rem; }
-@media (width < 40rem) { .figures.summary.short thead .label[data-short]::before { font-size: 12px; } }
-
-@media (width < 40rem) {
-  /* The header's links and theme button on one line on a phone. */
-  .masthead nav { column-gap: 0.75rem; font-size: 0.875rem; }
-  :root { --text: 15px; }
-  body { padding-inline: 1rem; }
-  main h1 { font-size: 1.5rem; }
-  .figures { --cell: calc(var(--narrow-ch) * 1ch + var(--pad)); font-size: 13px; }
-  .figures.summary thead { font-size: 12px; }
-  /* On a narrow screen every table takes the short words. */
-  .figures thead .label[data-short] { font-size: 0; }
-  .figures thead .label[data-short]::before { content: attr(data-short); content: attr(data-short) / ""; font-size: 13px; }
-  .figures.summary thead .label[data-short]::before { font-size: 12px; }
-  .chart th { width: 7rem; }
-  .plot { margin-right: 8rem; }
-  /* The multiple of the best beside a bar's figure would run off a phone's
-     screen; the figure alone stays, and the table has every median. */
-  .plot small { display: none; }
-  .strip :is(tbody th, thead td:first-child) { width: 5.5rem; }
-  .strip .value { width: 3.25rem; padding-left: 0.5rem; }
-  .bars th { width: 8rem; }
-  .bars .value { width: 3.25rem; }
-  .headline { column-gap: 1.25rem; }
-  .headline dd { font-size: 1.25rem; }
+pre :is(.operator, .punctuation) { color: var(--muted); }
+@media (width >= 60rem) {
+  .code:has(.compare) { width: min(100vw - 4rem, 80rem); margin-left: 50%; transform: translateX(-50%); }
+  .compare { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .compare .viewer + .viewer { display: block; }
 }
 
-/* Words for a screen reader only. */
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-/* A row of links, each a target a finger can hit. */
-.inline-links { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1rem; }
-.inline-links > * { min-height: 2.75rem; display: inline-flex; align-items: center; }
-.lede { margin-bottom: calc(var(--row) / 2) !important; }
-
-/* A few figures that answer the page's question, large. */
-main dl.headline { display: flex; flex-wrap: wrap; column-gap: 2rem; row-gap: calc(var(--row) / 2); margin-bottom: var(--row); }
-.headline dt { display: flex; align-items: center; font-size: 0.875rem; }
-.headline dd { font-size: 1.5rem; font-weight: var(--weight-strong); font-variant-numeric: proportional-nums; line-height: 1.2; }
-
-/* Bars from 1×: a program a row, less to the left and more to the right. */
-.pair-of { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); column-gap: 2rem; }
-.pair-of h3 { margin-top: 0; }
-.bars { width: 100%; margin-bottom: var(--row); border-collapse: collapse; table-layout: fixed; }
-.bars :is(th, td) { padding: 0; border: 0; font-weight: var(--weight-regular); text-align: left; }
-.bars th { width: 9.5rem; padding: 2px 0.5rem 2px 0; line-height: 1.25; }
-.bars th small { display: block; color: var(--ink-muted); font-size: 0.75rem; }
-.bars .value { width: 4rem; padding-left: 0.5rem; text-align: right; white-space: nowrap; }
-.bars .track { height: 1.5rem; }
-.bars .bar { top: 0.375rem; bottom: 0.375rem; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--bar); }
-.bars .bar.less { border-radius: 4px 0 0 4px; }
-.ends { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--ink-muted); }
-.ends .middle { color: var(--ink); }
-
-/* The choice of measure: a row of tabs, the chosen one underlined. */
-.switcher { margin-bottom: var(--row); }
-.tabs { display: flex; flex-wrap: wrap; column-gap: 0; margin-bottom: 0.25rem; }
-.tabs a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  padding: 0 0.6rem;
-  color: var(--ink-muted);
-  text-decoration: none;
+/* On a phone the strips take a line of their own, and the language compared
+   with has no column, its own figure being under each program's name. */
+@media (width < 48rem) {
+  body { padding: 1rem 1rem 3rem; }
+  #languages, #languages :is(thead, tbody) { display: block; }
+  #languages tr { display: grid; grid-template-columns: 4.6rem repeat(5, minmax(0, 1fr)); align-items: baseline; }
+  #languages tr > * { width: auto !important; border: 0 !important; height: auto !important; }
+  #languages thead { font-size: 0.78rem; }
+  #languages thead tr { border-bottom: 1px solid var(--muted); }
+  #languages tbody tr { padding: 0.35rem 0 0.1rem; border-bottom: 1px solid var(--rule); }
+  #languages :is(thead, tbody) .strip { grid-column: 1 / -1; padding: 0; }
+  #languages thead .strip { padding-top: 0.5rem; }
+  #languages .baseline { margin: 0 -0.5rem; padding-inline: 0.5rem !important; }
+  .track { height: 1.6rem; }
+  .track i.gone { line-height: 1.6rem; }
+  #work { font-size: 0.82rem; }
+  #work td { font-size: 0.7rem; }
+  #work :is(thead, tbody) th:first-child { width: 7.4rem; }
+  #work tbody :is(th, td) { padding: 0.3rem 0.25rem 0.3rem 0; }
+  #work thead th { padding-inline: 0 0.25rem; }
+  #work .base { display: none; }
+  #work tbody th { line-height: 1.25; overflow-wrap: anywhere; }
+  #work td.long { letter-spacing: -0.09em; font-size: 0.55rem; }
+  .abs { display: block; color: var(--muted); font: 0.68rem var(--mono); }
+  #kinds .is-picked th::before { content: none; }
+  .program { font-size: 0.78rem; }
+  .program :is(th, td) { padding-inline: 0.2rem; }
+  .program th:first-child { width: 4rem; }
+  .program td { font-size: 0.68rem; }
+  .program td small { font-size: 0.68rem; letter-spacing: -0.04em; }
+  .ran { width: 42rem; }
+  .ran th:first-child { width: 8rem; }
+  .viewer .body { max-height: none; }
+  .viewer .gutter { display: none; }
+  .viewer .body pre { padding: 0.5rem 0.75rem; font-size: 0.75rem; }
 }
-.tabs a:hover { color: var(--ink); }
-.tabs a { box-shadow: inset 0 -1px var(--grid); }
-.tabs a[aria-current] { color: var(--ink); box-shadow: inset 0 -2px var(--bar); }
-.tabs a:focus-visible { outline: 2px solid var(--caret); outline-offset: -2px; }
-/* Without the script, a view shows by its fragment, the first by default;
-   with it, the one chosen. */
-.view { display: none; }
-.view:target, .views:not(:has(.view:target)) > .view.default { display: block; }
-.js .view { display: none !important; }
-.js .view.shown { display: block !important; }
-
-/* A definition on demand: a small mark whose target is larger than it. */
-.tip {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  width: 1rem;
-  height: 1rem;
-  margin-left: 0.3rem;
-  padding: 0;
-  border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
-  border-radius: 50%;
-  background: none;
-  color: var(--ink-muted);
-  font: inherit;
-  font-size: 0.65rem;
-  font-weight: var(--weight-strong);
-  line-height: 1;
-  vertical-align: 0.1em;
-  cursor: pointer;
+@media (width < 24rem) {
+  body { padding-inline: 0.6rem; }
+  #languages tr { grid-template-columns: 3.4rem repeat(5, minmax(0, 1fr)); }
+  #languages thead, #work thead { font-size: 0.7rem; }
+  #languages td { font-size: 0.72rem; }
+  #work :is(thead, tbody) th:first-child { width: 6rem; }
+  #work td { font-size: 0.62rem; }
 }
-.tip::before { content: ""; position: absolute; inset: -0.85rem; }
-.tip.star { border: 0; width: auto; margin-left: 0.1rem; font-size: 0.8rem; vertical-align: super; }
-.tip:hover, .tip.on { color: var(--ink); border-color: var(--ink); }
-.tip:focus-visible, .head:focus-visible { outline: 2px solid var(--caret); outline-offset: 2px; }
-.figures thead .head { text-decoration: underline dotted color-mix(in srgb, var(--ink) 35%, transparent); text-underline-offset: 3px; }
-.figures thead .head.on { color: var(--ink); }
-.pop {
-  position: fixed;
-  z-index: 10;
-  max-width: min(20rem, calc(100vw - 16px));
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--rule);
-  border-radius: var(--corner-overlay);
-  background: var(--paper);
-  box-shadow: var(--lift);
-  font-size: 0.875rem;
-  line-height: 1.4;
+@media (forced-colors: active) { .track i, .mean { forced-color-adjust: none; } }
+/* The narrowest phones, where the longest figures would touch. */
+@media (width < 22.5rem) {
+  .program td, .program td small { font-size: 0.6rem; }
+  .program :is(th, td) { padding-inline: 0.1rem; }
 }
-.pop[hidden] { display: none; }
-.pop p { margin: 0; }
-.pop p + p, .pop .value + p { margin-top: 0.15rem; }
-.pop .value { display: block; font-size: 1.1rem; font-variant-numeric: proportional-nums; }
-.pop .sort {
-  min-height: 2.75rem;
-  margin-top: 0.25rem;
-  padding: 0 0.6rem;
-  border: 1px solid var(--boundary);
-  border-radius: var(--corner-control);
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-.dot.off { background: none; border: 2px solid var(--bar); opacity: 0.9; }
-/* A dot the box is about, lifted from the rest. */
-.dot.on { opacity: 1; box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--ink); z-index: 1; }
-.track:focus-visible { outline: 2px solid var(--caret); outline-offset: 2px; }
-.strip .track { cursor: pointer; }
-
-/* Detail kept folded until asked for. */
-details.more, details.aside { margin: var(--row) 0; }
-details.more > summary, details.aside > summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; }
-details.more > summary { font-weight: var(--weight-strong); border-top: 1px solid var(--grid); }
-details.aside > summary { color: var(--ink-muted); font-size: 0.875rem; }
-details.aside dl { font-size: 0.875rem; }
-
-ul.list { padding: 0; list-style: none; }
-ul.list li { margin-bottom: calc(var(--row) / 3); }
-
-/* A finger needs more room than a pointer. */
-@media (pointer: coarse) {
-  .figures tbody :is(th, td) { height: 2.75rem; vertical-align: middle; }
-  .strip .track { height: 2.75rem; }
-  .bars .track { height: 2.75rem; }
-  .bars .bar { top: 1rem; bottom: 1rem; }
-  .masthead nav > * { min-height: 2.75rem; display: inline-flex; align-items: center; }
-  details.source > summary { min-height: 2.75rem; }
-}
-.readme { margin-top: calc(2 * var(--row)); }

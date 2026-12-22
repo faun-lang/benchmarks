@@ -5,7 +5,7 @@ const Writer = std.Io.Writer;
 
 const Counts = std.AutoHashMap(u64, u32);
 
-fn code(base: u8) u64 {
+fn code(base: u8) u8 {
     return switch (base) {
         'A', 'a' => 0,
         'C', 'c' => 1,
@@ -15,7 +15,7 @@ fn code(base: u8) u64 {
 }
 
 // Each run of k bases is keyed by its bases, two bits each.
-fn count(gpa: Allocator, sequence: []const u64, k: usize) !Counts {
+fn count(gpa: Allocator, sequence: []const u8, k: usize) !Counts {
     var counts: Counts = .init(gpa);
     const mask = (@as(u64, 1) << @intCast(2 * k)) - 1;
     var key: u64 = 0;
@@ -40,14 +40,14 @@ const Entry = struct {
     }
 };
 
-fn printFrequencies(gpa: Allocator, out: *Writer, sequence: []const u64, k: usize) !void {
+fn printFrequencies(gpa: Allocator, out: *Writer, sequence: []const u8, k: usize) !void {
     var counts = try count(gpa, sequence, k);
     defer counts.deinit();
     var entries: std.ArrayList(Entry) = .empty;
     defer entries.deinit(gpa);
     var it = counts.iterator();
     while (it.next()) |entry| try entries.append(gpa, .{ .key = entry.key_ptr.*, .count = entry.value_ptr.* });
-    std.mem.sort(Entry, entries.items, {}, Entry.lessThan);
+    std.mem.sortUnstable(Entry, entries.items, {}, Entry.lessThan);
 
     const total: f64 = @floatFromInt(sequence.len - k + 1);
     for (entries.items) |entry| {
@@ -57,7 +57,7 @@ fn printFrequencies(gpa: Allocator, out: *Writer, sequence: []const u64, k: usiz
     try out.writeByte('\n');
 }
 
-fn printCount(gpa: Allocator, out: *Writer, sequence: []const u64, run: []const u8) !void {
+fn printCount(gpa: Allocator, out: *Writer, sequence: []const u8, run: []const u8) !void {
     var counts = try count(gpa, sequence, run.len);
     defer counts.deinit();
     var key: u64 = 0;
@@ -74,7 +74,7 @@ pub fn main(init: std.process.Init) !void {
     while (try in.takeDelimiter('\n')) |line| {
         if (std.mem.startsWith(u8, line, ">THREE")) break;
     }
-    var sequence: std.ArrayList(u64) = .empty;
+    var sequence: std.ArrayList(u8) = .empty;
     defer sequence.deinit(gpa);
     while (try in.takeDelimiter('\n')) |line| {
         if (std.mem.startsWith(u8, line, ">")) break;

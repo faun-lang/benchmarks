@@ -95,7 +95,7 @@ pub fn main(init: std.process.Init) !void {
         for (group.value_ptr.items) |purchase| cents += purchase.cents;
         try spenders.append(gpa, .{ .customer = group.key_ptr.*, .cents = cents });
     }
-    std.mem.sort(Spender, spenders.items, {}, Spender.lessThan);
+    std.mem.sortUnstable(Spender, spenders.items, {}, Spender.lessThan);
     for (spenders.items[0..@min(3, spenders.items.len)]) |spender| {
         try out.print("{s} spent {}\n", .{ spender.customer, spender.cents });
     }
@@ -108,7 +108,7 @@ pub fn main(init: std.process.Init) !void {
     while (groups.next()) |group| {
         try lengths.append(gpa, .{ .length = group.key_ptr.*, .count = group.value_ptr.items.len });
     }
-    std.mem.sort(Length, lengths.items, {}, Length.lessThan);
+    std.mem.sortUnstable(Length, lengths.items, {}, Length.lessThan);
     for (lengths.items) |length| {
         try out.print("{} items of {} letters\n", .{ length.count, length.length });
     }

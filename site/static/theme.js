@@ -1,10 +1,12 @@
-// The theme: the system's, light or dark, as the weblog has it. paper.css reads
-// a choice from data-theme on the root. This runs before the page is drawn, so
-// that a choice made earlier does not flash the other theme first.
+// The theme: the system's, light or dark. site.css reads a choice from
+// data-theme on the root. This runs before the page is drawn, so that a choice
+// made earlier does not flash the other theme first.
 
 (() => {
   const THEMES = ["system", "light", "dark"];
   const root = document.documentElement;
+  // What works only with scripts is styled by this.
+  root.classList.add("js");
 
   // What was chosen before, or the system's where storage can't be read.
   function stored() {

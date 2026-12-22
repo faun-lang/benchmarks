@@ -1,60 +1,60 @@
 # Benchmarks
 
-Benchmarks of compiled languages: the same programs in each language of [`languages.toml`](languages.toml), each measured: how long it takes to run and to compile, how much memory, and how large it is.
+The same small programs, written plainly in each of several compiled languages and measured side by side: how long they take to run and to compile, how much memory they use, and how large they are.
 
-[METHODOLOGY.md](METHODOLOGY.md) says how the comparison is kept fair: each program is written plainly in every language, and every language does the same work by the same algorithm, on one thread, on a quiet machine.
-
-[The site](https://faun-lang.github.io/benchmarks/) has every program's measurements, and each program's code. [RESULTS.md](RESULTS.md) has the numbers as tables, and [`results`](results) every published run's samples.
-
-Every language is compiled ahead of time to a native program, so the times are of each language and its compiler doing the work, starting up included. A program uses its language and standard library alone. [METHODOLOGY.md](METHODOLOGY.md) says why, and what is measured.
-
-## Programs
-
-Each program is a folder in [`programs`](programs): a `README.md` saying what it does and how each language's version differs, one source per language, `expected.out`, what each must print, and `program.toml`. A program is named by its folder everywhere: in the results, in `just test` and `just bench`, and on the site.
-
-`program.toml` names the program's `origin`, where it comes from, and its `patterns`, the kinds of work it does, such as `allocation` or `floats`, the one it mostly spends its time on first. [`patterns.toml`](patterns.toml) has the patterns. The figures are grouped by pattern: a pattern's figure is the geometric mean of the programs that do it, and the overall figure that of every program, each counted once.
-
-[`origins.toml`](origins.toml) has the origins, and each has a folder in [`origins`](origins) with a README that says where its programs come from and how they differ from it, and the license they are under. A program from elsewhere does the same work by the same algorithm as its source, but may be rewritten to read as its language's own people would write it.
-
-## Adding a program
-
-1. Make a folder in [`programs`](programs) with a `README.md`, whose first paragraph is the program's summary, and a source for each language, named as its `source` in [`languages.toml`](languages.toml). [`METHODOLOGY.md`](METHODOLOGY.md#rules-for-programs) has the rules they follow.
-2. Write its `program.toml`: its `origin`, its `patterns` and its sizes. A size is the program's argument, or, with `input`, that of the file made for it to read: `fasta` by [fasta](programs/fasta)'s C and the rest by [`inputs.py`](inputs.py). `file` is one of the program's own files to read; a program reads it on standard input, or, with `by_name`, opens it itself, its name being the argument. One with no sizes takes `args`, or nothing, and is measured but left out of the means, since it does no work. A program is in each language it has a source for, and its README says why it leaves any out.
-3. Put what it should print at its `check` size in `expected.out`, and run `just test program`. `full` is the size measured, and `quick` a smaller one that faun-lang/faun's compiler history runs at.
-4. Run `just bench program`, which measures only what is new or changed.
-
-A new origin is an entry in [`origins.toml`](origins.toml) (its name, description, `upstream` where its code comes from and `website` where the project has one, its place among the origins) and a folder in [`origins`](origins) with a README and its license.
-
-## Adding a language
-
-1. Add an entry to [`languages.toml`](languages.toml): its name, the file a program is written in, how a comment starts, how to build a program and how to ask its compiler's version. The file's header says what each field means, and which are optional, such as a tree-sitter grammar to colour its code on the site.
-2. Put its compiler in the flake's default shell, from nixpkgs or from a flake input of its own, and a grammar, if it has one, in the flake's `grammars`.
-3. Write a source for each program it is to be measured on, beside the others' in the program's folder, as [Adding a program](#adding-a-program) says.
-   Nothing else names a language.
+- **[The site](https://faun-lang.github.io/benchmarks/)** has the results, and every program's code.
+- **[METHODOLOGY.md](METHODOLOGY.md)** says what is measured, how it is kept fair, and what the figures mean.
+- **[STYLE.md](STYLE.md)** says how a program is written, and when it is changed.
+- **[`results`](results)** has every sample behind them.
 
 ## Running
 
 ```console
 $ nix develop
-$ just test [NAME...]    # build every program and check what it prints
-$ just bench [NAME...]   # measure at full size, add the run to results/, and write RESULTS.md
+$ just test     # build every program and check what it prints
+$ just bench    # measure, and add the run to results/
 ```
 
-A name is a program (`tree`), a pattern (`allocation`), an origin (`koka`) or a language (`faun`). Programs, patterns and origins add up, as languages do, and each narrows the other: `just test n-body faun` checks Faun's n-body, and `just bench faun` measures Faun's programs. An unknown name is refused with the names near it.
+Both take names, to do less: programs, [patterns](patterns.toml), [origins](origins.toml) or [languages](languages.toml), as many as you like.
 
-`just bench` waits for a quiet machine, so it can be left running on one in use: see [Methodology](METHODOLOGY.md#quiet). It uses again every sample whose program, compiler, size and machine are unchanged, so it measures only what is new, and goes on from where it stopped if it is interrupted. Each run is a file in `results`, and the report and the site show each program's newest measures in each language of its source as it is, so a run of one program or language leaves the others as they were, and a measure of a source since changed is not shown. `just format` formats the code and docs, as CI and the pre-commit hook check.
+```console
+$ just test n-body json       # two programs, in every language
+$ just bench allocation       # every program that allocates a lot
+$ just bench n-body koka go   # n-body and Koka's programs, in Go alone
+```
 
-To measure a new compiler, move its flake input, or nixpkgs for the compilers that come from it, and measure its language: `nix flake update faun`, then `just bench faun`. Each file in `results` names every compiler's version. To try a compiler checked out beside this repo, use it in place of the input for one shell: `nix develop --override-input faun path:../faun`.
+This needs Linux on x86-64, whose counters `just bench` reads. It waits for the machine to be quiet, so it can be left running on one in use. It measures only what has changed since the last run, and can be stopped and started again. Measuring one language or program leaves the other results as they were. When a source is edited its last results stay, marked as such on the site, until it is measured again.
 
-`python3 site_data.py && zola --root site serve` shows the site.
+To see the site, run `python3 site_data.py && zola --root site serve`.
 
-## What is here
+To measure a newer compiler, update its flake input and measure its language: `nix flake update faun`, then `just bench faun`. To try one checked out beside this repo, enter the shell with `nix develop --override-input faun path:../faun`.
 
-- [`programs`](programs) has a folder for each program, and [`origins`](origins) one for each origin.
-- [`languages.toml`](languages.toml) holds each language's build command, [`patterns.toml`](patterns.toml) the patterns, and [`origins.toml`](origins.toml) the origins.
-- [`METHODOLOGY.md`](METHODOLOGY.md) has the rules for programs, what each number counts, and how `just bench` waits for a quiet machine.
-- [`site`](site) is the site, built by [Zola](https://www.getzola.org/). It keeps no copies: [`site_data.py`](site_data.py) gives it the numbers from `results`, the programs and READMEs from `programs` and `origins`, and `METHODOLOGY.md`. GitHub Pages publishes it when any of them changes on main.
+## Adding a program
 
-## Licenses
+A program is a folder in [`programs`](programs), and its name there is its name everywhere. [n-body](programs/n-body) is a simple one to copy. It holds:
 
-Each program is under the license in its origin's folder. The rest is under [this one](LICENSE).
+- **`README.md`**, the program's specification. Its first paragraph is the summary the site shows.
+- **A source for each language**, under the name [`languages.toml`](languages.toml) gives, such as `main.c`.
+- **`expected.out`**, what every language must print at the `check` size.
+- **`program.toml`**, with these fields:
+
+| Field                    | What it is                                        |
+| ------------------------ | ------------------------------------------------- |
+| `origin`                 | where it comes from, in `origins.toml`            |
+| `patterns`               | the work it does, in `patterns.toml`, main first  |
+| `check`, `quick`, `full` | its sizes: tested, counted by Faun's repo, timed  |
+| `input`                  | the file it reads, made by `inputs.py` or `fasta` |
+| `file`                   | or one of its own files to read                   |
+| `by_name`                | it opens its input itself, named by the argument  |
+
+The size is the program's argument or, with `input`, the size of the file to make, which it reads from standard input.
+
+Follow [STYLE.md](STYLE.md), then run `just test` and `just bench` with its name. One from somewhere new also needs an entry in [`origins.toml`](origins.toml), and its license in a folder in [`origins`](origins).
+
+## Adding a language
+
+Give it an entry in [`languages.toml`](languages.toml), whose header explains each field, put its compiler in the default shell of [`flake.nix`](flake.nix), and write its source for each program. Nothing else names a language.
+
+## License
+
+A program from elsewhere is under the license in its origin's folder. Everything else is under [this one](LICENSE).

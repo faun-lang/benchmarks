@@ -88,8 +88,10 @@ Bytes compress(std::span<const std::uint8_t> text) {
     return out;
 }
 
-Bytes decompress(std::span<const std::uint8_t> in) {
+// `length` is the text's.
+Bytes decompress(std::span<const std::uint8_t> in, std::size_t length) {
     Bytes out;
+    out.reserve(length);
     for (std::size_t at = 0; at < in.size();) {
         std::size_t tag = in[at];
         if (tag < 128) {
@@ -109,7 +111,7 @@ int main(int argc, char** argv) {
     std::size_t mib = argc > 1 ? std::stoul(argv[1]) : 1;
     Bytes text = generate(mib << 20);
     Bytes compressed = compress(text);
-    if (decompress(compressed) != text) {
+    if (decompress(compressed, text.size()) != text) {
         std::println(stderr, "the round trip changed the text");
         return 1;
     }

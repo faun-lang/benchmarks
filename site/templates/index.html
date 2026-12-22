@@ -1,18 +1,56 @@
 {% extends "base.html" %}
-{% import "macros.html" as macros %}
+{% block title %}{{ config.title }}{% endblock %}
+{% block script %}<script src="{{ get_url(path='view.js', cachebust=true) }}" defer></script>{% endblock %}
 {% block content %}
-{% set base = data.summary.baseline %}
-<main>
-<h1>Programming language benchmarks</h1>
-{{ macros::preview(shown=data.preview) }}
+{% set view = data.view %}
+{% set base = data.baseline %}
+<h1 id="scope" aria-live="polite"><span>Run time</span> <small>relative to <span data-base>{{ base }}</span>, lower is better</small></h1>
+{% if data.preview %}<p>Preview: small sizes or a busy machine.</p>{% endif %}
 
-<h2 id="overall" class="visually-hidden">Every language against {{ base }}</h2>
-{{ macros::table(t=data.summary.table, kind="summary heat", less="less than " ~ base, more="more") }}
+{# Its layout changes on a phone, which would lose a table's roles. #}
+<table id="languages" role="table" aria-labelledby="scope" style="--grid: {% for tick in view.ticks %}linear-gradient({% if tick.one %}var(--muted), var(--muted){% else %}var(--rule), var(--rule){% endif %}) {{ tick.at }}% 0 / 1px 100% no-repeat{% if not loop.last %}, {% endif %}{% endfor %}">
+  <thead role="rowgroup">
+    <tr role="row">
+      <th role="columnheader" scope="col">Language</th>
+      {% for measure in view.measures -%}
+      <th role="columnheader" scope="col" class="measure"><button type="button" class="pick" data-measure="{{ measure.id }}" aria-pressed="{% if loop.first %}true{% else %}false{% endif %}" title="{{ measure.tip }}">{{ measure.heading }}</button></th>
+      {% endfor -%}
+      <th role="columnheader" scope="col" class="strip"><div class="axis" id="axis">{% for tick in view.ticks %}<span style="left:{{ tick.at }}%">{{ tick.text }}</span>{% endfor %}</div></th>
+    </tr>
+  </thead>
+  <tbody role="rowgroup">
+    {% for row in view.languages -%}
+    <tr role="row" data-language="{{ row.id }}"{% if row.name == base %} class="baseline"{% endif %}>
+      <th role="rowheader" scope="row"><button type="button" class="pick" data-against="{{ row.id }}" title="Compare with {{ row.name }}">{{ row.name }}</button></th>
+      {% for mean in row.means %}<td role="cell" class="measure{% if loop.first %} is-picked{% endif %}" data-of="{{ mean.id }}">{{ mean.text }}</td>{% endfor %}
+      <td role="cell" class="strip"><div class="track{% if row.mean is not number %} empty{% endif %}" tabindex="0" role="group" aria-label="{{ row.name }}">{% for dot in row.dots %}<i data-p="{{ loop.index0 }}" class="{{ dot.class }}"{% if dot.at is number %} style="left:{{ dot.at }}%"{% else %} hidden{% endif %}></i>{% endfor %}<i class="mean" style="left:{{ row.mean | default(value=0) }}%"></i></div></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% include "key.html" %}
 
-<h2 id="fastest">Run time by program</h2>
-{{ macros::strip(spread=data.spread) }}
-
-<h2 id="patterns">By pattern{{ macros::tip(text="Run time as a multiple of " ~ base ~ "'s. Each program names the kinds of work it does, its patterns, in its program.toml. A pattern's figure is the geometric mean of the programs that do it, so a program can count in several rows.", about="patterns") }}</h2>
-{{ macros::table(t=data.by_pattern, kind="multiples heat", less="faster than " ~ base, more="slower") }}
-</main>
+<table id="work" aria-labelledby="scope">
+  <thead>
+    <tr>
+      <th scope="col" aria-sort="ascending"><button type="button" class="sort" data-sort="name">Program</button></th>
+      {% for row in view.languages -%}
+      <th scope="col"{% if row.name == base %} class="base"{% endif %}><button type="button" class="sort" data-sort="{{ row.id }}">{{ row.name }}</button></th>
+      {% endfor %}
+    </tr>
+  </thead>
+  <tbody id="kinds">
+    {% for kind in view.kinds -%}
+    <tr data-kind="{{ kind.id }}"{% if loop.first %} class="is-picked"{% endif %}><th scope="row"><button type="button" class="pick" data-work="{{ kind.id }}" title="{{ kind.description }}">{{ kind.name }}</button> <small>{{ kind.count }}</small></th>{% for cell in kind.cells %}<td data-l="{{ cell.language }}" class="{{ cell.class }}">{{ cell.text }}</td>{% endfor %}</tr>
+    {% endfor %}
+  </tbody>
+  <tbody id="programs">
+    {% for program in view.programs -%}
+    {% set first = loop.first -%}
+    <tr data-p="{{ loop.index0 }}"><th scope="row"><a href="{{ get_url(path='@/' ~ program.page) }}">{{ program.title }}</a><span class="abs">{% if program.base %}{{ base }} {{ program.base }}{% endif %}</span></th>{% for cell in program.cells %}<td data-l="{{ cell.language }}" tabindex="{% if first and loop.first %}0{% else %}-1{% endif %}" class="{{ cell.class }}">{{ cell.text }}</td>{% endfor %}</tr>
+    {% endfor %}
+  </tbody>
+</table>
+<div id="tip" role="status" hidden></div>
+<script type="application/json" id="data">{{ view.json | safe }}</script>
 {% endblock %}

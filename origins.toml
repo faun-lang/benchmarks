@@ -1,72 +1,93 @@
 # Where the programs come from. A program's `origin` in its program.toml
-# names one of these; its folder in `origins` holds a README that says how
-# its programs differ from their source, and the license they are under.
+# names one of these, and its README says which program it follows and how it
+# differs.
+#
+# - `description`: what the origin is, and what of it is here. Its page on the
+#   site opens with it, and its first sentence stands for it in the list.
+# - `license`: what its programs, and those here that follow them, are under.
+#   The text is in its folder in `origins`, or else this repo's LICENSE.
+# - `upstream`, optional: where its code comes from.
+# - `website`, optional: the project's site.
 
 [origins.everyday]
 name = "Everyday programs"
-description = "This repo's own small programs of everyday kinds, each in every language."
+description = "This repo's own small programs of everyday kinds: parsing input, handling errors, grouping records, searching and the like."
+license = "ISC"
 
 [origins.benchmarks-game]
 name = "Benchmarks game"
-description = "Programs after the Computer Language Benchmarks Game's: the same work and output, written here plainly in every language."
+description = "Programs after the Computer Language Benchmarks Game's. Each prints exactly what the game's does, from the same argument and input and by the game's algorithm, but is written plainly rather than as the game's tuned entries are."
+license = "Revised BSD"
 upstream = "https://salsa.debian.org/benchmarksgame-team/benchmarksgame"
 website = "https://benchmarksgame-team.pages.debian.net/benchmarksgame/"
 
 [origins.goose-bench]
 name = "Goose bench"
 description = "After Goose's benchmarks of building values in place."
+license = "Apache 2.0"
 upstream = "https://github.com/aardappel/goose/tree/master/bench"
 
 [origins.koka]
 name = "Koka"
-description = "After Koka's benchmarks of reference counting and reuse in place: trees and lists built, rebuilt and let go."
+description = "After Koka's benchmarks of allocating, sharing and freeing many small values. Koka is a functional language that counts references and reuses a value's memory in place where its count is one."
+license = "Apache 2.0"
 upstream = "https://github.com/koka-lang/koka/tree/master/test/bench"
 website = "https://koka-lang.github.io/koka/doc/index.html"
 
 [origins.are-we-fast-yet]
 name = "Are We Fast Yet"
-description = "After Are We Fast Yet's larger programs: a scheduler, a constraint solver, a JSON parser, a puzzle, loop finding and collision detection, each written as its language's own people would."
+description = "After Are We Fast Yet's larger programs. It compares compilers on the same programs in many languages, each in a core language of objects, closures, arrays and strings; here they are written as each language's own people would."
+license = "Several, one for each program"
 upstream = "https://github.com/smarr/are-we-fast-yet"
 
 [origins.plb2]
 name = "plb2"
-description = "After Attractive Chaos's programming language benchmark v2: a matrix multiplication and interval overlaps."
+description = "After Attractive Chaos's programming language benchmark v2. Its small programs are written as uniformly as possible across many languages, to measure the language rather than its libraries."
+# The Goose programs follow Goose's ports, under the license in goose-bench.
+license = "CC0, and Apache 2.0 for the Goose programs"
 upstream = "https://github.com/attractivechaos/plb2"
 
 [origins.polybench]
 name = "PolyBench"
-description = "After PolyBench/C's loop nests over arrays of doubles: a stencil."
+description = "After PolyBench/C's loop nests over arrays, which compiler researchers use to test loop optimisation. Its programs are in C alone, so the other languages' are this repo's own."
+license = "Ohio State University's"
 upstream = "https://sourceforge.net/projects/polybench/files/"
 website = "https://sourceforge.net/projects/polybench/"
 
 [origins.hbench]
 name = "hbench"
-description = "After H's benchmarks: shortest paths, a Fourier transform, a hash table, compression, sorting, a ray tracer, a regex machine, SHA-256 and BLAKE3."
+description = "After the single-threaded benchmarks of H, a compiled language. They are synthetic programs written alike in many languages; each here has its own output."
+license = "BSD 3-Clause"
 upstream = "https://github.com/hlangdev/hbench"
 
 [origins.alien]
 name = "Alien"
-description = "After Alien's benchmarks: a Datalog closure, a suffix array, a string-matching automaton, a SAT solver and time-series compression."
+description = "After Alien's benchmarks of databases, text indexes, solvers and compression. Alien is a Lisp-like language with a compiler that needs no C library."
+license = "MIT"
 upstream = "https://github.com/alienlang/alien/tree/4e81fcc/bench"
 
 [origins.sweat]
 name = "Sweat"
-description = "After Sweat's benchmarks: sorting inputs of several shapes."
+description = "After the benchmarks of Sweat, a self-hosted native systems language. They time small kernels against Rust and Go."
+license = "MIT"
 upstream = "https://github.com/taserob/sweat-lang/tree/a79c12c/tests"
 
 [origins.programming-language-benchmarks]
 name = "Programming Language Benchmarks"
-description = "After hanabi1224's Programming Language Benchmarks: a least-recently-used cache."
+description = "After hanabi1224's Programming Language Benchmarks, which compare many languages on small programs."
+license = "MIT"
 upstream = "https://github.com/hanabi1224/Programming-Language-Benchmarks/tree/ad18b20/bench/algorithm"
 
 [origins.lean]
 name = "Lean"
-description = "After Lean 4's benchmarks: union-find."
+description = "After Lean's benchmarks of its own compiler. Lean is a functional language and prover whose compiler counts references and reuses values in place."
+license = "Apache 2.0"
 upstream = "https://github.com/leanprover/lean4/tree/023439d/tests/bench"
 website = "https://lean-lang.org"
 
 [origins.halide]
 name = "Halide"
-description = "After Halide's image-processing apps: a bilateral grid, a local Laplacian filter, a camera pipeline, non-local means and histogram equalisation, each written as plain loops."
+description = "After Halide's apps, real pipelines from photography and vision. Halide keeps an image-processing algorithm apart from its schedule, how its loops are ordered, tiled and vectorised; here each is the plain loops a programmer would write without it."
+license = "MIT"
 upstream = "https://github.com/halide/Halide/tree/11a22b4/apps"
 website = "https://halide-lang.org"

@@ -43,7 +43,7 @@ pub fn main(init: std.process.Init) !void {
     defer entries.deinit(gpa);
     var it = counts.iterator();
     while (it.next()) |entry| try entries.append(gpa, .{ .word = entry.key_ptr.*, .count = entry.value_ptr.* });
-    std.mem.sort(Entry, entries.items, {}, Entry.before);
+    std.mem.sortUnstable(Entry, entries.items, {}, Entry.before);
 
     var out_buffer: [4096]u8 = undefined;
     var stdout = std.Io.File.stdout().writer(init.io, &out_buffer);

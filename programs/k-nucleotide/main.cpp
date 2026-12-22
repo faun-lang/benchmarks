@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-std::uint64_t code(char base) {
+std::uint8_t code(char base) {
     switch (base) {
     case 'A': case 'a': return 0;
     case 'C': case 'c': return 1;
@@ -20,7 +20,7 @@ std::uint64_t code(char base) {
 }
 
 // Each run of k bases is keyed by its bases, two bits each.
-std::unordered_map<std::uint64_t, std::uint32_t> count(const std::vector<std::uint64_t>& sequence, std::size_t k) {
+std::unordered_map<std::uint64_t, std::uint32_t> count(const std::vector<std::uint8_t>& sequence, std::size_t k) {
     std::uint64_t key = 0, mask = (std::uint64_t{1} << 2 * k) - 1;
     std::unordered_map<std::uint64_t, std::uint32_t> counts;
     for (std::size_t i = 0; i < sequence.size(); i++) {
@@ -30,7 +30,7 @@ std::unordered_map<std::uint64_t, std::uint32_t> count(const std::vector<std::ui
     return counts;
 }
 
-void print_frequencies(const std::vector<std::uint64_t>& sequence, std::size_t k) {
+void print_frequencies(const std::vector<std::uint8_t>& sequence, std::size_t k) {
     auto map = count(sequence, k);
     std::vector<std::pair<std::uint64_t, std::uint32_t>> counts(map.begin(), map.end());
     // The most frequent first, and those as frequent in order of their bases.
@@ -46,7 +46,7 @@ void print_frequencies(const std::vector<std::uint64_t>& sequence, std::size_t k
     std::println();
 }
 
-void print_count(const std::vector<std::uint64_t>& sequence, std::string_view run) {
+void print_count(const std::vector<std::uint8_t>& sequence, std::string_view run) {
     std::uint64_t key = 0;
     for (char base : run) key = key << 2 | code(base);
     auto counts = count(sequence, run.size());
@@ -58,7 +58,7 @@ int main() {
     std::ios::sync_with_stdio(false);
     std::string line;
     while (std::getline(std::cin, line) && !line.starts_with(">THREE")) {}
-    std::vector<std::uint64_t> sequence;
+    std::vector<std::uint8_t> sequence;
     while (std::getline(std::cin, line) && !line.starts_with('>')) {
         for (char base : line) sequence.push_back(code(base));
     }
