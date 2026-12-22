@@ -12,6 +12,7 @@ from html import unescape
 from pathlib import Path
 
 import bench
+import ci
 import site_data
 from bench import (
     LANGUAGES,
@@ -51,6 +52,46 @@ from bench import (
 )
 from highlight import highlighted
 from quiet import busy_seconds, disturbed, judged, machine_seconds
+
+
+class Selection(unittest.TestCase):
+    def test_independent_edits_do_not_multiply(self):
+        first, second = list(LANGUAGES)[:2]
+        pairs = {("blur", first), ("n-body", second)}
+        paths = [
+            Path("programs", program, LANGUAGES[language]["source"])
+            for program, language in pairs
+        ]
+        self.assertEqual(ci.affected(paths), pairs)
+
+    def test_expected_output_checks_the_whole_program(self):
+        paths = [Path("programs/blur/expected.out")]
+        self.assertEqual(
+            ci.affected(paths),
+            {("blur", lang) for lang in written_in("blur", LANGUAGES)},
+        )
+
+    def test_inputs_reach_consumers(self):
+        consumers = {p for p, spec in PROGRAMS.items() if spec.get("input")}
+        self.assertEqual({p for p, _ in ci.affected([Path("inputs.py")])}, consumers)
+        self.assertIn(
+            "k-nucleotide", {p for p, _ in ci.affected([bench.FASTA.relative_to(ROOT)])}
+        )
+
+    def test_docs_and_results_need_no_build(self):
+        self.assertFalse(
+            ci.affected([Path("programs/blur/README.md"), Path("results/run.json")])
+        )
+
+    def test_a_compiler_pin_checks_its_language(self):
+        lock = Path("flake.lock")
+        nodes = json.loads((ROOT / lock).read_text())["nodes"]
+        language = next(key for key in nodes if key in LANGUAGES)
+        nodes[language] = {}
+        self.assertEqual(
+            ci.affected([lock], nodes),
+            {(p, language) for p in PROGRAMS if written_in(p, [language])},
+        )
 
 
 class Stripped(unittest.TestCase):
