@@ -183,14 +183,17 @@ function read() {
 }
 document.addEventListener("click", (event) => {
   const at = event.target.closest("button")?.dataset ?? {};
+  const about = aboutOf(event.target);
   if (at.measure) go({ measure: at.measure });
   else if (at.against) go({ against: at.against });
   else if (at.work) go({ work: at.work });
   else if (at.sort) go({ sort: at.sort, down: state.sort === at.sort && !state.down ? "1" : "" });
+  if (about) describe(about);
 });
 addEventListener("hashchange", read);
 
-// ---- one figure in full, for a dot or a cell
+// ---- the popup: one program's figures, for a dot or a cell, or what a measure or
+// a kind of work is
 const tip = $("tip");
 function light(p) {
   for (const track of all(".track")) all("i[data-p]", track).forEach((dot, i) => dot.classList.toggle("on", i === p));
@@ -199,23 +202,31 @@ function light(p) {
 let anchor = null;
 // Clear of the dots, so that the other languages' can be seen: beside the page
 // where there is room, else beside the strips, or under them on a phone. A
-// cell's is by the cell.
+// cell's is by the cell, and a kind of work's clear of the other kinds.
 function settle() {
   const box = anchor.getBoundingClientRect(), room = document.documentElement.clientWidth, wide = tip.offsetWidth, tall = tip.offsetHeight;
   if (box.bottom < 0 || box.top > innerHeight) return hide();
-  const main = document.querySelector("main").getBoundingClientRect(), track = anchor.closest(".track");
+  const main = document.querySelector("main").getBoundingClientRect(), track = anchor.closest(".track"), about = aboutOf(anchor);
   const rows = $("languages").tBodies[0].getBoundingClientRect(), strip = track?.getBoundingClientRect();
   let left = box.left + box.width / 2 - wide / 2, top = box.top - tall - 8;
   if (top < 8) top = box.bottom + 8;
-  if (main.right + 16 + wide <= room) [left, top] = [main.right + 16, track ? rows.top : box.top];
+  if (about?.dataset.work && main.left - wide >= 32) [left, top] = [main.left - wide - 24, box.top - 8];
+  if (!about && main.right + 16 + wide <= room) [left, top] = [main.right + 16, track ? rows.top : box.top];
   else if (track) [left, top] = strip.left - 16 > wide ? [strip.left - wide - 16, rows.top] : [left, rows.bottom + 8];
   tip.style.left = `${Math.max(8, Math.min(room - wide - 8, left))}px`;
   tip.style.top = `${Math.max(8, Math.min(innerHeight - tall - 8, top))}px`;
 }
+const line = (text, name = "", tag = "span") => Object.assign(document.createElement(tag), { textContent: text, className: name });
+function open(mark, pin, ...lines) {
+  tip.replaceChildren(...lines);
+  tip.classList.toggle("pinned", pin);
+  tip.hidden = false;
+  anchor = mark;
+  settle();
+}
 // A program's figure in every language, in the order of the rows above.
 function show(p, l, mark, pin = false) {
   const program = D.programs[p];
-  const line = (text, name = "", tag = "span") => Object.assign(document.createElement(tag), { textContent: text, className: name });
   const title = pin ? Object.assign(line(program.title, "title", "a"), { href: program.url }) : line(program.title, "title");
   const lines = all("#languages tbody tr").map((row) => L[row.dataset.language]).filter((other) => spanned(p, other)).map((other) => {
     const found = line("", other === l ? "on" : "", "div"), name = line(D.languages[other].name), own = other === L[state.against];
@@ -224,12 +235,21 @@ function show(p, l, mark, pin = false) {
     found.append(name, line(written(median(p, other))), line(figures(ratio(p, other)) + (gone(p, other) ? "†" : ""), near ? "close" : ""));
     return found;
   });
-  tip.replaceChildren(title, ...lines);
-  tip.classList.toggle("pinned", pin);
-  tip.hidden = false;
-  anchor = mark;
-  settle();
+  open(mark, pin, title, ...lines);
   light(p);
+}
+// The browser's own popup for a title is slow, and never comes on a phone.
+for (const button of all(":is([data-measure], [data-work])[title]")) {
+  if (button.title) button.setAttribute("aria-description", button.title);
+  button.removeAttribute("title");
+}
+const aboutOf = (target) => target.closest?.("button[aria-description]");
+function describe(button) {
+  if (anchor === button && !tip.hidden) return;
+  const { measure, work } = button.dataset;
+  const { name } = measure ? D.measures.find((m) => m.id === measure) : D.kinds.find((k) => k.id === work);
+  light(null);
+  open(button, false, line(name, "title"), line(button.getAttribute("aria-description"), "about"));
 }
 function hide() {
   tip.hidden = true;
@@ -248,8 +268,9 @@ const showCell = (cell, pin) => show(Number(cell.parentNode.dataset.p), L[cell.d
 document.addEventListener("pointermove", (event) => {
   if (event.pointerType !== "mouse" || pinned !== null) return;
   const track = event.target.closest?.(".track"), cell = cellOf(event.target), row = event.target.closest?.("#programs tr[data-p]");
-  const dot = track && nearest(track, event.clientX);
+  const dot = track && nearest(track, event.clientX), about = aboutOf(event.target);
   if (dot) showDot(dot);
+  else if (about) describe(about);
   else if (cell) showCell(cell);
   else if (row) { tip.hidden = true; light(Number(row.dataset.p)); }
   else if (!tip.contains(event.target)) hide();
@@ -295,10 +316,11 @@ document.addEventListener("keydown", (event) => {
   event.preventDefault();
 });
 document.addEventListener("focusin", (event) => {
-  const cell = cellOf(event.target);
+  const cell = cellOf(event.target), about = aboutOf(event.target);
+  if (about?.matches(":focus-visible")) describe(about);
   if (cell && cell.matches(":focus-visible")) setTimeout(() => { if (document.activeElement === cell) showCell(cell); });
 });
-document.addEventListener("focusout", (event) => { if (event.target.closest?.(".track, #programs td") && pinned === null) hide(); });
+document.addEventListener("focusout", (event) => { if (event.target.closest?.(".track, #programs td, button[aria-description]") && pinned === null) hide(); });
 let wide = innerWidth;
 addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; hide(); scale(); } });
 read();

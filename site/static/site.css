@@ -124,6 +124,7 @@ thead { color: var(--muted); }
 #tip div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; line-height: 1.6; }
 #tip div > :not(:first-child) { font-family: var(--mono); text-align: right; }
 #tip .on { font-weight: 700; }
+#tip .about { grid-column: 1 / -1; max-width: 17rem; line-height: 1.4; }
 footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
 
 /* The pages of prose. */
