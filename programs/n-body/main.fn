@@ -13,11 +13,11 @@ Vec3 : {x: F64, y: F64, z: F64}.(
   sub : (Vec3, Vec3) -> Vec3
   sub(Vec3({x, y, z}), Vec3({x: u, y: v, z: w})) -> of(x - u, y - v, z - w)
 
-  mul : (Vec3, F64) -> Vec3
-  mul(Vec3({x, y, z}), k) -> of(x * k, y * k, z * k)
+  scale : (Vec3, F64) -> Vec3
+  scale(Vec3({x, y, z}), k) -> of(x * k, y * k, z * k)
 
-  div : (Vec3, F64) -> Vec3
-  div(Vec3({x, y, z}), k) -> of(x / k, y / k, z / k)
+  divide : (Vec3, F64) -> Vec3
+  divide(Vec3({x, y, z}), k) -> of(x / k, y / k, z / k)
 
   dot : (Vec3, Vec3) -> F64
   dot(Vec3({x, y, z}), Vec3({x: u, y: v, z: w})) -> x * u + y * v + z * w
@@ -34,7 +34,7 @@ days_per_year = 365.24
 
 # Velocities in distance per day and masses in solar masses.
 body : (Vec3, Vec3, F64) -> Body
-body(position, velocity, mass) -> {position, velocity: velocity * days_per_year, mass: mass * solar_mass}
+body(position, velocity, mass) -> {position, velocity: velocity.scale(days_per_year), mass: mass * solar_mass}
 
 planets = [
   body( # Jupiter
@@ -62,8 +62,8 @@ planets = [
 # The Sun moves so that the system's momentum is zero.
 system : List(Body)
 system = (
-  momentum = planets.fold(Vec3.zero, |sum, planet| sum + planet.velocity * planet.mass)
-  [{position: Vec3.zero, velocity: Vec3.zero - momentum / solar_mass, mass: solar_mass}, *planets]
+  momentum = planets.fold(Vec3.zero, |sum, planet| sum + planet.velocity.scale(planet.mass))
+  [{position: Vec3.zero, velocity: Vec3.zero - momentum.divide(solar_mass), mass: solar_mass}, *planets]
 )
 
 # Two bodies after pulling on each other for `dt`.
@@ -73,8 +73,8 @@ pull(a, b, dt) -> (
   distance = d.norm()
   magnitude = dt / (distance * distance * distance)
   (
-    {velocity: a.velocity - d * b.mass * magnitude, *a},
-    {velocity: b.velocity + d * a.mass * magnitude, *b},
+    {velocity: a.velocity - d.scale(b.mass).scale(magnitude), *a},
+    {velocity: b.velocity + d.scale(a.mass).scale(magnitude), *b},
   )
 )
 
@@ -87,7 +87,7 @@ pull_all([first, *rest], dt) -> (
 pull_all(bodies, _) -> bodies
 
 advance : (List(Body), F64) -> List(Body)
-advance(bodies, dt) -> pull_all(bodies, dt).map(|a| {position: a.position + a.velocity * dt, *a})
+advance(bodies, dt) -> pull_all(bodies, dt).map(|a| {position: a.position + a.velocity.scale(dt), *a})
 
 energy : List(Body) -> F64
 energy(bodies) -> add_energy(0.0, bodies)

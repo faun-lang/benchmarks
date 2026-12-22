@@ -10,14 +10,14 @@ Vec : {x: F64, y: F64, z: F64}.(
   sub : (Vec, Vec) -> Vec
   sub(a, b) -> of(a.x - b.x, a.y - b.y, a.z - b.z)
 
-  mul : (Vec, F64) -> Vec
-  mul(a, k) -> of(a.x * k, a.y * k, a.z * k)
+  scale : (Vec, F64) -> Vec
+  scale(a, k) -> of(a.x * k, a.y * k, a.z * k)
 
   dot : (Vec, Vec) -> F64
   dot(a, b) -> a.x * b.x + a.y * b.y + a.z * b.z
 
   unit : Vec -> Vec
-  unit(a) -> a * (1.0 / a.dot(a).sqrt())
+  unit(a) -> a.scale(1.0 / a.dot(a).sqrt())
 
   clamp : Vec -> Vec
   clamp(a) -> of(a.x.max(0.0).min(1.0), a.y.max(0.0).min(1.0), a.z.max(0.0).min(1.0))
@@ -58,7 +58,7 @@ nearer_sphere : (Result(Hit, [Missed]), Sphere, Vec, Vec) -> Result(Hit, [Missed
 nearer_sphere(best, sphere, from, direction) -> (
   t = sphere.meet(from, direction)
   if t >= distance(best) return best
-  normal = (from + direction * t - sphere.center) * (1.0 / sphere.radius)
+  normal = (from + direction.scale(t) - sphere.center).scale(1.0 / sphere.radius)
   Ok({distance: t, normal, color: sphere.color, reflectance: sphere.reflectance})
 )
 
@@ -66,7 +66,7 @@ nearer_floor : (Result(Hit, [Missed]), Vec, Vec) -> Result(Hit, [Missed])
 nearer_floor(best, from, direction) -> (
   t = (-1.0 - from.y) / direction.y
   if direction.y >= 0.0 | t >= distance(best) return best
-  p = from + direction * t
+  p = from + direction.scale(t)
   square = (p.x.floor() + p.z.floor()).integer_part().ok_or(0)
   color = if square % 2 != 0 then Vec.of(0.85, 0.85, 0.85) else Vec.of(0.20, 0.22, 0.26)
   Ok({distance: t, normal: Vec.of(0.0, 1.0, 0.0), color, reflectance: 0.2})
@@ -92,20 +92,20 @@ trace(_, _, color, _, 4) -> color
 trace(from, direction, color, weight, hits) -> (
   nearest(from, direction) is Ok(hit) else return (
     sky = 0.5 * (direction.y + 1.0)
-    color + Vec.of(0.15 + 0.35 * sky, 0.25 + 0.45 * sky, 0.45 + 0.50 * sky) * weight
+    color + Vec.of(0.15 + 0.35 * sky, 0.25 + 0.45 * sky, 0.45 + 0.50 * sky).scale(weight)
   )
   normal = hit.normal
-  from = from + direction * hit.distance + normal * 1.0e-4
+  from = from + direction.scale(hit.distance) + normal.scale(1.0e-4)
   to_light = light - from
   distance = to_light.dot(to_light).sqrt()
-  towards = to_light * (1.0 / distance)
+  towards = to_light.scale(1.0 / distance)
   facing = normal.dot(towards)
   is_lit = if facing > 0.0 then !is_shadowed(from, towards, distance) else False
   diffuse = if is_lit then facing else 0.0
   specular = if is_lit then highlight(normal.dot((towards - direction).unit())) else 0.0
-  lit = hit.color * (0.14 + 0.86 * diffuse) + Vec.of(specular, specular, specular)
-  bounced = (direction - normal * (2.0 * direction.dot(normal))).unit()
-  trace(from, bounced, color + lit * (weight * (1.0 - hit.reflectance)), weight * hit.reflectance, hits + 1)
+  lit = hit.color.scale(0.14 + 0.86 * diffuse) + Vec.of(specular, specular, specular)
+  bounced = (direction - normal.scale(2.0 * direction.dot(normal))).unit()
+  trace(from, bounced, color + lit.scale(weight * (1.0 - hit.reflectance)), weight * hit.reflectance, hits + 1)
 )
 
 main!(host) -> (
