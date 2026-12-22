@@ -6,20 +6,21 @@ import (
 	"log"
 	"os"
 	"strconv"
+	"strings"
 )
 
 func encode(line string) string {
-	var encoded []byte
+	var encoded strings.Builder
 	for start := 0; start < len(line); {
 		end := start + 1
 		for end < len(line) && line[end] == line[start] {
 			end++
 		}
-		encoded = append(encoded, line[start])
-		encoded = strconv.AppendInt(encoded, int64(end-start), 10)
+		encoded.WriteByte(line[start])
+		encoded.WriteString(strconv.Itoa(end - start))
 		start = end
 	}
-	return string(encoded)
+	return encoded.String()
 }
 
 func main() {
