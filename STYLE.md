@@ -2,6 +2,12 @@
 
 How to write a program here, and when to change one. [README.md](README.md#adding-a-program) says which files a program has.
 
+## Which programs
+
+- **Ones people know.** Readers look for the classic problems, and want to see how each language does them.
+- **Ones that work alike.** An optimisation that helps one program and not its like is too narrow, and only a suite that has both shows it.
+- **Ones the languages tie on.** A tie is a result, and no reason to leave a program out.
+
 ## Who writes it
 
 Picture someone who knows the language well and is given the program's README. They read the documentation of what they use, and heed the compiler's warnings and the usual linter. They write the program once, clearly, for a colleague to read. **They have no profiler:** they never time it, and never look at what it compiles to.
