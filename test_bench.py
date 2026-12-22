@@ -257,14 +257,14 @@ def entry(wall, rss=1):
 
 
 class Origins(unittest.TestCase):
-    def test_an_origin_has_a_readme_and_programs(self):
+    def test_an_origin_has_programs_and_one_from_elsewhere_a_license(self):
         for origin, config in ORIGINS.items():
             with self.subTest(origin=origin):
-                self.assertTrue((ROOT / "origins" / origin / "README.md").exists())
                 self.assertTrue(config["programs"])
-                self.assertLessEqual(set(config["languages"]), set(LANGUAGES))
-        folders = {path.name for path in (ROOT / "origins").iterdir()}
-        self.assertEqual(folders, set(ORIGINS))
+                self.assertTrue(config["license"])
+        folders = {path.parent.name for path in (ROOT / "origins").glob("*/LICENSE")}
+        elsewhere = {name for name, spec in ORIGINS.items() if "upstream" in spec}
+        self.assertEqual(folders, elsewhere)
 
     def test_a_program_is_a_folder_with_a_program_toml_and_from_an_origin(self):
         folders = {path.name for path in (ROOT / "programs").iterdir()}

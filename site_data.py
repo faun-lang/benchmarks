@@ -1195,6 +1195,12 @@ def by_run_time(languages, entries, groups):
     )
 
 
+def license_of(origin):
+    """The file an origin's programs are licensed by: its own, or this repo's."""
+    own = f"origins/{origin}/LICENSE"
+    return own if (ROOT / own).exists() else "LICENSE"
+
+
 def data(results):
     # A program yet to be measured has no entries, and is shown all the same.
     entries = {program: {} for program in PROGRAMS}
@@ -1245,7 +1251,9 @@ def data(results):
         origins[origin] = {
             "id": origin,
             "name": config["name"],
-            "description": config["description"],
+            "description": config["description"].partition(". ")[0].rstrip(".") + ".",
+            "license": config["license"],
+            "license_page": f"{REPOSITORY}/blob/main/{license_of(origin)}",
             "upstream": config.get("upstream"),
             "website": config.get("website"),
             # Where its code is: upstream's, or this repository's own.
@@ -1385,8 +1393,6 @@ def page(markdown, output, template, weight=0, extra=None):
         found = (markdown.parent / path).resolve()
         if found.parent == ROOT / "programs" and found.name in PROGRAMS:
             return f"@/{page_of(found.name)}{hash_}{anchor}"
-        if found.parent == ROOT / "origins" and found.name in ORIGINS:
-            return f"@/origins/{found.name}.md{hash_}{anchor}"
         return f"{base}{link}"
 
     body = re.sub(
@@ -1438,17 +1444,13 @@ def main():
             weight,
             {"program": program},
         )
-    # An origin's README is its page.
     (content / "origins").mkdir()
     (content / "origins" / "_index.md").write_text("+++\nrender = false\n+++\n")
-    for weight, origin in enumerate(ORIGINS):
-        readme = ROOT / "origins" / origin / "README.md"
-        page(
-            readme,
-            content / "origins" / f"{origin}.md",
-            "origin.html",
-            weight,
-            {"origin": origin},
+    for weight, (origin, config) in enumerate(ORIGINS.items()):
+        (content / "origins" / f"{origin}.md").write_text(
+            f'+++\ntitle = {json.dumps(config["name"])}\ntemplate = "origin.html"\n'
+            f'weight = {weight}\n[extra]\norigin = "{origin}"\n+++\n'
+            f"{config['description']}\n"
         )
     (content / "languages").mkdir()
     (content / "languages" / "_index.md").write_text("+++\nrender = false\n+++\n")

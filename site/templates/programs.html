@@ -16,7 +16,7 @@
   {% endfor %}
 </dl>
 <h2 id="origins">Origins</h2>
-<p>Where the programs come from, and how they differ from it.</p>
+<p>Where the programs come from.</p>
 <dl class="index">
   {% for origin in data.origins -%}
   <dt><a href="{{ get_url(path='@/origins/' ~ origin.id ~ '.md') }}">{{ origin.name }}</a> <span class="muted">{{ origin.count }} program{{ origin.count | pluralize }}</span></dt>

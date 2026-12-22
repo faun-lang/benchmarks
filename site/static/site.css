@@ -488,4 +488,3 @@ ul.list li { margin-bottom: calc(var(--row) / 3); }
   .masthead nav > * { min-height: 2.75rem; display: inline-flex; align-items: center; }
   details.source > summary { min-height: 2.75rem; }
 }
-.readme { margin-top: calc(2 * var(--row)); }

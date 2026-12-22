@@ -42,8 +42,7 @@ ROOT = Path(__file__).resolve().parent
 BUILD = Path(os.environ.get("BENCH_BUILD", ROOT / "build"))
 RESULTS = ROOT / "results"
 LANGUAGES = tomllib.loads((ROOT / "languages.toml").read_text())["languages"]
-# Where the programs come from, each with a folder in `origins` for its README
-# and license.
+# Where the programs come from.
 ORIGINS = tomllib.loads((ROOT / "origins.toml").read_text())["origins"]
 # Every program, a folder in `programs` with its program.toml, by origin and
 # then by name.
@@ -1329,7 +1328,7 @@ def report(results):
         )
         out += [
             f"## {config['name']}",
-            f"[{config['name']}](origins/{origin}), as its README says."
+            config["description"]
             + (f" Measured {' and '.join(runs)}." if runs else "")
             + f" Each language's figures as a multiple of {LANGUAGES[BASELINE]['name']}'s"
             " on each program:",
