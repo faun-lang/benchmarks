@@ -12,7 +12,7 @@ A language is defined once, in [`languages.toml`](languages.toml), with its comp
 
 ## Layout
 
-A program is a folder in [`programs`](programs), its `program.toml` naming its origin, from [`origins.toml`](origins.toml), and its patterns, from [`patterns.toml`](patterns.toml). Patterns are views over the programs, never folders, and an origin's folder in [`origins`](origins) holds only its README and license.
+A program is a folder in [`programs`](programs), its `program.toml` naming its origin, from [`origins.toml`](origins.toml), and its patterns, from [`patterns.toml`](patterns.toml). Patterns are views over the programs, never folders, and an origin's folder in [`origins`](origins) holds only its license.
 
 Other repositories read this one from a read-only copy, as a flake input. faun-lang/faun's ratchet reads `programs/<name>/main.fn` and `main.c`, its site reads the programs whose origin is `everyday` (each one's `README.md`, source and `program.toml`, and `patterns.toml`), and its site and compiler history import `bench.py`, `inputs.py` and `highlight.py`. Keep those paths and what the modules export, and keep importing them free of writes.
 
