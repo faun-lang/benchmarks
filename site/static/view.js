@@ -47,28 +47,33 @@ const shade = (r) => {
 };
 const say = (element, text) => { if (element.textContent !== text) element.textContent = text; };
 
-// ---- the scale of the strips, one for every kind of work, so that picking
-// one moves no dot
+// ---- the scale of the strips, as `Scale` in site_data.py works it out: a log
+// scale of nearly every figure, with the few beyond squeezed into its ends. It
+// is one for every kind of work, so that picking one moves no dot.
+const STEPS = Array.from({ length: 10 }, (_, i) => [1, 2, 3, 5].map((step) => Number(`${step}e${i - 5}`))).flat();
 let place;
 function scale() {
-  const every = programs("all").flatMap((p) => D.languages.map((_, l) => (counted(p, l) ? ratio(p, l) : null))).filter((r) => r !== null);
-  const low = Math.log(Math.min(...every, 0.5) / 1.08), high = Math.log(Math.max(...every, 2) * 1.08);
-  place = (r) => 100 * Math.min(1, Math.max(0, (Math.log(r) - low) / (high - low)));
-  const ticks = [];
-  for (let power = -4; power < 5; power++) for (const step of [1, 2, 5]) {
-    const at = step * 10 ** power;
-    if (Math.log(at) > low && Math.log(at) < high) ticks.push(at);
-  }
-  $("languages").style.setProperty("--grid", ticks.map((at) => `linear-gradient(${at === 1 ? "var(--muted), var(--muted)" : "var(--rule), var(--rule)"}) ${place(at).toFixed(2)}% 0 / 1px 100% no-repeat`).join(", "));
-  // 1 is labelled first, then whatever stands clear of the labels there are.
-  const width = $("axis").clientWidth, shown = [];
-  const powers = (at) => (at === 1 ? 0 : Number.isInteger(Math.log10(at)) ? 1 : 2);
-  for (const at of ticks.toSorted((a, b) => powers(a) - powers(b)))
-    if (shown.every((other) => Math.abs(place(at) - place(other)) * width / 100 > 30)) shown.push(at);
-  $("axis").replaceChildren(...shown.toSorted((a, b) => a - b).map((at) => {
+  const found = programs("all").flatMap((p) => D.languages.map((_, l) => ({ r: ratio(p, l), counts: counted(p, l) }))).filter(({ r }) => r !== null);
+  const every = found.map(({ r }) => r), within = found.filter(({ counts }) => counts).map(({ r }) => r), few = D.outliers * every.length;
+  const low = STEPS.findLast((step) => step < 1 && every.filter((r) => r < step).length <= few);
+  const high = STEPS.find((step) => step > 1 && every.filter((r) => r > step).length <= few);
+  const least = Math.min(...within, low), most = Math.max(...within, high);
+  const left = every.some((r) => r < low) ? D.end : 0, right = every.some((r) => r > high) ? D.end : 0;
+  const along = (r, start, end) => (start === end ? 0 : Math.min(1, Math.max(0, Math.log(r / start) / Math.log(end / start))));
+  place = (r) => (r < low ? left * along(r, least, low) : r > high ? 100 - right * along(r, most, high) : left + (100 - left - right) * along(r, low, high));
+  const ticks = STEPS.filter((step) => step >= low && step <= high);
+  const end = (side, width) => `linear-gradient(var(--end), var(--end)) ${side} 0 / ${width}% 100% no-repeat`;
+  $("languages").style.setProperty("--grid", [...ticks.map((at) => `linear-gradient(${at === 1 ? "var(--muted), var(--muted)" : "var(--rule), var(--rule)"}) ${place(at).toFixed(2)}% 0 / 1px 100% no-repeat`), end("0", left), end("100%", right)].join(", "));
+  // The ends are labelled first and then 1, then whatever stands clear of the
+  // labels there are, the powers of ten before the rest.
+  const labels = [left && { at: left / 2, text: `<${low}` }, right && { at: 100 - right / 2, text: `>${high}` }].filter(Boolean);
+  const powers = (at) => (at === 1 ? 0 : Number.isInteger(Math.log10(at)) ? 1 : 2), width = $("axis").clientWidth;
+  for (const tick of ticks.filter((at) => !(left && at === low) && !(right && at === high)).sort((a, b) => powers(a) - powers(b)))
+    if (labels.every(({ at }) => Math.abs(place(tick) - at) * width / 100 > 24)) labels.push({ at: place(tick), text: tick });
+  $("axis").replaceChildren(...labels.sort((a, b) => a.at - b.at).map(({ at, text }) => {
     const label = document.createElement("span");
-    label.style.left = `${place(at)}%`;
-    label.textContent = Number(at.toPrecision(1));
+    label.style.left = `${at}%`;
+    label.textContent = text;
     return label;
   }));
 }
@@ -192,28 +197,34 @@ function light(p) {
   for (const row of all("#programs tr[data-p]")) row.classList.toggle("on", Number(row.dataset.p) === p);
 }
 let anchor = null;
-// Beside its mark, wherever the page is scrolled, while the mark is in view.
+// Clear of the dots, so that the other languages' can be seen: beside the page
+// where there is room, else beside the strips, or under them on a phone. A
+// cell's is by the cell.
 function settle() {
-  const box = anchor.getBoundingClientRect(), room = document.documentElement.clientWidth;
+  const box = anchor.getBoundingClientRect(), room = document.documentElement.clientWidth, wide = tip.offsetWidth, tall = tip.offsetHeight;
   if (box.bottom < 0 || box.top > innerHeight) return hide();
-  tip.style.left = `${Math.max(8, Math.min(room - tip.offsetWidth - 8, box.left + box.width / 2 - tip.offsetWidth / 2))}px`;
-  const above = box.top - tip.offsetHeight - 8;
-  tip.style.top = `${above > 8 ? above : box.bottom + 8}px`;
+  const main = document.querySelector("main").getBoundingClientRect(), track = anchor.closest(".track");
+  const rows = $("languages").tBodies[0].getBoundingClientRect(), strip = track?.getBoundingClientRect();
+  let left = box.left + box.width / 2 - wide / 2, top = box.top - tall - 8;
+  if (top < 8) top = box.bottom + 8;
+  if (main.right + 16 + wide <= room) [left, top] = [main.right + 16, track ? rows.top : box.top];
+  else if (track) [left, top] = strip.left - 16 > wide ? [strip.left - wide - 16, rows.top] : [left, rows.bottom + 8];
+  tip.style.left = `${Math.max(8, Math.min(room - wide - 8, left))}px`;
+  tip.style.top = `${Math.max(8, Math.min(innerHeight - tall - 8, top))}px`;
 }
+// A program's figure in every language, in the order of the rows above.
 function show(p, l, mark, pin = false) {
-  const program = D.programs[p], name = D.languages[l].name, base = D.languages[L[state.against]].name;
-  const [middle, low, high] = spanned(p, l), r = ratio(p, l), own = median(p, L[state.against]);
-  const line = (text, tag = "div") => Object.assign(document.createElement(tag), { textContent: text });
-  const lines = [line(`${figures(r)}× ${base}`, "b"), line(`${name} on ${program.title}: ${written(middle)}${low < high ? `, from ${written(low)} to ${written(high)}` : ""}`)];
-  if (l === L[state.against]) lines.shift();
-  else {
-    lines.push(line(`${base}: ${written(own)}`));
-    if (close(p, l)) lines.push(line("Too close to call"));
-  }
-  if (gone(p, l)) lines.push(line("† Worked out by the compiler"));
-  if (old(p, l)) lines.push(line("Edited since it was measured"));
-  if (pin) lines.push(Object.assign(line("Code", "a"), { href: program.url }));
-  tip.replaceChildren(...lines);
+  const program = D.programs[p];
+  const line = (text, name = "", tag = "span") => Object.assign(document.createElement(tag), { textContent: text, className: name });
+  const title = pin ? Object.assign(line(program.title, "title", "a"), { href: program.url }) : line(program.title, "title");
+  const lines = all("#languages tbody tr").map((row) => L[row.dataset.language]).filter((other) => spanned(p, other)).map((other) => {
+    const found = line("", other === l ? "on" : "", "div"), name = line(D.languages[other].name), own = other === L[state.against];
+    if (old(p, other)) name.append(" ", line("", "dot old", "i"));
+    const near = !own && ratio(p, other) !== null && close(p, other);
+    found.append(name, line(written(median(p, other))), line(figures(ratio(p, other)) + (gone(p, other) ? "†" : ""), near ? "close" : ""));
+    return found;
+  });
+  tip.replaceChildren(title, ...lines);
   tip.classList.toggle("pinned", pin);
   tip.hidden = false;
   anchor = mark;

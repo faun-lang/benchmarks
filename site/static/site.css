@@ -13,6 +13,7 @@
   --bar: light-dark(#358ee6, #4a9ef8);
   --on: light-dark(#d9480f, #e8743a);
   --wash: light-dark(#f1f1ee, #222220);
+  --end: light-dark(rgb(0 0 0 / 0.045), rgb(255 255 255 / 0.05));
   --b1: light-dark(#dae8f9, #1f2d3c); --b2: light-dark(#b9d4f6, #253f5d); --b3: light-dark(#98c0f2, #2a527f);
   --w1: light-dark(#ffddd9, #3a2523); --w2: light-dark(#ffbfb8, #58302e); --w3: light-dark(#fca098, #773c3a);
   --code-paper: light-dark(#f8f8f7, #1c1c1b);
@@ -116,10 +117,13 @@ thead { color: var(--muted); }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--bar); }
 .dot.old { border: 1.5px solid var(--bar); background: none; }
 
-#tip { position: fixed; z-index: 3; max-width: 19rem; padding: 0.5rem 0.75rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--paper); box-shadow: 0 4px 16px rgb(0 0 0 / 0.18); font-size: 0.8rem; pointer-events: none; }
+#tip { position: fixed; z-index: 3; display: grid; grid-template-columns: auto auto auto; gap: 0 1rem; padding: 0.5rem 0.75rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--paper); box-shadow: 0 4px 16px rgb(0 0 0 / 0.18); font-size: 0.8rem; pointer-events: none; }
 #tip.pinned { pointer-events: auto; }
-#tip b { font-size: 0.95rem; }
-#tip div { color: var(--muted); }
+#tip[hidden] { display: none; }
+#tip .title { grid-column: 1 / -1; margin-bottom: 0.2rem; font-size: 0.95rem; font-weight: 700; }
+#tip div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; line-height: 1.6; }
+#tip div > :not(:first-child) { font-family: var(--mono); text-align: right; }
+#tip .on { font-weight: 700; }
 footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
 
 /* The pages of prose. */

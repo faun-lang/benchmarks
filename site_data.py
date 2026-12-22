@@ -127,7 +127,7 @@ def overlap(one, other):
 
 
 # The page's script writes figures again as the view changes, in the same way
-# as these three: see `figures`, `written` and `shade` in site/static/view.js.
+# as these: see `figures`, `written`, `shade` and `scale` in site/static/view.js.
 
 
 def multiple(ratio):
@@ -157,6 +157,72 @@ def shade(ratio):
         return ""
     step = sum(max(ratio, 1 / ratio) >= at for at in SHADES)
     return f"{'b' if ratio < 1 else 'w'}{step}" if step else ""
+
+
+# How much of a strip's width, in hundredths, each end gives to its outliers,
+# and how many of the figures may be outliers there, as a fraction.
+END, OUTLIERS = 9, 0.05
+
+
+class Scale:
+    """The strips' scale for some multiples of the baseline's: a log scale of
+    nearly all of them, from `low` to `high`, with the few beyond squeezed
+    into its ends. `within` are the ones that set how far the ends reach."""
+
+    STEPS = [step * 10.0**power for power in range(-5, 5) for step in (1, 2, 3, 5)]
+
+    def __init__(self, ratios, within):
+        few = OUTLIERS * len(ratios)
+        self.low = max(
+            step
+            for step in self.STEPS
+            if step < 1 and sum(ratio < step for ratio in ratios) <= few
+        )
+        self.high = min(
+            step
+            for step in self.STEPS
+            if step > 1 and sum(ratio > step for ratio in ratios) <= few
+        )
+        self.least, self.most = min([*within, self.low]), max([*within, self.high])
+        self.left = END if any(ratio < self.low for ratio in ratios) else 0
+        self.right = END if any(ratio > self.high for ratio in ratios) else 0
+
+    def place(self, ratio):
+        """How far along a multiple is, in hundredths of the width."""
+
+        def along(start, end):
+            whole = math.log(end / start)
+            return min(1, max(0, math.log(ratio / start) / whole)) if whole else 0
+
+        if ratio < self.low:
+            at = self.left * along(self.least, self.low)
+        elif ratio > self.high:
+            at = 100 - self.right * along(self.most, self.high)
+        else:
+            middle = 100 - self.left - self.right
+            at = self.left + middle * along(self.low, self.high)
+        return round(at, 2)
+
+    def ticks(self):
+        return [step for step in self.STEPS if self.low <= step <= self.high]
+
+    def labels(self):
+        """What the axis says, and where: each tick, but at an end with
+        outliers what they are beyond in place of the last."""
+        ends = []
+        if self.left:
+            ends.append((self.left / 2, f"<{self.low:g}"))
+        if self.right:
+            ends.append((100 - self.right / 2, f">{self.high:g}"))
+        return sorted(
+            ends
+            + [
+                (self.place(tick), f"{tick:g}")
+                for tick in self.ticks()
+                if not (self.left and tick == self.low)
+                and not (self.right and tick == self.high)
+            ]
+        )
 
 
 def title_of(program):
@@ -209,12 +275,10 @@ def view(entries, languages):
         found = counted[measure].get(language, {})
         return programs_mean({p: found[p] for p in among if p in found})
 
-    every = [r for found in counted["time"].values() for r in found.values()]
-    low, high = min(every + [0.5]) / 1.08, max(every + [2]) * 1.08
-
-    def place(ratio):
-        at = math.log(ratio / low) / math.log(high / low)
-        return round(100 * min(1, max(0, at)), 2)
+    scale = Scale(
+        [r for found in ratios["time"].values() for r in found.values()],
+        [r for found in counted["time"].values() for r in found.values()],
+    )
 
     def language_row(language):
         found = ratios["time"].get(language, {})
@@ -228,7 +292,7 @@ def view(entries, languages):
             ],
             "dots": [
                 {
-                    "at": place(found[program]) if program in found else None,
+                    "at": scale.place(found[program]) if program in found else None,
                     "class": " ".join(
                         name
                         for name, by_program in (("gone", gone), ("old", old))
@@ -237,7 +301,7 @@ def view(entries, languages):
                 }
                 for program in programs
             ],
-            "mean": place(overall) if overall else None,
+            "mean": scale.place(overall) if overall else None,
         }
 
     def program_cell(program, language):
@@ -255,15 +319,11 @@ def view(entries, languages):
             look = f"{look} long".strip()
         return {"language": language, "text": text, "class": look}
 
-    ticks = [
-        step * 10.0**power
-        for power in range(-4, 5)
-        for step in (1, 2, 5)
-        if low < step * 10.0**power < high
-    ]
     data = {
         "baseline": BASELINE,
         "shades": SHADES,
+        "end": END,
+        "outliers": OUTLIERS,
         "languages": [{"id": name, "name": names[name]} for name in languages],
         "measures": [
             {"id": name, "name": label, "units": units}
@@ -300,9 +360,11 @@ def view(entries, languages):
             for name, (_, heading, tip, _, _) in MEASURES.items()
         ],
         "count": len(programs),
+        "ends": {"left": scale.left, "right": scale.right},
         "ticks": [
-            {"at": place(tick), "text": f"{tick:g}", "one": tick == 1} for tick in ticks
+            {"at": scale.place(tick), "one": tick == 1} for tick in scale.ticks()
         ],
+        "labels": [{"at": at, "text": text} for at, text in scale.labels()],
         "languages": [language_row(language) for language in languages],
         "kinds": [
             {
@@ -366,7 +428,7 @@ def program_rows(entries):
             cells.append(
                 {
                     "text": written(got[0], units),
-                    "times": "" if ratio is None else f"{multiple(ratio)}×{mark}",
+                    "times": "" if ratio is None else multiple(ratio) + mark,
                     "class": "close" if close else shade(ratio),
                 }
             )
