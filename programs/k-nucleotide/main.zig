@@ -47,7 +47,7 @@ fn printFrequencies(gpa: Allocator, out: *Writer, sequence: []const u64, k: usiz
     defer entries.deinit(gpa);
     var it = counts.iterator();
     while (it.next()) |entry| try entries.append(gpa, .{ .key = entry.key_ptr.*, .count = entry.value_ptr.* });
-    std.mem.sort(Entry, entries.items, {}, Entry.lessThan);
+    std.mem.sortUnstable(Entry, entries.items, {}, Entry.lessThan);
 
     const total: f64 = @floatFromInt(sequence.len - k + 1);
     for (entries.items) |entry| {

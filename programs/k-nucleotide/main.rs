@@ -27,7 +27,7 @@ fn count(sequence: &[u64], k: usize) -> HashMap<u64, u32> {
 
 fn print_frequencies(sequence: &[u64], k: usize) {
     let mut counts: Vec<(u64, u32)> = count(sequence, k).into_iter().collect();
-    counts.sort_by_key(|&(key, count)| (std::cmp::Reverse(count), key));
+    counts.sort_unstable_by_key(|&(key, count)| (std::cmp::Reverse(count), key));
     let total = (sequence.len() - k + 1) as f64;
     for (key, count) in counts {
         let run: String = (0..k)

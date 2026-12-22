@@ -36,7 +36,7 @@ fn main() {
             weight: next_random(&mut state) % 1_000_000,
         })
         .collect();
-    edges.sort_by_key(|edge| edge.weight);
+    edges.sort_unstable_by_key(|edge| edge.weight);
 
     let mut parent: Vec<usize> = (0..n).collect();
     let mut size = vec![1; n];

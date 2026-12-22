@@ -44,7 +44,7 @@ fn main() -> io::Result<()> {
             (Reverse(cents), customer)
         })
         .collect();
-    spending.sort();
+    spending.sort_unstable();
     for (Reverse(cents), customer) in spending.iter().take(3) {
         println!("{customer} spent {cents}");
     }
@@ -53,7 +53,7 @@ fn main() -> io::Result<()> {
         .into_iter()
         .map(|(length, bought)| (length, bought.len()))
         .collect();
-    lengths.sort();
+    lengths.sort_unstable();
     for (length, count) in lengths {
         println!("{count} items of {length} letters");
     }

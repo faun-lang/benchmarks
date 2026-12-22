@@ -44,7 +44,7 @@ pub fn main(init: std.process.Init) !void {
         edge.to = @intCast(nextRandom() % n);
         edge.weight = nextRandom() % 1000000;
     }
-    std.mem.sort(Edge, edges, {}, Edge.lighter);
+    std.mem.sortUnstable(Edge, edges, {}, Edge.lighter);
 
     const parent = try gpa.alloc(u32, n);
     defer gpa.free(parent);

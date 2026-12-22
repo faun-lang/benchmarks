@@ -55,7 +55,7 @@ fn main() -> io::Result<()> {
         pages.len()
     );
     let mut busiest: Vec<_> = pages.into_iter().collect();
-    busiest.sort_by(|(a, x), (b, y)| (Reverse(x.bytes), a).cmp(&(Reverse(y.bytes), b)));
+    busiest.sort_unstable_by(|(a, x), (b, y)| (Reverse(x.bytes), a).cmp(&(Reverse(y.bytes), b)));
     for (path, page) in busiest.iter().take(10) {
         println!("{}\t{}\t{path}", page.bytes, page.requests);
     }
