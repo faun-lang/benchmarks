@@ -10,6 +10,7 @@ and how."""
 
 import argparse
 import concurrent.futures
+import contextlib
 import datetime
 import difflib
 import fcntl
@@ -40,6 +41,8 @@ ROOT = Path(__file__).resolve().parent
 # input that another repository imports it from.
 BUILD = Path(os.environ.get("BENCH_BUILD", ROOT / "build"))
 RESULTS = ROOT / "results"
+# A file system whose files are only ever in memory.
+MEMORY = "/dev/shm"
 LANGUAGES = tomllib.loads((ROOT / "languages.toml").read_text())["languages"]
 # Where the programs come from.
 ORIGINS = tomllib.loads((ROOT / "origins.toml").read_text())["origins"]
@@ -279,6 +282,24 @@ def made_input(kind, size):
                 GENERATORS[kind](size, output)
         partial.rename(path)
     return path
+
+
+def reads_a_file(program):
+    return "input" in PROGRAMS[program] or "file" in PROGRAMS[program]
+
+
+@contextlib.contextmanager
+def in_memory(program, which):
+    """A folder in memory with a copy of the file `program` reads, if any. How
+    long a file on a disk takes to read depends on what its file system has
+    kept of it, which changes from day to day and even between two samples."""
+    spec = PROGRAMS[program]
+    with tempfile.TemporaryDirectory(prefix="bench-", dir=MEMORY) as folder:
+        if "input" in spec and which in spec:
+            shutil.copy(made_input(spec["input"], int(spec[which])), folder)
+        elif "file" in spec:
+            shutil.copy(folder_of(program) / spec["file"], folder)
+        yield Path(folder)
 
 
 def printed(program, language, which):
@@ -637,7 +658,7 @@ def fingerprint_parts(program, language, which, cpu):
     it is run and measured: on which CPU, at what size, on what input, and
     with what warm-up and limits of quiet."""
     kind = PROGRAMS[program].get("input")
-    return {
+    parts = {
         "build": build_fingerprint(program, language, which),
         "cpu": cpu,
         "size": PROGRAMS[program].get(which, PROGRAMS[program].get("args")),
@@ -648,6 +669,8 @@ def fingerprint_parts(program, language, which, cpu):
         "quiet": LIMITS,
         "warm-up": WARM_UP_SECONDS,
     }
+    # The samples of programs that read no file are known without this.
+    return parts | ({"read from": "memory"} if reads_a_file(program) else {})
 
 
 def digest(parts):
@@ -916,22 +939,25 @@ def run(programs, languages, progress):
                 guard.sample(once, warm=lambda: warm_up(once, BUILD_WARM_UP_SECONDS)),
             )
         # Programs run on one CPU; compilers, as in use, on them all.
-        os.sched_setaffinity(0, {cpu})
-        for i, language in enumerate(lacking("run")):
-            if i == 0:
-                guard.wait(cpu)
-            command, stdin = invocation(program, language, which)
+        if program in measuring:
+            os.sched_setaffinity(0, {cpu})
+            with in_memory(program, which) as folder:
+                for i, language in enumerate(lacking("run")):
+                    if i == 0:
+                        guard.wait(cpu)
+                    command, stdin = invocation(program, language, which)
+                    stdin = stdin and folder / stdin.name
 
-            def once():
-                return measured(command, cwd=BUILD, stdin=stdin)
+                    def once():
+                        return measured(command, cwd=folder, stdin=stdin)
 
-            warmed("run", language, once, WARM_UP_SECONDS)
-            progress.add(
-                keys[language][1],
-                "run",
-                guard.sample(once, cpu, warm=lambda: warm_up(once)),
-            )
-        os.sched_setaffinity(0, everywhere)
+                    warmed("run", language, once, WARM_UP_SECONDS)
+                    progress.add(
+                        keys[language][1],
+                        "run",
+                        guard.sample(once, cpu, warm=lambda: warm_up(once)),
+                    )
+            os.sched_setaffinity(0, everywhere)
         for language in languages:
             built, ran = keys[language]
             if program in measuring:
