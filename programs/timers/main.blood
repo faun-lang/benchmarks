@@ -1,0 +1,46 @@
+// Timers: fire the earliest of many timers and set it again, over and over, putting off others as it goes.
+namespace bench
+
+const TASKS: u64 = 50000
+
+// In order of time, and then of task.
+@derive(Copy, std.Eq, std.Ord)
+struct Timer { time: u64, task: u64 }
+
+@overflow(wrap)
+fn mix(i: u64) -> u64 {
+    let z = i + 0x9e3779b97f4a7c15
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+@overflow(wrap)
+fn roll(sum: u64, value: u64) -> u64 { sum * 31 + value }
+
+pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "1000") ?? 1000
+    let due: Vec<u64> = []
+    let timers = std.BTreeSet.new<Timer>()
+    for task in 0..TASKS {
+        due.push(mix(task) % 1000000)
+        let _ = timers.insert(Timer { time: due[task], task })
+    }
+
+    let now = 0u64
+    let checksum = 0u64
+    for j in 0..n {
+        let .Some(first) = timers.pop_first() else { break }
+        now = first.time
+        checksum = roll(checksum, first.task)
+        due[first.task] = now + mix(TASKS + 2 * j) % 1000000 + 1
+        let _ = timers.insert(Timer { time: due[first.task], task: first.task })
+
+        let s = mix(TASKS + 1 + 2 * j)
+        let task = (s >> 32) % TASKS
+        let _ = timers.remove(Timer { time: due[task], task })
+        due[task] = now + s % 1000000 + 1
+        let _ = timers.insert(Timer { time: due[task], task })
+    }
+    std.sys.Stdio.write_out("$now $checksum\n")?
+}

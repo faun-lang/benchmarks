@@ -1,0 +1,48 @@
+// Reconcile: settle invoices in a hash map against payments, and add up what is still owed.
+namespace bench
+
+@overflow(wrap)
+fn mix(i: u64) -> u64 {
+    let z = i + 0x9e3779b97f4a7c15
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+@overflow(wrap)
+fn add_product(sum: u64, number: u64, owed: u64) -> u64 { sum + number * owed }
+
+pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "1000") ?? 1000
+    let unpaid = Map.new<u64, u64>()
+    for i in 0..n { unpaid.insert(mix(i), i % 1000 + 1) }
+
+    let sent = n
+    let settled = 0u64
+    let mistaken = 0u64
+    for j in 0..4 * n {
+        if j % 2 == 0 {
+            unpaid.insert(mix(sent), sent % 1000 + 1)
+            sent += 1
+        }
+        let r = mix(4 * n + j)
+        let number = mix(r % sent)
+        let paid = (r >> 32) % 1000 + 1
+        match unpaid.lookup(number) {
+            .None => mistaken += 1,
+            .Some(owed) if owed > paid => unpaid.insert(number, owed - paid),
+            .Some(_) => {
+                let _ = unpaid.remove(number)
+                settled += 1
+            },
+        }
+    }
+
+    let owing = 0u64
+    let checksum = 0u64
+    unpaid.for_each(|number: u64, owed: u64| {
+        owing += owed
+        checksum = add_product(checksum, number, owed)
+    })
+    std.sys.Stdio.write_out("settled $settled\nmistaken $mistaken\nunpaid ${unpaid.len()}\nowing $owing $checksum\n")?
+}

@@ -1,0 +1,5 @@
+origin = "everyday"
+patterns = ["maps", "allocation"]
+check = 1000
+quick = 30_000
+full = 1_000_000

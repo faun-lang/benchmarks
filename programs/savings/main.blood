@@ -1,0 +1,36 @@
+// Savings: add interest to every account in a hash map, month after month.
+namespace bench
+
+@overflow(wrap)
+fn mix(i: u64) -> u64 {
+    let z = i + 0x9e3779b97f4a7c15
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+@overflow(wrap)
+fn add_product(sum: u64, number: u64, balance: u64) -> u64 { sum + number * balance }
+
+pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "1000") ?? 1000
+    let accounts = Map.new<u64, u64>()
+    for i in 0..n { accounts.insert(mix(i), 100 * (i % 1000 + 1)) }
+
+    let deposits = n / 100
+    for month in 0..120 {
+        for k in 0..deposits {
+            let r = mix(n + month * deposits + k)
+            let _ = accounts.modify(mix(r % n), |mut balance: u64| { balance += (r >> 32) % 10000 + 1 })
+        }
+        accounts.for_each_mut(|_number: u64, mut balance: u64| { balance += balance / 1000 })
+    }
+
+    let total = 0u64
+    let checksum = 0u64
+    accounts.for_each(|number: u64, balance: u64| {
+        total += balance
+        checksum = add_product(checksum, number, balance)
+    })
+    std.sys.Stdio.write_out("accounts ${accounts.len()}\ntotal $total\nchecksum $checksum\n")?
+}
