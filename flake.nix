@@ -114,7 +114,6 @@
           GRAMMARS = grammars;
           packages = with pkgs; [
             just
-            dprint
             fd
             ripgrep
             nixfmt
