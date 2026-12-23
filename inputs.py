@@ -268,6 +268,35 @@ def readings(size, output):
         output.write((",".join(row) + "\n").encode())
 
 
+def links(size, output):
+    """`size` addresses of a site in no order, each with the address it
+    redirects to, or `-` where it is a page. A few lead to one that is not
+    there, and none leads back to itself."""
+    chance = random.Random(16)
+    sections = ["blog", "docs/guides", "docs/reference", "news", "products"]
+    names = [
+        "".join(chance.choices(string.ascii_lowercase, k=chance.randint(3, 9)))
+        for _ in range(500)
+    ]
+
+    def address(number):
+        section, year = chance.choice(sections), chance.randint(2010, 2026)
+        title = "-".join(chance.choices(names, k=chance.randint(2, 5)))
+        return f"https://www.example.com/{section}/{year}/{title}-{number}"
+
+    addresses, lines = [], []
+    for number in range(size):
+        target = chance.choice(addresses) if addresses else "-"
+        if chance.random() < 0.02:
+            target = address(size + number)
+        elif chance.random() < 0.12:
+            target = "-"
+        addresses.append(address(number))
+        lines.append(f"{addresses[-1]} {target}\n")
+    chance.shuffle(lines)
+    output.write("".join(lines).encode())
+
+
 GENERATORS = {
     "data": data,
     "users": users,
@@ -284,4 +313,5 @@ GENERATORS = {
     "pairs": pairs,
     "maze": maze,
     "readings": readings,
+    "links": links,
 }

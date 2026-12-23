@@ -1,0 +1,6 @@
+origin = "everyday"
+patterns = ["maps", "strings"]
+input = "links"
+check = 300
+quick = 20_000
+full = 500_000
