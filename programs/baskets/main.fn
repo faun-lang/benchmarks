@@ -1,0 +1,36 @@
+# Baskets: add up each small order by product in a hash map of its own, and price it.
+
+Totals = {products: Nat, free: U64, total: U64}
+
+mix : U64 -> U64
+mix(i) -> (
+  z = i + 0x9e3779b97f4a7c15
+  z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  z ^ (z >> 31)
+)
+
+# The quantity of each product in the order.
+basket : U64 -> Map(U64, U64)
+basket(order) -> (
+  lines = (mix(9 * order) % 8).to_nat() + 1
+  List.range(lines).fold(Map.empty, |basket, line| (
+    r = mix(9 * order + U64.wrap(line + 1))
+    basket.update_or(r % 30, 0, |quantity| quantity + (r >> 32) % 3 + 1)
+  ))
+)
+
+add : (Totals, Map(U64, U64)) -> Totals
+add({products, free, total}, basket) ->
+  basket.fold({products: products + basket.size(), free, total}, |{products, free, total}, product, quantity| {
+    products,
+    free: free + quantity / 3,
+    total: total + (quantity - quantity / 3) * (99 + 50 * product),
+  })
+
+main!(host) -> (
+  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
+  totals = List.range(n).fold({products: 0, free: 0, total: 0}, |totals, order| add(totals, basket(U64.wrap(order))))
+  host.println!("products ${totals.products}\nfree ${totals.free}\ntotal ${totals.total}")
+  host.exit!(0)
+)
