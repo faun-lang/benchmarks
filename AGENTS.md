@@ -18,7 +18,7 @@ The site shows data and lets the reader draw the conclusions. A mark that needs 
 
 A program is a folder in [`programs`](programs), its `program.toml` naming its origin, from [`origins.toml`](origins.toml), and its patterns, from [`patterns.toml`](patterns.toml). Patterns are views over the programs, never folders, and an origin's folder in [`origins`](origins) holds only its license.
 
-Other repositories read this one from a read-only copy, as a flake input. faun-lang/faun's ratchet reads `programs/<name>/main.fn` and `main.c`. faun-lang/faun-lang.org reads the programs whose origin is `everyday` (each one's `README.md`, source and `program.toml`, and `patterns.toml`), and imports `bench.py` and `highlight.py`. Keep those paths and what the modules export, and keep importing them free of writes.
+Other repositories read this one from a read-only copy, as a flake input. faun-lang/faun's ratchet reads `programs/<name>/main.fn` and `main.c`. faun-lang/faun-lang.org reads the programs whose origin is `everyday` (each one's `README.md`, source and `program.toml`, and `patterns.toml`), and imports `bench.py` and `highlight.py`. Its pages use `base.css`, `theme.js` and `fonts` from [`site/static`](site/static), so what both sites show is styled there once. Keep those paths and what the modules export, and keep importing them free of writes.
 
 ## Writing a program
 
