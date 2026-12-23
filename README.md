@@ -23,7 +23,7 @@ $ just bench allocation       # every program that allocates a lot
 $ just bench n-body koka go   # n-body and Koka's programs, in Go alone
 ```
 
-This needs Linux on x86-64, whose counters `just bench` reads. It waits for the machine to be quiet, so it can be left running on one in use. It measures only what has changed since the last run, and can be stopped and started again. Measuring one language or program leaves the other results as they were. When a source is edited its last results stay, marked as such on the site, until it is measured again.
+This needs Linux on x86-64, whose counters `just bench` reads. It waits for the machine to be quiet, so it can be left running on one in use. It measures only what has changed since the last run, and can be stopped and started again. Measuring one language or program leaves the other results as they were. With `--afresh` it uses no earlier sample again, as after a change to the machine. When a source is edited its last results stay, marked as such on the site, until it is measured again.
 
 To see the site, run `python3 site_data.py && zola --root site serve`.
 

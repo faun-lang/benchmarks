@@ -85,6 +85,7 @@ thead { color: var(--muted); }
 .track i.on { z-index: 1; border-color: var(--on); background: var(--on); opacity: 1; box-shadow: 0 0 0 2px var(--paper); }
 .track i.gone.on { background: none; box-shadow: none; color: var(--on); }
 .track .mean { top: 5px; bottom: 5px; width: 3px; height: auto; margin-left: -1.5px; border-radius: 1px; background: var(--ink); opacity: 1; }
+.track .range { top: 6px; bottom: 6px; height: auto; margin-left: 0; border-radius: 2px; background: var(--ink); opacity: 0.18; }
 .track.empty { visibility: hidden; }
 
 #work { margin-top: 2.5rem; }
@@ -111,8 +112,9 @@ thead { color: var(--muted); }
 /* What the marks mean, folded: the one place that says so. */
 .key dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0.25rem 0; }
 .key dd { margin: 0; }
-.key i:not(.dot, .tick) { display: inline-block; width: 0.9em; height: 0.9em; margin-right: 1px; vertical-align: -0.1em; }
+.key i:not(.dot, .tick, .span) { display: inline-block; width: 0.9em; height: 0.9em; margin-right: 1px; vertical-align: -0.1em; }
 .key .tick { display: inline-block; width: 3px; height: 1em; border-radius: 1px; background: var(--ink); vertical-align: -0.15em; }
+.key .span { display: inline-block; width: 1.6em; height: 0.7em; border-radius: 2px; background: var(--ink); opacity: 0.18; }
 .key .close { font: 0.85em var(--mono); }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--bar); }
 .dot.old { border: 1.5px solid var(--bar); background: none; }
