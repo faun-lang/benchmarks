@@ -37,6 +37,7 @@ from bench import (
     left_out,
     lines_of_code,
     origin_of,
+    mean_range,
     programs_mean,
     published,
     written_in,
@@ -277,9 +278,12 @@ def view(entries, languages):
         for pattern, config in PATTERNS.items()
     ]
 
-    def mean(measure, language, among):
+    def among(measure, language, programs):
         found = counted[measure].get(language, {})
-        return programs_mean({p: found[p] for p in among if p in found})
+        return {p: found[p] for p in programs if p in found}
+
+    def mean(measure, language, programs):
+        return programs_mean(among(measure, language, programs))
 
     scale = Scale(
         [r for found in ratios["time"].values() for r in found.values()],
@@ -289,6 +293,8 @@ def view(entries, languages):
     def language_row(language):
         found = ratios["time"].get(language, {})
         overall = mean("time", language, programs)
+        ends = mean_range(among("time", language, programs))
+        low, high = (scale.place(end) for end in ends) if ends else (0, 0)
         return {
             "id": language,
             "name": names[language],
@@ -308,6 +314,7 @@ def view(entries, languages):
                 for program in programs
             ],
             "mean": scale.place(overall) if overall else None,
+            "range": {"at": low, "width": high - low},
         }
 
     def program_cell(program, language):

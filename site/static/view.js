@@ -28,9 +28,18 @@ const close = (p, l) => {
 // it is compared with.
 const counted = (p, l) => !gone(p, l) && !gone(p, L[state.against]);
 const programs = (work = state.work) => D.programs.map((_, p) => p).filter((p) => work === "all" || D.programs[p].patterns.includes(work));
+const logs = (l, work, m) => programs(work).filter((p) => counted(p, l)).map((p) => ratio(p, l, m)).filter((r) => r !== null).map(Math.log);
+const average = (found) => found.reduce((sum, x) => sum + x, 0) / found.length;
 const mean = (l, work, m) => {
-  const found = programs(work).filter((p) => counted(p, l)).map((p) => ratio(p, l, m)).filter((r) => r !== null);
-  return found.length ? Math.exp(found.reduce((sum, r) => sum + Math.log(r), 0) / found.length) : null;
+  const found = logs(l, work, m);
+  return found.length ? Math.exp(average(found)) : null;
+};
+// Its range, as `mean_range` in bench.py works it out.
+const range = (l) => {
+  const found = logs(l), middle = average(found);
+  if (found.length < 2) return null;
+  const error = Math.sqrt(found.reduce((sum, x) => sum + (x - middle) ** 2, 0) / (found.length - 1) / found.length);
+  return [Math.exp(middle - 2 * error), Math.exp(middle + 2 * error)];
 };
 
 // ---- writing
@@ -113,6 +122,8 @@ function draw() {
       of++;
     });
     if (own !== null) track.querySelector(".mean").style.left = `${place(own).toFixed(2)}%`;
+    const [low, high] = (range(l) ?? [1, 1]).map(place), band = track.querySelector(".range").style;
+    [band.left, band.width] = [`${low.toFixed(2)}%`, `${(high - low).toFixed(2)}%`];
     track.setAttribute("aria-label", `${D.languages[l].name}, ${of} programs. Left and right step through them.`);
   }
   rows.sort((a, b) => a.mean - b.mean);
