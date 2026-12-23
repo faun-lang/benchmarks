@@ -37,5 +37,7 @@ The author of one of the languages runs this. The [programs](programs), the harn
 ## Quiet
 
 - Languages take turns in opposite orders on alternate rounds, each warmed up first, and only while the rest of the machine is idle. A sample that other work disturbs is taken again. [`quiet.py`](quiet.py) has the limits.
+- Each program's input is copied into memory first, so no figure depends on the disk or on what its file system has cached.
+- A sample taken while the kernel had no huge page to give a program that asked is taken again, and a run that keeps finding none stops: free memory in small pieces slows only the languages that ask.
 - A sample is used again until its source, compiler, command, input or machine changes.
 - CI checks every program's output, and times nothing.

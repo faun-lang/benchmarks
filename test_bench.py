@@ -37,6 +37,7 @@ from bench import (
     latest,
     lines_of_code,
     having,
+    in_memory,
     named,
     programs_mean,
     selected,
@@ -46,7 +47,13 @@ from bench import (
     written_in,
 )
 from highlight import highlighted
-from quiet import busy_seconds, disturbed, judged, machine_seconds
+from quiet import (
+    busy_seconds,
+    disturbed,
+    huge_pages_refused,
+    judged,
+    machine_seconds,
+)
 
 
 class Stripped(unittest.TestCase):
@@ -679,6 +686,58 @@ class WarmUp(unittest.TestCase):
                 warm=lambda: done.append("warm"),
             )
         self.assertEqual(done, ["take", "wait", "warm", "take"])
+
+
+class HugePages(unittest.TestCase):
+    def sampled(self, counts):
+        """How many samples were taken where the kernel's count of refusals
+        reads `counts`, one before each sample and one after."""
+        import quiet
+
+        guard = quiet.Guard(3600)
+        guard.wait = lambda cpu=None: None
+        taken, counts = [], iter(counts)
+        with (
+            unittest.mock.patch.object(
+                quiet.Activity, "others", lambda self, own=0.0: (0.0, 0.0, False)
+            ),
+            unittest.mock.patch.object(
+                quiet, "huge_pages_refused", lambda: next(counts)
+            ),
+        ):
+            guard.sample(lambda: taken.append(1) or {"cpu_ns": 0})
+        return len(taken)
+
+    def test_the_kernel_counts_refusals(self):
+        vmstat = "thp_fault_alloc 9\nthp_fault_fallback 4\nthp_fault_fallback_charge 1"
+        self.assertEqual(huge_pages_refused(vmstat), 4)
+        self.assertEqual(huge_pages_refused("nr_free_pages 1"), 0)
+
+    def test_a_sample_refused_a_huge_page_is_taken_again(self):
+        self.assertEqual(self.sampled([5, 5]), 1)
+        self.assertEqual(self.sampled([5, 6, 6, 6]), 2)
+
+    def test_a_run_that_keeps_being_refused_stops(self):
+        with self.assertRaisesRegex(SystemExit, "compact_memory"):
+            self.sampled(range(99))
+
+
+class Inputs(unittest.TestCase):
+    def test_a_program_reads_its_file_from_memory(self):
+        program = next(p for p, spec in PROGRAMS.items() if "file" in spec)
+        name = PROGRAMS[program]["file"]
+        with in_memory(program, "full") as folder:
+            self.assertEqual(folder.parent, Path("/dev/shm"))
+            self.assertEqual(
+                (folder / name).read_bytes(),
+                (ROOT / "programs" / program / name).read_bytes(),
+            )
+        self.assertFalse(folder.exists())
+
+    def test_only_a_program_that_reads_a_file_is_known_by_where_it_lies(self):
+        for program, spec in PROGRAMS.items():
+            parts = fingerprint_parts(program, "c", "full", cpu=2)
+            self.assertEqual("read from" in parts, "input" in spec or "file" in spec)
 
 
 class Units(unittest.TestCase):

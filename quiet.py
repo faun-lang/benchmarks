@@ -41,6 +41,11 @@ LIMITS = {
     "window": WINDOW_SECONDS,
     "windows": QUIET_WINDOWS,
 }
+# How many samples in a row may find no huge page before a run stops. Waiting
+# does not mend memory in small pieces, as it does a busy machine. This is not
+# in LIMITS, as it says when to give up and not what a good sample is.
+REFUSALS = 3
+VMSTAT = Path("/proc/vmstat")
 MACHINE = Path("/sys/fs/cgroup/cpu.stat")
 SCHEDSTAT = Path("/proc/schedstat")
 
@@ -64,6 +69,20 @@ def busy_seconds(schedstat, cpus=None):
         if name.startswith("cpu") and (cpus is None or int(name[3:]) in cpus):
             total += int(fields[6])
     return total / 1e9
+
+
+def huge_pages_refused(vmstat=None):
+    """How many times since the machine started a program asked for a huge
+    page and the kernel had none, by /proc/vmstat's text; none on a kernel
+    without them. It stops the program to look for one first, so a program that
+    asks runs far slower on a machine whose free memory is in small pieces."""
+    if vmstat is None:
+        vmstat = VMSTAT.read_text() if VMSTAT.exists() else ""
+    for line in vmstat.splitlines():
+        name, value = line.split()
+        if name == "thp_fault_fallback":
+            return int(value)
+    return 0
 
 
 def core_of(cpu):
@@ -174,17 +193,30 @@ class Guard:
     def sample(self, take, cpu=None, warm=None):
         """What `take` measured, taken again until nothing disturbed it, each
         time after `warm` where it waited for quiet, since the core's clock
-        falls while it waits."""
+        falls while it waits. A sample during which the kernel had no huge page
+        to give is disturbed too, and a few in a row end the run."""
         if self.patience is None:
             return take()
+        refusals = 0
         while True:
+            refused = huge_pages_refused()
             activity = Activity(cpu)
             taken = take()
             others, _, noisy = activity.others(taken["cpu_ns"] / 1e9)
             taken["others"] = round(others, 2)
-            if not noisy:
+            refusals = refusals + 1 if huge_pages_refused() > refused else 0
+            if not noisy and not refusals:
                 return taken
             self.discarded += 1
+            if refusals == REFUSALS:
+                raise SystemExit(
+                    "free memory is in pieces too small for huge pages, which "
+                    "slows the programs that ask for them. Restart the machine, or "
+                    "join the pieces with\n"
+                    "    sync; echo 3 | sudo tee /proc/sys/vm/drop_caches; "
+                    "echo 1 | sudo tee /proc/sys/vm/compact_memory\n"
+                    "The samples taken are kept: run again to go on from there"
+                )
             self.wait(cpu)
             if warm:
                 warm()
