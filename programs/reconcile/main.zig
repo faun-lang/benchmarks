@@ -17,11 +17,16 @@ pub fn main(init: std.process.Init) !void {
     defer unpaid.deinit();
     for (0..n) |i| try unpaid.put(mix(i), i % 1000 + 1);
 
+    var sent = n;
     var settled: u64 = 0;
-    var unknown: u64 = 0;
+    var mistaken: u64 = 0;
     for (0..4 * n) |j| {
-        const r = mix(2 * n + j);
-        const number = mix(r % (2 * n));
+        if (j % 2 == 0) {
+            try unpaid.put(mix(sent), sent % 1000 + 1);
+            sent += 1;
+        }
+        const r = mix(4 * n + j);
+        const number = mix(r % sent);
         const paid = (r >> 32) % 1000 + 1;
         if (unpaid.getPtr(number)) |owed| {
             if (owed.* > paid) {
@@ -31,7 +36,7 @@ pub fn main(init: std.process.Init) !void {
                 settled += 1;
             }
         } else {
-            unknown += 1;
+            mistaken += 1;
         }
     }
 
@@ -46,7 +51,7 @@ pub fn main(init: std.process.Init) !void {
     var buffer: [256]u8 = undefined;
     var stdout = std.Io.File.stdout().writer(init.io, &buffer);
     const out = &stdout.interface;
-    try out.print("settled {}\nunknown {}\n", .{ settled, unknown });
+    try out.print("settled {}\nmistaken {}\n", .{ settled, mistaken });
     try out.print("unpaid {}\nowing {} {}\n", .{ unpaid.count(), owing, checksum });
     try out.flush();
 }

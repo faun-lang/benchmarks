@@ -64,15 +64,20 @@ static void delete(Map *map, Invoice *slot) {
 int main(int argc, char **argv) {
     uint64_t n = argc > 1 ? strtoull(argv[1], NULL, 10) : 1000;
     Map unpaid = {0};
-    for (uint64_t i = 0; i < n; i++) insert(&unpaid, mix(i), i % 1000 + 1);
+    uint64_t sent = 0;
+    for (; sent < n; sent++) insert(&unpaid, mix(sent), sent % 1000 + 1);
 
-    uint64_t settled = 0, unknown = 0;
+    uint64_t settled = 0, mistaken = 0;
     for (uint64_t j = 0; j < 4 * n; j++) {
-        uint64_t r = mix(2 * n + j);
+        if (j % 2 == 0) {
+            insert(&unpaid, mix(sent), sent % 1000 + 1);
+            sent++;
+        }
+        uint64_t r = mix(4 * n + j);
         uint64_t paid = (r >> 32) % 1000 + 1;
-        Invoice *invoice = find(&unpaid, mix(r % (2 * n)));
+        Invoice *invoice = find(&unpaid, mix(r % sent));
         if (!invoice->owed) {
-            unknown++;
+            mistaken++;
         } else if (invoice->owed > paid) {
             invoice->owed -= paid;
         } else {
@@ -86,7 +91,7 @@ int main(int argc, char **argv) {
         owing += unpaid.slots[i].owed;
         checksum += unpaid.slots[i].number * unpaid.slots[i].owed;
     }
-    printf("settled %" PRIu64 "\nunknown %" PRIu64 "\n", settled, unknown);
+    printf("settled %" PRIu64 "\nmistaken %" PRIu64 "\n", settled, mistaken);
     printf("unpaid %zu\nowing %" PRIu64 " %" PRIu64 "\n", unpaid.count, owing, checksum);
     free(unpaid.slots);
 }

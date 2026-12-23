@@ -2,4 +2,4 @@ origin = "everyday"
 patterns = ["maps"]
 check = 1000
 quick = 50_000
-full = 2_000_000
+full = 1_000_000

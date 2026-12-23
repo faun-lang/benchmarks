@@ -14,15 +14,20 @@ std::uint64_t mix(std::uint64_t i) {
 int main(int argc, char** argv) {
     std::uint64_t n = argc > 1 ? std::stoull(argv[1]) : 1000;
     std::unordered_map<std::uint64_t, std::uint64_t> unpaid;
-    for (std::uint64_t i = 0; i < n; i++) unpaid[mix(i)] = i % 1000 + 1;
+    std::uint64_t sent = 0;
+    for (; sent < n; sent++) unpaid[mix(sent)] = sent % 1000 + 1;
 
-    std::uint64_t settled = 0, unknown = 0;
+    std::uint64_t settled = 0, mistaken = 0;
     for (std::uint64_t j = 0; j < 4 * n; j++) {
-        std::uint64_t r = mix(2 * n + j);
+        if (j % 2 == 0) {
+            unpaid[mix(sent)] = sent % 1000 + 1;
+            sent++;
+        }
+        std::uint64_t r = mix(4 * n + j);
         std::uint64_t paid = (r >> 32) % 1000 + 1;
-        auto invoice = unpaid.find(mix(r % (2 * n)));
+        auto invoice = unpaid.find(mix(r % sent));
         if (invoice == unpaid.end()) {
-            unknown++;
+            mistaken++;
         } else if (invoice->second > paid) {
             invoice->second -= paid;
         } else {
@@ -36,5 +41,5 @@ int main(int argc, char** argv) {
         owing += owed;
         checksum += number * owed;
     }
-    std::println("settled {}\nunknown {}\nunpaid {}\nowing {} {}", settled, unknown, unpaid.size(), owing, checksum);
+    std::println("settled {}\nmistaken {}\nunpaid {}\nowing {} {}", settled, mistaken, unpaid.size(), owing, checksum);
 }

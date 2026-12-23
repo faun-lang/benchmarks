@@ -21,15 +21,20 @@ func main() {
 		unpaid[mix(i)] = i%1000 + 1
 	}
 
-	settled, unknown := 0, 0
+	sent := n
+	settled, mistaken := 0, 0
 	for j := range 4 * n {
-		r := mix(2*n + j)
-		number := mix(r % (2 * n))
+		if j%2 == 0 {
+			unpaid[mix(sent)] = sent%1000 + 1
+			sent++
+		}
+		r := mix(4*n + j)
+		number := mix(r % sent)
 		paid := (r>>32)%1000 + 1
 		owed, found := unpaid[number]
 		switch {
 		case !found:
-			unknown++
+			mistaken++
 		case owed > paid:
 			unpaid[number] = owed - paid
 		default:
@@ -43,5 +48,5 @@ func main() {
 		owing += owed
 		checksum += number * owed
 	}
-	fmt.Printf("settled %d\nunknown %d\nunpaid %d\nowing %d %d\n", settled, unknown, len(unpaid), owing, checksum)
+	fmt.Printf("settled %d\nmistaken %d\nunpaid %d\nowing %d %d\n", settled, mistaken, len(unpaid), owing, checksum)
 }

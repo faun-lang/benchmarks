@@ -18,13 +18,18 @@ fn main() {
         unpaid.insert(mix(i), i % 1000 + 1);
     }
 
-    let (mut settled, mut unknown) = (0u64, 0u64);
+    let mut sent = n;
+    let (mut settled, mut mistaken) = (0u64, 0u64);
     for j in 0..4 * n {
-        let r = mix(2 * n + j);
-        let number = mix(r % (2 * n));
+        if j % 2 == 0 {
+            unpaid.insert(mix(sent), sent % 1000 + 1);
+            sent += 1;
+        }
+        let r = mix(4 * n + j);
+        let number = mix(r % sent);
         let paid = (r >> 32) % 1000 + 1;
         match unpaid.get_mut(&number) {
-            None => unknown += 1,
+            None => mistaken += 1,
             Some(owed) if *owed > paid => *owed -= paid,
             Some(_) => {
                 unpaid.remove(&number);
@@ -38,6 +43,6 @@ fn main() {
         owing += owed;
         checksum = checksum.wrapping_add(number.wrapping_mul(*owed));
     }
-    println!("settled {settled}\nunknown {unknown}");
+    println!("settled {settled}\nmistaken {mistaken}");
     println!("unpaid {}\nowing {owing} {checksum}", unpaid.len());
 }
