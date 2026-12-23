@@ -5,7 +5,6 @@ import re
 import shutil
 import subprocess
 import tempfile
-import time
 import unittest
 import unittest.mock
 from html import unescape
@@ -368,6 +367,25 @@ class Origins(unittest.TestCase):
             named("zzzzzz")
 
 
+class Verification(unittest.TestCase):
+    def test_one_language_must_match_the_baseline_before_timing(self):
+        program = next(iter(PROGRAMS))
+        other = next(
+            name for name in written_in(program, LANGUAGES) if name != bench.BASELINE
+        )
+        cpus = os.sched_getaffinity(0)
+        with (
+            unittest.mock.patch.object(bench, "build_tool"),
+            unittest.mock.patch.object(bench, "made_input"),
+            unittest.mock.patch.object(bench, "check"),
+            unittest.mock.patch.object(
+                bench, "printed", side_effect=lambda p, lang, size: lang.encode()
+            ),
+            self.assertRaisesRegex(SystemExit, "disagree at the full size"),
+        ):
+            bench.prepare([program], [other], cpus, "full")
+
+
 class Means(unittest.TestCase):
     def test_every_program_counts_once(self):
         self.assertAlmostEqual(
@@ -644,21 +662,18 @@ class WarmUp(unittest.TestCase):
         bench.warm_up(lambda: runs.append(1), seconds=0)
         self.assertEqual(len(runs), 1)
         runs.clear()
-        bench.warm_up(lambda: (runs.append(1), time.sleep(0.01)), seconds=0.05)
-        self.assertGreaterEqual(len(runs), 4)
+        with unittest.mock.patch("bench.time.monotonic", side_effect=[0, 1, 2, 3]):
+            bench.warm_up(lambda: runs.append(1), seconds=3)
+        self.assertEqual(len(runs), 3)
 
     def test_a_sample_taken_again_after_a_wait_is_warmed_first(self):
         import quiet
 
         guard = quiet.Guard(3600)
         done = []
-        noisy = iter([True, False])
         guard.wait = lambda cpu=None: done.append("wait")
-        with unittest.mock.patch.object(
-            quiet.Activity,
-            "others",
-            lambda self, own=0.0: (0.0, 0.0, next(noisy)),
-        ):
+        with unittest.mock.patch.object(quiet, "Activity") as activity:
+            activity.return_value.others.side_effect = [(0, 0, True), (0, 0, False)]
             guard.sample(
                 lambda: done.append("take") or {"cpu_ns": 0},
                 warm=lambda: done.append("warm"),

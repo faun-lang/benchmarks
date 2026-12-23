@@ -329,6 +329,10 @@ def prepare(programs, languages, cpus, which=None):
     `cpus`, its inputs made first. With `which`, also build each at that size
     where the size is built in, and see that the languages agree at it, where
     there is no committed output to hold them to."""
+    # Even a single selected language has to agree with the baseline at
+    # measurement size. Only the requested languages get timed.
+    if which:
+        languages = [*languages, BASELINE]
     build_tool(ROOT / "tools/measure.c", "measure")
     build_tool(FASTA, "fasta")
     everywhere = os.sched_getaffinity(0)
@@ -883,7 +887,8 @@ def run(programs, languages, progress):
             a kind, each kind kept under its own fingerprint."""
             at = 0 if kind == "compile" else 1
             for trial in range(SAMPLES[kind]):
-                for language in languages:
+                # Reverse alternate rounds to balance early and late slots.
+                for language in reversed(languages) if trial % 2 else languages:
                     taken = progress.of(keys[language][at], kind)
                     if len(taken) <= trial < wanted(taken, kind):
                         yield language
