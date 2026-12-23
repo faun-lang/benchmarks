@@ -5,7 +5,7 @@
   --wash: light-dark(#f1f1ee, #222220);
   --end: light-dark(rgb(0 0 0 / 0.045), rgb(255 255 255 / 0.05));
   --b1: light-dark(#dae8f9, #1f2d3c); --b2: light-dark(#b9d4f6, #253f5d); --b3: light-dark(#98c0f2, #2a527f);
-  --w1: light-dark(#ffddd9, #3a2523); --w2: light-dark(#ffbfb8, #58302e); --w3: light-dark(#fca098, #773c3a);
+  --w1: light-dark(#ffe1dd, #372624); --w2: light-dark(#ffcbc5, #4c2e2c); --w3: light-dark(#ffb4ac, #633836);
 }
 /* Room for the table's head, which stays in view. */
 html { scroll-padding-top: 3rem; }
