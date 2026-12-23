@@ -1,0 +1,79 @@
+// Concordance: list the words of a text in alphabetical order, each with the lines it is on.
+namespace bench
+
+// A word is a run of letters, and any character past ASCII is one.
+fn letter(c: u8) -> bool {
+    (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c >= 128
+}
+
+struct Index {
+    // Where in `lines` each word's are.
+    places: std.BTreeMap<str, u64>,
+    lines: Vec<Vec<u64>>,
+}
+
+// Adds the line to the word's, unless it is the last of them already.
+fn add(mut index: Index, move word: str, line: u64) {
+    match index.places.get_cloned(word) {
+        .Some(place) => {
+            let last = index.lines[place].len() - 1
+            if index.lines[place][last] != line { index.lines[place].push(line) }
+        },
+        .None => {
+            index.places.insert(move word, index.lines.len())
+            index.lines.push([line])
+        },
+    }
+}
+
+fn letters(a: u8, b: u8) -> str {
+    let pair = ""
+    pair.push_byte(a)
+    pair.push_byte(b)
+    pair
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let bytes = std.bytes.Bytes.new()
+        while (std.sys.Stdio.read_in(mut bytes) catch { std.sys.IoError { .. } => return 1 }) > 0 {}
+        let input = bytes.to_str() catch { std.Malformed { .. } => return 1 }
+        let index = Index { places: std.BTreeMap.new<str, u64>(), lines: [] }
+        let line = 0u64
+        for text in input.lines() {
+            line += 1
+            let lower = std.text.ascii_lower_str(text)
+            let start = 0u64
+            for i in 0..=lower.len() {
+                if i < lower.len() && letter(lower.byte(i)) { continue }
+                if start < i { add(mut index, lower[start..i].clone(), line) }
+                start = i + 1
+            }
+        }
+
+        let out = ""
+        index.places.for_each(|word: str, place: u64| {
+            out.push(word)
+            for number in index.lines[place] { out.push(" $number") }
+            out.push("\n")
+        })
+
+        let most = 0u64
+        let start = ""
+        for a in 97u8..=122 {
+            for b in 97u8..=122 {
+                let count = 0u64
+                index.places.for_each_range(.Included(letters(a, b)), .Excluded(letters(a, b + 1)), |_word: str, _place: u64| {
+                    count += 1
+                })
+                if count > most {
+                    most = count
+                    start = letters(a, b)
+                }
+            }
+        }
+        out.push("most start with $start: $most\n")
+        std.sys.Stdio.write_out(out) catch { std.sys.IoError { .. } => return 1 }
+        0
+    }
+}
