@@ -1,0 +1,43 @@
+// Nqueens: count the ways to place n queens on an n by n board, a row at a time.
+namespace bench
+
+@derive(Copy)
+struct Queen {
+    column: u64,
+    before: Option<u64>,
+}
+
+priv fn safe(column: u64, placement: Option<u64>, queens: [Box<Queen>]) -> bool {
+    let previous = placement
+    let distance = 1u64
+    while previous is .Some(i) {
+        let queen = queens[i].view()
+        if column == queen.column || column == queen.column + distance || column + distance == queen.column {
+            return false
+        }
+        previous = queen.before
+        distance += 1
+    }
+    true
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "") ?? 0
+    // An index stays valid when the vector of boxes grows.
+    let queens = Vec.new<Box<Queen>>()
+    let placements = Vec.new<Option<u64>>()
+    placements.push(.None)
+    for _i: u64 in 0..n {
+        let extended = Vec.new<Option<u64>>()
+        for placement in placements {
+            for column: u64 in 0..n {
+                if safe(column, placement, queens) {
+                    extended.push(.Some(queens.len()))
+                    queens.push(Box.new(Queen { column, before: placement }))
+                }
+            }
+        }
+        placements = move extended
+    }
+    std.sys.Stdio.write_out("${placements.len()}\n")?
+}

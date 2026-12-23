@@ -1,0 +1,128 @@
+// Differentiate x^x, simplifying at each step and counting leaves.
+namespace bench
+
+@derive(Copy)
+enum Expr {
+    Num(i64), X, Add { f: u64, g: u64 }, Mul { f: u64, g: u64 },
+    Pow { f: u64, g: u64 }, Ln(u64),
+}
+
+struct Expressions { nodes: Vec<Box<Expr>> }
+
+fn Expressions.make(mut e: Expressions, node: Expr) -> u64 {
+    e.nodes.push(Box.new(node))
+    e.nodes.len() - 1
+}
+
+fn Expressions.at(e: Expressions, i: u64) -> Expr { e.nodes[i].get() }
+
+fn Expressions.add(mut e: Expressions, f: u64, g: u64) -> u64 {
+    match (e.at(f), e.at(g)) {
+        (.Num(a), .Num(b)) => e.make(.Num(a + b)),
+        (.Num(0), _) => g,
+        (_, .Num(0)) => f,
+        (_, .Num(_)) => e.add(g, f),
+        (.Num(_), .Add { f: h, g: k }) if e.at(h) is .Num(_) => {
+            let sum = e.add(f, h)
+            e.add(sum, k)
+        },
+        (_, .Add { f: h, g: k }) if e.at(h) is .Num(_) => {
+            let sum = e.add(f, k)
+            e.add(h, sum)
+        },
+        (.Add { f: h, g: k }, _) => {
+            let sum = e.add(k, g)
+            e.add(h, sum)
+        },
+        _ => e.make(.Add { f, g }),
+    }
+}
+
+fn Expressions.mul(mut e: Expressions, f: u64, g: u64) -> u64 {
+    match (e.at(f), e.at(g)) {
+        (.Num(a), .Num(b)) => e.make(.Num(a * b)),
+        (.Num(0), _) | (_, .Num(0)) => e.make(.Num(0)),
+        (.Num(1), _) => g,
+        (_, .Num(1)) => f,
+        (_, .Num(_)) => e.mul(g, f),
+        (.Num(_), .Mul { f: h, g: k }) if e.at(h) is .Num(_) => {
+            let product = e.mul(f, h)
+            e.mul(product, k)
+        },
+        (_, .Mul { f: h, g: k }) if e.at(h) is .Num(_) => {
+            let product = e.mul(f, k)
+            e.mul(h, product)
+        },
+        (.Mul { f: h, g: k }, _) => {
+            let product = e.mul(k, g)
+            e.mul(h, product)
+        },
+        _ => e.make(.Mul { f, g }),
+    }
+}
+
+fn Expressions.pow(mut e: Expressions, f: u64, g: u64) -> u64 {
+    match e.at(g) {
+        .Num(0) => e.make(.Num(1)),
+        .Num(1) => f,
+        _ => e.make(.Pow { f, g }),
+    }
+}
+
+fn Expressions.derivative(mut e: Expressions, i: u64) -> u64 {
+    match e.at(i) {
+        .Num(_) => e.make(.Num(0)),
+        .X => e.make(.Num(1)),
+        .Add { f, g } => {
+            let a = e.derivative(f)
+            let b = e.derivative(g)
+            e.add(a, b)
+        },
+        .Mul { f, g } => {
+            let dg = e.derivative(g)
+            let a = e.mul(f, dg)
+            let df = e.derivative(f)
+            let b = e.mul(g, df)
+            e.add(a, b)
+        },
+        .Pow { f, g } => {
+            let df = e.derivative(f)
+            let product = e.mul(g, df)
+            let minus_one = e.make(.Num(-1))
+            let inverse = e.pow(f, minus_one)
+            let a = e.mul(product, inverse)
+            let log = e.make(.Ln(f))
+            let dg = e.derivative(g)
+            let b = e.mul(log, dg)
+            let sum = e.add(a, b)
+            e.mul(i, sum)
+        },
+        .Ln(f) => {
+            let df = e.derivative(f)
+            let minus_one = e.make(.Num(-1))
+            let inverse = e.pow(f, minus_one)
+            e.mul(df, inverse)
+        },
+    }
+}
+
+fn Expressions.leaves(e: Expressions, i: u64) -> u64 {
+    match e.at(i) {
+        .Num(_) | .X => 1,
+        .Ln(f) => e.leaves(f),
+        .Add { f, g } | .Mul { f, g } | .Pow { f, g } => e.leaves(f) + e.leaves(g),
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
+    let .Some(arg) = std.sys.Env.arg(0) else { return 1 }
+    let n = std.num.parse_u64(arg) ?? 0
+    let e = Expressions { nodes: [] }
+    let x = e.make(.X)
+    let tree = e.pow(x, x)
+    for _ in 0..n {
+        tree = e.derivative(tree)
+        std.sys.Stdio.write_out("${e.leaves(tree)}\n") ?? ()
+    }
+    0
+}

@@ -1,0 +1,120 @@
+// Factor: factor random numbers into primes by Pollard's rho and Miller–Rabin.
+namespace bench
+
+@overflow(wrap)
+fn random(mut seed: u64) -> u64 {
+    seed += 0x9e3779b97f4a7c15
+    let z = seed
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+fn power(base: u64, exponent: u64, m: u64) -> u64 {
+    let x = base
+    let e = exponent
+    let result = 1u64
+    while e > 0 {
+        if (e & 1) == 1 { result = result * x % m }
+        x = x * x % m
+        e = e >> 1
+    }
+    result
+}
+
+fn prime(m: u64) -> bool {
+    let d = m - 1
+    let s = 0u64
+    while d % 2 == 0 {
+        d = d / 2
+        s += 1
+    }
+    let bases: [u64; 3] = [2, 7, 61]
+    for a in bases {
+        if a >= m { continue }
+        let x = power(a, d, m)
+        if x == 1 { continue }
+        for i in 1..s {
+            if x == m - 1 { break }
+            x = x * x % m
+        }
+        if x != m - 1 { return false }
+    }
+    true
+}
+
+fn gcd(a: u64, b: u64) -> u64 {
+    let x = a
+    let y = b
+    while y > 0 {
+        let r = x % y
+        x = y
+        y = r
+    }
+    x
+}
+
+fn rho(m: u64) -> u64 {
+    let c = 1u64
+    loop {
+        let x = 2u64
+        let y = 2u64
+        let d = 1u64
+        while d == 1 {
+            x = (x * x + c) % m
+            y = (y * y + c) % m
+            y = (y * y + c) % m
+            d = gcd(if x > y { x - y } else { y - x }, m)
+        }
+        if d != m { return d }
+        c += 1
+    }
+}
+
+fn factor(m: u64, mut primes: Vec<u64>) {
+    if m == 1 { return }
+    if prime(m) {
+        primes.push(m)
+    } else {
+        let d = rho(m)
+        factor(d, mut primes)
+        factor(m / d, mut primes)
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "1") ?? 1
+        let seed = 0u64
+        let count = 0u64
+        let largest = 0u64
+        let smallest = 0u64
+        let primes: Vec<u64> = []
+        let small: [u64; 3] = [3, 5, 7]
+        for i in 0..n {
+            let m = (random(mut seed) >> 32) | 1
+            primes.clear()
+            for p in small {
+                while m % p == 0 {
+                    primes.push(p)
+                    m = m / p
+                }
+            }
+            factor(m, mut primes)
+            count += primes.len()
+            if !primes.is_empty() {
+                let lo = primes[0]
+                let hi = primes[0]
+                for p in primes {
+                    lo = std.num.min(lo, p)
+                    hi = std.num.max(hi, p)
+                }
+                largest += hi
+                smallest += lo
+            }
+        }
+        let out = "factors $count\nlargest $largest\nsmallest $smallest\n"
+        std.sys.Stdio.write_out(out) catch { std.sys.IoError { .. } => return 1 }
+        0
+    }
+}

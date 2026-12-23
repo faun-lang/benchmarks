@@ -1,0 +1,46 @@
+// Towers of Hanoi: move a stack of linked disks from one pile to another.
+namespace bench
+
+struct Disk { size: u64, below: Option<Box<Disk>> }
+
+fn put(mut pile: Option<Box<Disk>>, move disk: Box<Disk>) {
+    let d = disk.take()
+    if pile is .Some(top) { assert d.size < top.view().size }
+    d.below = pile.take()
+    disk.set(move d)
+    pile = .Some(move disk)
+}
+
+fn take(mut pile: Option<Box<Disk>>) -> Box<Disk> fails { NotFound } {
+    let disk = pile.take().get()?
+    let d = disk.take()
+    pile = d.below.take()
+    disk.set(move d)
+    move disk
+}
+
+fn transfer(mut piles: Vec<Option<Box<Disk>>>, disks: u64, src: u64, dst: u64) -> u64 fails { NotFound } {
+    if disks == 0 { return 0 }
+    let via = 3 - src - dst
+    let moves = transfer(mut piles, disks - 1, src, via)?
+    let disk = take(mut piles[src])?
+    put(mut piles[dst], move disk)
+    moves + 1 + transfer(mut piles, disks - 1, via, dst)?
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } fails { NotFound } {
+    let .Some(arg) = std.sys.Env.arg(0) else { return 1 }
+    let n = std.num.parse_u64(arg) ?? 0
+    let piles: Vec<Option<Box<Disk>>> = [.None, .None, .None]
+    let moves = 0u64
+    let sizes = 0u64
+    for run in 0..n {
+        for i in 0u64..13 {
+            put(mut piles[0], Box.new(Disk { size: run + 12 - i, below: .None }))
+        }
+        moves += transfer(mut piles, 13, 0, 1)?
+        while piles[1] is .Some(_) { sizes += take(mut piles[1])?.view().size }
+    }
+    std.sys.Stdio.write_out("$moves $sizes\n") ?? ()
+    0
+}

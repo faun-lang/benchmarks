@@ -1,0 +1,36 @@
+// Jacobi-2d: average each point of a grid with its four neighbours, into a second grid and back.
+namespace bench
+
+priv fn step(n: u64, input: [f64], mut to: [f64]) {
+    for i: u64 in 1..n - 1 {
+        for j: u64 in 1..n - 1 {
+            to[i * n + j] = 0.2
+                * (input[i * n + j]
+                    + input[i * n + j - 1]
+                    + input[i * n + j + 1]
+                    + input[(i + 1) * n + j]
+                    + input[(i - 1) * n + j])
+        }
+    }
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "") ?? 0
+    let a = Vec.filled<f64>(n * n, 0.0)
+    let b = Vec.filled<f64>(n * n, 0.0)
+    for i: u64 in 0..n {
+        for j: u64 in 0..n {
+            a[i * n + j] = (i * (j + 2) + 2).to_f64() / n.to_f64()
+            b[i * n + j] = (i * (j + 3) + 3).to_f64() / n.to_f64()
+        }
+    }
+    for _i: u64 in 0..100 {
+        step(n, a, mut b)
+        step(n, b, mut a)
+    }
+    let sum = 0.0
+    for x in a { sum += x }
+    let out = ""
+    out.push_f64(sum / n.to_f64() / n.to_f64(), 6u8)
+    std.sys.Stdio.write_out("$out\n")?
+}

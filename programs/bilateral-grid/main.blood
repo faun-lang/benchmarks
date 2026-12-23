@@ -1,0 +1,105 @@
+// Bilateral grid: smooth an image but not its edges, through a coarse grid of its pixels by place and intensity.
+namespace bench
+
+const CELL: u64 = 8
+const LEVELS: u64 = 16
+const DEPTH: u64 = 256 / LEVELS + 1
+
+@overflow(wrap)
+priv fn next(mut state: u64) -> u64 {
+    state += 0x9e3779b97f4a7c15
+    let z = state
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+// Each cell of `input` with its neighbours along one axis, weighted 1 4 6 4 1,
+// into `to`. Neighbours along the axis are `stride` apart and it is `extent`
+// long; cells past its ends count as zero.
+priv fn blur(input: [f64], mut to: [f64], stride: u64, extent: u64) {
+    let weights: [f64; 5] = [1.0, 4.0, 6.0, 4.0, 1.0]
+    for i: u64 in 0..to.len() {
+        let at = i / stride % extent
+        let sum = 0.0f64
+        for k: u64 in 0..weights.len() {
+            if at + k >= 2 && at + k < extent + 2 {
+                sum += weights[k] * input[i + k * stride - 2 * stride]
+            }
+        }
+        to[i] = sum
+    }
+}
+
+// Blurs `grid` along intensity, across and down into `blurred`, overwriting
+// `grid` on the way.
+priv fn blur_grid(mut grid: [f64], mut blurred: [f64], width: u64) {
+    blur(grid, mut blurred, 1, DEPTH)
+    blur(blurred, mut grid, DEPTH, width)
+    blur(grid, mut blurred, DEPTH * width, width)
+}
+
+priv fn lerp(a: f64, b: f64, t: f64) -> f64 {
+    a + (b - a) * t
+}
+
+priv fn plane(grid: [f64], i: u64, across: u64, down: u64, tx: f64, ty: f64) -> f64 {
+    lerp(
+        lerp(grid[i], grid[i + across], tx),
+        lerp(grid[i + down], grid[i + down + across], tx),
+        ty,
+    )
+}
+
+// The grid at pixel (x, y) of intensity k, between the eight cells around it.
+priv fn sample(grid: [f64], width: u64, x: u64, y: u64, k: u64) -> f64 {
+    let i = ((y / CELL) * width + x / CELL) * DEPTH + k / LEVELS
+    let (across, down) = (DEPTH, width * DEPTH)
+    let tx = (x % CELL).to_f64() / CELL.to_f64()
+    let ty = (y % CELL).to_f64() / CELL.to_f64()
+    let tz = (k % LEVELS).to_f64() / LEVELS.to_f64()
+    lerp(plane(grid, i, across, down, tx, ty), plane(grid, i + 1, across, down, tx, ty), tz)
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "") ?? 0
+    let state = 42u64
+    let image = Vec.with_capacity<u8>(n * n)
+    for y: u64 in 0..n {
+        for x: u64 in 0..n {
+            let square = (x / 32 + y / 32) % 2 * 128
+            let value = ((x + y) * 96 / n + square).to_i64() + (next(mut state) >> 59).to_i64() - 16
+            image.push(std.num.clamp(value, 0, 255).to_u8())
+        }
+    }
+
+    let width = n / CELL + 2
+    let sums = Vec.filled<f64>(width * width * DEPTH, 0.0)
+    let counts = Vec.filled<f64>(width * width * DEPTH, 0.0)
+    for y: u64 in 0..n {
+        for x: u64 in 0..n {
+            let k = image[y * n + x].to_u64()
+            let i = ((y + CELL / 2) / CELL * width + (x + CELL / 2) / CELL) * DEPTH
+                + (k + LEVELS / 2) / LEVELS
+            sums[i] += k.to_f64()
+            counts[i] += 1.0
+        }
+    }
+    let blurred_sums = Vec.filled<f64>(sums.len(), 0.0)
+    let blurred_counts = Vec.filled<f64>(counts.len(), 0.0)
+    blur_grid(mut sums, mut blurred_sums, width)
+    blur_grid(mut counts, mut blurred_counts, width)
+
+    let (total, change) = (0i64, 0i64)
+    for y: u64 in 0..n {
+        for x: u64 in 0..n {
+            let k = image[y * n + x].to_u64()
+            let smoothed =
+                sample(blurred_sums, width, x, y, k) / sample(blurred_counts, width, x, y, k)
+            let rounded = (smoothed + 0.5).to_i64()
+            total += rounded
+            change += (rounded - k.to_i64()).abs()
+        }
+    }
+    std.sys.Stdio.write_out("$total $change\n")?
+}

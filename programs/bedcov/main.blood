@@ -1,0 +1,109 @@
+// Bedcov: find how much of each query interval a sorted array of intervals, indexed as a tree, covers.
+namespace bench
+
+@overflow(wrap)
+fn random(mut seed: u64) -> u64 {
+    seed += 0x9e3779b97f4a7c15
+    let z = seed
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+@derive(Copy)
+struct Interval { start: u64, end: u64, max: u64 }
+
+fn intervals(mut seed: u64, n: u64) -> Vec<Interval> {
+    let data = Vec.with_capacity<Interval>(n)
+    for i in 0..n {
+        let start = random(mut seed) >> 36
+        let end = start + (random(mut seed) >> 50)
+        data.push(Interval { start, end, max: 0 })
+    }
+    move data
+}
+
+fn build(mut a: Vec<Interval>) -> u64 {
+    a.sort_by { (x: Interval, y: Interval) -> Ordering => x.start.cmp(y.start) }
+    let n = a.len()
+    // The rightmost subtree stands in for a missing right child.
+    let last_index = 0u64
+    let last = 0u64
+    let i = 0u64
+    while i < n {
+        last = a[i].end
+        last_index = i
+        a[i].max = last
+        i += 2
+    }
+    let k = 1u64
+    while (1u64 << k) <= n {
+        let half = 1u64 << (k - 1)
+        i = 2 * half - 1
+        while i < n {
+            let right = if i + half < n { a[i + half].max } else { last }
+            a[i].max = std.num.max(a[i].end, std.num.max(a[i - half].max, right))
+            i += 4 * half
+        }
+        if ((last_index >> k) & 1) == 1 { last_index -= half } else { last_index += half }
+        if last_index < n { last = std.num.max(last, a[last_index].max) }
+        k += 1
+    }
+    k - 1
+}
+
+fn query(a: Vec<Interval>, x: u64, k: u64, q: Interval, mut hits: Vec<Interval>) {
+    if k <= 3 {
+        let first = (x >> k) << k
+        let past = std.num.min(first + (2u64 << k) - 1, a.len())
+        for i in first..past {
+            if a[i].start >= q.end { break }
+            if q.start < a[i].end { hits.push(a[i]) }
+        }
+        return
+    }
+    let half = 1u64 << (k - 1)
+    if x - half >= a.len() || a[x - half].max > q.start {
+        query(a, x - half, k - 1, q, mut hits)
+    }
+    if x < a.len() && a[x].start < q.end {
+        if q.start < a[x].end { hits.push(a[x]) }
+        query(a, x + half, k - 1, q, mut hits)
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "1") ?? 1
+        let seed = 11u64
+        let index = intervals(mut seed, n)
+        let queries = intervals(mut seed, n)
+        let level = build(mut index)
+        let hits: Vec<Interval> = []
+        let overlaps = 0u64
+        let covered = 0u64
+        for q in queries {
+            hits.clear()
+            query(index, (1u64 << level) - 1, level, q, mut hits)
+            overlaps += hits.len()
+            if hits.is_empty() { continue }
+            let lo = std.num.max(hits[0].start, q.start)
+            let hi = std.num.min(hits[0].end, q.end)
+            for i in 1..hits.len() {
+                let a = std.num.max(hits[i].start, q.start)
+                let b = std.num.min(hits[i].end, q.end)
+                if a > hi {
+                    covered += hi - lo
+                    lo = a
+                    hi = b
+                } else {
+                    hi = std.num.max(hi, b)
+                }
+            }
+            covered += hi - lo
+        }
+        let out = "$overlaps $covered\n"
+        std.sys.Stdio.write_out(out) catch { std.sys.IoError { .. } => return 1 }
+        0
+    }
+}

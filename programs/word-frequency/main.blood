@@ -1,0 +1,40 @@
+// Word frequency: count the words of a text, and print the twenty most frequent.
+namespace bench
+
+struct Entry { word: str, count: u64 }
+
+fn letter(c: u8) -> bool {
+    (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c >= 128
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let bytes = std.bytes.Bytes.new()
+        while (std.sys.Stdio.read_in(mut bytes) catch { std.sys.IoError { .. } => return 1 }) > 0 {}
+        let input = bytes.to_str() catch { std.Malformed { .. } => return 1 }
+        let counts = Map.new<str, u64>()
+        let start = 0u64
+        for i in 0..=input.len() {
+            if i < input.len() && letter(input.byte(i)) { continue }
+            if start < i {
+                let word = std.text.ascii_lower_str(input[start..i].clone())
+                let count = counts.get(word) ?? 0
+                counts.insert(move word, count + 1)
+            }
+            start = i + 1
+        }
+        let entries: Vec<Entry> = []
+        for word in counts.keys_view() {
+            entries.push(Entry { word: word.clone(), count: counts.get(word) ?? 0 })
+        }
+        entries.sort_by { (a: Entry, b: Entry) -> Ordering =>
+            if a.count == b.count { a.word.cmp(b.word) } else { b.count.cmp(a.count) }
+        }
+        let out = "${counts.len()} words\n"
+        for i in 0..std.num.min(entries.len(), 20) {
+            out.push("${entries[i].count}\t${entries[i].word}\n")
+        }
+        std.sys.Stdio.write_out(out) catch { std.sys.IoError { .. } => return 1 }
+        0
+    }
+}

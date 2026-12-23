@@ -1,0 +1,166 @@
+// Gorilla: compress generated time series by delta-of-delta and XOR into bits, decompress it, and check the round trip.
+namespace bench
+
+@overflow(wrap)
+fn random(mut seed: u64) -> u64 {
+    seed += 0x9e3779b97f4a7c15
+    let z = seed
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+struct Bits { words: Vec<u64>, length: u64 }
+@derive(Copy)
+struct Window { leading: u64, trailing: u64 }
+
+// Append the low width bits, most significant first.
+fn put(mut bits: Bits, value: u64, width: u64) {
+    let free = 64 - bits.length % 64
+    if free == 64 { bits.words.push(0) }
+    let i = bits.words.len() - 1
+    if width <= free {
+        bits.words[i] = bits.words[i] | (value << (free - width))
+    } else {
+        bits.words[i] = bits.words[i] | (value >> (width - free))
+        bits.words.push(value << (64 - (width - free)))
+    }
+    bits.length += width
+}
+
+fn put_delta(mut bits: Bits, d: i64) {
+    if d == 0 {
+        put(mut bits, 0, 1)
+    } else if d >= -63 && d <= 64 {
+        put(mut bits, 2, 2)
+        put(mut bits, (d & 127).to_u64(), 7)
+    } else if d >= -255 && d <= 256 {
+        put(mut bits, 6, 3)
+        put(mut bits, (d & 511).to_u64(), 9)
+    } else if d >= -2047 && d <= 2048 {
+        put(mut bits, 14, 4)
+        put(mut bits, (d & 4095).to_u64(), 12)
+    } else {
+        put(mut bits, 15, 4)
+        put(mut bits, (d & 0xffffffff).to_u64(), 32)
+    }
+}
+
+fn put_xor(mut bits: Bits, x: u64, mut window: Window) {
+    if x == 0 {
+        put(mut bits, 0, 1)
+        return
+    }
+    let leading = std.num.min(x.leading_zeros(), 31)
+    let trailing = x.trailing_zeros()
+    if leading >= window.leading && trailing >= window.trailing {
+        put(mut bits, 2, 2)
+    } else {
+        put(mut bits, 3, 2)
+        put(mut bits, leading, 5)
+        put(mut bits, (64 - leading - trailing) % 64, 6)
+        window = Window { leading, trailing }
+    }
+    put(mut bits, x >> window.trailing, 64 - window.leading - window.trailing)
+}
+
+fn compress(times: Vec<i64>, values: Vec<f64>) -> Bits {
+    let bits = Bits { words: [], length: 0 }
+    put(mut bits, times[0].to_u64(), 64)
+    put(mut bits, values[0].to_bits(), 64)
+    let delta = 0i64
+    let window = Window { leading: 64, trailing: 64 }
+    for i in 1..times.len() {
+        let next = times[i] - times[i - 1]
+        put_delta(mut bits, next - delta)
+        delta = next
+        put_xor(mut bits, values[i].to_bits() ^ values[i - 1].to_bits(), mut window)
+    }
+    move bits
+}
+
+fn get(words: Vec<u64>, mut pos: u64, width: u64) -> u64 {
+    let offset = pos % 64
+    let free = 64 - offset
+    let i = pos / 64
+    pos += width
+    let word = words[i] << offset
+    if width <= free { return word >> (64 - width) }
+    let rest = width - free
+    ((word >> offset) << rest) | (words[i + 1] >> (64 - rest))
+}
+
+fn get_delta(words: Vec<u64>, mut pos: u64) -> i64 {
+    if get(words, mut pos, 1) == 0 { return 0 }
+    let width = if get(words, mut pos, 1) == 0 { 7u64 }
+        else if get(words, mut pos, 1) == 0 { 9u64 }
+        else if get(words, mut pos, 1) == 0 { 12u64 }
+        else { 32u64 }
+    let field = get(words, mut pos, width).to_i64()
+    let limit = (1u64 << width).to_i64()
+    if field > limit / 2 { field - limit } else { field }
+}
+
+fn get_xor(words: Vec<u64>, mut pos: u64, mut window: Window) -> u64 {
+    if get(words, mut pos, 1) == 0 { return 0 }
+    if get(words, mut pos, 1) == 1 {
+        let leading = get(words, mut pos, 5)
+        let length = get(words, mut pos, 6)
+        if length == 0 { length = 64 }
+        window = Window { leading, trailing: 64 - leading - length }
+    }
+    get(words, mut pos, 64 - window.leading - window.trailing) << window.trailing
+}
+
+fn decompress(words: Vec<u64>, n: u64) -> (Vec<i64>, Vec<f64>) {
+    let pos = 0u64
+    let times = Vec.with_capacity<i64>(n)
+    let values = Vec.with_capacity<f64>(n)
+    times.push(get(words, mut pos, 64).to_i64())
+    let value = get(words, mut pos, 64)
+    values.push(std.f64.from_bits(value))
+    let delta = 0i64
+    let window = Window { leading: 0, trailing: 0 }
+    for i in 1..n {
+        delta += get_delta(words, mut pos)
+        times.push(times[i - 1] + delta)
+        value = value ^ get_xor(words, mut pos, mut window)
+        values.push(std.f64.from_bits(value))
+    }
+    (move times, move values)
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "1") ?? 1
+        let seed = 0u64
+        let time = 1700000000i64
+        let eighths = 80000i64
+        let times = Vec.with_capacity<i64>(n)
+        let values = Vec.with_capacity<f64>(n)
+        for i in 0..n {
+            let r = random(mut seed)
+            if r % 16 < 12 {
+                time += 60
+            } else if r % 16 < 15 {
+                time += 40 + (r / 16 % 41).to_i64()
+            } else {
+                time += 60 + (r / 16 % 4000).to_i64()
+            }
+            let s = random(mut seed)
+            if s % 4 != 0 { eighths += (s / 4 % 33).to_i64() - 16 }
+            times.push(time)
+            values.push(eighths.to_f64() / 8.0)
+        }
+        let bits = compress(times, values)
+        let (restored_times, restored_values) = decompress(bits.words, n)
+        if times != restored_times || values != restored_values { return 1 }
+        let checksum = 0u64
+        for i in 0..n {
+            checksum = checksum.wrapping_add(restored_times[i].to_u64() ^ restored_values[i].to_bits())
+        }
+        let out = "${bits.length}\n$checksum\n"
+        std.sys.Stdio.write_out(out) catch { std.sys.IoError { .. } => return 1 }
+        0
+    }
+}

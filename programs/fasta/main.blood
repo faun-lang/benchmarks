@@ -1,0 +1,50 @@
+// Fasta: write a repeated DNA sequence and two random ones, sixty bases to a line.
+namespace bench
+
+const ALU: str = "GGCCGGGCGCGGTGGCTCACGCCTGTAATCCCAGCACTTTGGGAGGCCGAGGCGGGCGGATCACCTGAGGTCAGGAGTTCGAGACCAGCCTGGCCAACATGGTGAAACCCCGTCTCTACTAAAAATACAAAAATTAGCCGGGCGTGGTGGCGCGCGCCTGTAATCCCAGCTACTCGGGAGGCTGAGGCAGGAGAATCGCTTGAACCCGGGAGGCGGAGGTTGCAGTGAGCCGAGATCGCGCCACTGCACTCCAGCCTGGGCGACAGAGCGAGACTCCGTCTCAAAAA"
+
+priv fn pick(bases: str, probabilities: [f64], mut seed: u32) -> u8 {
+    seed = (seed * 3877 + 29573) % 139968
+    let fraction = seed.to_f64() / 139968.0
+    for i: u64 in 0..probabilities.len() {
+        fraction -= probabilities[i]
+        if fraction < 0.0 { return bases.byte(i) }
+    }
+    bases.byte(bases.len() - 1)
+}
+
+priv fn random_bases(mut out: std.bytes.Bytes, n: u64, bases: str, probabilities: [f64], mut seed: u32) {
+    for i: u64 in 0..n {
+        out.push_byte(pick(bases, probabilities, mut seed))
+        if i % 60 == 59 { out.push_byte(10) }
+    }
+    if n % 60 != 0 { out.push_byte(10) }
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "") ?? 0
+    let out = std.bytes.Bytes.new()
+    out.push_str(">ONE Homo sapiens alu\n")
+    for i: u64 in 0..2 * n {
+        out.push_byte(ALU.byte(i % ALU.len()))
+        if i % 60 == 59 { out.push_byte(10) }
+    }
+    if 2 * n % 60 != 0 { out.push_byte(10) }
+    std.sys.Stdio.write_out(out)?
+    out.clear()
+
+    let seed = 42u32
+    let iub: [f64; 15] = [
+        0.27, 0.12, 0.12, 0.27, 0.02, 0.02, 0.02, 0.02,
+        0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02,
+    ]
+    out.push_str(">TWO IUB ambiguity codes\n")
+    random_bases(mut out, 3 * n, "acgtBDHKMNRSVWY", iub, mut seed)
+    std.sys.Stdio.write_out(out)?
+    out.clear()
+
+    let human: [f64; 4] = [0.3029549426680, 0.1979883004921, 0.1975473066391, 0.3015094502008]
+    out.push_str(">THREE Homo sapiens frequency\n")
+    random_bases(mut out, 5 * n, "acgt", human, mut seed)
+    std.sys.Stdio.write_out(out)?
+}

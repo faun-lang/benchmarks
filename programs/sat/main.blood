@@ -1,0 +1,134 @@
+// SAT: decide random 3-SAT instances by DPLL with two watched literals.
+namespace bench
+
+@overflow(wrap)
+fn random(mut seed: u64) -> u64 {
+    seed += 0x9e3779b97f4a7c15
+    let z = seed
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+// A literal is twice its variable plus a bit for negation.
+struct Solver {
+    clauses: Vec<[u64; 3]>,
+    watches: Vec<Vec<u64>>,
+    values: [i8; 60],
+    trail: Vec<u64>,
+    propagated: u64,
+    decisions: u64,
+}
+
+fn generate(mut seed: u64) -> Solver {
+    let watches: Vec<Vec<u64>> = []
+    for i in 0..120 { watches.push([]) }
+    let clauses: Vec<[u64; 3]> = []
+    for i in 0u64..256 {
+        let literals: [u64; 3] = [0u64; 3]
+        for k in 0u64..3 {
+            loop {
+                let r = random(mut seed)
+                let variable = r % 60
+                let used = false
+                for j in 0..k {
+                    if (literals[j] >> 1) == variable { used = true }
+                }
+                if !used {
+                    literals[k] = variable * 2 + (r >> 63)
+                    break
+                }
+            }
+        }
+        watches[literals[0]].push(i)
+        watches[literals[1]].push(i)
+        clauses.push(literals)
+    }
+    Solver {
+        clauses: move clauses, watches: move watches, values: [0i8; 60],
+        trail: Vec.with_capacity<u64>(60), propagated: 0, decisions: 0,
+    }
+}
+
+fn truth(s: Solver, literal: u64) -> i8 {
+    let v = s.values[literal >> 1]
+    if (literal & 1) == 1 { -v } else { v }
+}
+
+fn assign(mut s: Solver, literal: u64) {
+    s.values[literal >> 1] = if (literal & 1) == 1 { -1i8 } else { 1i8 }
+    s.trail.push(literal)
+}
+
+// A clause watches its first two literals. Replace a false watch if possible.
+fn propagate(mut s: Solver) -> bool {
+    while s.propagated < s.trail.len() {
+        let falsified = s.trail[s.propagated] ^ 1
+        s.propagated += 1
+        let kept = 0u64
+        let conflict = false
+        for i in 0..s.watches[falsified].len() {
+            let c = s.watches[falsified][i]
+            if !conflict {
+                if s.clauses[c][0] == falsified {
+                    s.clauses[c][0] = s.clauses[c][1]
+                    s.clauses[c][1] = falsified
+                }
+                let first = s.clauses[c][0]
+                let third = s.clauses[c][2]
+                if truth(s, first) <= 0 {
+                    if truth(s, third) >= 0 {
+                        s.clauses[c][1] = third
+                        s.clauses[c][2] = falsified
+                        s.watches[third].push(c)
+                        continue
+                    }
+                    if truth(s, first) == 0 {
+                        assign(mut s, first)
+                    } else {
+                        conflict = true
+                    }
+                }
+            }
+            s.watches[falsified][kept] = c
+            kept += 1
+        }
+        s.watches[falsified].truncate(kept)
+        if conflict { return false }
+    }
+    true
+}
+
+fn solve(mut s: Solver) -> bool {
+    if !propagate(mut s) { return false }
+    let variable = 0u64
+    while variable < 60 && s.values[variable] != 0 { variable += 1 }
+    if variable == 60 { return true }
+    s.decisions += 1
+    let mark = s.trail.len()
+    for negated in 0u64..2 {
+        assign(mut s, 2 * variable + negated)
+        if solve(mut s) { return true }
+        for i in mark..s.trail.len() { s.values[s.trail[i] >> 1] = 0 }
+        s.trail.truncate(mark)
+        s.propagated = mark
+    }
+    false
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "1") ?? 1
+        let seed = 0u64
+        let satisfiable = 0u64
+        let decisions = 0u64
+        for i in 0..n {
+            let solver = generate(mut seed)
+            if solve(mut solver) { satisfiable += 1 }
+            decisions += solver.decisions
+        }
+        let out = "$satisfiable ${n - satisfiable} $decisions\n"
+        std.sys.Stdio.write_out(out) catch { std.sys.IoError { .. } => return 1 }
+        0
+    }
+}

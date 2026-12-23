@@ -1,0 +1,11 @@
+// Fibonacci: find a Fibonacci number by the recursive definition.
+namespace bench
+
+priv fn fib(n: u64) -> u64 {
+    if n < 2 { n } else { fib(n - 1) + fib(n - 2) }
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "") ?? 0
+    std.sys.Stdio.write_out("${fib(n)}\n")?
+}

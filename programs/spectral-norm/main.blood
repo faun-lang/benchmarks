@@ -1,0 +1,39 @@
+// Spectral norm: estimate the largest singular value of an infinite matrix by the power method.
+namespace bench
+
+priv fn entry(i: u64, j: u64) -> f64 {
+    1.0 / ((i + j) * (i + j + 1) / 2 + i + 1).to_f64()
+}
+
+priv fn times_both(u: [f64], mut v: [f64]) {
+    let tmp = Vec.filled<f64>(u.len(), 0.0)
+    for i: u64 in 0..u.len() {
+        let sum = 0.0
+        for j: u64 in 0..u.len() { sum += entry(i, j) * u[j] }
+        tmp[i] = sum
+    }
+    for i: u64 in 0..u.len() {
+        let sum = 0.0
+        for j: u64 in 0..u.len() { sum += entry(j, i) * tmp[j] }
+        v[i] = sum
+    }
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "") ?? 0
+    let u = Vec.filled<f64>(n, 1.0)
+    let v = Vec.filled<f64>(n, 0.0)
+    for _i: u64 in 0..10 {
+        times_both(u, mut v)
+        times_both(v, mut u)
+    }
+    let uv = 0.0
+    let vv = 0.0
+    for i: u64 in 0..n {
+        uv += u[i] * v[i]
+        vv += v[i] * v[i]
+    }
+    let out = ""
+    out.push_f64((uv / vv).sqrt(), 9u8)
+    std.sys.Stdio.write_out("$out\n")?
+}

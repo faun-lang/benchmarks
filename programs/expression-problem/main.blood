@@ -1,0 +1,67 @@
+// Count, evaluate and simplify a tree of sums and products.
+namespace bench
+
+enum Expr {
+    Number(u64),
+    Add { a: Expr, b: Expr },
+    Multiply { a: Expr, b: Expr },
+}
+
+fn count(e: Expr) -> u64 {
+    match e {
+        .Number(_) => 1,
+        .Add { a, b } | .Multiply { a, b } => 1 + count(a) + count(b),
+    }
+}
+
+@overflow(wrap)
+fn evaluate(e: Expr) -> u64 {
+    match e {
+        .Number(x) => x,
+        .Add { a, b } => evaluate(a) + evaluate(b),
+        .Multiply { a, b } => evaluate(a) * evaluate(b),
+    }
+}
+
+fn simplify(e: Expr) -> Expr {
+    match e {
+        .Number(x) => .Number(x),
+        .Add { a, b } => {
+            let left = simplify(a)
+            let right = simplify(b)
+            if left is .Number(0) { return move right }
+            if right is .Number(0) { return move left }
+            .Add { a: move left, b: move right }
+        },
+        .Multiply { a, b } => {
+            let left = simplify(a)
+            let right = simplify(b)
+            if left is .Number(0) || right is .Number(0) { return .Number(0) }
+            if left is .Number(1) { return move right }
+            if right is .Number(1) { return move left }
+            .Multiply { a: move left, b: move right }
+        },
+    }
+}
+
+@overflow(wrap)
+fn next(seed: u64) -> u64 { seed * 6364136223846793005 + 1442695040888963407 }
+
+@overflow(wrap)
+fn build(depth: u64, seed: u64) -> Expr {
+    if depth == 0 { return .Number((seed >> 33) % 4) }
+    let a = build(depth - 1, next(seed))
+    let b = build(depth - 1, next(seed + 1))
+    if (seed >> 40) % 2 == 0 { .Add { a: move a, b: move b } }
+    else { .Multiply { a: move a, b: move b } }
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
+    let .Some(arg) = std.sys.Env.arg(0) else { return 1 }
+    let n = std.num.parse_u64(arg) ?? 0
+    let tree = build(n, 1)
+    let simple = simplify(tree)
+    std.sys.Stdio.write_out("${count(tree)} parts make ${evaluate(tree)}\n") ?? ()
+    std.sys.Stdio.write_out("${count(simple)} parts make ${evaluate(simple)}\n") ?? ()
+    0
+}

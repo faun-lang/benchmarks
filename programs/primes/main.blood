@@ -1,0 +1,24 @@
+// Primes: count the primes below a limit with the sieve of Eratosthenes.
+namespace bench
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "") ?? 0
+    let prime = Vec.filled<bool>(n, true)
+    for i: u64 in 0..std.num.min(n, 2u64) { prime[i] = false }
+    let p = 2u64
+    while p * p < n {
+        if prime[p] {
+            let k = p * p
+            while k < n {
+                prime[k] = false
+                k += p
+            }
+        }
+        p += 1
+    }
+    let count = 0u64
+    for flag in prime {
+        if flag { count += 1 }
+    }
+    std.sys.Stdio.write_out("$count primes below $n\n")?
+}

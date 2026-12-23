@@ -1,0 +1,49 @@
+// Dijkstra: find the shortest paths from one node through a random graph with a binary heap.
+namespace bench
+
+@derive(Copy)
+struct Edge { to: u32, weight: u32 }
+
+@overflow(wrap)
+fn random(mut seed: u64) -> u64 {
+    seed = seed * 6364136223846793005 + 1442695040888963407
+    seed >> 32
+}
+
+pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "1000") ?? 1000
+    let seed = 0u64
+    let edges = Vec.with_capacity<Edge>(6 * n)
+    for node in 0..n {
+        for k in 0..6 {
+            let to = if k == 0 { (node + 1) % n } else { random(mut seed) % n }
+            let weight = random(mut seed) % 1000 + 1
+            edges.push(Edge { to: to.to_u32(), weight: weight.to_u32() })
+        }
+    }
+
+    let distances = Vec.filled<u64>(n, 0xffffffffffffffff)
+    distances[0] = 0
+    let heap: std.BinaryHeap<std.Reverse<(u64, u64)>> = std.BinaryHeap.new()
+    heap.push(std.Reverse.new((0u64, 0u64)))
+    while heap.pop() is .Some(entry) {
+        let (distance, node) = entry.value
+        if distance > distances[node] { continue }
+        for i in node * 6..(node + 1) * 6 {
+            let edge = edges[i]
+            let to = edge.to.to_u64()
+            let next = distance + edge.weight.to_u64()
+            if next < distances[to] {
+                distances[to] = next
+                heap.push(std.Reverse.new((next, to)))
+            }
+        }
+    }
+    let sum = 0u64
+    let largest = 0u64
+    for d in distances {
+        sum += d
+        if d > largest { largest = d }
+    }
+    std.sys.Stdio.write_out("$sum $largest\n")?
+}

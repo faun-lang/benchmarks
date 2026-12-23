@@ -1,0 +1,90 @@
+// Respond: build a response and write it as JSON for each request.
+namespace bench
+
+@overflow(wrap)
+fn next(mut state: u64) -> u64 {
+    state += 0x9e3779b97f4a7c15
+    let z = state
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+@overflow(wrap)
+fn hash(start: u64, text: str) -> u64 {
+    let h = start
+    for i in 0..text.len() {
+        h = (h ^ text.byte(i).to_u64()) * 1099511628211
+    }
+    h
+}
+
+
+struct Item { sku: str, qty: u64, price: u64 }
+struct Response { id: u64, user: str, items: Vec<Item> }
+
+fn random_text(mut state: u64, alphabet: str, length: u64) -> str {
+    let text: str = ""
+    for _ in 0..length {
+        let i = next(mut state) % alphabet.len()
+        text.push(alphabet[i..i + 1])
+    }
+    move text
+}
+
+fn request(mut state: u64) -> Response {
+    let id = next(mut state) % 1000000
+    let length = 3 + next(mut state) % 8
+    let user = random_text(mut state, "abcdefghijklmnopqrstuvwxyz\"\\", length)
+    let items: Vec<Item> = []
+    let count = 1 + next(mut state) % 8
+    for _ in 0..count {
+        let size = 4 + next(mut state) % 5
+        let sku = random_text(mut state, "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", size)
+        let qty = 1 + next(mut state) % 5
+        let price = 100 + next(mut state) % 99900
+        items.push(Item { sku: move sku, qty, price })
+    }
+    Response { id, user: move user, items: move items }
+}
+
+fn quote(mut out: str, s: str) {
+    out.push("\"")
+    for i in 0..s.len() {
+        if s.byte(i) == 34 || s.byte(i) == 92 { out.push("\\") }
+        out.push(s[i..i + 1])
+    }
+    out.push("\"")
+}
+
+fn json(r: Response) -> str {
+    let out = "{\"id\":${r.id},\"user\":"
+    quote(mut out, r.user)
+    out.push(",\"items\":[")
+    let total = 0u64
+    for i in 0..r.items.len() {
+        let item = r.items[i]
+        if i > 0 { out.push(",") }
+        out.push("{\"sku\":")
+        quote(mut out, item.sku)
+        out.push(",\"qty\":${item.qty},\"price\":${item.price}}")
+        total += item.qty * item.price
+    }
+    out.push("],\"total\":${total}}")
+    move out
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
+    let .Some(arg) = std.sys.Env.arg(0) else { return 1 }
+    let n = std.num.parse_u64(arg) ?? 0
+    let state = 0u64
+    let bytes = 0u64
+    let h = 14695981039346656037u64
+    for _ in 0..n {
+        let text = json(request(mut state))
+        bytes += text.len()
+        h = hash(h, text)
+    }
+    std.sys.Stdio.write_out("$bytes\n$h\n") ?? ()
+    0
+}

@@ -26,6 +26,22 @@
       zola = faun.inputs.zola.legacyPackages.${system}.zola;
       # A compiler's tests are its own repo's to run.
       faunCompiler = faun.packages.${system}.default.overrideAttrs { doCheck = false; };
+      # Blood ships a compiled standard library beside the compiler.
+      bloodCompiler = pkgs.stdenv.mkDerivation rec {
+        pname = "blood";
+        version = "0.0.19";
+        src = pkgs.fetchurl {
+          url = "https://github.com/anomalyco/blood/releases/download/v${version}/blood-${version}-linux-x86_64.tar.gz";
+          hash = "sha256-HtnBoi8mpd4EkBoM0qxOXchvx03BFRIx0wzAH4ihucg=";
+        };
+        nativeBuildInputs = [ pkgs.autoPatchelfHook ];
+        dontUnpack = true;
+        installPhase = ''
+          mkdir -p $out/bin $out/libexec/blood
+          tar -xzf $src -C $out/libexec/blood blood std-store
+          ln -s $out/libexec/blood/blood $out/bin/blood
+        '';
+      };
       # Goose has no package: its compiler is built as its README says, and
       # told where its standard library is kept.
       gooseCompiler = pkgs.stdenv.mkDerivation {
@@ -92,11 +108,14 @@
             go
             zig
             gooseCompiler
+            bloodCompiler
             faunCompiler
           ];
           # Nixpkgs' gcc turns on fortified calls, stack protectors and the like,
           # which a C compiler elsewhere would not, and which C alone would pay for.
           hardeningDisable = [ "all" ];
+          # Pin Blood's backend without replacing the shell's C compiler.
+          BLOOD_CC = "${pkgs.clang}/bin/clang";
           # Faun's compiler names no revision, which its `version` adds.
           FAUN_REVISION = faun.shortRev or "unknown";
         };

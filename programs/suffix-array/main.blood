@@ -1,0 +1,120 @@
+// Suffix array: sort the suffixes of a generated text by prefix doubling, then find their common prefixes by Kasai's algorithm.
+namespace bench
+
+@overflow(wrap)
+fn random(mut seed: u64) -> u64 {
+    seed += 0x9e3779b97f4a7c15
+    let z = seed
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+fn generate(n: u64) -> Vec<u8> {
+    let seed = 0u64
+    let text = Vec.with_capacity<u8>(n + 64)
+    while text.len() < n {
+        let r = random(mut seed)
+        if text.len() < 64 || r % 4 == 0 {
+            text.push((97 + r / 4 % 4).to_u8())
+        } else {
+            let start = (r >> 32) % text.len()
+            let count = 8 + r / 16 % 56
+            for i in start..start + count { text.push(text[i]) }
+        }
+    }
+    text.truncate(n)
+    move text
+}
+
+fn zeros(n: u64) -> Vec<u32> {
+    let v = Vec.with_capacity<u32>(n)
+    for i in 0..n { v.push(0) }
+    move v
+}
+
+fn sort_by_rank(order: Vec<u32>, rank: Vec<u32>, classes: u64, mut count: Vec<u32>, mut sa: Vec<u32>) {
+    for c in 0..classes { count[c] = 0 }
+    for r in rank { count[r.to_u64()] += 1 }
+    for c in 1..classes { count[c] += count[c - 1] }
+    let j = order.len()
+    while j > 0 {
+        j -= 1
+        let i = order[j]
+        let c = rank[i.to_u64()].to_u64()
+        count[c] -= 1
+        sa[count[c].to_u64()] = i
+    }
+}
+
+fn after(rank: Vec<u32>, i: u64) -> u32 {
+    if i < rank.len() { rank[i] } else { 0 }
+}
+
+fn suffix_array(text: Vec<u8>) -> Vec<u32> {
+    let n = text.len()
+    let sa = zeros(n)
+    let rank = Vec.with_capacity<u32>(n)
+    let order = Vec.with_capacity<u32>(n)
+    for i in 0..n {
+        order.push(i.to_u32())
+        rank.push(text[i].to_u32())
+    }
+    let next = zeros(n)
+    let count = zeros(std.num.max(n + 1, 256))
+    sort_by_rank(order, rank, 256, mut count, mut sa)
+    let k = 1u64
+    loop {
+        order.clear()
+        for i in n - k..n { order.push(i.to_u32()) }
+        for i in sa {
+            if i.to_u64() >= k { order.push(i - k.to_u32()) }
+        }
+        let classes = rank[sa[n - 1].to_u64()].to_u64() + 1
+        sort_by_rank(order, rank, classes, mut count, mut sa)
+        next[sa[0].to_u64()] = 1
+        for j in 1..n {
+            let a = sa[j - 1].to_u64()
+            let b = sa[j].to_u64()
+            next[b] = next[a]
+            if rank[a] != rank[b] || after(rank, a + k) != after(rank, b + k) { next[b] += 1 }
+        }
+        std.mem.swap(mut rank, mut next)
+        if rank[sa[n - 1].to_u64()].to_u64() == n { return move sa }
+        k *= 2
+    }
+}
+
+@overflow(wrap)
+fn update(checksum: u64, pos: u32) -> u64 { (checksum ^ pos.to_u64()) * 0x100000001b3 }
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "1") ?? 1
+        let text = generate(n)
+        let sa = suffix_array(text)
+        let rank = zeros(n)
+        let checksum = 0xcbf29ce484222325u64
+        for i in 0..n {
+            rank[sa[i].to_u64()] = i.to_u32()
+            checksum = update(checksum, sa[i])
+        }
+        let h = 0u64
+        let sum = 0u64
+        let largest = 0u64
+        for i in 0..n {
+            if rank[i] == 0 {
+                h = 0
+                continue
+            }
+            let j = sa[rank[i].to_u64() - 1].to_u64()
+            while i + h < n && j + h < n && text[i + h] == text[j + h] { h += 1 }
+            sum += h
+            largest = std.num.max(largest, h)
+            if h > 0 { h -= 1 }
+        }
+        let out = "$sum $largest\n$checksum\n"
+        std.sys.Stdio.write_out(out) catch { std.sys.IoError { .. } => return 1 }
+        0
+    }
+}

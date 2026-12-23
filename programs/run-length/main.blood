@@ -1,0 +1,24 @@
+// Run-length encoding: write each run of a letter as the letter and a count.
+namespace bench
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let bytes = std.bytes.Bytes.new()
+        while (std.sys.Stdio.read_in(mut bytes) catch { std.sys.IoError { .. } => return 1 }) > 0 {}
+        let input = bytes.to_str() catch { std.Malformed { .. } => return 1 }
+        let out: str = ""
+        for line in input.lines() {
+            let i = 0u64
+            while i < line.len() {
+                let start = i
+                i += 1
+                while i < line.len() && line.byte(i) == line.byte(start) { i += 1 }
+                out.push(line[start..start + 1])
+                out.push_u64(i - start)
+            }
+            out.push("\n")
+        }
+        std.sys.Stdio.write_out(out) catch { std.sys.IoError { .. } => return 1 }
+        0
+    }
+}

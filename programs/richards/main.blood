@@ -1,0 +1,161 @@
+// Richards: pass linked packets between tasks in priority order.
+namespace bench
+
+const NONE: u64 = 0
+const IDLER: u64 = 0
+const WORKER: u64 = 1
+const HANDLER_A: u64 = 2
+const HANDLER_B: u64 = 3
+const DEVICE_A: u64 = 4
+const DEVICE_B: u64 = 5
+
+struct Packet {
+    next: u64 = NONE,
+    task: u64,
+    work: bool,
+    datum: u64 = 0,
+    data: [u8; 4] = [0; 4],
+}
+
+struct Task {
+    waiting: bool,
+    holding: bool = false,
+    input: u64 = NONE,
+    work: u64 = NONE,
+    devices: u64 = NONE,
+    pending: u64 = NONE,
+}
+
+struct Scheduler {
+    tasks: Vec<Task>,
+    packets: Vec<Packet>,
+    current: u64 = DEVICE_B,
+    queued: u64 = 0,
+    held: u64 = 0,
+    control: u64 = 1,
+    count: u64,
+    destination: u64 = HANDLER_A,
+    letter: u8 = 0,
+}
+
+// Packet indices start at one. Zero marks the end of a queue.
+fn append(mut packets: Vec<Packet>, mut head: u64, p: u64) {
+    packets[p].next = NONE
+    if head == NONE { head = p; return }
+    let last = head
+    while packets[last].next != NONE { last = packets[last].next }
+    packets[last].next = p
+}
+
+fn pop(packets: Vec<Packet>, mut head: u64) -> u64 {
+    let p = head
+    if p != NONE { head = packets[p].next }
+    p
+}
+
+fn Scheduler.send(mut s: Scheduler, p: u64) -> u64 {
+    let task = s.packets[p].task
+    s.queued += 1
+    s.packets[p].task = s.current
+    let empty = s.tasks[task].input == NONE
+    append(mut s.packets, mut s.tasks[task].input, p)
+    if empty && task > s.current { task } else { s.current }
+}
+
+fn Scheduler.hold(mut s: Scheduler) -> u64 {
+    s.held += 1
+    s.tasks[s.current].holding = true
+    if s.current == IDLER { 6 } else { s.current - 1 }
+}
+
+fn Scheduler.run(mut s: Scheduler) -> u64 {
+    let t = s.current
+    let p = NONE
+    if s.tasks[t].waiting {
+        p = pop(s.packets, mut s.tasks[t].input)
+        s.tasks[t].waiting = false
+    }
+    if t == IDLER {
+        s.count -= 1
+        if s.count == 0 { return s.hold() }
+        let even = s.control % 2 == 0
+        let device = if even { DEVICE_A } else { DEVICE_B }
+        s.control /= 2
+        if !even { s.control ^= 53256 }
+        s.tasks[device].holding = false
+        return device
+    }
+    if t == WORKER {
+        if p != NONE {
+            s.destination = if s.destination == HANDLER_A { HANDLER_B } else { HANDLER_A }
+            s.packets[p].task = s.destination
+            s.packets[p].datum = 0
+            for i in 0u64..4 {
+                s.packets[p].data[i] = 'A' + s.letter
+                s.letter = (s.letter + 1) % 26
+            }
+            return s.send(p)
+        }
+    } else if t == HANDLER_A || t == HANDLER_B {
+        if p != NONE {
+            if s.packets[p].work { append(mut s.packets, mut s.tasks[t].work, p) }
+            else { append(mut s.packets, mut s.tasks[t].devices, p) }
+        }
+        let work = s.tasks[t].work
+        if work != NONE {
+            let index = s.packets[work].datum
+            if index == 4 {
+                let done = pop(s.packets, mut s.tasks[t].work)
+                return s.send(done)
+            }
+            let device = pop(s.packets, mut s.tasks[t].devices)
+            if device != NONE {
+                s.packets[device].datum = s.packets[work].data[index].to_u64()
+                s.packets[work].datum += 1
+                return s.send(device)
+            }
+        }
+    } else {
+        if p != NONE {
+            s.tasks[t].pending = p
+            return s.hold()
+        }
+        let pending = s.tasks[t].pending
+        if pending != NONE {
+            s.tasks[t].pending = NONE
+            return s.send(pending)
+        }
+    }
+    s.tasks[t].waiting = true
+    t
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
+    let .Some(arg) = std.sys.Env.arg(0) else { return 1 }
+    let n = std.num.parse_u64(arg) ?? 0
+    let tasks: Vec<Task> = []
+    let packets: Vec<Packet> = [Packet { task: IDLER, work: false }]
+    for i in 0u64..6 { tasks.push(Task { waiting: i != IDLER }) }
+    for t in WORKER..=HANDLER_B {
+        let work = t == WORKER
+        let target = if work { WORKER } else { t + 2 }
+        let count = if work { 2u64 } else { 3u64 }
+        for _ in 0..count {
+            let p = packets.len()
+            packets.push(Packet { task: target, work })
+            append(mut packets, mut tasks[t].input, p)
+        }
+    }
+    let s = Scheduler { tasks: move tasks, packets: move packets, count: n }
+    while s.current < 6 {
+        let task = s.tasks[s.current]
+        if task.holding || (task.waiting && task.input == NONE) {
+            if s.current == IDLER { break }
+            s.current -= 1
+        } else {
+            s.current = s.run()
+        }
+    }
+    std.sys.Stdio.write_out("${s.queued} ${s.held}\n") ?? ()
+    0
+}

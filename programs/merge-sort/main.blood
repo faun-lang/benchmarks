@@ -1,0 +1,70 @@
+// Merge sort: sort a linked list of random numbers by merging sorted halves.
+namespace bench
+
+struct Node { value: u32, tail: Option<Box<Node>> }
+
+@overflow(wrap)
+fn next(x: u32) -> u32 { x * 22695477 + 1 }
+
+fn head(list: Option<Box<Node>>) -> u32 {
+    match list { .Some(node) => node.view().value, .None => 0 }
+}
+
+// Move the first node from one list to the front of another.
+fn transfer(mut source: Option<Box<Node>>, mut dest: Option<Box<Node>>) {
+    let .Some(node) = source.take() else { return }
+    let item = node.take()
+    source = item.tail.take()
+    item.tail = dest.take()
+    node.set(move item)
+    dest = .Some(move node)
+}
+
+fn prepend_reversed(mut prefix: Option<Box<Node>>, mut rest: Option<Box<Node>>) {
+    while prefix.is_some() { transfer(mut prefix, mut rest) }
+}
+
+fn sort(mut list: Option<Box<Node>>, n: u64) {
+    if n < 2 { return }
+    let left: Option<Box<Node>> = .None
+    let prefix: Option<Box<Node>> = .None
+    for i in 0..n / 2 { transfer(mut list, mut prefix) }
+    prepend_reversed(mut prefix, mut left)
+    sort(mut left, n / 2)
+    sort(mut list, n - n / 2)
+    while left.is_some() && list.is_some() {
+        if head(left) <= head(list) {
+            transfer(mut left, mut prefix)
+        } else {
+            transfer(mut list, mut prefix)
+        }
+    }
+    if left.is_some() { list = move left }
+    prepend_reversed(mut prefix, mut list)
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "1") ?? 1
+        let list: Option<Box<Node>> = .None
+        let x = 1u32
+        for i in 0..n {
+            x = next(x)
+            list = .Some(Box.new(Node { value: x, tail: move list }))
+        }
+        sort(mut list, n)
+        let first = head(list)
+        let middle = 0u32
+        let last = 0u32
+        for i in 0..n {
+            let .Some(node) = list.take() else { return 1 }
+            let item = node.take()
+            last = item.value
+            if i == n / 2 { middle = last }
+            list = move item.tail
+        }
+        let out = "$first $middle $last\n"
+        std.sys.Stdio.write_out(out) catch { std.sys.IoError { .. } => return 1 }
+        0
+    }
+}

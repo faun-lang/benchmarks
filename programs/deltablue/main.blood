@@ -1,0 +1,284 @@
+// DeltaBlue: solve constraints incrementally, on a chain of equalities and on scaled pairs.
+namespace bench
+
+// Strengths, strongest first.
+const REQUIRED: i32 = -800
+const PREFERRED: i32 = -400
+const STRONG_DEFAULT: i32 = -200
+const NORMAL: i32 = 0
+const WEAKEST: i32 = 10000
+
+@derive(Copy)
+enum Kind { Edit, Stay, Equality, Scale { scale: u64, offset: u64 } }
+
+@derive(Copy, Eq)
+enum Direction { Unset, Forward, Backward }
+
+@derive(Copy)
+struct Constraint {
+    kind: Kind,
+    strength: i32,
+    left: u64,
+    right: u64,
+    direction: Direction = .Unset,
+}
+
+struct Variable {
+    value: i64,
+    constraints: Vec<u64>,
+    determined: Option<u64> = .None,
+    mark: u64 = 0,
+    strength: i32 = WEAKEST,
+    stay: bool = true,
+}
+
+struct Planner {
+    vars: Vec<Variable>,
+    constraints: Vec<Constraint>,
+    marks: u64 = 1,
+}
+
+priv fn Planner.variable(mut p: Planner, value: i64) {
+    p.vars.push(Variable { value, constraints: [] })
+}
+
+priv fn Constraint.unary(c: Constraint) -> bool {
+    c.kind is .Edit | .Stay
+}
+
+priv fn Constraint.ends(c: Constraint) -> Vec<u64> {
+    match c.kind {
+        .Edit | .Stay => [c.right],
+        .Equality => [c.left, c.right],
+        .Scale { scale, offset } => [c.left, c.right, scale, offset],
+    }
+}
+
+priv fn Constraint.input(c: Constraint) -> u64 {
+    if c.direction == .Forward { c.left } else { c.right }
+}
+
+priv fn Constraint.output(c: Constraint) -> u64 {
+    if c.direction == .Backward { c.left } else { c.right }
+}
+
+// Set the weaker end if it is unmarked and the constraint is strong enough.
+priv fn Planner.choose(p: Planner, c: Constraint, mark: u64) -> Direction {
+    let a = p.vars[c.left]
+    let b = p.vars[c.right]
+    let forward = c.unary() || a.mark == mark || (b.mark != mark && a.strength <= b.strength)
+    let out = if forward { c.right } else { c.left }
+    if p.vars[out].mark == mark || c.strength >= p.vars[out].strength {
+        .Unset
+    } else if forward { .Forward } else { .Backward }
+}
+
+priv fn Planner.execute(mut p: Planner, id: u64) {
+    let c = p.constraints[id]
+    let input = p.vars[c.input()].value
+    let value = match c.kind {
+        .Equality => input,
+        .Scale { scale, offset } => {
+            let factor = p.vars[scale].value
+            let add = p.vars[offset].value
+            if c.direction == .Forward { input * factor + add } else { (input - add) / factor }
+        },
+        .Edit | .Stay => { return },
+    }
+    p.vars[c.output()].value = value
+}
+
+priv fn Planner.recalculate(mut p: Planner, id: u64) {
+    let c = p.constraints[id]
+    let strength = c.strength
+    let stay = c.kind is .Stay
+    if !c.unary() {
+        let input = p.vars[c.input()]
+        strength = std.num.max(input.strength, c.strength)
+        stay = input.stay
+        if c.kind is .Scale { scale, offset } {
+            stay = stay && p.vars[scale].stay && p.vars[offset].stay
+        }
+    }
+    let out = c.output()
+    p.vars[out].strength = strength
+    p.vars[out].stay = stay
+    if stay { p.execute(id) }
+}
+
+priv fn Planner.consumers(p: Planner, at: u64, mut todo: Vec<u64>) {
+    let v = p.vars[at]
+    for id in v.constraints {
+        if v.determined != .Some(id) && p.constraints[id].direction != .Unset {
+            todo.push(id)
+        }
+    }
+}
+
+priv fn Planner.propagate(mut p: Planner, id: u64, mark: u64) {
+    let todo: Vec<u64> = [id]
+    while !todo.is_empty() {
+        let key = todo.pop() ?? 0
+        let out = p.constraints[key].output()
+        assert p.vars[out].mark != mark
+        p.recalculate(key)
+        p.consumers(out, mut todo)
+    }
+}
+
+// Keep trying the constraint displaced by the previous one.
+priv fn Planner.add(mut p: Planner, id: u64) {
+    p.marks += 1
+    let mark = p.marks
+    let key = id
+    loop {
+        let direction = p.choose(p.constraints[key], mark)
+        p.constraints[key].direction = direction
+        let c = p.constraints[key]
+        if direction == .Unset {
+            assert c.strength != REQUIRED
+            return
+        }
+        if !c.unary() { p.vars[c.input()].mark = mark }
+        if c.kind is .Scale { scale, offset } {
+            p.vars[scale].mark = mark
+            p.vars[offset].mark = mark
+        }
+        let out = c.output()
+        let old = p.vars[out].determined
+        p.vars[out].determined = .Some(key)
+        if old is .Some(other) { p.constraints[other].direction = .Unset }
+        p.propagate(key, mark)
+        p.vars[out].mark = mark
+        let .Some(retry) = old else { break }
+        key = retry
+    }
+}
+
+priv fn Planner.constrain(mut p: Planner, kind: Kind, strength: i32, left: u64, right: u64) -> u64 {
+    let id = p.constraints.len()
+    let c = Constraint { kind, strength, left, right }
+    for v in c.ends() { p.vars[v].constraints.push(id) }
+    p.constraints.push(c)
+    p.add(id)
+    id
+}
+
+priv fn detach(mut ids: Vec<u64>, id: u64) {
+    ids.retain(|key: u64| -> bool { key != id })
+}
+
+// After detaching a constraint, walk downstream and then retry the
+// unsatisfied constraints in stable order, strongest first.
+priv fn Planner.remove(mut p: Planner, id: u64) {
+    let c = p.constraints[id]
+    for v in c.ends() {
+        detach(mut p.vars[v].constraints, id)
+    }
+    if c.direction == .Unset { return }
+    p.constraints[id].direction = .Unset
+    let at = c.output()
+    p.vars[at].determined = .None
+    p.vars[at].strength = WEAKEST
+    p.vars[at].stay = true
+    let todo = Vec.new<u64>()
+    let unsatisfied = Vec.new<u64>()
+    loop {
+        for i: u64 in 0..p.vars[at].constraints.len() {
+            let key = p.vars[at].constraints[i]
+            if p.constraints[key].direction == .Unset {
+                unsatisfied.push(key)
+            } else if p.vars[at].determined != .Some(key) {
+                p.recalculate(key)
+                todo.push(key)
+            }
+        }
+        if todo.is_empty() { break }
+        let next = todo.pop() ?? 0
+        at = p.constraints[next].output()
+    }
+    unsatisfied.sort_by_key(|key: u64| -> i32 { p.constraints[key].strength })
+    for key in unsatisfied { p.add(key) }
+}
+
+priv fn Planner.plan(mut p: Planner, edit: u64) -> Vec<u64> {
+    p.marks += 1
+    let mark = p.marks
+    let plan = Vec.new<u64>()
+    let todo: Vec<u64> = [edit]
+    while !todo.is_empty() {
+        let id = todo.pop() ?? 0
+        let c = p.constraints[id]
+        let out = c.output()
+        let input = p.vars[c.input()]
+        let known = c.unary() || input.mark == mark || input.stay || input.determined.is_none()
+        if p.vars[out].mark != mark && known {
+            plan.push(id)
+            p.vars[out].mark = mark
+            p.consumers(out, mut todo)
+        }
+    }
+    move plan
+}
+
+priv fn Planner.change(mut p: Planner, v: u64, value: i64) {
+    let edit = p.constrain(.Edit, PREFERRED, v, v)
+    let plan = p.plan(edit)
+    for _i: u64 in 0..10 {
+        p.vars[v].value = value
+        for id in plan { p.execute(id) }
+    }
+    p.remove(edit)
+}
+
+priv fn chain(n: u64) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let p = Planner { vars: [], constraints: [] }
+    for _i: u64 in 0..=n { p.variable(0) }
+    for i: u64 in 0..n { let _ = p.constrain(.Equality, REQUIRED, i, i + 1) }
+    let _ = p.constrain(.Stay, STRONG_DEFAULT, n, n)
+    let edit = p.constrain(.Edit, PREFERRED, 0, 0)
+    let plan = p.plan(edit)
+    for i: i64 in 0..100 {
+        p.vars[0].value = i
+        for id in plan { p.execute(id) }
+    }
+    p.remove(edit)
+    std.sys.Stdio.write_out("chain: ${p.marks} marks, end value ${p.vars[n].value}\n")?
+}
+
+priv fn sum(p: Planner, n: u64) -> i64 {
+    let total = 0i64
+    for i: u64 in 0..n { total += p.vars[3 + 2 * i].value }
+    total
+}
+
+priv fn projection(n: u64) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let p = Planner { vars: [], constraints: [] }
+    p.variable(10)
+    p.variable(1000)
+    for i: u64 in 0..n {
+        p.variable((i + 1).to_i64())
+        p.variable((i + 1).to_i64())
+    }
+    for i: u64 in 0..n {
+        let left = 2 + 2 * i
+        let right = left + 1
+        let _ = p.constrain(.Stay, NORMAL, left, left)
+        let _ = p.constrain(.Scale { scale: 0, offset: 1 }, REQUIRED, left, right)
+    }
+    p.change(2 * n, 17)
+    let a = p.vars[2 * n + 1].value
+    p.change(2 * n + 1, 1050)
+    let b = p.vars[2 * n].value
+    p.change(0, 5)
+    let c = sum(p, n)
+    p.change(1, 2000)
+    let d = sum(p, n)
+    std.sys.Stdio.write_out("projection: ${p.marks} marks, values $a $b $c $d\n")?
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "") ?? 0
+    chain(n)?
+    projection(n)?
+}

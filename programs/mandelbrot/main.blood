@@ -1,0 +1,41 @@
+// Mandelbrot: draw the Mandelbrot set as a PBM bitmap, eight pixels to a byte.
+namespace bench
+
+priv fn in_set(cr: f64, ci: f64) -> bool {
+    let zr = 0.0f64
+    let zi = 0.0f64
+    let tr = 0.0f64
+    let ti = 0.0f64
+    let i = 0u64
+    while i < 50 && tr + ti <= 4.0 {
+        zi = 2.0 * zr * zi + ci
+        zr = tr - ti + cr
+        tr = zr * zr
+        ti = zi * zi
+        i += 1
+    }
+    tr + ti <= 4.0
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "") ?? 0
+    std.sys.Stdio.write_out("P4\n$n $n\n")?
+    let row = Vec.new<u8>()
+    for y: u64 in 0..n {
+        let ci = 2.0 * y.to_f64() / n.to_f64() - 1.0
+        row.clear()
+        let x = 0u64
+        while x < n {
+            let byte = 0u8
+            for bit in x..x + 8 {
+                byte = byte << 1
+                if bit < n && in_set(2.0 * bit.to_f64() / n.to_f64() - 1.5, ci) {
+                    byte |= 1
+                }
+            }
+            row.push(byte)
+            x += 8
+        }
+        std.sys.Stdio.write_out(row)?
+    }
+}

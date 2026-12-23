@@ -1,0 +1,68 @@
+// Histogram: equalise the brightness of colour frames through a histogram of it.
+namespace bench
+
+const SIZE: u64 = 512
+const PIXELS: u64 = SIZE * SIZE
+
+@derive(Copy)
+struct Pixel {
+    red: u8,
+    green: u8,
+    blue: u8,
+}
+
+@overflow(wrap)
+priv fn next(mut state: u64) -> u64 {
+    state += 0x9e3779b97f4a7c15
+    let z = state
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+priv fn luma(p: Pixel) -> f64 {
+    0.299 * p.red.to_f64() + 0.587 * p.green.to_f64() + 0.114 * p.blue.to_f64()
+}
+
+// The value clamped to 0 to 255 and truncated.
+priv fn to_byte(value: f64) -> u64 {
+    std.num.clamp(value, 0.0, 255.0).to_u64()
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "") ?? 0
+    let state = 42u64
+    let image = Vec.filled<Pixel>(PIXELS, Pixel { red: 0, green: 0, blue: 0 })
+    let (red, green, blue) = (0u64, 0u64, 0u64)
+    for _i: u64 in 0..n {
+        for y: u64 in 0..SIZE {
+            for x: u64 in 0..SIZE {
+                let noise = next(mut state)
+                image[y * SIZE + x] = Pixel {
+                    red: (x * 192 / SIZE).to_u8() + (noise & 63).to_u8(),
+                    green: (y * 192 / SIZE).to_u8() + (noise >> 8 & 63).to_u8(),
+                    blue: ((x + y) * 96 / SIZE).to_u8() + (noise >> 16 & 63).to_u8(),
+                }
+            }
+        }
+
+        let cdf = Vec.filled<u64>(256, 0)
+        for p in image {
+            cdf[to_byte(luma(p))] += 1
+        }
+        for level: u64 in 1..256 {
+            cdf[level] += cdf[level - 1]
+        }
+
+        for p in image {
+            let y = luma(p)
+            let cr = (p.red.to_f64() - y) * 0.713 + 128.0
+            let cb = (p.blue.to_f64() - y) * 0.564 + 128.0
+            let equalised = cdf[to_byte(y)].to_f64() * (255.0 / PIXELS.to_f64())
+            red += to_byte(equalised + (cr - 128.0) * 1.4)
+            green += to_byte(equalised - 0.343 * (cb - 128.0) - 0.711 * (cr - 128.0))
+            blue += to_byte(equalised + 1.765 * (cb - 128.0))
+        }
+    }
+    std.sys.Stdio.write_out("$red $green $blue\n")?
+}

@@ -1,0 +1,77 @@
+// FFT: transform 262,144 complex numbers by a radix-2 fast Fourier transform, again and again.
+namespace bench
+
+const N: u64 = 262144
+const PI: f64 = 3.141592653589793
+
+@derive(Copy)
+struct Complex { re: f64, im: f64 }
+
+priv fn Complex.mul(a: Complex, b: Complex) -> Complex {
+    Complex { re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re }
+}
+
+priv fn Complex.add(a: Complex, b: Complex) -> Complex {
+    Complex { re: a.re + b.re, im: a.im + b.im }
+}
+
+priv fn Complex.sub(a: Complex, b: Complex) -> Complex {
+    Complex { re: a.re - b.re, im: a.im - b.im }
+}
+
+priv fn fft(mut x: Vec<Complex>) {
+    let n = x.len()
+    let j = 0u64
+    for i: u64 in 1..n {
+        let bit = n >> 1
+        while (j & bit) != 0 {
+            j ^= bit
+            bit >>= 1
+        }
+        j ^= bit
+        if i < j { x.swap(i, j) }
+    }
+    let size = 2u64
+    while size <= n {
+        let angle = -2.0 * PI / size.to_f64()
+        let turn = Complex { re: angle.cos(), im: angle.sin() }
+        let start = 0u64
+        while start < n {
+            let w = Complex { re: 1.0, im: 0.0 }
+            for i in start..start + size / 2 {
+                let u = x[i]
+                let t = x[i + size / 2].mul(w)
+                x[i + size / 2] = u.sub(t)
+                x[i] = u.add(t)
+                w = w.mul(turn)
+            }
+            start += size
+        }
+        size *= 2
+    }
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "") ?? 0
+    let sum = Complex { re: 0.0, im: 0.0 }
+    let x = Vec.filled<Complex>(N, sum)
+    for pass: u64 in 0..n {
+        for i: u64 in 0..N {
+            x[i] = Complex {
+                re: (((i * 73 + pass * 31 + 19) & 1023).to_f64() - 512.0) / 512.0,
+                im: (((i * 19 + pass * 97 + 7) & 1023).to_f64() - 512.0) / 1024.0,
+            }
+        }
+        fft(mut x)
+        let i = 0u64
+        while i < N {
+            sum = sum.add(x[i])
+            i += 17
+        }
+    }
+    let out = ""
+    out.push_f64(sum.re, 6u8)
+    out.push(" ")
+    out.push_f64(sum.im, 6u8)
+    std.sys.Stdio.write_out("$out\n")?
+}
