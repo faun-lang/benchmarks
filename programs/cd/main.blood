@@ -1,0 +1,170 @@
+// CD: detect aircraft that come within a mile of each other, testing only those that share a voxel.
+namespace bench
+
+const FRAMES: u64 = 100
+const WIDTH: f64 = 1000.0
+const HEIGHT: f64 = 10.0
+
+@derive(Copy)
+struct Vector {
+    x: f64,
+    y: f64,
+    z: f64,
+}
+
+priv fn Vector.minus(v: Vector, other: Vector) -> Vector {
+    Vector {
+        x: v.x - other.x,
+        y: v.y - other.y,
+        z: v.z - other.z,
+    }
+}
+
+priv fn Vector.dot(v: Vector, other: Vector) -> f64 {
+    v.x * other.x + v.y * other.y + v.z * other.z
+}
+
+@derive(Copy)
+struct Aircraft {
+    position: Vector,
+    velocity: Vector,
+}
+
+@derive(Copy)
+struct Motion {
+    start: Vector,
+    to: Vector,
+}
+
+// Whether the motion passes within half a mile of voxel (x, y), seen from above.
+priv fn Motion.touches(m: Motion, x: i64, y: i64) -> bool {
+    let (first_x, last_x) = between((2 * x).to_f64(), m.start.x, m.to.x - m.start.x)
+    let (first_y, last_y) = between((2 * y).to_f64(), m.start.y, m.to.y - m.start.y)
+    std.num.max(std.num.max(first_x, first_y), 0.0) <= std.num.min(std.num.min(last_x, last_y), 1.0)
+}
+
+// Whether the two aircraft come within a mile of each other during their motions.
+priv fn Motion.collides(m: Motion, other: Motion) -> bool {
+    let p = other.start.minus(m.start)
+    let w = other.to.minus(other.start).minus(m.to.minus(m.start))
+    let a = w.dot(w)
+    let b = 2.0 * p.dot(w)
+    let c = p.dot(p) - 1.0
+    if a == 0.0 {
+        return c <= 0.0
+    }
+    let discriminant = b * b - 4.0 * a * c
+    if discriminant < 0.0 {
+        return false
+    }
+    let root = discriminant.sqrt()
+    (-b - root) / (2.0 * a) <= 1.0 && (-b + root) / (2.0 * a) >= 0.0
+}
+
+// The times from 0 to 1 at which a point moving from `start` by `by` is within
+// half a mile of the voxel that starts at `edge`, as the first and last.
+priv fn between(edge: f64, start: f64, by: f64) -> (f64, f64) {
+    let (low, high) = (edge - 0.5, edge + 2.5)
+    if by == 0.0 {
+        return if low <= start && start <= high {
+            (0.0, 1.0)
+        } else {
+            (1.0, 0.0)
+        }
+    }
+    let (a, b) = ((low - start) / by, (high - start) / by)
+    (std.num.min(a, b), std.num.max(a, b))
+}
+
+@overflow(wrap)
+priv fn next(mut state: u64) -> u64 {
+    state += 0x9e3779b97f4a7c15
+    let z = state
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+priv fn fraction(mut state: u64) -> f64 {
+    (next(mut state) >> 11).to_f64() / 9007199254740992.0
+}
+
+// Moves along one axis, bouncing off the walls at 0 and `limit`.
+priv fn fly(mut position: f64, mut velocity: f64, limit: f64) {
+    position += velocity
+    if position < 0.0 {
+        position = -position
+        velocity = -velocity
+    } else if position > limit {
+        position = limit - (position - limit)
+        velocity = -velocity
+    }
+}
+
+@derive(Copy, Eq, Hash)
+struct Voxel { x: i64, y: i64 }
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "") ?? 0
+    let depth = n.to_f64() / 50.0
+    let state = 42u64
+    let aircraft = Vec.new<Aircraft>()
+    for _i: u64 in 0..n {
+        aircraft.push(Aircraft {
+            position: Vector {
+                x: fraction(mut state) * WIDTH,
+                y: fraction(mut state) * depth,
+                z: fraction(mut state) * HEIGHT,
+            },
+            velocity: Vector {
+                x: fraction(mut state) * 2.0 - 1.0,
+                y: fraction(mut state) * 2.0 - 1.0,
+                z: fraction(mut state) * 0.2 - 0.1,
+            },
+        })
+    }
+    let entries = 0u64
+    let pairs = 0u64
+    let collisions = 0u64
+    for _i: u64 in 0..FRAMES {
+        let motions = Vec.new<Motion>()
+        for a in mut aircraft {
+            let start = a.position
+            let velocity = a.velocity
+            fly(mut a.position.x, mut velocity.x, WIDTH)
+            fly(mut a.position.y, mut velocity.y, depth)
+            fly(mut a.position.z, mut velocity.z, HEIGHT)
+            a.velocity = velocity
+            motions.push(Motion { start, to: a.position })
+        }
+
+        let voxels = Map.new<Voxel, Vec<u64>>()
+        for i: u64 in 0..motions.len() {
+            let m = motions[i]
+            let x0 = ((std.num.min(m.start.x, m.to.x) - 0.5) / 2.0).floor().to_i64()
+            let x1 = ((std.num.max(m.start.x, m.to.x) + 0.5) / 2.0).floor().to_i64()
+            let y0 = ((std.num.min(m.start.y, m.to.y) - 0.5) / 2.0).floor().to_i64()
+            let y1 = ((std.num.max(m.start.y, m.to.y) + 0.5) / 2.0).floor().to_i64()
+            for x in x0..=x1 {
+                for y in y0..=y1 {
+                    if m.touches(x, y) {
+                        voxels.push_entry(Voxel { x, y }, i)
+                    }
+                }
+            }
+        }
+
+        for group in voxels.values_view() {
+            entries += group.len()
+            for i: u64 in 0..group.len() {
+                for j in i + 1..group.len() {
+                    pairs += 1
+                    if motions[group[i]].collides(motions[group[j]]) {
+                        collisions += 1
+                    }
+                }
+            }
+        }
+    }
+    std.sys.Stdio.write_out("$entries $pairs $collisions\n")?
+}

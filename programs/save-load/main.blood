@@ -1,0 +1,93 @@
+// Save and load: change players and round-trip them through text.
+namespace bench
+
+@overflow(wrap)
+fn next(mut state: u64) -> u64 {
+    state += 0x9e3779b97f4a7c15
+    let z = state
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+@overflow(wrap)
+fn hash(start: u64, text: str) -> u64 {
+    let h = start
+    for i in 0..text.len() {
+        h = (h ^ text.byte(i).to_u64()) * 1099511628211
+    }
+    h
+}
+
+
+struct Player { name: str, level: i64, gold: i64, x: i64, y: i64, items: Vec<str> }
+
+fn change(mut p: Player, mut state: u64) {
+    let names: [str; 16] = [
+        "sword", "shield", "bow", "arrow", "potion", "scroll", "ring", "amulet",
+        "helmet", "boots", "gloves", "cloak", "lantern", "rope", "map", "key",
+    ]
+    match next(mut state) % 5 {
+        0 => {
+            p.x += (next(mut state) % 21).to_i64() - 10
+            p.y += (next(mut state) % 21).to_i64() - 10
+        },
+        1 => { p.gold += (next(mut state) % 1000).to_i64() - 400 },
+        2 => { p.items.push(names[next(mut state) % 16].clone()) },
+        3 => { let _ = p.items.try_remove(0) },
+        _ => { p.level += 1 },
+    }
+}
+
+fn save(players: Vec<Player>) -> str {
+    let out: str = ""
+    for p in players {
+        let items = std.text.join(p.items, ",")
+        out.push("${p.name} ${p.level} ${p.gold} ${p.x} ${p.y} $items\n")
+    }
+    move out
+}
+
+fn load(text: str) -> Vec<Player> fails { std.Malformed, std.Overflow } {
+    let players: Vec<Player> = []
+    for line in text.lines() {
+        let f = line.split(" ")
+        let items: Vec<str> = if f[5] == "" { [] } else { f[5].split(",") }
+        players.push(Player {
+            name: f[0].clone(), level: std.num.parse_i64(f[1])?,
+            gold: std.num.parse_i64(f[2])?, x: std.num.parse_i64(f[3])?,
+            y: std.num.parse_i64(f[4])?, items: move items,
+        })
+    }
+    move players
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
+    let .Some(arg) = std.sys.Env.arg(0) else { return 1 }
+    let n = std.num.parse_u64(arg) ?? 0
+    let state = 0u64
+    let players: Vec<Player> = []
+    for _ in 0..n {
+        let name: str = ""
+        let length = 3 + next(mut state) % 8
+        for _ in 0..length {
+            let i = next(mut state) % 26
+            name.push("abcdefghijklmnopqrstuvwxyz"[i..i + 1])
+        }
+        players.push(Player { name: move name, level: 1, gold: 100, x: 0, y: 0, items: [] })
+    }
+    let text = save(players)
+    for _ in 0..20 {
+        players = load(text) catch {
+            std.Malformed { .. } | std.Overflow { .. } => return 1
+        }
+        for _ in 0..n {
+            let i = next(mut state) % n
+            change(mut players[i], mut state)
+        }
+        text = save(players)
+    }
+    let h = hash(14695981039346656037, text)
+    std.sys.Stdio.write_out("bytes ${text.len()}\nhash $h\n") ?? ()
+    0
+}

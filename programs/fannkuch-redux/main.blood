@@ -1,0 +1,48 @@
+// Fannkuch-redux: count the flips of every permutation's front until 0 comes first.
+namespace bench
+
+priv fn flips(mut perm: [u64], order: [u64]) -> i64 {
+    for i: u64 in 0..order.len() { perm[i] = order[i] }
+    let count = 0i64
+    while perm[0] != 0 {
+        let last = perm[0]
+        for i: u64 in 0..(last + 1) / 2 {
+            let tmp = perm[i]
+            perm[i] = perm[last - i]
+            perm[last - i] = tmp
+        }
+        count += 1
+    }
+    count
+}
+
+priv fn next_permutation(mut order: [u64], mut turns: [u64]) -> bool {
+    for i: u64 in 1..order.len() {
+        let first = order[0]
+        for j: u64 in 0..i { order[j] = order[j + 1] }
+        order[i] = first
+        turns[i] += 1
+        if turns[i] <= i { return true }
+        turns[i] = 0
+    }
+    false
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "") ?? 0
+    let order = Vec.new<u64>()
+    for i: u64 in 0..n { order.push(i) }
+    let turns = Vec.filled<u64>(n, 0)
+    let perm = Vec.filled<u64>(n, 0)
+    let checksum = 0i64
+    let most = 0i64
+    let sign = 1i64
+    loop {
+        let count = flips(mut perm, order)
+        checksum += sign * count
+        most = std.num.max(most, count)
+        sign = -sign
+        if !next_permutation(mut order, mut turns) { break }
+    }
+    std.sys.Stdio.write_out("$checksum\nPfannkuchen($n) = $most\n")?
+}

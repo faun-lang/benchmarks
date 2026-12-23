@@ -1,0 +1,44 @@
+// Quicksort: sort random numbers in place by recursive quicksort.
+namespace bench
+
+@overflow(wrap)
+fn next(x: u64) -> u64 { x * 6364136223846793005 + 1442695040888963407 }
+
+fn sort(mut nums: Vec<u64>, lo: u64, hi: u64) {
+    if lo >= hi { return }
+    let pivot = nums[(lo + hi) / 2]
+    let i = lo
+    let j = hi
+    loop {
+        while nums[i] < pivot { i += 1 }
+        while nums[j] > pivot { j -= 1 }
+        if i >= j { break }
+        nums.swap(i, j)
+        i += 1
+        j -= 1
+    }
+    sort(mut nums, lo, j)
+    sort(mut nums, j + 1, hi)
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "1") ?? 1
+        let nums = Vec.with_capacity<u64>(n)
+        let seed = 0u64
+        for i in 0..n {
+            seed = next(seed)
+            nums.push(seed)
+        }
+        sort(mut nums, 0, n - 1)
+        for i in 1..n {
+            if nums[i] < nums[i - 1] {
+                std.sys.Stdio.write_out("not sorted\n") catch { std.sys.IoError { .. } => return 1 }
+                return 1
+            }
+        }
+        let out = "${nums[0]} ${nums[n / 2]} ${nums[n - 1]}\n"
+        std.sys.Stdio.write_out(out) catch { std.sys.IoError { .. } => return 1 }
+        0
+    }
+}

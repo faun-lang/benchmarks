@@ -1,0 +1,139 @@
+// Json: parse a JSON document again and again into a tree of values.
+namespace bench
+
+enum Value {
+    Null,
+    Bool(bool),
+    Number(i64),
+    Text(str),
+    Array(Vec<Value>),
+    Object(Vec<Member>),
+}
+struct Member { name: str, value: Value }
+struct Parser { text: str, at: u64 }
+@derive(Copy)
+struct Invalid {}
+
+fn peek(mut p: Parser) -> u8 {
+    while p.at < p.text.len() {
+        let c = p.text.byte(p.at)
+        if c != 32 && c != 9 && c != 10 && c != 13 { return c }
+        p.at += 1
+    }
+    0
+}
+
+fn accept(mut p: Parser, c: u8) -> bool {
+    if peek(mut p) != c { return false }
+    p.at += 1
+    true
+}
+
+fn literal(mut p: Parser, word: str, move value: Value) -> Value fails { Invalid } {
+    for i in 0..word.len() {
+        if p.at == p.text.len() || p.text.byte(p.at) != word.byte(i) { fail Invalid {} }
+        p.at += 1
+    }
+    move value
+}
+
+fn string(mut p: Parser) -> str fails { Invalid } {
+    if !accept(mut p, 34) { fail Invalid {} }
+    let first = p.at
+    while p.at < p.text.len() && p.text.byte(p.at) != 34 { p.at += 1 }
+    if p.at == p.text.len() { fail Invalid {} }
+    p.at += 1
+    p.text[first..p.at - 1].clone()
+}
+
+fn array(mut p: Parser) -> Value fails { Invalid } {
+    p.at += 1
+    let items: Vec<Value> = []
+    if peek(mut p) != 93 {
+        loop {
+            items.push(parse(mut p)?)
+            if !accept(mut p, 44) { break }
+        }
+    }
+    if !accept(mut p, 93) { fail Invalid {} }
+    .Array(move items)
+}
+
+fn object(mut p: Parser) -> Value fails { Invalid } {
+    p.at += 1
+    let items: Vec<Member> = []
+    if peek(mut p) != 125 {
+        loop {
+            let name = string(mut p)?
+            if !accept(mut p, 58) { fail Invalid {} }
+            items.push(Member { name: move name, value: parse(mut p)? })
+            if !accept(mut p, 44) { break }
+        }
+    }
+    if !accept(mut p, 125) { fail Invalid {} }
+    .Object(move items)
+}
+
+fn number(mut p: Parser) -> Value fails { Invalid } {
+    let first = p.at
+    if p.at < p.text.len() && p.text.byte(p.at) == 45 { p.at += 1 }
+    while p.at < p.text.len() {
+        let c = p.text.byte(p.at)
+        if c < 48 || c > 57 { break }
+        p.at += 1
+    }
+    let n = std.num.parse_i64(p.text[first..p.at]) catch {
+        std.Malformed { .. } | std.Overflow { .. } => fail Invalid {}
+    }
+    .Number(n)
+}
+
+fn parse(mut p: Parser) -> Value fails { Invalid } {
+    match peek(mut p) {
+        110 => literal(mut p, "null", .Null)?,
+        116 => literal(mut p, "true", .Bool(true))?,
+        102 => literal(mut p, "false", .Bool(false))?,
+        34 => .Text(string(mut p)?),
+        91 => array(mut p)?,
+        123 => object(mut p)?,
+        _ => number(mut p)?,
+    }
+}
+
+@derive(Copy)
+struct Totals { values: u64, bytes: u64, sum: i64 }
+
+fn add(mut t: Totals, value: Value) {
+    t.values += 1
+    match value {
+        .Null | .Bool(_) => {},
+        .Text(s) => { t.bytes += s.len() },
+        .Number(n) => { t.sum += n },
+        .Array(items) => { for item in items { add(mut t, item) } },
+        .Object(items) => {
+            for item in items {
+                t.bytes += item.name.len()
+                add(mut t, item.value)
+            }
+        },
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let bytes = std.bytes.Bytes.new()
+        while (std.sys.Stdio.read_in(mut bytes) catch { std.sys.IoError { .. } => return 1 }) > 0 {}
+        let input = bytes.to_str() catch { std.Malformed { .. } => return 1 }
+        let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "1") ?? 1
+        let totals = Totals { values: 0, bytes: 0, sum: 0 }
+        for run in 0..n {
+            let parser = Parser { text: "[$run,$input]", at: 0 }
+            let value = parse(mut parser) catch { Invalid {} => return 1 }
+            if peek(mut parser) != 0 { return 1 }
+            add(mut totals, value)
+        }
+        let out = "${totals.values} ${totals.bytes} ${totals.sum}\n"
+        std.sys.Stdio.write_out(out) catch { std.sys.IoError { .. } => return 1 }
+        0
+    }
+}

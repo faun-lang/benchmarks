@@ -1,0 +1,40 @@
+// Reverse-complement: write each DNA record as its strand's other half, back to front.
+namespace bench
+
+priv fn write_reversed(bases: [u8], table: [u8]) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let out = std.bytes.Bytes.new()
+    for i: u64 in 0..bases.len() {
+        let base = bases[bases.len() - 1 - i]
+        out.push_byte(table[base.to_u64()])
+        if i % 60 == 59 { out.push_byte(10) }
+    }
+    if bases.len() % 60 != 0 { out.push_byte(10) }
+    std.sys.Stdio.write_out(out)?
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let input = std.bytes.Bytes.new()
+    while std.sys.Stdio.read_in(mut input)? > 0 {}
+    let text = input.to_str()?
+    let codes = "ACGTUMRWSYKVHDBN"
+    let other = "TGCAAKYWSRMBDHVN"
+    let table = Vec.new<u8>()
+    for i: u64 in 0..256 { table.push(i.to_u8()) }
+    for i: u64 in 0..codes.len() {
+        let code = codes.byte(i).to_u64()
+        table[code] = other.byte(i)
+        table[code + 32] = other.byte(i)
+    }
+
+    let bases = std.bytes.Bytes.new()
+    for line in text.lines_views() {
+        if line.starts_with(">") {
+            write_reversed(bases, table)?
+            bases.clear()
+            std.sys.Stdio.write_out("$line\n")?
+        } else {
+            bases.push_str(line)
+        }
+    }
+    write_reversed(bases, table)?
+}

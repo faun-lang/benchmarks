@@ -4,7 +4,7 @@ The author of one of the languages runs this. The [programs](programs), the harn
 
 ## Programs
 
-- The same algorithm and the same work in every language, checked to print the same output.
+- The same algorithm and the same work in every language, checked against the committed output at the check size. Before timing, the selected programs must also agree with the baseline at the measured size, even when measuring just one other language.
 - Written as someone who knows the language would from its documentation, warnings and linter, without a profiler. [STYLE.md](STYLE.md) has the rules.
 - One thread, the standard library alone, and no intrinsics, `unsafe` or compiler hints.
 - Inputs come from fixed seeds, by [`inputs.py`](inputs.py) and [fasta](programs/fasta).
@@ -36,6 +36,6 @@ The author of one of the languages runs this. The [programs](programs), the harn
 
 ## Quiet
 
-- Languages take turns, each warmed up first, and only while the rest of the machine is idle. A sample that other work disturbs is taken again. [`quiet.py`](quiet.py) has the limits.
+- Languages take turns in opposite orders on alternate rounds, each warmed up first, and only while the rest of the machine is idle. A sample that other work disturbs is taken again. [`quiet.py`](quiet.py) has the limits.
 - A sample is used again until its source, compiler, command, input or machine changes.
 - CI checks every program's output, and times nothing.

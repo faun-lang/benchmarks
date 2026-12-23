@@ -1,0 +1,65 @@
+// Particles: drop particles under gravity, bouncing each off the floor.
+namespace bench
+
+const STEPS: u64 = 1000
+
+@derive(Copy)
+struct Particle {
+    x: f64,
+    y: f64,
+    z: f64,
+    vx: f64,
+    vy: f64,
+    vz: f64,
+}
+
+@overflow(wrap)
+priv fn next(mut state: u64) -> u64 {
+    state += 0x9e3779b97f4a7c15
+    let z = state
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+priv fn speed(bits: u64) -> f64 {
+    ((bits & 255).to_f64() - 128.0) / 16.0
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "") ?? 0
+    let state = 42u64
+    let particles = Vec.new<Particle>()
+    for _i: u64 in 0..n {
+        let r = next(mut state)
+        particles.push(Particle {
+            x: (r & 1023).to_f64(),
+            y: ((r >> 10) & 1023).to_f64(),
+            z: ((r >> 20) & 1023).to_f64(),
+            vx: speed(r >> 30),
+            vy: speed(r >> 38),
+            vz: speed(r >> 46),
+        })
+    }
+
+    for _i: u64 in 0..STEPS {
+        for p in mut particles {
+            p.vy -= 0.0625
+            p.x += p.vx
+            p.y += p.vy
+            p.z += p.vz
+            if p.y < 0.0 {
+                p.y = -p.y
+                p.vy = -p.vy
+            }
+        }
+    }
+
+    let places = 0i64
+    let speeds = 0i64
+    for p in particles {
+        places += (p.x * 16.0).to_i64() + (p.y * 16.0).to_i64() + (p.z * 16.0).to_i64()
+        speeds += (p.vx * 16.0).to_i64() + (p.vy * 16.0).to_i64() + (p.vz * 16.0).to_i64()
+    }
+    std.sys.Stdio.write_out("$places $speeds\n")?
+}

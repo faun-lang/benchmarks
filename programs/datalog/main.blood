@@ -1,0 +1,59 @@
+// Datalog: compute the transitive closure of a random graph by semi-naive evaluation.
+namespace bench
+
+@overflow(wrap)
+fn random(mut seed: u64) -> u64 {
+    seed += 0x9e3779b97f4a7c15
+    let z = seed
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+@derive(Copy)
+struct Pair { x: u32, y: u32 }
+
+@overflow(wrap)
+fn add(mut paths: Set<u64>, mut delta: Vec<Pair>, mut checksum: u64, x: u32, y: u32) {
+    if paths.insert((x.to_u64() << 32) | y.to_u64()) {
+        delta.push(Pair { x, y })
+        checksum += x.to_u64() * y.to_u64()
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "1") ?? 1
+        let seed = 0u64
+        let edges = Map.new<u32, Vec<u32>>()
+        let paths = Set.new<u64>()
+        let delta: Vec<Pair> = []
+        let checksum = 0u64
+        for i in 0..n {
+            let x = i.to_u32()
+            let start = i / 64 * 64
+            let size = std.num.min(n - start, 64)
+            let count = random(mut seed) % 3 + 1
+            for j in 0..count {
+                let y = (start + random(mut seed) % size).to_u32()
+                edges.push_entry(x, y)
+                add(mut paths, mut delta, mut checksum, x, y)
+            }
+        }
+        let rounds = 0u64
+        while !delta.is_empty() {
+            rounds += 1
+            let fresh: Vec<Pair> = []
+            for pair in delta {
+                let .Some(neighbors) = edges.get_view(pair.y) else { return 1 }
+                for z in neighbors.view_of() {
+                    add(mut paths, mut fresh, mut checksum, pair.x, z)
+                }
+            }
+            delta = move fresh
+        }
+        let out = "${paths.len()} $rounds $checksum\n"
+        std.sys.Stdio.write_out(out) catch { std.sys.IoError { .. } => return 1 }
+        0
+    }
+}

@@ -1,0 +1,36 @@
+// Edit distance: how many letters to change to turn one word into another.
+namespace bench
+
+fn distance(a: str, b: str) -> u64 {
+    let row: Vec<u64> = []
+    for j in 0..=b.len() { row.push(j) }
+    for i in 0..a.len() {
+        let corner = row[0]
+        row[0] += 1
+        for j in 0..b.len() {
+            let cost = corner + (if a.byte(i) == b.byte(j) { 0u64 } else { 1u64 })
+            corner = row[j + 1]
+            row[j + 1] = std.num.min(cost, std.num.min(row[j], corner) + 1)
+        }
+    }
+    row[b.len()]
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let bytes = std.bytes.Bytes.new()
+        while (std.sys.Stdio.read_in(mut bytes) catch { std.sys.IoError { .. } => return 1 }) > 0 {}
+        let input = bytes.to_str() catch { std.Malformed { .. } => return 1 }
+        let out: str = ""
+        for line in input.lines() {
+            let words = line.split(" ")
+            if words.len() == 2 {
+                out.push("$line ${distance(words[0], words[1])}\n")
+            } else {
+                out.push("not two words\n")
+            }
+        }
+        std.sys.Stdio.write_out(out) catch { std.sys.IoError { .. } => return 1 }
+        0
+    }
+}

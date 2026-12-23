@@ -1,0 +1,63 @@
+// Union-find: Kruskal's minimum spanning forest of a random graph, joined by union-find.
+namespace bench
+
+@overflow(wrap)
+fn random(mut seed: u64) -> u64 {
+    seed += 0x9e3779b97f4a7c15
+    let z = seed
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+@derive(Copy)
+struct Edge { a: u64, b: u64, weight: u64 }
+
+fn find(mut parent: Vec<u64>, vertex: u64) -> u64 {
+    let x = vertex
+    while parent[x] != x {
+        parent[x] = parent[parent[x]]
+        x = parent[x]
+    }
+    x
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "1") ?? 1
+        let seed = 0u64
+        let edges = Vec.with_capacity<Edge>(4 * n)
+        for i in 0..4 * n {
+            let a = random(mut seed) % n
+            let b = random(mut seed) % n
+            let weight = random(mut seed) % 1000000
+            edges.push(Edge { a, b, weight })
+        }
+        edges.sort_by { (a: Edge, b: Edge) -> Ordering => a.weight.cmp(b.weight) }
+        let parent: Vec<u64> = []
+        let size: Vec<u64> = []
+        for i in 0..n {
+            parent.push(i)
+            size.push(1)
+        }
+        let joined = 0u64
+        let total = 0u64
+        for edge in edges {
+            let a = find(mut parent, edge.a)
+            let b = find(mut parent, edge.b)
+            if a == b { continue }
+            if size[a] < size[b] {
+                let old = a
+                a = b
+                b = old
+            }
+            parent[b] = a
+            size[a] += size[b]
+            total += edge.weight
+            joined += 1
+        }
+        let out = "$total $joined ${n - joined}\n"
+        std.sys.Stdio.write_out(out) catch { std.sys.IoError { .. } => return 1 }
+        0
+    }
+}

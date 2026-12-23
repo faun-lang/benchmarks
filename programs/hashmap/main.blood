@@ -1,0 +1,65 @@
+// Hashmap: insert, delete and look up keys with open addressing and linear probing.
+namespace bench
+
+@derive(Copy)
+enum Slot { Empty, Full { key: u64, value: u64 }, Deleted }
+struct Table { slots: Vec<Slot>, used: u64 }
+
+@overflow(wrap)
+fn mix(key: u64) -> u64 {
+    let a = (key ^ (key >> 30)) * 0xbf58476d1ce4e5b9
+    let b = (a ^ (a >> 27)) * 0x94d049bb133111eb
+    b ^ (b >> 31)
+}
+
+fn Table.new(capacity: u64) -> Table {
+    Table { slots: Vec.filled<Slot>(capacity, .Empty), used: 0 }
+}
+
+fn Table.probe(t: Table, key: u64) -> u64 {
+    let mask = t.slots.len() - 1
+    let i = mix(key) & mask
+    while true {
+        match t.slots[i] {
+            .Empty => return i,
+            .Full { key: k, .. } if k == key => return i,
+            _ => i = (i + 1) & mask,
+        }
+    }
+    i
+}
+
+fn Table.put(mut t: Table, key: u64, value: u64) {
+    if t.used * 10 >= t.slots.len() * 7 {
+        let bigger = Table.new(2 * t.slots.len())
+        for slot in t.slots {
+            if slot is .Full { key: k, value: v } { bigger.put(k, v) }
+        }
+        t = move bigger
+    }
+    let i = t.probe(key)
+    if t.slots[i] is .Empty { t.used += 1 }
+    t.slots[i] = .Full { key, value }
+}
+
+pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "1000") ?? 1000
+    let t = Table.new(16)
+    for key in 0..n { t.put(key, key * 2) }
+    let even = 0u64
+    while even < n {
+        let i = t.probe(even)
+        if t.slots[i] is .Full { .. } { t.slots[i] = .Deleted }
+        even += 2
+    }
+    for key in n..n + n / 2 { t.put(key, key * 2) }
+    let found = 0u64
+    let sum = 0u64
+    for key in 0..n + n / 2 {
+        if t.slots[t.probe(key)] is .Full { value, .. } {
+            found += 1
+            sum += value
+        }
+    }
+    std.sys.Stdio.write_out("$found $sum\n")?
+}

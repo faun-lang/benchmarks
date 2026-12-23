@@ -1,0 +1,61 @@
+// Generic numbers: one polynomial evaluator used with integers, doubles and integers modulo a prime.
+namespace bench
+
+@overflow(wrap)
+fn random(mut seed: u64) -> u64 {
+    seed += 0x9e3779b97f4a7c15
+    let z = seed
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+const PRIME: u64 = 1000000007
+@derive(Copy)
+struct Mod { v: u64 }
+
+@overflow(wrap)
+fn add(a: u64, b: u64) -> u64 { a + b }
+@overflow(wrap)
+fn mul(a: u64, b: u64) -> u64 { a * b }
+
+fn horner<T: std.Copy>(coeffs: Vec<T>, x: T, zero: T, plus: (T, T) -> T, times: (T, T) -> T) -> T {
+    let p = zero.clone()
+    let j = coeffs.len()
+    while j > 0 {
+        j -= 1
+        p = plus(times(p, x), coeffs[j])
+    }
+    move p
+}
+
+fn evaluate<T: std.Copy>(n: u64, zero: T, convert: u64 -> T,
+                          plus: (T, T) -> T, times: (T, T) -> T) -> T {
+    let seed = 0u64
+    let coeffs: Vec<T> = []
+    let points = Vec.with_capacity<T>(n)
+    for i in 0..64 { coeffs.push(convert(random(mut seed))) }
+    for i in 0..n { points.push(convert(random(mut seed))) }
+    let sum = zero.clone()
+    for x in points { sum = plus(sum, horner(coeffs, x, zero, plus, times)) }
+    move sum
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "1") ?? 1
+        let integers = evaluate(n, 0u64, { x => x }, { a, b => add(a, b) }, { a, b => mul(a, b) })
+        let doubles = evaluate(n, 0.0,
+            { x => (x >> 11).to_f64() / 9007199254740992.0 * 2.0 - 1.0 },
+            { a, b => a + b }, { a, b => a * b })
+        let modular = evaluate(n, Mod { v: 0 },
+            { x => Mod { v: x % PRIME } },
+            { a, b => Mod { v: (a.v + b.v) % PRIME } },
+            { a, b => Mod { v: a.v * b.v % PRIME } })
+        let out = "integers $integers\ndoubles "
+        out.push_f64(doubles, 9)
+        out.push("\nmodular ${modular.v}\n")
+        std.sys.Stdio.write_out(out) catch { std.sys.IoError { .. } => return 1 }
+        0
+    }
+}

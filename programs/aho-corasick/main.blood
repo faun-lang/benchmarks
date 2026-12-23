@@ -1,0 +1,91 @@
+// Aho-Corasick: find every occurrence of many generated patterns in a generated text with one automaton.
+namespace bench
+
+@overflow(wrap)
+fn random(mut seed: u64) -> u64 {
+    seed += 0x9e3779b97f4a7c15
+    let z = seed
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+struct Node { next: [u64; 8], fallback: u64, outputs: u64, visits: u64 }
+
+fn empty() -> Node {
+    Node { next: [0u64; 8], fallback: 0, outputs: 0, visits: 0 }
+}
+
+@overflow(wrap)
+fn update(sum: u64, count: u64) -> u64 { sum * 31 + count }
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "1") ?? 1
+        let seed = 0u64
+        let nodes: Vec<Node> = [empty()]
+        let ends = Vec.with_capacity<u64>(2000)
+        for i in 0..2000 {
+            let length = 4 + random(mut seed) % 8
+            let node = 0u64
+            for j in 0..length {
+                let letter = random(mut seed) % 8
+                if nodes[node].next[letter] == 0 {
+                    let child = nodes.len()
+                    nodes.push(empty())
+                    nodes[node].next[letter] = child
+                }
+                node = nodes[node].next[letter]
+            }
+            ends.push(node)
+            nodes[node].outputs += 1
+        }
+
+        // A node's fallback transitions are ready before we reach its children.
+        let queue: Vec<u64> = []
+        for child in nodes[0].next {
+            if child != 0 { queue.push(child) }
+        }
+        let head = 0u64
+        while head < queue.len() {
+            let node = queue[head]
+            head += 1
+            let fallback = nodes[node].fallback
+            nodes[node].outputs += nodes[fallback].outputs
+            for c in 0u64..8 {
+                let target = nodes[fallback].next[c]
+                let child = nodes[node].next[c]
+                if child == 0 {
+                    nodes[node].next[c] = target
+                } else {
+                    nodes[child].fallback = target
+                    queue.push(child)
+                }
+            }
+        }
+        let text = Vec.with_capacity<u8>(n + 8)
+        while text.len() < n {
+            let r = random(mut seed)
+            for i in 0u64..8 { text.push(((r >> (i * 8)) & 7).to_u8()) }
+        }
+        text.truncate(n)
+        let matches = 0u64
+        let state = 0u64
+        for c in text {
+            state = nodes[state].next[c.to_u64()]
+            matches += nodes[state].outputs
+            nodes[state].visits += 1
+        }
+        while head > 0 {
+            head -= 1
+            let node = queue[head]
+            let fallback = nodes[node].fallback
+            nodes[fallback].visits += nodes[node].visits
+        }
+        let checksum = 0u64
+        for node in ends { checksum = update(checksum, nodes[node].visits) }
+        let out = "$matches\n$checksum\n"
+        std.sys.Stdio.write_out(out) catch { std.sys.IoError { .. } => return 1 }
+        0
+    }
+}

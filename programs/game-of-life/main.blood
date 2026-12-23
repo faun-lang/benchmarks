@@ -1,0 +1,45 @@
+// Game of Life: run a pattern for some generations, and print the last.
+namespace bench
+
+priv fn step(cells: [bool], mut next: [bool], width: u64, height: u64) {
+    for y: u64 in 0..height {
+        for x: u64 in 0..width {
+            let count = 0u64
+            for dy: u64 in 0..3 {
+                for dx: u64 in 0..3 {
+                    if dx == 1 && dy == 1 { continue }
+                    let row = (y + height - 1 + dy) % height
+                    let col = (x + width - 1 + dx) % width
+                    if cells[row * width + col] { count += 1 }
+                }
+            }
+            let i = y * width + x
+            next[i] = count == 3 || (count == 2 && cells[i])
+        }
+    }
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "") ?? 0
+    let input = std.bytes.Bytes.new()
+    while std.sys.Stdio.read_in(mut input)? > 0 {}
+    let text = input.to_str() ?? ""
+    let rows = text.lines_views()
+    let width = rows[0].len()
+    let cells = Vec.new<bool>()
+    for row in rows {
+        for x: u64 in 0..width { cells.push(row.byte(x) == 35) }
+    }
+    let next = cells.clone()
+    for _i: u64 in 0..n {
+        step(cells, mut next, width, rows.len())
+        std.mem.swap(mut cells, mut next)
+    }
+    for y: u64 in 0..rows.len() {
+        let line = ""
+        for x: u64 in 0..width {
+            line.push(if cells[y * width + x] { "#" } else { "." })
+        }
+        std.sys.Stdio.write_out("$line\n")?
+    }
+}

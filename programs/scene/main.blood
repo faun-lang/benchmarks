@@ -1,0 +1,82 @@
+// Scene: move nodes and recompute world transforms from the root.
+namespace bench
+
+@overflow(wrap)
+fn next(mut state: u64) -> u64 {
+    state += 0x9e3779b97f4a7c15
+    let z = state
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+
+@derive(Copy)
+struct Transform { c: f64, s: f64, x: f64, y: f64 }
+
+const IDENTITY: Transform = Transform { c: 1.0, s: 0.0, x: 0.0, y: 0.0 }
+
+fn transform(r: u64) -> Transform {
+    let a = (r % 64).to_f64() - 31.5
+    let b = ((r >> 8) % 64).to_f64() - 31.5
+    let length = (a * a + b * b).sqrt()
+    Transform {
+        c: a / length, s: b / length,
+        x: ((r >> 16) % 64).to_f64() - 32.0,
+        y: ((r >> 24) % 64).to_f64() - 32.0,
+    }
+}
+
+fn compose(p: Transform, l: Transform) -> Transform {
+    Transform {
+        c: p.c * l.c - p.s * l.s, s: p.s * l.c + p.c * l.s,
+        x: p.c * l.x - p.s * l.y + p.x, y: p.s * l.x + p.c * l.y + p.y,
+    }
+}
+
+struct Node { local: Transform, world: Transform, children: Vec<Node> }
+
+fn build(mut state: u64, depth: u64, mut nodes: u64) -> Node {
+    let r = next(mut state)
+    nodes += 1
+    let children: Vec<Node> = []
+    if depth > 0 {
+        let count = 1 + (r >> 32) % 4
+        for _ in 0..count { children.push(build(mut state, depth - 1, mut nodes)) }
+    }
+    Node { local: transform(r), world: IDENTITY, children: move children }
+}
+
+fn shift(mut node: Node, mut state: u64, steps: u64) {
+    if steps == 0 || node.children.len() == 0 {
+        node.local = transform(next(mut state))
+    } else {
+        let i = next(mut state) % node.children.len()
+        shift(mut node.children[i], mut state, steps - 1)
+    }
+}
+
+fn place(mut node: Node, parent: Transform) -> i64 {
+    node.world = compose(parent, node.local)
+    let sum = (node.world.x + node.world.y).to_i64()
+    for child in mut node.children { sum += place(mut child, node.world) }
+    sum
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
+    let .Some(arg) = std.sys.Env.arg(0) else { return 1 }
+    let n = std.num.parse_u64(arg) ?? 0
+    let state = 42u64
+    let nodes = 0u64
+    let root = build(mut state, n, mut nodes)
+    let total = 0i64
+    for _ in 0..100 {
+        for _ in 0..100 {
+            let steps = next(mut state) % (n + 1)
+            shift(mut root, mut state, steps)
+        }
+        total += place(mut root, IDENTITY)
+    }
+    std.sys.Stdio.write_out("$nodes $total\n") ?? ()
+    0
+}

@@ -1,0 +1,45 @@
+// Support tickets: follow assignments and closures and count refusals.
+namespace bench
+
+enum Ticket { Open, Assigned(str), Closed }
+@derive(Copy)
+enum Refusal { AlreadyClosed, NotAssigned, AlreadyAssigned }
+
+fn step(ticket: Ticket, event: Vec<str>) -> Ticket fails { Refusal } {
+    if ticket is .Closed { fail .AlreadyClosed }
+    if event[0] == "close" {
+        if ticket is .Open { fail .NotAssigned }
+        return .Closed
+    }
+    if ticket is .Assigned(owner) {
+        if owner == event[2] { fail .AlreadyAssigned }
+    }
+    .Assigned(event[2].clone())
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    let bytes = std.bytes.Bytes.new()
+    while (std.sys.Stdio.read_in(mut bytes) ?? 0) > 0 {}
+    let input = bytes.into_str() catch { std.Malformed { .. } => return 1 }
+    let tickets: Map<str, Ticket> = Map.new()
+    let already_closed = 0u64
+    let not_assigned = 0u64
+    let already_assigned = 0u64
+    for line in input.lines() {
+        let words = line.split(" ")
+        let current = tickets.get(words[1]) ?? Ticket.Open
+        let next = step(current, words) catch {
+            Refusal.AlreadyClosed => { already_closed += 1; continue },
+            Refusal.NotAssigned => { not_assigned += 1; continue },
+            Refusal.AlreadyAssigned => { already_assigned += 1; continue },
+        }
+        tickets.insert(words[1].clone(), move next)
+    }
+    let closed = 0u64
+    for id in tickets.keys_view() {
+        if tickets.get_view(id) is .Some(.Closed) { closed += 1 }
+    }
+    std.sys.Stdio.write_out("${tickets.len() - closed} assigned, $closed closed\n") ?? ()
+    std.sys.Stdio.write_out("turned down: $already_closed already closed, $not_assigned not assigned, $already_assigned already assigned\n") ?? ()
+    0
+}

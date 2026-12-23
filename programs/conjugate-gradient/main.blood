@@ -1,0 +1,112 @@
+// Conjugate gradient: solve a sparse symmetric system stored in compressed rows.
+namespace bench
+
+@overflow(wrap)
+priv fn next(mut state: u64) -> u64 {
+    state += 0x9e3779b97f4a7c15
+    let z = state
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+priv fn fraction(mut state: u64) -> f64 {
+    (next(mut state) >> 11).to_f64() / 9007199254740992.0
+}
+
+struct Matrix {
+    starts: Vec<u64>,
+    columns: Vec<u64>,
+    values: Vec<f64>,
+}
+
+priv fn generate(n: u64, mut state: u64) -> Matrix {
+    let edges = Vec.new<(u64, u64, f64)>()
+    for _i: u64 in 0..4 * n {
+        let i = next(mut state) % n
+        let j = next(mut state) % n
+        let w = fraction(mut state)
+        if i != j { edges.push((i, j, w)) }
+    }
+
+    let starts = Vec.filled<u64>(n + 1, 1)
+    starts[0] = 0
+    for edge in edges {
+        starts[edge.0 + 1] += 1
+        starts[edge.1 + 1] += 1
+    }
+    let filled = Vec.new<u64>()
+    for i: u64 in 0..n {
+        starts[i + 1] += starts[i]
+        filled.push(starts[i] + 1)
+    }
+    let columns = Vec.filled<u64>(starts[n], 0)
+    let values = Vec.filled<f64>(starts[n], 0.0)
+    for edge in edges {
+        let (i, j, w) = edge
+        columns[filled[i]] = j
+        values[filled[i]] = -w
+        filled[i] += 1
+        columns[filled[j]] = i
+        values[filled[j]] = -w
+        filled[j] += 1
+    }
+    for i: u64 in 0..n {
+        let sum = 0.0f64
+        for k in starts[i] + 1..starts[i + 1] { sum -= values[k] }
+        columns[starts[i]] = i
+        values[starts[i]] = 1.0 + sum
+    }
+    Matrix { starts: move starts, columns: move columns, values: move values }
+}
+
+priv fn multiply(a: Matrix, p: [f64], mut q: [f64]) {
+    for i: u64 in 0..q.len() {
+        let sum = 0.0f64
+        for k in a.starts[i]..a.starts[i + 1] {
+            sum += a.values[k] * p[a.columns[k]]
+        }
+        q[i] = sum
+    }
+}
+
+priv fn dot(u: [f64], v: [f64]) -> f64 {
+    let sum = 0.0f64
+    for i: u64 in 0..u.len() { sum += u[i] * v[i] }
+    sum
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "") ?? 0
+    let state = 0u64
+    let a = generate(n, mut state)
+    let x = Vec.filled<f64>(n, 0.0)
+    let r = Vec.new<f64>()
+    for _i: u64 in 0..n { r.push(fraction(mut state)) }
+    let p = r.clone()
+    let q = Vec.filled<f64>(n, 0.0)
+
+    let rr = dot(r, r)
+    for _i: u64 in 0..20 {
+        multiply(a, p, mut q)
+        let alpha = rr / dot(p, q)
+        for i: u64 in 0..n {
+            x[i] += alpha * p[i]
+            r[i] -= alpha * q[i]
+        }
+        let new_rr = dot(r, r)
+        let beta = new_rr / rr
+        for i: u64 in 0..n {
+            p[i] = r[i] + beta * p[i]
+        }
+        rr = new_rr
+    }
+
+    let sum = 0.0f64
+    for value in x { sum += value }
+    let out = "residual "
+    out.push_f64(rr.sqrt(), 9u8)
+    out.push("\nsum ")
+    out.push_f64(sum, 9u8)
+    std.sys.Stdio.write_out("$out\n")?
+}

@@ -1,0 +1,44 @@
+// Sudoku: try each digit at the first blank and undo failed guesses.
+namespace bench
+
+fn fits(board: [u8], i: u64, digit: u8) -> bool {
+    let row = i / 9
+    let col = i % 9
+    let box_start = row / 3 * 27 + col / 3 * 3
+    for j in 0u64..9 {
+        if board[row * 9 + j] == digit || board[j * 9 + col] == digit ||
+            board[box_start + j / 3 * 9 + j % 3] == digit { return false }
+    }
+    true
+}
+
+fn solve(mut board: Vec<u8>) -> bool {
+    for i in 0..board.len() {
+        if board[i] != '0' { continue }
+        for digit in 49u8..=57u8 {
+            if fits(board, i, digit) {
+                board[i] = digit
+                if solve(mut board) { return true }
+                board[i] = '0'
+            }
+        }
+        return false
+    }
+    true
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    let bytes = std.bytes.Bytes.new()
+    while (std.sys.Stdio.read_in(mut bytes) ?? 0) > 0 {}
+    let input = bytes.into_str() catch { std.Malformed { .. } => return 1 }
+    for line in input.lines() {
+        let board = std.bytes.of_str(line)
+        if solve(mut board) {
+            let solved = board.to_str() ?? ""
+            std.sys.Stdio.write_out("$solved\n") ?? ()
+        } else {
+            std.sys.Stdio.write_out("no solution\n") ?? ()
+        }
+    }
+    0
+}

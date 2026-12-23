@@ -1,0 +1,35 @@
+// Matmul: multiply two n-by-n matrices of doubles by the plain triple loop.
+namespace bench
+
+priv fn generate(n: u64) -> Vec<f64> {
+    let scale = 1.0 / n.to_f64() / n.to_f64()
+    let a = Vec.filled<f64>(n * n, 0.0)
+    for i: u64 in 0..n {
+        for j: u64 in 0..n {
+            a[i * n + j] = scale * (i.to_f64() - j.to_f64()) * (i + j).to_f64()
+        }
+    }
+    move a
+}
+
+priv fn multiply(n: u64, a: [f64], b: [f64]) -> Vec<f64> {
+    let c = Vec.filled<f64>(n * n, 0.0)
+    for i: u64 in 0..n {
+        for k: u64 in 0..n {
+            for j: u64 in 0..n {
+                c[i * n + j] += a[i * n + k] * b[k * n + j]
+            }
+        }
+    }
+    move c
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "") ?? 0
+    let a = generate(n)
+    let b = generate(n)
+    let c = multiply(n, a, b)
+    let out = ""
+    out.push_f64(c[n / 2 * n + n / 2], 6u8)
+    std.sys.Stdio.write_out("$out\n")?
+}

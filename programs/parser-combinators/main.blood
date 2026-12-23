@@ -1,0 +1,173 @@
+// Parser combinators: evaluate lines of arithmetic with local bindings.
+namespace bench
+
+struct Binding { name: str, value: i64 }
+struct Input { text: str, at: u64, bindings: Vec<Binding> }
+
+fn Input.skip(mut p: Input) {
+    while p.at < p.text.len() && p.text.byte(p.at) == ' ' { p.at += 1 }
+}
+
+fn Input.reset(mut p: Input, at: u64, bound: u64) {
+    p.at = at
+    p.bindings.truncate(bound)
+}
+
+fn token(mut p: Input, word: str) -> Option<()> {
+    p.skip()
+    if !p.text[p.at..].starts_with(word) { return .None }
+    p.at += word.len()
+    .Some(())
+}
+
+fn span(mut p: Input, accepts: u8 -> bool) -> Option<str> {
+    p.skip()
+    let start = p.at
+    while p.at < p.text.len() && accepts(p.text.byte(p.at)) { p.at += 1 }
+    if start == p.at { return .None }
+    .Some(p.text[start..p.at].clone())
+}
+
+fn number(mut p: Input) -> Option<i64> {
+    let digits = span(mut p) { c => c >= '0' && c <= '9' }
+    let .Some(s) = digits else { return .None }
+    let n = std.num.parse_i64(s) catch { std.Malformed { .. } | std.Overflow { .. } => return .None }
+    .Some(n)
+}
+
+fn name(mut p: Input) -> Option<str> {
+    span(mut p) { c => c >= 'a' && c <= 'z' }
+}
+
+fn variable(mut p: Input) -> Option<i64> {
+    let .Some(s) = name(mut p) else { return .None }
+    let i = p.bindings.len()
+    while i > 0 {
+        i -= 1
+        if p.bindings[i].name == s { return .Some(p.bindings[i].value) }
+    }
+    .None
+}
+
+// Combinators take their parsers as arguments and run them on the input.
+fn left<A, B>(mut p: Input, a: (mut Input) -> Option<A>, b: (mut Input) -> Option<B>) -> Option<A> {
+    let x = a(mut p)
+    if x is .None || b(mut p) is .None { return .None }
+    move x
+}
+
+fn right<A, B>(mut p: Input, a: (mut Input) -> Option<A>, b: (mut Input) -> Option<B>) -> Option<B> {
+    if a(mut p) is .None { return .None }
+    b(mut p)
+}
+
+fn both<A, B>(mut p: Input, a: (mut Input) -> Option<A>, b: (mut Input) -> Option<B>) -> Option<(A, B)> {
+    let .Some(x) = a(mut p) else { return .None }
+    let .Some(y) = b(mut p) else { return .None }
+    .Some((move x, move y))
+}
+
+fn choice<T>(mut p: Input, a: (mut Input) -> Option<T>, b: (mut Input) -> Option<T>) -> Option<T> {
+    let at = p.at
+    let bound = p.bindings.len()
+    let x = a(mut p)
+    if x is .Some(_) { return move x }
+    p.reset(at, bound)
+    b(mut p)
+}
+
+fn many<T>(mut p: Input, parse: (mut Input) -> Option<T>) -> Option<Vec<T>> {
+    let items = Vec.new<T>()
+    while true {
+        let at = p.at
+        let bound = p.bindings.len()
+        let .Some(x) = parse(mut p) else {
+            p.reset(at, bound)
+            break
+        }
+        items.push(move x)
+    }
+    .Some(move items)
+}
+
+fn map<A, B>(mut p: Input, parse: (mut Input) -> Option<A>, f: A -> B) -> Option<B> {
+    let .Some(x) = parse(mut p) else { return .None }
+    .Some(f(x))
+}
+
+@derive(Copy)
+enum Operation { Add, Subtract, Multiply }
+
+@overflow(wrap)
+fn apply(op: Operation, a: i64, b: i64) -> i64 {
+    match op { .Add => a + b, .Subtract => a - b, .Multiply => a * b }
+}
+
+fn chain(mut p: Input, operand: (mut Input) -> Option<i64>, operator: (mut Input) -> Option<Operation>) -> Option<i64> {
+    let .Some(value) = operand(mut p) else { return .None }
+    while true {
+        let at = p.at
+        let bound = p.bindings.len()
+        let .Some(pair) = both(mut p, operator, operand) else {
+            p.reset(at, bound)
+            break
+        }
+        value = apply(pair.0, value, pair.1)
+    }
+    .Some(value)
+}
+
+fn plus(mut p: Input) -> Option<()> { token(mut p, "+") }
+fn minus(mut p: Input) -> Option<()> { token(mut p, "-") }
+fn times(mut p: Input) -> Option<()> { token(mut p, "*") }
+fn open(mut p: Input) -> Option<()> { token(mut p, "(") }
+fn close(mut p: Input) -> Option<()> { token(mut p, ")") }
+fn adding(mut p: Input) -> Option<Operation> { map(mut p, plus) { _ => Operation.Add } }
+fn subtracting(mut p: Input) -> Option<Operation> { map(mut p, minus) { _ => Operation.Subtract } }
+fn additive(mut p: Input) -> Option<Operation> { choice(mut p, adding, subtracting) }
+fn multiply(mut p: Input) -> Option<Operation> { map(mut p, times) { _ => Operation.Multiply } }
+
+fn expression(mut p: Input) -> Option<i64> { chain(mut p, term, additive) }
+fn term(mut p: Input) -> Option<i64> { chain(mut p, factor, multiply) }
+fn closed(mut p: Input) -> Option<i64> { left(mut p, expression, close) }
+fn parenthesized(mut p: Input) -> Option<i64> { right(mut p, open, closed) }
+fn named_or_nested(mut p: Input) -> Option<i64> { choice(mut p, variable, parenthesized) }
+fn factor(mut p: Input) -> Option<i64> { choice(mut p, number, named_or_nested) }
+
+fn keyword(mut p: Input) -> Option<()> { token(mut p, "let") }
+fn equals(mut p: Input) -> Option<()> { token(mut p, "=") }
+fn semicolon(mut p: Input) -> Option<()> { token(mut p, ";") }
+fn bound_name(mut p: Input) -> Option<str> { right(mut p, keyword, name) }
+fn terminated(mut p: Input) -> Option<i64> { left(mut p, expression, semicolon) }
+fn bound_value(mut p: Input) -> Option<i64> { right(mut p, equals, terminated) }
+
+fn definition(mut p: Input) -> Option<i64> {
+    let .Some(pair) = both(mut p, bound_name, bound_value) else { return .None }
+    let (key, value) = move pair
+    p.bindings.push(Binding { name: move key, value })
+    .Some(value)
+}
+
+fn definitions(mut p: Input) -> Option<Vec<i64>> { many(mut p, definition) }
+
+@overflow(wrap)
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let bytes = std.bytes.Bytes.new()
+    while std.sys.Stdio.read_in(mut bytes)? > 0 {}
+    let input = bytes.into_str()?
+    let lines = 0u64
+    let wrong = 0u64
+    let total = 0i64
+    for line in input.lines() {
+        lines += 1
+        let p = Input { text: line.clone(), at: 0, bindings: [] }
+        let result = right(mut p, definitions, expression)
+        p.skip()
+        if result is .Some(x) && p.at == p.text.len() {
+            total += x
+        } else {
+            wrong += 1
+        }
+    }
+    std.sys.Stdio.write_out("lines $lines\nwrong $wrong\ntotal $total\n")?
+}

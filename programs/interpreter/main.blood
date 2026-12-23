@@ -1,0 +1,112 @@
+// Interpreter: read Lisp definitions and evaluate the last one.
+namespace bench
+
+enum Expr {
+    Number(u64),
+    Parameter(u64),
+    Branch { condition: Expr, yes: Expr, no: Expr },
+    Binary { op: str, left: Expr, right: Expr },
+    Call { index: u64, args: Vec<Expr> },
+}
+
+struct Parser {
+    tokens: Vec<str>,
+    at: u64,
+    functions: Map<str, u64>,
+    params: Map<str, u64>,
+}
+
+fn Parser.next(mut p: Parser) -> str {
+    let token = p.tokens[p.at].clone()
+    p.at += 1
+    token
+}
+
+fn Parser.expr(mut p: Parser) -> Expr {
+    let token = p.next()
+    if token != "(" {
+        if p.params.lookup(token) is .Some(i) { return .Parameter(i) }
+        return .Number(std.num.parse_u64(token) ?? 0)
+    }
+    let op = p.next()
+    let result: Expr = if op == "if" {
+        let condition = p.expr()
+        let yes = p.expr()
+        .Branch { condition: move condition, yes: move yes, no: p.expr() }
+    } else if p.functions.lookup(op) is .Some(i) {
+        let args: Vec<Expr> = []
+        while p.tokens[p.at] != ")" { args.push(p.expr()) }
+        .Call { index: i, args: move args }
+    } else {
+        let left = p.expr()
+        .Binary { op: move op, left: move left, right: p.expr() }
+    }
+    assert p.next() == ")"
+    move result
+}
+
+@overflow(wrap)
+fn eval(e: Expr, functions: Vec<Expr>, params: Vec<u64>) -> u64 {
+    match e {
+        .Number(x) => x,
+        .Parameter(i) => params[i],
+        .Branch { condition, yes, no } => {
+            if eval(condition, functions, params) == 0 { eval(no, functions, params) }
+            else { eval(yes, functions, params) }
+        },
+        .Binary { op, left, right } => {
+            let a = eval(left, functions, params)
+            let b = eval(right, functions, params)
+            if op == "+" { a + b }
+            else if op == "-" { a - b }
+            else if op == "*" { a * b }
+            else if op == "%" { a % b }
+            else if a < b { 1 } else { 0 }
+        },
+        .Call { index, args } => {
+            let values: Vec<u64> = []
+            for arg in args { values.push(eval(arg, functions, params)) }
+            eval(functions[index], functions, values)
+        },
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
+    let .Some(arg) = std.sys.Env.arg(0) else { return 1 }
+    let n = std.num.parse_u64(arg) ?? 0
+    let bytes = std.bytes.Bytes.new()
+    while (std.sys.Stdio.read_in(mut bytes) ?? 0) > 0 {}
+    let input = bytes.into_str() catch { std.Malformed { .. } => return 1 }
+    let tokens: Vec<str> = []
+    let i = 0u64
+    while i < input.len() {
+        if input.byte(i) <= 32 { i += 1; continue }
+        let start = i
+        if input.byte(i) == '(' || input.byte(i) == ')' { i += 1 }
+        else {
+            while i < input.len() && input.byte(i) > 32 &&
+                input.byte(i) != '(' && input.byte(i) != ')' { i += 1 }
+        }
+        tokens.push(input[start..i].clone())
+    }
+    let p = Parser { tokens: move tokens, at: 0, functions: Map.new(), params: Map.new() }
+    let bodies: Vec<Expr> = []
+    while p.at < p.tokens.len() {
+        assert p.next() == "("
+        assert p.next() == "def"
+        let name = p.next()
+        p.functions.insert(move name, bodies.len())
+        assert p.next() == "("
+        p.params = Map.new()
+        while p.tokens[p.at] != ")" {
+            let param = p.next()
+            p.params.insert(move param, p.params.len())
+        }
+        assert p.next() == ")"
+        bodies.push(p.expr())
+        assert p.next() == ")"
+    }
+    let result = eval(bodies[bodies.len() - 1], bodies, [n])
+    std.sys.Stdio.write_out("$result\n") ?? ()
+    0
+}

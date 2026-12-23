@@ -1,0 +1,76 @@
+// LRU: a cache of fixed capacity that evicts the least recently used entry.
+namespace bench
+
+const CAPACITY: u64 = 32768
+@derive(Copy)
+struct Entry { key: u32, value: u32, prev: u64, next: u64 }
+
+@overflow(wrap)
+fn random_key(mut seed: u64) -> u32 {
+    seed = seed * 6364136223846793005 + 1442695040888963407
+    ((seed >> 32) % 65536).to_u32()
+}
+
+fn unlink(mut entries: Vec<Entry>, i: u64) {
+    let prev = entries[i].prev
+    let next = entries[i].next
+    entries[prev].next = next
+    entries[next].prev = prev
+}
+
+fn push_front(mut entries: Vec<Entry>, i: u64) {
+    let first = entries[0].next
+    entries[i].prev = 0
+    entries[i].next = first
+    entries[first].prev = i
+    entries[0].next = i
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "1") ?? 1
+        let entries = Vec.with_capacity<Entry>(CAPACITY + 1)
+        entries.push(Entry { key: 0, value: 0, prev: 0, next: 0 })
+        let index = Map.with_capacity<u32, u64>(CAPACITY)
+        let seed = 0u64
+        let hits = 0u64
+        let misses = 0u64
+        let sum = 0u64
+        for step in 0..n {
+            if index.lookup(random_key(mut seed)) is .Some(i) {
+                hits += 1
+                sum += entries[i].value.to_u64()
+                unlink(mut entries, i)
+                push_front(mut entries, i)
+            } else {
+                misses += 1
+            }
+
+            let key = random_key(mut seed)
+            let i = match index.lookup(key) {
+                .Some(at) => {
+                    unlink(mut entries, at)
+                    at
+                },
+                .None => {
+                    let at = entries.len()
+                    if at <= CAPACITY {
+                        entries.push(Entry { key, value: 0, prev: 0, next: 0 })
+                    } else {
+                        at = entries[0].prev
+                        unlink(mut entries, at)
+                        let _ = index.remove(entries[at].key)
+                    }
+                    index.insert(key, at)
+                    at
+                },
+            }
+            entries[i].key = key
+            entries[i].value = step.to_u32()
+            push_front(mut entries, i)
+        }
+        let out = "$hits $misses $sum\n"
+        std.sys.Stdio.write_out(out) catch { std.sys.IoError { .. } => return 1 }
+        0
+    }
+}

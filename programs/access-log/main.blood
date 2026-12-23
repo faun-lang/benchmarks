@@ -1,0 +1,59 @@
+// Access log: find the pages that a web server sent the most for.
+namespace bench
+
+struct Request { path: str, status: u64, bytes: u64 }
+@derive(Copy)
+struct Page { requests: u64, bytes: u64 }
+struct Entry { path: str, page: Page }
+
+fn parse(line: str) -> Option<Request> {
+    let parts = line.split("\"")
+    if parts.len() != 3 { return .None }
+    let words = parts[1].split(" ")
+    let result = parts[2].trim().split(" ")
+    if words.len() != 3 || result.len() != 2 { return .None }
+    let status = std.num.parse_u64(result[0]) catch {
+        std.Malformed { .. } | std.Overflow { .. } => return .None
+    }
+    let bytes = if result[1] == "-" { 0u64 } else {
+        std.num.parse_u64(result[1]) catch { std.Malformed { .. } | std.Overflow { .. } => return .None }
+    }
+    .Some(Request { path: words[1].clone(), status, bytes })
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let bytes = std.bytes.Bytes.new()
+        while (std.sys.Stdio.read_in(mut bytes) catch { std.sys.IoError { .. } => return 1 }) > 0 {}
+        let input = bytes.to_str() catch { std.Malformed { .. } => return 1 }
+        let pages = Map.new<str, Page>()
+        let unreadable = 0u64
+        let errors = 0u64
+        for line in input.lines() {
+            let .Some(request) = parse(line) else {
+                unreadable += 1
+                continue
+            }
+            if request.status >= 500 { errors += 1 }
+            let page = pages.get(request.path) ?? Page { requests: 0, bytes: 0 }
+            page.requests += 1
+            page.bytes += request.bytes
+            pages.insert(request.path.clone(), page)
+        }
+        let out = "${pages.len()} pages, $errors errors, $unreadable unreadable lines\n"
+        let entries: Vec<Entry> = []
+        for path in pages.keys_view() {
+            let page = pages.get(path) catch { std.NotFound { .. } => return 1 }
+            entries.push(Entry { path: path.clone(), page })
+        }
+        entries.sort_by { (a: Entry, b: Entry) -> Ordering =>
+            if a.page.bytes == b.page.bytes { a.path.cmp(b.path) } else { b.page.bytes.cmp(a.page.bytes) }
+        }
+        for i in 0..std.num.min(entries.len(), 10) {
+            let e = entries[i]
+            out.push("${e.page.bytes}\t${e.page.requests}\t${e.path}\n")
+        }
+        std.sys.Stdio.write_out(out) catch { std.sys.IoError { .. } => return 1 }
+        0
+    }
+}

@@ -1,0 +1,79 @@
+// K-nucleotide: count every run of k bases of a DNA sequence in a hash map.
+namespace bench
+
+priv fn code(base: u8) -> u8 {
+    match base {
+        65 | 97 => 0,
+        67 | 99 => 1,
+        71 | 103 => 2,
+        _ => 3,
+    }
+}
+
+priv fn count(sequence: [u8], k: u64) -> Map<u64, u64> {
+    let mask = (1u64 << (2 * k)) - 1
+    let counts = Map.new<u64, u64>()
+    let key = 0u64
+    for i: u64 in 0..sequence.len() {
+        key = ((key << 2) | sequence[i].to_u64()) & mask
+        if i + 1 >= k {
+            let old = counts.get(key) ?? 0
+            counts.insert(key, old + 1)
+        }
+    }
+    move counts
+}
+
+@derive(Copy)
+struct Run { key: u64, frequency: u64 }
+
+priv fn frequencies(sequence: [u8], k: u64) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let counts = count(sequence, k)
+    let runs = Vec.new<Run>()
+    for key in counts.keys_view() {
+        runs.push(Run { key, frequency: counts.get(key) ?? 0 })
+    }
+    runs.sort_unstable_by(|a: Run, b: Run| -> Ordering {
+        if a.frequency == b.frequency { a.key.cmp(b.key) }
+        else { b.frequency.cmp(a.frequency) }
+    })
+    let total = (sequence.len() - k + 1).to_f64()
+    let out = ""
+    let bases = "ACGT"
+    for run in runs {
+        for j: u64 in 0..k {
+            let base = (run.key >> (2 * (k - 1 - j))) & 3
+            out.push(bases[base..base + 1])
+        }
+        out.push(" ")
+        out.push_f64(100.0 * run.frequency.to_f64() / total, 3u8)
+        out.push("\n")
+    }
+    std.sys.Stdio.write_out("$out\n")?
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let input = std.bytes.Bytes.new()
+    while std.sys.Stdio.read_in(mut input)? > 0 {}
+    let text = input.to_str()?
+    let sequence = Vec.new<u8>()
+    let reading = false
+    for line in text.lines_views() {
+        if line.starts_with(">") {
+            if reading { break }
+            reading = line.starts_with(">THREE")
+        } else if reading {
+            for i: u64 in 0..line.len() { sequence.push(code(line.byte(i))) }
+        }
+    }
+    frequencies(sequence, 1)?
+    frequencies(sequence, 2)?
+    let queries: [str; 5] = ["GGT", "GGTA", "GGTATT", "GGTATTTTAATT", "GGTATTTTAATTTATAGT"]
+    for run in queries {
+        let key = 0u64
+        for i: u64 in 0..run.len() { key = (key << 2) | code(run.byte(i)).to_u64() }
+        let counts = count(sequence, run.len())
+        let hits = counts.get(key) ?? 0
+        std.sys.Stdio.write_out("$hits\t$run\n")?
+    }
+}

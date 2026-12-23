@@ -1,0 +1,103 @@
+// LZ77: compress generated log text, finding matches through a hash table, decompress it, and check the round trip.
+namespace bench
+
+@overflow(wrap)
+fn random(mut seed: u64) -> u64 {
+    seed += 0x9e3779b97f4a7c15
+    let z = seed
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+fn generate(length: u64) -> Vec<u8> {
+    let text = std.bytes.Bytes.with_capacity(length + 64)
+    let seed = 0u64
+    while text.len() < length {
+        let r = random(mut seed)
+        if r % 4 != 0 {
+            text.push_str("GET /api/v2/frame?engine=bitters&pass=deferred&page=")
+            text.push_byte('0' + (r / 4 % 10).to_u8())
+            text.push_byte('\n')
+        } else {
+            text.push_u64_le(r)
+        }
+    }
+    text.resize(length, 0)
+    text.into_vec()
+}
+
+@overflow(wrap)
+fn hash(text: [u8], at: u64) -> u64 {
+    let word = std.bytes.load_u32_le(text, at)
+    ((word * 2654435761) >> 16).to_u64()
+}
+
+fn literals(mut out: std.bytes.Bytes, data: [u8]) {
+    let pos = 0u64
+    while pos < data.len() {
+        let count = if data.len() - pos < 128 { data.len() - pos } else { 128u64 }
+        out.push_byte((count - 1).to_u8())
+        out.push_bytes(data[pos..pos + count])
+        pos += count
+    }
+}
+
+fn compress(text: [u8]) -> Vec<u8> {
+    let out = std.bytes.Bytes.with_capacity(text.len() + text.len() / 128 + 1)
+    let last = Vec.filled<u32>(65536, 0)
+    let start = 0u64
+    let at = 0u64
+    while at + 4 <= text.len() {
+        let h = hash(text, at)
+        let candidate = last[h].to_u64()
+        last[h] = at.to_u32()
+        let distance = at - candidate
+        let length = 0u64
+        if distance > 0 && distance < 65536 {
+            while length < 131 && at + length < text.len() && text[candidate + length] == text[at + length] {
+                length += 1
+            }
+        }
+        if length < 4 {
+            at += 1
+            continue
+        }
+        literals(mut out, text[start..at])
+        out.push_byte((128 + length - 4).to_u8())
+        out.push_u16_le(distance.to_u16())
+        at += length
+        start = at
+    }
+    literals(mut out, text[start..])
+    out.into_vec()
+}
+
+fn decompress(data: [u8], length: u64) -> Vec<u8> {
+    let out = std.bytes.Bytes.with_capacity(length)
+    let at = 0u64
+    while at < data.len() {
+        let tag = data[at].to_u64()
+        if tag < 128 {
+            out.push_bytes(data[at + 1..at + tag + 2])
+            at += tag + 2
+        } else {
+            let distance = std.bytes.load_u16_le(data, at + 1).to_u64()
+            // A match may overlap the bytes it copies.
+            for i in 0..tag - 128 + 4 {
+                let byte = out.view_of()[out.len() - distance]
+                out.push_byte(byte)
+            }
+            at += 3
+        }
+    }
+    out.into_vec()
+}
+
+pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
+    let mib = std.num.parse_u64(std.sys.Env.arg(0) ?? "1") ?? 1
+    let text = generate(mib << 20)
+    let data = compress(text)
+    assert decompress(data, text.len()) == text
+    std.sys.Stdio.write_out("${data.len()}\n")?
+}

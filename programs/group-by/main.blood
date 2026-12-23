@@ -1,0 +1,54 @@
+// Group by: one function that groups anything, used on purchases twice.
+namespace bench
+
+struct Purchase { customer: str, item: str, cents: u64 }
+struct Total { name: str, cents: u64 }
+
+fn group_by<T, K: std.Eq + std.Hash>(items: Vec<T>, key: T -> K) -> Map<K, Vec<u64>> {
+    let groups = Map.new<K, Vec<u64>>()
+    for i in 0..items.len() {
+        groups.push_entry(key(items[i]), i)
+    }
+    move groups
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let bytes = std.bytes.Bytes.new()
+        while (std.sys.Stdio.read_in(mut bytes) catch { std.sys.IoError { .. } => return 1 }) > 0 {}
+        let input = bytes.to_str() catch { std.Malformed { .. } => return 1 }
+        let purchases: Vec<Purchase> = []
+        for line in input.lines() {
+            let words = line.split(" ")
+            if words.len() != 3 { return 1 }
+            let cents = std.num.parse_u64(words[2]) catch {
+                std.Malformed { .. } | std.Overflow { .. } => return 1
+            }
+            purchases.push(Purchase { customer: words[0].clone(), item: words[1].clone(), cents })
+        }
+        let customers = group_by(purchases) { (p: Purchase) -> str => p.customer.clone() }
+        let spending: Vec<Total> = []
+        for name in customers.keys_view() {
+            let .Some(indices) = customers.get_view(name) else { return 1 }
+            let cents = 0u64
+            for i in indices.view_of() { cents += purchases[i].cents }
+            spending.push(Total { name: name.clone(), cents })
+        }
+        spending.sort_by { (a: Total, b: Total) -> Ordering =>
+            if a.cents == b.cents { a.name.cmp(b.name) } else { b.cents.cmp(a.cents) }
+        }
+        let out: str = ""
+        for i in 0..std.num.min(spending.len(), 3) {
+            out.push("${spending[i].name} spent ${spending[i].cents}\n")
+        }
+        let by_length = group_by(purchases) { (p: Purchase) -> u64 => p.item.len() }
+        let lengths = by_length.keys_view().to_vec()
+        lengths.sort()
+        for length in lengths {
+            let .Some(indices) = by_length.get_view(length) else { return 1 }
+            out.push("${indices.len()} items of $length letters\n")
+        }
+        std.sys.Stdio.write_out(out) catch { std.sys.IoError { .. } => return 1 }
+        0
+    }
+}

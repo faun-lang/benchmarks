@@ -1,0 +1,108 @@
+// Insert descending keys into a left-leaning red-black tree.
+namespace bench
+
+struct Node {
+    red: bool,
+    key: u64,
+    value: bool,
+    left: Option<Box<Node>>,
+    right: Option<Box<Node>>,
+}
+
+fn red(t: Option<Box<Node>>) -> bool {
+    match t {
+        .None => false,
+        .Some(node) => node.view().red,
+    }
+}
+
+fn two_red(t: Option<Box<Node>>) -> bool {
+    match t {
+        .None => false,
+        .Some(node) => node.view().red && red(node.view().left),
+    }
+}
+
+fn rotate_left(move root: Box<Node>) -> Box<Node> fails { NotFound } {
+    let node = root.take()
+    let .Some(pivot) = node.right.take() else { fail NotFound {} }
+    let child = pivot.take()
+    node.right = child.left.take()
+    child.red = node.red
+    node.red = true
+    root.set(move node)
+    child.left = .Some(move root)
+    pivot.set(move child)
+    move pivot
+}
+
+fn rotate_right(move root: Box<Node>) -> Box<Node> fails { NotFound } {
+    let node = root.take()
+    let .Some(pivot) = node.left.take() else { fail NotFound {} }
+    let child = pivot.take()
+    node.left = child.right.take()
+    child.red = node.red
+    node.red = true
+    root.set(move node)
+    child.right = .Some(move root)
+    pivot.set(move child)
+    move pivot
+}
+
+fn blacken(mut tree: Option<Box<Node>>) {
+    let .Some(root) = tree.take() else { return }
+    let node = root.take()
+    node.red = false
+    root.set(move node)
+    tree = .Some(move root)
+}
+
+fn insert(mut tree: Option<Box<Node>>, key: u64, value: bool) fails { NotFound } {
+    let root = match tree.take() {
+        .None => {
+            tree = .Some(Box.new(Node { red: true, key, value, left: .None, right: .None }))
+            return
+        },
+        .Some(node) => move node,
+    }
+    let node = root.take()
+    if key < node.key { insert(mut node.left, key, value)? }
+    else if key > node.key { insert(mut node.right, key, value)? }
+    else { node.value = value }
+    root.set(move node)
+    if red(root.view().right) && !red(root.view().left) { root = rotate_left(move root)? }
+    if two_red(root.view().left) { root = rotate_right(move root)? }
+    if red(root.view().left) && red(root.view().right) {
+        let parent = root.take()
+        parent.red = true
+        blacken(mut parent.left)
+        blacken(mut parent.right)
+        root.set(move parent)
+    }
+    tree = .Some(move root)
+}
+
+fn count(tree: Option<Box<Node>>) -> u64 {
+    let .Some(root) = tree else { return 0 }
+    let node = root.view()
+    count(node.left) + count(node.right) + (if node.value { 1 } else { 0 })
+}
+
+fn height(tree: Option<Box<Node>>) -> u64 {
+    let .Some(root) = tree else { return 0 }
+    let node = root.view()
+    1 + std.num.max(height(node.left), height(node.right))
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } fails { NotFound } {
+    let .Some(arg) = std.sys.Env.arg(0) else { return 1 }
+    let n = std.num.parse_u64(arg) ?? 0
+    let tree: Option<Box<Node>> = .None
+    for i in 0..n {
+        let key = n - 1 - i
+        insert(mut tree, key, key % 10 == 0)?
+        blacken(mut tree)
+    }
+    std.sys.Stdio.write_out("${count(tree)} ${height(tree)}\n") ?? ()
+    0
+}

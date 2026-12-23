@@ -1,0 +1,188 @@
+// Havlak: find the loops of random control-flow graphs by Havlak's algorithm.
+namespace bench
+
+const OUTER_LOOPS: u64 = 50
+
+// A loop of ten blocks, three loops deep, as links between offsets from its first.
+const BASE_LOOP: [(u64, u64); 15] = [
+    (0, 1),
+    (1, 2),
+    (1, 3),
+    (2, 4),
+    (3, 4),
+    (4, 5),
+    (5, 6),
+    (5, 7),
+    (6, 8),
+    (7, 8),
+    (8, 9),
+    (8, 5),
+    (4, 1),
+    (9, 0),
+    (9, 10),
+]
+
+@overflow(wrap)
+priv fn next(mut state: u64) -> u64 {
+    state += 0x9e3779b97f4a7c15
+    let z = state
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+// A loop from block `at` holding base loops and loops like itself, nested at
+// most five deep; returns the block after it.
+priv fn nest(mut links: Vec<(u64, u64)>, mut state: u64, start: u64, depth: u32) -> u64 {
+    let top = start
+    let at = start
+    at += 1
+    links.push((top, at))
+    for _i: u64 in 0..1 + next(mut state) % 6 {
+        if next(mut state) % 4 == 0 && depth < 5 {
+            at = nest(mut links, mut state, at, depth + 1)
+        } else {
+            for edge in BASE_LOOP { links.push((at + edge.0, at + edge.1)) }
+            at += 10
+        }
+    }
+    links.push((at, at + 1))
+    links.push((at, top))
+    at + 1
+}
+
+// Depth-first numbering: each block's number, the blocks in the order numbered,
+// and the last number beneath each.
+struct Search {
+    number: Vec<Option<u64>>,
+    order: Vec<u64>,
+    last: Vec<u64>,
+}
+
+priv fn search(successors: [Vec<u64>], mut found: Search, at: u64) {
+    let here = found.order.len()
+    found.number[at] = .Some(here)
+    found.order.push(at)
+    for next in successors[at] {
+        if found.number[next].is_none() {
+            search(successors, mut found, next)
+        }
+    }
+    found.last[here] = found.order.len() - 1
+}
+
+priv fn find(mut parent: [u64], x: u64) -> u64 {
+    if parent[x] != x {
+        let p = parent[x]
+        parent[x] = find(mut parent, p)
+    }
+    parent[x]
+}
+
+// The number of loops in the graph and the sum of their depths.
+priv fn find_loops(successors: [Vec<u64>], predecessors: [Vec<u64>]) -> (u64, u64) {
+    let count = successors.len()
+    let found = Search {
+        number: Vec.filled<Option<u64>>(count, .None),
+        order: Vec.with_capacity<u64>(count),
+        last: Vec.filled<u64>(count, 0),
+    }
+    search(successors, mut found, 0)
+
+    // Each block's predecessors by number: back from beneath it, or other.
+    let back = Vec.filled<Vec<u64>>(count, [])
+    let other = Vec.filled<Vec<u64>>(count, [])
+    for w: u64 in 0..count {
+        for predecessor in predecessors[found.order[w]] {
+            let v = found.number[predecessor] ?? 0
+            if w <= v && v <= found.last[w] {
+                back[w].push(v)
+            } else {
+                other[w].push(v)
+            }
+        }
+    }
+
+    let parent = Vec.new<u64>()
+    for i: u64 in 0..count { parent.push(i) }
+    let header = parent.clone()
+    let pooled = Vec.filled<bool>(count, false)
+    let is_header = Vec.filled<bool>(count, false)
+    let w = count
+    while w > 0 {
+        w -= 1
+        let pool = Vec.new<u64>()
+        for v in back[w] {
+            if v == w {
+                is_header[w] = true
+                continue
+            }
+            let x = find(mut parent, v)
+            if !pooled[x] {
+                pooled[x] = true
+                pool.push(x)
+            }
+        }
+        let i = 0u64
+        while i < pool.len() {
+            for pred in other[pool[i]] {
+                let y = find(mut parent, pred)
+                // A block outside the header's subtree would make the loop irreducible.
+                if y != w && w <= y && y <= found.last[w] && !pooled[y] {
+                    pooled[y] = true
+                    pool.push(y)
+                }
+            }
+            i += 1
+        }
+        if !pool.is_empty() {
+            is_header[w] = true
+        }
+        for x in pool {
+            parent[x] = w
+            header[x] = w
+        }
+    }
+
+    // A header's own header was numbered before it, so its depth is known.
+    let depth = Vec.filled<u64>(count, 0)
+    let (loops, depths) = (0u64, 0u64)
+    for w: u64 in 0..count {
+        depth[w] = if header[w] == w {
+            1
+        } else {
+            depth[header[w]] + 1
+        }
+        if is_header[w] {
+            loops += 1
+            depths += depth[w]
+        }
+    }
+    (loops, depths)
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "") ?? 0
+    let state = 0u64
+    let (loops, depths) = (0u64, 0u64)
+    for _i: u64 in 0..n {
+        let links = Vec.new<(u64, u64)>()
+        links.push((0, 2))
+        let at = 2u64
+        for _i: u64 in 0..OUTER_LOOPS {
+            at = nest(mut links, mut state, at, 1)
+        }
+        links.push((at, 1))
+
+        let successors = Vec.filled<Vec<u64>>(at + 1, [])
+        let predecessors = Vec.filled<Vec<u64>>(at + 1, [])
+        for edge in links {
+            successors[edge.0].push(edge.1)
+            predecessors[edge.1].push(edge.0)
+        }
+        let (round_loops, round_depths) = find_loops(successors, predecessors)
+        loops += round_loops
+        depths += round_depths
+    }
+    std.sys.Stdio.write_out("$loops $depths\n")?
+}

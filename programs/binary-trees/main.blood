@@ -1,0 +1,32 @@
+// Binary trees: build perfect binary trees and count their nodes.
+namespace bench
+
+enum Tree { Empty, Node { left: Tree, right: Tree } }
+
+priv fn tree(depth: u64) -> Tree {
+    if depth == 0 { .Node { left: .Empty, right: .Empty } }
+    else { .Node { left: tree(depth - 1), right: tree(depth - 1) } }
+}
+
+priv fn count(t: Tree) -> u64 {
+    match t {
+        .Empty => 0,
+        .Node { left, right } => 1 + count(left) + count(right),
+    }
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "") ?? 0
+    let limit = std.num.max(n, 6u64)
+    std.sys.Stdio.write_out("stretch tree of depth ${limit + 1}\t check: ${count(tree(limit + 1))}\n")?
+    let long_lived = tree(limit)
+    let depth = 4u64
+    while depth <= limit {
+        let trees = 1u64 << (limit - depth + 4)
+        let total = 0u64
+        for _i: u64 in 0..trees { total += count(tree(depth)) }
+        std.sys.Stdio.write_out("$trees\t trees of depth $depth\t check: $total\n")?
+        depth += 2
+    }
+    std.sys.Stdio.write_out("long lived tree of depth $limit\t check: ${count(long_lived)}\n")?
+}

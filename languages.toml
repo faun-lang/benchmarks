@@ -141,6 +141,31 @@ cc -O3 -march=x86-64-v3 -ffp-contract=off -s goose.c -o "$0" -pthread -lm -ldl
 version = ["goose", "version"]
 grammar = "goose"
 
+# The manifest lives only in the fresh build folder, along with its local
+# compiler cache. The shell supplies the compiled standard library.
+[languages.blood]
+name = "Blood"
+source = "main.blood"
+comment = "//"
+build = [
+  "sh",
+  "-ec",
+  '''
+echo 'Package { name: "bench", src: ".", entry: "bench.main", deps: [] }' > package.blood
+blood build --release --lto off -o "$0" >&2
+''',
+  "{output}",
+]
+version = [
+  "sh",
+  "-ec",
+  '''echo "$(blood --version) ($("${BLOOD_CC:-clang}" --version | head -1))"''',
+]
+
+# Its object cache can reuse code across unrelated build directories.
+[languages.blood.environment]
+BLOOD_OBJ_CACHE = "0"
+
 [languages.faun]
 name = "Faun"
 source = "main.fn"
