@@ -1,0 +1,31 @@
+# Savings: add interest to every account in a hash map, month after month.
+
+mix : U64 -> U64
+mix(i) -> (
+  z = i + 0x9e3779b97f4a7c15
+  z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  z ^ (z >> 31)
+)
+
+deposit : (Map(U64, U64), U64, U64) -> Map(U64, U64)
+deposit(accounts, n, draw) -> (
+  r = mix(draw)
+  accounts.update(mix(r % n), |balance| balance + (r >> 32) % 10000 + 1)
+)
+
+main!(host) -> (
+  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
+  opened = List.range(n).map(U64.wrap).fold(Map.empty, |accounts, i| accounts.insert(mix(i), 100 * (i % 1000 + 1)))
+  deposits = n / 100
+  accounts = List.range(120).fold(opened, |accounts, month|
+    List.range(deposits)
+      .fold(accounts, |accounts, k| deposit(accounts, U64.wrap(n), U64.wrap(n + month * deposits + k)))
+      .map_values(|balance| balance + balance / 1000)
+  )
+  (total, checksum) = accounts.fold((U64.zero, U64.zero), |(total, checksum), number, balance|
+    (total + balance, checksum + number * balance)
+  )
+  host.println!("accounts ${accounts.size()}\ntotal ${total}\nchecksum ${checksum}")
+  host.exit!(0)
+)
