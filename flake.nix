@@ -26,20 +26,32 @@
       zola = faun.inputs.zola.legacyPackages.${system}.zola;
       # A compiler's tests are its own repo's to run.
       faunCompiler = faun.packages.${system}.default.overrideAttrs { doCheck = false; };
-      # Blood ships a compiled standard library beside the compiler.
+      # Blood seals its standard library against the exact compiler bytes.
+      # Patch the executable first, then build the store without further fixups.
       bloodCompiler = pkgs.stdenv.mkDerivation rec {
         pname = "blood";
         version = "0.0.19";
         src = pkgs.fetchurl {
+          name = "blood-${version}.tar.gz";
+          url = "https://codeload.github.com/anomalyco/blood/tar.gz/refs/tags/v${version}";
+          hash = "sha256-PmPqE/XnLfEyY+czl1pydqqWhbd0oIBtpB1N91jMeFk=";
+        };
+        release = pkgs.fetchurl {
           url = "https://github.com/anomalyco/blood/releases/download/v${version}/blood-${version}-linux-x86_64.tar.gz";
           hash = "sha256-HtnBoi8mpd4EkBoM0qxOXchvx03BFRIx0wzAH4ihucg=";
         };
-        nativeBuildInputs = [ pkgs.autoPatchelfHook ];
-        dontUnpack = true;
+        nativeBuildInputs = [ pkgs.patchelf ];
+        BLOOD_CC = "${pkgs.clang}/bin/clang";
+        dontBuild = true;
+        dontFixup = true;
         installPhase = ''
           mkdir -p $out/bin $out/libexec/blood
-          tar -xzf $src -C $out/libexec/blood blood std-store
-          ln -s $out/libexec/blood/blood $out/bin/blood
+          tar -xzf $release -C $out/libexec/blood blood
+          compiler=$out/libexec/blood/blood
+          patchelf --set-interpreter ${pkgs.stdenv.cc.bintools.dynamicLinker} \
+            --set-rpath ${pkgs.glibc}/lib "$compiler"
+          HOME=$TMPDIR "$compiler" build --std-store $out/libexec/blood/std-store
+          ln -s "$compiler" $out/bin/blood
         '';
       };
       # Goose has no package: its compiler is built as its README says, and

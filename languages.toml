@@ -142,7 +142,7 @@ version = ["goose", "version"]
 grammar = "goose"
 
 # The manifest lives only in the fresh build folder, along with its local
-# compiler cache. The release ships a compiled standard library.
+# compiler cache. The shell supplies the compiled standard library.
 [languages.blood]
 name = "Blood"
 source = "main.blood"
