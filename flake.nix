@@ -1,5 +1,8 @@
 {
   inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
+  # Zola 0.22 for the site: 0.23, in 26.11, changed its templates, and the
+  # site's are written for 0.22.
+  inputs.zola.url = "github:nixos/nixpkgs/nixos-26.05";
   # The compilers that nixpkgs lacks come from their own repositories.
   # `nix flake update INPUT` moves one to its newest.
   # Faun's compiler is built with the nixpkgs Faun pins, as its repo builds it.
@@ -13,6 +16,7 @@
     {
       self,
       nixpkgs,
+      zola,
       faun,
       goose,
     }:
@@ -21,9 +25,6 @@
       # x86-64.
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
-      # Zola from the nixpkgs Faun pins for its site, which shares this one's
-      # modules: Zola 0.23 changed its templates, and both are written for 0.22.
-      zola = faun.inputs.zola.legacyPackages.${system}.zola;
       # A compiler's tests are its own repo's to run.
       faunCompiler = faun.packages.${system}.default.overrideAttrs { doCheck = false; };
       # Blood seals its standard library against the exact compiler bytes.
@@ -100,7 +101,7 @@
         site = pkgs.mkShell {
           packages = [
             python
-            zola
+            zola.legacyPackages.${system}.zola
           ];
           GRAMMARS = grammars;
         };
@@ -113,7 +114,7 @@
             ripgrep
             nixfmt
             python
-            zola
+            zola.legacyPackages.${system}.zola
             # The languages compared. C and C++ are the shell's own gcc.
             rustc
             rustfmt
