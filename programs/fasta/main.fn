@@ -24,9 +24,9 @@ repeat(sequence, n) -> List.range(n).map(|i| sequence.get(i % sequence.size()).o
 
 # `n` bases drawn from `table`, and the seed after them.
 random : (List((U8, F64)), Nat, Nat) -> (Nat, List(U8))
-random(table, n, seed) -> List.range(n).map_with_state(seed, |seed, _| (
-  seed = next_seed(seed)
-  (seed, pick(table, F64.round_of_nat(seed) / 139968.0))
+random(table, n, seed) -> List.range(n).map_with_state(seed, |last, _| (
+  next = next_seed(last)
+  (next, pick(table, F64.round_of_nat(next) / 139968.0))
 ))
 
 lines : List(U8) -> List(U8)

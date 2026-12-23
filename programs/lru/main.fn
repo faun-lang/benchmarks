@@ -36,16 +36,16 @@ push_front(entries, e) -> (
 get : (Cache, Nat) -> (Cache, Result(Nat, [Missing]))
 get({entries, index}, key) -> index.get(key) is (
   Ok(e) then (
-    entries = push_front(unlink(entries, e), e)
-    value = at(entries, e).value
-    ({entries, index}, Ok(value))
+    moved = push_front(unlink(entries, e), e)
+    value = at(moved, e).value
+    ({entries: moved, index}, Ok(value))
   )
   Error(Missing) then ({entries, index}, Error(Missing))
 )
 
 put : (Cache, Nat, Nat) -> Cache
 put({entries, index}, key, value) -> (
-  (entries, index, e) = index.get(key) is (
+  (unlinked, indexed, e) = index.get(key) is (
     Ok(e) then (unlink(entries, e), index, e)
     Error(Missing) if entries.size() <= capacity then (
       e = entries.size()
@@ -57,22 +57,22 @@ put({entries, index}, key, value) -> (
       (unlink(entries, last), index.remove(old).insert(key, last), last)
     )
   )
-  {entries: push_front(entries.update(e, |entry| {key, value, *entry}), e), index}
+  {entries: push_front(unlinked.update(e, |entry| {key, value, *entry}), e), index: indexed}
 )
 
 # Knuth's MMIX generator: the seed after `seed`, and the key it gives.
 random_key : U64 -> (U64, Nat)
 random_key(seed) -> (
-  seed = seed * 6364136223846793005 + 1442695040888963407
-  (seed, ((seed >> 32) % keys).to_nat())
+  next = seed * 6364136223846793005 + 1442695040888963407
+  (next, ((next >> 32) % keys).to_nat())
 )
 
 step : (Run, Nat) -> Run
 step(run, number) -> (
-  (seed, key) = random_key(run.seed)
-  (cache, found) = get(run.cache, key)
-  (seed, key) = random_key(seed)
-  cache = put(cache, key, number)
+  (after, wanted) = random_key(run.seed)
+  (touched, found) = get(run.cache, wanted)
+  (seed, key) = random_key(after)
+  cache = put(touched, key, number)
   found is (
     Ok(value) then {cache, seed, hits: run.hits + 1, misses: run.misses, sum: run.sum + value}
     Error(Missing) then {cache, seed, hits: run.hits, misses: run.misses + 1, sum: run.sum}

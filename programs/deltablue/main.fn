@@ -81,12 +81,12 @@ with_direction(planner, c, direction) -> {constraints: planner.constraints.updat
 
 detach : (Planner, Nat) -> Planner
 detach(planner, c) -> (
-  planner = ends(constraint(planner, c)).fold(planner, |planner, v| with_variable(planner, v, |x| {
+  unlinked = ends(constraint(planner, c)).fold(planner, |current, v| with_variable(current, v, |x| {
     constraints: x.constraints.keep_if(|d| d != c),
     determined_by: if x.determined_by is By(==c) then Free else x.determined_by,
     *x,
   }))
-  with_direction(planner, c, Neither)
+  with_direction(unlinked, c, Neither)
 )
 
 # Towards the end that is not marked, or else the weaker end, if the
@@ -131,8 +131,8 @@ recalculate(planner, c) -> (
       input.stay & variable(planner, scale).stay & variable(planner, offset).stay,
     )
   )
-  planner = with_variable(planner, output(constraint), |x| {walk_strength, stay, *x})
-  if stay then execute(planner, c) else planner
+  updated = with_variable(planner, output(constraint), |x| {walk_strength, stay, *x})
+  if stay then execute(updated, c) else updated
 )
 
 # The satisfied constraints on `v`, but for the one that determines it.
@@ -148,26 +148,26 @@ propagate(planner, [], _) -> Ok(planner)
 propagate(planner, [*todo, c], mark) -> (
   out = output(constraint(planner, c))
   if variable(planner, out).mark == mark return Error(Cycle)
-  planner = recalculate(planner, c)
-  propagate(planner, todo.concat(consumers(planner, out)), mark)
+  updated = recalculate(planner, c)
+  propagate(updated, todo.concat(consumers(updated, out)), mark)
 )
 
 # Satisfies `c` if it can, and returns the constraint it overrode.
 satisfy : (Planner, Nat, Nat) -> Result((Planner, Determiner), Problem)
 satisfy(planner, c, mark) -> (
   direction = choose(planner, c, mark)
-  planner = with_direction(planner, c, direction)
-  constraint = constraint(planner, c)
-  if direction is Neither return (if constraint.strength == required then Error(Unsatisfiable) else Ok((planner, Free)))
-  planner = inputs(constraint).fold(planner, |planner, v| with_mark(planner, v, mark))
+  directed = with_direction(planner, c, direction)
+  constraint = constraint(directed, c)
+  if direction is Neither return (if constraint.strength == required then Error(Unsatisfiable) else Ok((directed, Free)))
+  marked = inputs(constraint).fold(directed, |current, v| with_mark(current, v, mark))
   out = output(constraint)
-  overridden = variable(planner, out).determined_by
-  planner = overridden is (
-    By(o) then with_direction(planner, o, Neither)
-    Free then planner
+  overridden = variable(marked, out).determined_by
+  freed = overridden is (
+    By(o) then with_direction(marked, o, Neither)
+    Free then marked
   )
-  planner = propagate(with_variable(planner, out, |x| {determined_by: By(c), *x}), [c], mark)?
-  Ok((with_mark(planner, out, mark), overridden))
+  propagated = propagate(with_variable(freed, out, |x| {determined_by: By(c), *x}), [c], mark)?
+  Ok((with_mark(propagated, out, mark), overridden))
 )
 
 add : (Planner, Nat) -> Result(Planner, Problem)
@@ -179,8 +179,8 @@ add(planner, c) -> (
 satisfy_all : (Planner, Determiner, Nat) -> Result(Planner, Problem)
 satisfy_all(planner, Free, _) -> Ok(planner)
 satisfy_all(planner, By(c), mark) -> (
-  (planner, overridden) = satisfy(planner, c, mark)?
-  satisfy_all(planner, overridden, mark)
+  (satisfied, overridden) = satisfy(planner, c, mark)?
+  satisfy_all(satisfied, overridden, mark)
 )
 
 # Takes `c` away, works out the strengths downstream of its output again, and
@@ -188,10 +188,10 @@ satisfy_all(planner, By(c), mark) -> (
 remove : (Planner, Nat) -> Result(Planner, Problem)
 remove(planner, c) -> (
   out = output(constraint(planner, c))
-  planner = detach(planner, c)
-  planner = with_variable(planner, out, |x| {determined_by: Free, walk_strength: weakest, stay: True, *x})
-  (planner, unsatisfied) = loosen(planner, [out], [])
-  unsatisfied.sort_on(|d| constraint(planner, d).strength).try_fold(planner, add)
+  detached = detach(planner, c)
+  freed = with_variable(detached, out, |x| {determined_by: Free, walk_strength: weakest, stay: True, *x})
+  (loosened, unsatisfied) = loosen(freed, [out], [])
+  unsatisfied.sort_on(|d| constraint(loosened, d).strength).try_fold(loosened, add)
 )
 
 # The constraints on the variables downstream of `todo` that are unsatisfied,
@@ -199,18 +199,18 @@ remove(planner, c) -> (
 loosen : (Planner, List(Nat), List(Nat)) -> (Planner, List(Nat))
 loosen(planner, [], unsatisfied) -> (planner, unsatisfied)
 loosen(planner, [*todo, v], unsatisfied) -> (
-  unsatisfied = unsatisfied.concat(variable(planner, v).constraints.keep_if(|d| !is_satisfied(planner, d)))
+  all_unsatisfied = unsatisfied.concat(variable(planner, v).constraints.keep_if(|d| !is_satisfied(planner, d)))
   consumers = consumers(planner, v)
-  planner = consumers.fold(planner, recalculate)
-  loosen(planner, todo.concat(consumers.map(|d| output(constraint(planner, d)))), unsatisfied)
+  updated = consumers.fold(planner, recalculate)
+  loosen(updated, todo.concat(consumers.map(|d| output(constraint(updated, d)))), all_unsatisfied)
 )
 
 constrain : (Planner, Constraint) -> Result(Planner, Problem)
 constrain(planner, constraint) -> (
   c = planner.constraints.size()
-  planner = {constraints: planner.constraints.append(constraint), *planner}
-  planner = ends(constraint).fold(planner, |planner, v| with_variable(planner, v, |x| {constraints: x.constraints.append(c), *x}))
-  add(planner, c)
+  grown = {constraints: planner.constraints.append(constraint), *planner}
+  linked = ends(constraint).fold(grown, |current, v| with_variable(current, v, |x| {constraints: x.constraints.append(c), *x}))
+  add(linked, c)
 )
 
 destroy : (Planner, Nat) -> Result(Planner, Problem)
@@ -231,8 +231,8 @@ plan(planner, [*todo, c], mark, planned) -> (
   input = variable(planner, input(constraint))
   known = is_unary(constraint) | input.mark == mark | input.stay | input.determined_by is Free
   if variable(planner, out).mark == mark | !known return plan(planner, todo, mark, planned)
-  planner = with_mark(planner, out, mark)
-  plan(planner, todo.concat(consumers(planner, out)), mark, planned.append(c))
+  marked = with_mark(planner, out, mark)
+  plan(marked, todo.concat(consumers(marked, out)), mark, planned.append(c))
 )
 
 run : (Planner, List(Nat)) -> Planner
@@ -242,24 +242,24 @@ run(planner, planned) -> planned.fold(planner, execute)
 change : (Planner, Nat, Int) -> Result(Planner, Problem)
 change(planner, v, value) -> (
   edit = planner.constraints.size()
-  planner = constrain(planner, new_constraint(Edit, preferred, v, v))?
-  (planner, planned) = make_plan(planner, edit)
-  planner = List.range(10).fold(planner, |planner, _| run(with_value(planner, v, value), planned))
-  destroy(planner, edit)
+  constrained = constrain(planner, new_constraint(Edit, preferred, v, v))?
+  (ready, planned) = make_plan(constrained, edit)
+  ran = List.range(10).fold(ready, |current, _| run(with_value(current, v, value), planned))
+  destroy(ran, edit)
 )
 
 # A chain of `n` equalities held at its end, its start edited 100 times.
 chain : Nat -> Result(Str, Problem)
 chain(n) -> (
-  planner = {variables: List.repeat(new_variable(0), n + 1), constraints: [], marks: 1}
-  planner = List.range(n).try_fold(planner, |planner, i| constrain(planner, new_constraint(Equality, required, i, i + 1)))?
-  planner = constrain(planner, new_constraint(Stay, strong_default, n, n))?
-  edit = planner.constraints.size()
-  planner = constrain(planner, new_constraint(Edit, preferred, 0, 0))?
-  (planner, planned) = make_plan(planner, edit)
-  planner = List.range(100).fold(planner, |planner, i| run(with_value(planner, 0, Int.of_nat(i)), planned))
-  planner = destroy(planner, edit)?
-  Ok("chain: ${planner.marks} marks, end value ${variable(planner, n).value}")
+  empty = {variables: List.repeat(new_variable(0), n + 1), constraints: [], marks: 1}
+  chained = List.range(n).try_fold(empty, |planner, i| constrain(planner, new_constraint(Equality, required, i, i + 1)))?
+  stayed = constrain(chained, new_constraint(Stay, strong_default, n, n))?
+  edit = stayed.constraints.size()
+  edited = constrain(stayed, new_constraint(Edit, preferred, 0, 0))?
+  (ready, planned) = make_plan(edited, edit)
+  ran = List.range(100).fold(ready, |planner, i| run(with_value(planner, 0, Int.of_nat(i)), planned))
+  done = destroy(ran, edit)?
+  Ok("chain: ${done.marks} marks, end value ${variable(done, n).value}")
 )
 
 sum_ends : (Planner, Nat) -> Int
@@ -270,22 +270,22 @@ sum_ends(planner, n) -> List.range(n).map(|i| variable(planner, 3 + 2 * i).value
 projection : Nat -> Result(Str, Problem)
 projection(n) -> (
   pairs = List.range(n).flat_map(|i| [Int.of_nat(i + 1), Int.of_nat(i + 1)])
-  planner = {variables: [10, 1000].concat(pairs).map(new_variable), constraints: [], marks: 1}
-  planner = List.range(n).try_fold(planner, |planner, i| (
+  empty = {variables: [10, 1000].concat(pairs).map(new_variable), constraints: [], marks: 1}
+  built = List.range(n).try_fold(empty, |planner, i| (
     from = 2 + 2 * i
-    planner = constrain(planner, new_constraint(Stay, normal, from, from))?
-    constrain(planner, new_constraint(Scale(0, 1), required, from, from + 1))
+    stayed = constrain(planner, new_constraint(Stay, normal, from, from))?
+    constrain(stayed, new_constraint(Scale(0, 1), required, from, from + 1))
   ))?
   from = 2 * n
   to = 2 * n + 1
-  planner = change(planner, from, 17)?
-  first = variable(planner, to).value
-  planner = change(planner, to, 1050)?
-  second = variable(planner, from).value
-  planner = change(planner, 0, 5)?
-  third = sum_ends(planner, n)
-  planner = change(planner, 1, 2000)?
-  Ok("projection: ${planner.marks} marks, values ${first} ${second} ${third} ${sum_ends(planner, n)}")
+  after_first = change(built, from, 17)?
+  first = variable(after_first, to).value
+  after_second = change(after_first, to, 1050)?
+  second = variable(after_second, from).value
+  after_third = change(after_second, 0, 5)?
+  third = sum_ends(after_third, n)
+  final = change(after_third, 1, 2000)?
+  Ok("projection: ${final.marks} marks, values ${first} ${second} ${third} ${sum_ends(final, n)}")
 )
 
 main!(host) -> (

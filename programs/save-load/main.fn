@@ -6,54 +6,54 @@ Player = {name: Str, level: Int, gold: Int, x: Int, y: Int, items: List(Str)}
 
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
-  state = state + 0x9e3779b97f4a7c15
-  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
-  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
-  (state, z ^ (z >> 31))
+  next = state + 0x9e3779b97f4a7c15
+  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
+  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
+  (next, z ^ (z >> 31))
 )
 
 below : (U64, Nat) -> (U64, Nat)
 below(state, n) -> (
-  (state, r) = next_random(state)
-  (state, (r % U64.wrap(n)).to_nat())
+  (after, r) = next_random(state)
+  (after, (r % U64.wrap(n)).to_nat())
 )
 
 # A number from `n` choices, the first of them `low`.
 between : (U64, Nat, Int) -> (U64, Int)
 between(state, n, low) -> (
-  (state, r) = below(state, n)
-  (state, Int.of_nat(r) + low)
+  (after, r) = below(state, n)
+  (after, Int.of_nat(r) + low)
 )
 
 player : U64 -> (U64, Player)
-player(state) -> (
-  (state, length) = below(state, 8)
-  (state, letters) = List.range(3 + length).map_with_state(state, |state, _| (
-    (state, letter) = below(state, 26)
-    (state, 'a' + U8.wrap(letter))
+player(seed) -> (
+  (after, length) = below(seed, 8)
+  (state, letters) = List.range(3 + length).map_with_state(after, |state, _| (
+    (next, letter) = below(state, 26)
+    (next, 'a' + U8.wrap(letter))
   ))
   (state, {name: Str.from_ascii(letters).ok_or(""), level: 1, gold: 100, x: 0, y: 0, items: []})
 )
 
 change : (U64, Player) -> (U64, Player)
 change(state, player) -> (
-  (state, kind) = below(state, 5)
+  (after, kind) = below(state, 5)
   kind is (
     0 then (
-      (state, dx) = between(state, 21, -10)
-      (state, dy) = between(state, 21, -10)
-      (state, {x: player.x + dx, y: player.y + dy, *player})
+      (after_x, dx) = between(after, 21, -10)
+      (next, dy) = between(after_x, 21, -10)
+      (next, {x: player.x + dx, y: player.y + dy, *player})
     )
     1 then (
-      (state, trade) = between(state, 1000, -400)
-      (state, {gold: player.gold + trade, *player})
+      (next, trade) = between(after, 1000, -400)
+      (next, {gold: player.gold + trade, *player})
     )
     2 then (
-      (state, item) = below(state, 16)
-      (state, {items: player.items.append(item_names.get(item).ok_or("")), *player})
+      (next, item) = below(after, 16)
+      (next, {items: player.items.append(item_names.get(item).ok_or("")), *player})
     )
-    3 then (state, {items: player.items.drop(1), *player})
-    _ then (state, {level: player.level + 1, *player})
+    3 then (after, {items: player.items.drop(1), *player})
+    _ then (after, {level: player.level + 1, *player})
   )
 )
 
@@ -65,19 +65,19 @@ save(players) -> players.map(|p| (
 
 parse : Str -> Result(Player, [Malformed])
 parse(line) -> (
-  line.split(" ") is [name, level, gold, x, y, items] else return Error(Malformed)
-  items = if items == "" then [] else items.split(",")
+  line.split(" ") is [name, level, gold, x, y, owned] else return Error(Malformed)
+  items = if owned == "" then [] else owned.split(",")
   Ok({name, level: Int.from_str(level)?, gold: Int.from_str(gold)?, x: Int.from_str(x)?, y: Int.from_str(y)?, items})
 )
 
 round : ((U64, Str), Nat) -> Result((U64, Str), [Malformed])
-round((state, text), n) -> (
-  players = text.lines().try_map(parse)?
-  (state, players) = List.range(n).fold((state, players), |(state, players), _| (
-    (state, at) = below(state, n)
-    players.get(at) is Ok(p) else return (state, players)
-    (state, p) = change(state, p)
-    (state, players.set(at, p))
+round((seed, text), n) -> (
+  loaded = text.lines().try_map(parse)?
+  (state, players) = List.range(n).fold((seed, loaded), |(state, players), _| (
+    (after, at) = below(state, n)
+    players.get(at) is Ok(p) else return (after, players)
+    (next, changed) = change(after, p)
+    (next, players.set(at, changed))
   ))
   Ok((state, save(players)))
 )

@@ -16,8 +16,8 @@ matrix = [
 # SplitMix64's finalizer.
 mix : U64 -> U64
 mix(state) -> (
-  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
-  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  y = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
   z ^ (z >> 31)
 )
 

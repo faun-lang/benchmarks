@@ -7,10 +7,10 @@ Closure = {path: Set((U32, U32)), delta: List((U32, U32)), checksum: U64}
 # SplitMix64: the state after `state`, and the number it gives.
 random : U64 -> (U64, U64)
 random(state) -> (
-  state = state + 0x9e3779b97f4a7c15
-  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
-  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
-  (state, z ^ (z >> 31))
+  next = state + 0x9e3779b97f4a7c15
+  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
+  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
+  (next, z ^ (z >> 31))
 )
 
 # One to three edges out of each node, each to a random node of its block.
@@ -19,10 +19,10 @@ graph(n) -> (
   (_, edges) = List.range(n).fold((U64.zero, []), |(state, edges), x| (
     start = x / block * block
     size = U64.wrap((n - start).min(block))
-    (state, count) = random(state)
-    List.range((count % 3).to_nat() + 1).fold((state, edges), |(state, edges), _| (
-      (state, number) = random(state)
-      (state, edges.append((U32.wrap(x), U32.wrap(start + (number % size).to_nat()))))
+    (after, count) = random(state)
+    List.range((count % 3).to_nat() + 1).fold((after, edges), |(last, grown), _| (
+      (next, number) = random(last)
+      (next, grown.append((U32.wrap(x), U32.wrap(start + (number % size).to_nat()))))
     ))
   ))
   edges
@@ -40,8 +40,8 @@ add(closure, (x, y)) -> if closure.path.contains((x, y)) then closure else {
 # Joins each round's delta with the edges until a round finds nothing new.
 evaluate : (Map(U32, List(U32)), Closure, Nat) -> (Closure, Nat)
 evaluate(edge, closure, rounds) -> if closure.delta.is_empty() then (closure, rounds) else (
-  joined = closure.delta.fold({delta: [], *closure}, |closure, (x, y)|
-    edge.get(y).ok_or([]).fold(closure, |closure, z| add(closure, (x, z)))
+  joined = closure.delta.fold({delta: [], *closure}, |current, (x, y)|
+    edge.get(y).ok_or([]).fold(current, |latest, z| add(latest, (x, z)))
   )
   evaluate(edge, joined, rounds + 1)
 )

@@ -11,8 +11,8 @@ Sums = {values: List(F64), weights: List(F64)}
 # SplitMix64's finalizer.
 mix : U64 -> U64
 mix(state) -> (
-  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
-  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  y = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
   z ^ (z >> 31)
 )
 
@@ -24,7 +24,7 @@ pixel(image, n, x, y) -> image.get(y.min(n - 1) * n + x.min(n - 1)).ok_or(0.0)
 weight : F64 -> F64
 weight(distance) -> (
   w = 1.0 - distance / 180.0
-  if w < 0.0 then 0.0 else 8.times(w, |w| w * w)
+  if w < 0.0 then 0.0 else 8.times(w, |power| power * power)
 )
 
 # `sums` with each pixel's neighbour at offset `dx`, `dy`, counted from -3 as 0, weighted by how alike their patches are.

@@ -22,19 +22,19 @@ tower(size, count) -> Disk(size, tower(size + 1, count - 1))
 move : (Nat, Pile, Pile, Pile, U64) -> Result((Pile, Pile, Pile, U64), [LargerOnSmaller])
 move(0, from, to, via, moves) -> Ok((from, to, via, moves))
 move(disks, from, to, via, moves) -> (
-  (from, via, to, moves) = move(disks - 1, from, via, to, moves)?
-  from is Disk(size, below) else return Ok((from, to, via, moves))
-  to = to.put(size)?
-  (via, to, below, moves) = move(disks - 1, via, to, below, moves + 1)?
-  Ok((below, to, via, moves))
+  (bare, stacked, open, so_far) = move(disks - 1, from, via, to, moves)?
+  bare is Disk(size, below) else return Ok((bare, open, stacked, so_far))
+  placed = open.put(size)?
+  (emptied, done, rest, total) = move(disks - 1, stacked, placed, below, so_far + 1)?
+  Ok((rest, done, emptied, total))
 )
 
 # Runs from `run` to `runs`, each moving a tower of 13 disks from `run` up.
 solve : (Nat, Nat, U64, U64) -> Result((U64, U64), [LargerOnSmaller])
 solve(run, runs, moves, sizes) -> (
   if run == runs return Ok((moves, sizes))
-  (_, moved, _, moves) = move(13, tower(U64.wrap(run), 13), Empty, Empty, moves)?
-  solve(run + 1, runs, moves, sizes + moved.sum())
+  (_, moved, _, total) = move(13, tower(U64.wrap(run), 13), Empty, Empty, moves)?
+  solve(run + 1, runs, total, sizes + moved.sum())
 )
 
 main!(host) -> (

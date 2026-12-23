@@ -81,8 +81,8 @@ pull(a, b, dt) -> (
 # The first body pulls on each after it in turn, then the rest on each other.
 pull_all : (List(Body), F64) -> List(Body)
 pull_all([first, *rest], dt) -> (
-  (first, rest) = rest.map_with_state(first, |a, b| pull(a, b, dt))
-  [first, *pull_all(rest, dt)]
+  (pulled, others) = rest.map_with_state(first, |a, b| pull(a, b, dt))
+  [pulled, *pull_all(others, dt)]
 )
 pull_all(bodies, _) -> bodies
 

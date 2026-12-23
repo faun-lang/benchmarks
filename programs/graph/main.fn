@@ -12,18 +12,18 @@ Search = {reached: Nat, total: Nat}
 # SplitMix64: the state after `state`, and a vertex below `n` that it picks.
 random : (U64, Nat) -> (U64, Nat)
 random(state, n) -> (
-  state = state + 0x9e3779b97f4a7c15
-  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
-  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
-  (state, ((z ^ (z >> 31)) % U64.wrap(n)).to_nat())
+  next = state + 0x9e3779b97f4a7c15
+  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
+  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
+  (next, ((z ^ (z >> 31)) % U64.wrap(n)).to_nat())
 )
 
 # `n` vertices joined by random edges, each added to the neighbours of both its ends.
 build : (U64, Nat) -> (U64, Graph)
-build(state, n) -> List.range(n * edges_per_vertex).fold((state, List.repeat([], n)), |(state, graph), _| (
-  (state, a) = random(state, n)
-  (state, b) = random(state, n)
-  (state, graph.update(a, .append(b)).update(b, .append(a)))
+build(seed, n) -> List.range(n * edges_per_vertex).fold((seed, List.repeat([], n)), |(state, graph), _| (
+  (after, a) = random(state, n)
+  (next, b) = random(after, n)
+  (next, graph.update(a, .append(b)).update(b, .append(a)))
 ))
 
 # How many vertices `source` reaches, and their distances from it added together.
@@ -34,8 +34,8 @@ search(graph, source) -> spread(graph, List.repeat(False, graph.size()).set(sour
 spread : (Graph, List(Bool), List(Nat), Nat) -> Search
 spread(_, _, [], _) -> {reached: 0, total: 0}
 spread(graph, seen, frontier, steps) -> (
-  (seen, next) = frontier.fold((seen, []), |found, vertex| graph.get(vertex).ok_or([]).fold(found, visit))
-  rest = spread(graph, seen, next, steps + 1)
+  (reached, next) = frontier.fold((seen, []), |found, vertex| graph.get(vertex).ok_or([]).fold(found, visit))
+  rest = spread(graph, reached, next, steps + 1)
   {reached: rest.reached + frontier.size(), total: rest.total + steps * frontier.size()}
 )
 
@@ -45,8 +45,8 @@ visit(found, _) -> found
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
-  (state, graph) = build(0, n)
-  (_, starts) = List.range(sources).map_with_state(state, |state, _| random(state, n))
+  (after, graph) = build(0, n)
+  (_, starts) = List.range(sources).map_with_state(after, |state, _| random(state, n))
   starts.each!(|source| (
     search = search(graph, source)
     host.println!("${search.reached} ${search.total}")

@@ -19,8 +19,8 @@ Image : {pixels: List(F64), width: Nat}.(
 # SplitMix64's finalizer.
 mix : U64 -> U64
 mix(state) -> (
-  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
-  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  y = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
   z ^ (z >> 31)
 )
 
@@ -64,7 +64,7 @@ upsample(image, n) -> (
 )
 
 gaussian : Image -> List(Image)
-gaussian(image) -> [image, *List.range(depth - 1).running_fold(image, |image, _| downsample(image))]
+gaussian(image) -> [image, *List.range(depth - 1).running_fold(image, |last, _| downsample(last))]
 
 # Each level of the Gaussian pyramid less the next level up, stretched to its size; the last level as it is.
 laplacian : List(Image) -> List(Image)

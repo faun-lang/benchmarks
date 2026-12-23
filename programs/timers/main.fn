@@ -9,9 +9,9 @@ Run = {timers: Timers, now: U64, checksum: U64}
 
 mix : U64 -> U64
 mix(i) -> (
-  z = i + 0x9e3779b97f4a7c15
-  z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
-  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  x = i + 0x9e3779b97f4a7c15
+  y = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9
+  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
   z ^ (z >> 31)
 )
 
@@ -24,11 +24,11 @@ cancel({queue, due}, task) -> {queue: queue.remove((due.get(task).ok_or(0), task
 step : (Run, U64) -> Run
 step({timers, now, checksum}, j) -> timers.queue.first() is (
   Ok(((time, task), _)) then (
-    timers = set(cancel(timers, task), task, time + mix(U64.wrap(tasks) + 2 * j) % 1000000 + 1)
+    rescheduled = set(cancel(timers, task), task, time + mix(U64.wrap(tasks) + 2 * j) % 1000000 + 1)
     s = mix(U64.wrap(tasks) + 1 + 2 * j)
     other = ((s >> 32) % U64.wrap(tasks)).to_nat()
-    timers = set(cancel(timers, other), other, time + s % 1000000 + 1)
-    {timers, now: time, checksum: checksum * 31 + U64.wrap(task)}
+    moved = set(cancel(rescheduled, other), other, time + s % 1000000 + 1)
+    {timers: moved, now: time, checksum: checksum * 31 + U64.wrap(task)}
   )
   Error(Empty) then {timers, now, checksum}
 )

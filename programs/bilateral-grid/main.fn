@@ -9,20 +9,20 @@ depth = 256 / levels + 1
 # SplitMix64: the next state and its number.
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
-  state = state + 0x9e3779b97f4a7c15
-  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
-  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
-  (state, z ^ (z >> 31))
+  next = state + 0x9e3779b97f4a7c15
+  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
+  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
+  (next, z ^ (z >> 31))
 )
 
 # The intensities of an image `n` across, row after row.
 image : Nat -> List(Nat)
 image(n) -> (
   (_, pixels) = List.range(n * n).map_with_state(42, |state, i| (
-    (state, noise) = next_random(state)
+    (next, noise) = next_random(state)
     (x, y) = (i % n, i / n)
     square = (x / 32 + y / 32) % 2 * 128
-    (state, ((x + y) * 96 / n + square + (noise >> 59).to_nat()).max(16).min(271) - 16)
+    (next, ((x + y) * 96 / n + square + (noise >> 59).to_nat()).max(16).min(271) - 16)
   ))
   pixels
 )
@@ -77,8 +77,8 @@ main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1024)
   width = n / cell + 2
   pixels = image(n)
-  (sums, counts) = splat(pixels, n, width)
-  (sums, counts) = (blur_grid(sums, width), blur_grid(counts, width))
+  (raw_sums, raw_counts) = splat(pixels, n, width)
+  (sums, counts) = (blur_grid(raw_sums, width), blur_grid(raw_counts, width))
   (total, change) = pixels.with_index().fold((0, 0), |(total, change), (i, k)| (
     (x, y) = (i % n, i / n)
     smoothed = sample(sums, width, x, y, k) / sample(counts, width, x, y, k)

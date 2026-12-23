@@ -20,37 +20,37 @@ Motion = {from: Vector, to: Vector}
 
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
-  state = state + 0x9e3779b97f4a7c15
-  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
-  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
-  (state, z ^ (z >> 31))
+  next = state + 0x9e3779b97f4a7c15
+  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
+  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
+  (next, z ^ (z >> 31))
 )
 
 uniform : U64 -> (U64, F64)
 uniform(state) -> (
-  (state, r) = next_random(state)
-  (state, F64.round_of_nat((r >> 11).to_nat()) / 9007199254740992.0)
+  (next, r) = next_random(state)
+  (next, F64.round_of_nat((r >> 11).to_nat()) / 9007199254740992.0)
 )
 
 launch : (U64, F64) -> (U64, Aircraft)
 launch(state, depth) -> (
-  (state, x) = uniform(state)
-  (state, y) = uniform(state)
-  (state, z) = uniform(state)
-  (state, vx) = uniform(state)
-  (state, vy) = uniform(state)
-  (state, vz) = uniform(state)
+  (after_x, x) = uniform(state)
+  (after_y, y) = uniform(after_x)
+  (after_z, z) = uniform(after_y)
+  (after_vx, vx) = uniform(after_z)
+  (after_vy, vy) = uniform(after_vx)
+  (next, vz) = uniform(after_vy)
   position = Vector({x: x * width, y: y * depth, z: z * height})
-  (state, {position, velocity: Vector({x: vx * 2.0 - 1.0, y: vy * 2.0 - 1.0, z: vz * 0.2 - 0.1})})
+  (next, {position, velocity: Vector({x: vx * 2.0 - 1.0, y: vy * 2.0 - 1.0, z: vz * 0.2 - 0.1})})
 )
 
 # One axis's position and velocity after a step, bouncing off the walls at 0 and `limit`.
 fly : (F64, F64, F64) -> (F64, F64)
 fly(position, velocity, limit) -> (
-  position = position + velocity
-  if position < 0.0 return (-position, -velocity)
-  if position > limit return (limit - (position - limit), -velocity)
-  (position, velocity)
+  moved = position + velocity
+  if moved < 0.0 return (-moved, -velocity)
+  if moved > limit return (limit - (moved - limit), -velocity)
+  (moved, velocity)
 )
 
 step : (Aircraft, F64) -> Aircraft
@@ -72,10 +72,10 @@ reach(a, b) -> (
 )
 
 # The times from 0 to 1 at which a point moving from `from` by `by` is within
-# half a mile of the voxel that starts at `low`, as the first and last.
+# half a mile of the voxel that starts at `start`, as the first and last.
 between : (F64, F64, F64) -> (F64, F64)
-between(low, from, by) -> (
-  (low, high) = (low - 0.5, low + 2.5)
+between(start, from, by) -> (
+  (low, high) = (start - 0.5, start + 2.5)
   if by == 0.0 return (if low <= from & from <= high then (0.0, 1.0) else (1.0, 0.0))
   (a, b) = ((low - from) / by, (high - from) / by)
   (a.min(b), a.max(b))
@@ -115,20 +115,20 @@ tally({entries, pairs, collisions}, [m, *rest]) -> tally({
 
 # Each voxel's motions, those that pass within half a mile of it.
 voxels : List(Motion) -> Map((Int, Int), List(Motion))
-voxels(motions) -> motions.fold(Map.empty, |voxels, m| reach(m.from.x, m.to.x).fold(voxels, |voxels, x|
-  reach(m.from.y, m.to.y).fold(voxels, |voxels, y|
-    if touches(m, (x, y)) then voxels.update_or((x, y), [], .append(m)) else voxels
+voxels(motions) -> motions.fold(Map.empty, |voxels, m| reach(m.from.x, m.to.x).fold(voxels, |across, x|
+  reach(m.from.y, m.to.y).fold(across, |filled, y|
+    if touches(m, (x, y)) then filled.update_or((x, y), [], .append(m)) else filled
   )
 ))
 
 frame : (Counts, List(Motion)) -> Counts
-frame(counts, motions) -> voxels(motions).fold(counts, |counts, _, group| tally(counts, group))
+frame(start, motions) -> voxels(motions).fold(start, |counts, _, group| tally(counts, group))
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   depth = F64.round_of_nat(n) / 50.0
-  (_, aircraft) = List.range(n).map_with_state(U64.wrap(42), |state, _| launch(state, depth))
-  (_, counts) = frames.times((aircraft, {entries: 0, pairs: 0, collisions: 0}), |(aircraft, counts)| (
+  (_, launched) = List.range(n).map_with_state(U64.wrap(42), |state, _| launch(state, depth))
+  (_, counts) = frames.times((launched, {entries: 0, pairs: 0, collisions: 0}), |(aircraft, counts)| (
     flown = aircraft.map(|a| step(a, depth))
     (flown, frame(counts, aircraft.zip(flown).map(|(a, b)| {from: a.position, to: b.position})))
   ))

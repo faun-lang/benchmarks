@@ -21,24 +21,24 @@ skip_spaces(input) -> {rest: input.rest.drop_while(|byte| byte == ' '), *input}
 
 token : (Input, Str) -> Parsed(List(U8))
 token(input, word) -> (
-  input = skip_spaces(input)
+  trimmed = skip_spaces(input)
   bytes = word.to_utf8()
-  input.rest.keep(bytes.size()) == bytes else return Error(NoMatch)
-  Ok((bytes, {rest: input.rest.drop(bytes.size()), *input}))
+  trimmed.rest.keep(bytes.size()) == bytes else return Error(NoMatch)
+  Ok((bytes, {rest: trimmed.rest.drop(bytes.size()), *trimmed}))
 )
 
 span : (Input, U8 -> Bool) -> Parsed(List(U8))
 span(input, matches) -> (
-  input = skip_spaces(input)
-  found = input.rest.keep_while(matches)
+  trimmed = skip_spaces(input)
+  found = trimmed.rest.keep_while(matches)
   !found.is_empty() else return Error(NoMatch)
-  Ok((found, {rest: input.rest.drop(found.size()), *input}))
+  Ok((found, {rest: trimmed.rest.drop(found.size()), *trimmed}))
 )
 
 number : Input -> Parsed(Int)
 number(input) -> (
-  (digits, input) = span(input, .is_ascii_digit())?
-  Ok((Int.from_utf8(digits).set_error(NoMatch)?, input))
+  (digits, after) = span(input, .is_ascii_digit())?
+  Ok((Int.from_utf8(digits).set_error(NoMatch)?, after))
 )
 
 name : Input -> Parsed(List(U8))
@@ -50,22 +50,22 @@ name(input) -> span(input, .is_ascii_lower())
 # One parser then another, keeping the first's result, the second's, or both.
 left : (Input, Input -> Parsed(a), Input -> Parsed(b)) -> Parsed(a)
 left(input, first, second) -> (
-  (value, input) = first(input)?
-  (_, input) = second(input)?
-  Ok((value, input))
+  (value, after_first) = first(input)?
+  (_, after_second) = second(after_first)?
+  Ok((value, after_second))
 )
 
 right : (Input, Input -> Parsed(a), Input -> Parsed(b)) -> Parsed(b)
 right(input, first, second) -> (
-  (_, input) = first(input)?
-  second(input)
+  (_, after) = first(input)?
+  second(after)
 )
 
 both : (Input, Input -> Parsed(a), Input -> Parsed(b)) -> Parsed((a, b))
 both(input, first, second) -> (
-  (one, input) = first(input)?
-  (other, input) = second(input)?
-  Ok(((one, other), input))
+  (one, after_first) = first(input)?
+  (other, after_second) = second(after_first)?
+  Ok(((one, other), after_second))
 )
 
 choice : (Input, Input -> Parsed(a), Input -> Parsed(a)) -> Parsed(a)
@@ -82,16 +82,16 @@ gather(input, repeated, values) -> repeated(input) is (
 
 map : (Input, Input -> Parsed(a), a -> b) -> Parsed(b)
 map(input, mapped, function) -> (
-  (value, input) = mapped(input)?
-  Ok((function(value), input))
+  (value, after) = mapped(input)?
+  Ok((function(value), after))
 )
 
 # One or more operands with an operator between each two, evaluated from
 # the left, as Parsec's `chainl1`.
 chain : (Input, Input -> Parsed(Int), Input -> Parsed(Operation)) -> Parsed(Int)
 chain(input, operand, operator) -> (
-  (value, input) = operand(input)?
-  Ok(chain_rest(input, value, operand, operator))
+  (value, after) = operand(input)?
+  Ok(chain_rest(after, value, operand, operator))
 )
 
 chain_rest : (Input, Int, Input -> Parsed(Int), Input -> Parsed(Operation)) -> (Int, Input)
@@ -103,51 +103,51 @@ chain_rest(input, value, operand, operator) -> both(input, operator, operand) is
 # The value bound to a name.
 variable : Input -> Parsed(Int)
 variable(input) -> (
-  (found, input) = name(input)?
-  binding = input.bindings.find(|binding| binding.name == found).set_error(NoMatch)?
-  Ok((binding.value, input))
+  (found, after) = name(input)?
+  binding = after.bindings.find(|binding| binding.name == found).set_error(NoMatch)?
+  Ok((binding.value, after))
 )
 
 operation : (Input, Str, Operation) -> Parsed(Operation)
-operation(input, symbol, function) -> map(input, |input| token(input, symbol), |_| function)
+operation(input, symbol, function) -> map(input, |at| token(at, symbol), |_| function)
 
 expression : Input -> Parsed(Int)
-expression(input) -> chain(input, term, |input| choice(input, |input| operation(input, "+", Add), |input| operation(input, "-", Subtract)))
+expression(input) -> chain(input, term, |rest| choice(rest, |at| operation(at, "+", Add), |at| operation(at, "-", Subtract)))
 
 term : Input -> Parsed(Int)
-term(input) -> chain(input, factor, |input| operation(input, "*", Multiply))
+term(input) -> chain(input, factor, |at| operation(at, "*", Multiply))
 
 factor : Input -> Parsed(Int)
-factor(input) -> choice(input, number, |input| choice(input, variable, parenthesized))
+factor(input) -> choice(input, number, |at| choice(at, variable, parenthesized))
 
 parenthesized : Input -> Parsed(Int)
-parenthesized(input) -> right(input, |input| token(input, "("), |input| left(input, expression, |input| token(input, ")")))
+parenthesized(input) -> right(input, |at| token(at, "("), |rest| left(rest, expression, |at| token(at, ")")))
 
 # Binds a name to its value for the rest of the line.
 definition : Input -> Parsed(Int)
 definition(input) -> (
-  named = |input| right(input, |input| token(input, "let"), name)
-  valued = |input| right(input, |input| token(input, "="), expression)
-  ((found, value), input) = left(input, |input| both(input, named, valued), |input| token(input, ";"))?
-  Ok((value, {bindings: input.bindings.prepend({name: found, value: value}), *input}))
+  named = |rest| right(rest, |at| token(at, "let"), name)
+  valued = |rest| right(rest, |at| token(at, "="), expression)
+  ((found, value), after) = left(input, |rest| both(rest, named, valued), |at| token(at, ";"))?
+  Ok((value, {bindings: after.bindings.prepend({name: found, value: value}), *after}))
 )
 
 end : Input -> Parsed({})
 end(input) -> (
-  input = skip_spaces(input)
-  input.rest.is_empty() else return Error(NoMatch)
-  Ok(({}, input))
+  trimmed = skip_spaces(input)
+  trimmed.rest.is_empty() else return Error(NoMatch)
+  Ok(({}, trimmed))
 )
 
 line : Input -> Parsed(Int)
-line(input) -> right(input, |input| many(input, definition), |input| left(input, expression, end))
+line(input) -> right(input, |rest| many(rest, definition), |rest| left(rest, expression, end))
 
 main!(host) -> (
   host.stdin.read_lines!() is Ok(lines) else return host.exit!(1)
   values = lines.map(|text| line({rest: text.to_utf8(), bindings: []}))
   wrong = values.count(.is_error())
   total = values.fold(0, |total, value| value is (
-    Ok((value, _)) then total + value
+    Ok((result, _)) then total + result
     Error(_) then total
   ))
   host.println!("lines ${lines.size()}\nwrong ${wrong}\ntotal ${total}")

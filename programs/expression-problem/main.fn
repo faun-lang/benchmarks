@@ -14,16 +14,16 @@ Expr : [Number(U64), Add(Expr, Expr), Multiply(Expr, Expr)].(
   simplify : Expr -> Expr
   simplify(Number(n)) -> Number(n)
   simplify(Add(a, b)) -> (a.simplify(), b.simplify()) is (
-    (Number(0), b) then b
-    (a, Number(0)) then a
-    (a, b) then Add(a, b)
+    (Number(0), y) then y
+    (x, Number(0)) then x
+    (x, y) then Add(x, y)
   )
   simplify(Multiply(a, b)) -> (a.simplify(), b.simplify()) is (
     (Number(0), _) then Number(0)
     (_, Number(0)) then Number(0)
-    (Number(1), b) then b
-    (a, Number(1)) then a
-    (a, b) then Multiply(a, b)
+    (Number(1), y) then y
+    (x, Number(1)) then x
+    (x, y) then Multiply(x, y)
   )
 )
 

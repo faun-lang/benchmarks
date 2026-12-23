@@ -14,21 +14,21 @@ Decoder = {total: Int, byte_sum: Nat, value: U64, shift: Nat}
 
 decode : (Decoder, U8) -> Decoder
 decode({total, byte_sum, value, shift}, byte) -> (
-  byte_sum = byte_sum + byte.to_nat()
-  value = value | ((U64.of_u8(byte) & 127) << shift)
-  if byte >= 128 return {total, byte_sum, value, shift: shift + 7}
-  half = (value / 2).to_int()
-  x = if (value & 1) == 0 then half else -half - 1
-  {total: total + x, byte_sum, value: 0, shift: 0}
+  next_sum = byte_sum + byte.to_nat()
+  gathered = value | ((U64.of_u8(byte) & 127) << shift)
+  if byte >= 128 return {total, byte_sum: next_sum, value: gathered, shift: shift + 7}
+  half = (gathered / 2).to_int()
+  x = if (gathered & 1) == 0 then half else -half - 1
+  {total: total + x, byte_sum: next_sum, value: 0, shift: 0}
 )
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   (_, bytes) = List.range(n).fold((U64.wrap(1), []), |(state, bytes), _| (
-    state = state * 48271 % 2147483647
-    width = U64.wrap(1) << (1 + state % 31).to_nat()
-    x = (state % width).to_int() - (width / 2).to_int()
-    (state, encode(bytes, x))
+    next = state * 48271 % 2147483647
+    width = U64.wrap(1) << (1 + next % 31).to_nat()
+    x = (next % width).to_int() - (width / 2).to_int()
+    (next, encode(bytes, x))
   ))
   result = bytes.fold({total: 0, byte_sum: 0, value: 0, shift: 0}, decode)
   host.println!("${bytes.size()} ${result.byte_sum} ${result.total}")

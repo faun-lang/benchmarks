@@ -20,10 +20,10 @@ permutation = [2, 6, 3, 10, 7, 0, 4, 13, 1, 11, 12, 5, 9, 14, 15, 8]
 
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
-  state = state + 0x9e3779b97f4a7c15
-  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
-  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
-  (state, z ^ (z >> 31))
+  next = state + 0x9e3779b97f4a7c15
+  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
+  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
+  (next, z ^ (z >> 31))
 )
 
 word : (List(U32), Nat) -> U32
@@ -38,30 +38,30 @@ mix(v, a, b, c, d, x, y) -> (
   vd = (word(v, d) ^ va).rotate_right(16)
   vc = word(v, c) + vd
   vb = (word(v, b) ^ vc).rotate_right(12)
-  va = va + vb + y
-  vd = (vd ^ va).rotate_right(8)
-  vc = vc + vd
-  vb = (vb ^ vc).rotate_right(7)
-  v.set(a, va).set(b, vb).set(c, vc).set(d, vd)
+  wa = va + vb + y
+  wd = (vd ^ wa).rotate_right(8)
+  wc = vc + wd
+  wb = (vb ^ wc).rotate_right(7)
+  v.set(a, wa).set(b, wb).set(c, wc).set(d, wd)
 )
 
 round : (List(U32), List(U32)) -> List(U32)
 round(v, m) -> (
-  v = mix(v, 0, 4, 8, 12, word(m, 0), word(m, 1))
-  v = mix(v, 1, 5, 9, 13, word(m, 2), word(m, 3))
-  v = mix(v, 2, 6, 10, 14, word(m, 4), word(m, 5))
-  v = mix(v, 3, 7, 11, 15, word(m, 6), word(m, 7))
-  v = mix(v, 0, 5, 10, 15, word(m, 8), word(m, 9))
-  v = mix(v, 1, 6, 11, 12, word(m, 10), word(m, 11))
-  v = mix(v, 2, 7, 8, 13, word(m, 12), word(m, 13))
-  mix(v, 3, 4, 9, 14, word(m, 14), word(m, 15))
+  v1 = mix(v, 0, 4, 8, 12, word(m, 0), word(m, 1))
+  v2 = mix(v1, 1, 5, 9, 13, word(m, 2), word(m, 3))
+  v3 = mix(v2, 2, 6, 10, 14, word(m, 4), word(m, 5))
+  v4 = mix(v3, 3, 7, 11, 15, word(m, 6), word(m, 7))
+  v5 = mix(v4, 0, 5, 10, 15, word(m, 8), word(m, 9))
+  v6 = mix(v5, 1, 6, 11, 12, word(m, 10), word(m, 11))
+  v7 = mix(v6, 2, 7, 8, 13, word(m, 12), word(m, 13))
+  mix(v7, 3, 4, 9, 14, word(m, 14), word(m, 15))
 )
 
 # The compression function, returning the first half of its output.
 compress : (List(U32), List(U32), Nat, Nat, U32) -> List(U32)
 compress(cv, block, counter, length, flags) -> (
-  v = [*cv, *initial.keep(4), U32.wrap(counter), U32.wrap(counter / 4294967296), U32.wrap(length), flags]
-  (v, _) = 7.times((v, block), |(v, m)| (round(v, m), permutation.map(|i| word(m, i))))
+  start = [*cv, *initial.keep(4), U32.wrap(counter), U32.wrap(counter / 4294967296), U32.wrap(length), flags]
+  (v, _) = 7.times((start, block), |(v, m)| (round(v, m), permutation.map(|i| word(m, i))))
   List.range(8).map(|i| word(v, i) ^ word(v, i + 8))
 )
 
@@ -98,8 +98,8 @@ digest(message) -> hash_tree(message, 0, root).flat_map(|w| [U8.wrap(w), U8.wrap
 main!(host) -> (
   hashes = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1)
   (_, words) = List.range(1000000 / 8).map_with_state(U64.zero, |state, _| next_random(state))
-  message = words.flat_map(|r| List.range(8).map(|i| U8.wrap(r >> (8 * i))))
-  message = hashes.times(message, |message| digest(message).with_index().fold(message, |message, (i, b)| message.set(i, b)))
+  start = words.flat_map(|r| List.range(8).map(|i| U8.wrap(r >> (8 * i))))
+  message = hashes.times(start, |message| digest(message).with_index().fold(message, |changed, (i, b)| changed.set(i, b)))
   host.println!(Str.hex(message.keep(32)))
   host.exit!(0)
 )

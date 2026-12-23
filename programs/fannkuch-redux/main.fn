@@ -11,13 +11,13 @@ flips(perm) -> perm is (
 next : (List(Nat), List(Nat), Nat) -> Result((List(Nat), List(Nat)), [Done])
 next(order, turns, i) -> (
   if i >= order.size() return Error(Done)
-  order = order.keep(i + 1) is (
+  rotated = order.keep(i + 1) is (
     [first, *rest] then [*rest, first, *order.drop(i + 1)]
     [] then order
   )
   turned = turns.get(i).ok_or(0) + 1
-  if turned <= i return Ok((order, turns.set(i, turned)))
-  next(order, turns.set(i, 0), i + 1)
+  if turned <= i return Ok((rotated, turns.set(i, turned)))
+  next(rotated, turns.set(i, 0), i + 1)
 )
 
 Tally = {index: U64, checksum: Int, max_flips: U32}
@@ -29,7 +29,7 @@ walk(order, turns, {index, checksum, max_flips}) -> (
   signed = if index % 2 == 0 then Int.of_nat(count.to_nat()) else -Int.of_nat(count.to_nat())
   tally = {index: index + 1, checksum: checksum + signed, max_flips: max_flips.max(count)}
   next(order, turns, 1) is (
-    Ok((order, turns)) then walk(order, turns, tally)
+    Ok((next_order, next_turns)) then walk(next_order, next_turns, tally)
     Error(Done) then tally
   )
 )

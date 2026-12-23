@@ -16,29 +16,29 @@ Decoder = {position: U64, previous: Sample, delta: U64, window: Window}
 
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
-  state = state + 0x9e3779b97f4a7c15
-  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
-  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
-  (state, z ^ (z >> 31))
+  next = state + 0x9e3779b97f4a7c15
+  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
+  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
+  (next, z ^ (z >> 31))
 )
 
 next_sample : Generator -> (Generator, Sample)
 next_sample({state, time, eighths}) -> (
-  (state, r) = next_random(state)
-  time = time + (if r % 16 < 12 then 60 if r % 16 < 15 then 40 + r / 16 % 41 else 60 + r / 16 % 4000)
-  (state, s) = next_random(state)
-  eighths = if s % 4 != 0 then eighths + (s / 4 % 33).to_int() - 16 else eighths
-  ({state, time, eighths}, {time, value: F64.round_of_int(eighths) / 8.0})
+  (after, r) = next_random(state)
+  next_time = time + (if r % 16 < 12 then 60 if r % 16 < 15 then 40 + r / 16 % 41 else 60 + r / 16 % 4000)
+  (next, s) = next_random(after)
+  next_eighths = if s % 4 != 0 then eighths + (s / 4 % 33).to_int() - 16 else eighths
+  ({state: next, time: next_time, eighths: next_eighths}, {time: next_time, value: F64.round_of_int(next_eighths) / 8.0})
 )
 
 put : (Bits, U64, Nat) -> Bits
 put({words, length}, value, width) -> (
   free = 64 - (length % 64).to_nat()
-  words = if free == 64 then words.append(0) else words
-  last = words.size() - 1
-  if width <= free return {words: words.update(last, |word| word | (value << (free - width))), length: length + U64.wrap(width)}
-  words = words.update(last, |word| word | (value >> (width - free))).append(value << (64 - (width - free)))
-  {words, length: length + U64.wrap(width)}
+  padded = if free == 64 then words.append(0) else words
+  last = padded.size() - 1
+  if width <= free return {words: padded.update(last, |word| word | (value << (free - width))), length: length + U64.wrap(width)}
+  split = padded.update(last, |word| word | (value >> (width - free))).append(value << (64 - (width - free)))
+  {words: split, length: length + U64.wrap(width)}
 )
 
 # A delta of delta is two's complement in a word, so one unsigned comparison
@@ -58,23 +58,23 @@ put_xor(bits, window, x) if x == 0 then (put(bits, 0, 1), window)
 put_xor(bits, window, x) -> (
   leading = x.leading_zeros().min(31)
   trailing = x.trailing_zeros()
-  (bits, window) = if leading >= window.leading & trailing >= window.trailing then (put(bits, 2, 2), window) else (
-    bits = put(put(bits, 3, 2), U64.wrap(leading), 5)
-    (put(bits, U64.wrap((64 - leading - trailing) % 64), 6), {leading, trailing})
+  (framed, chosen) = if leading >= window.leading & trailing >= window.trailing then (put(bits, 2, 2), window) else (
+    flagged = put(put(bits, 3, 2), U64.wrap(leading), 5)
+    (put(flagged, U64.wrap((64 - leading - trailing) % 64), 6), {leading, trailing})
   )
-  (put(bits, x >> window.trailing, 64 - window.leading - window.trailing), window)
+  (put(framed, x >> chosen.trailing, 64 - chosen.leading - chosen.trailing), chosen)
 )
 
 compress : List(Sample) -> Bits
 compress(samples) -> (
   first = samples.first().ok_or({time: 0, value: 0.0})
-  bits = put(put({words: [], length: 0}, first.time, 64), first.value.to_bits(), 64)
-  start = {bits, previous: first, delta: U64.zero, window: {leading: 64, trailing: 64}}
+  header = put(put({words: [], length: 0}, first.time, 64), first.value.to_bits(), 64)
+  start = {bits: header, previous: first, delta: U64.zero, window: {leading: 64, trailing: 64}}
   samples.drop(1).fold(start, |{bits, previous, delta, window}, sample| (
     next = sample.time - previous.time
-    bits = put_delta(bits, next - delta)
-    (bits, window) = put_xor(bits, window, sample.value.to_bits() ^ previous.value.to_bits())
-    {bits, previous: sample, delta: next, window}
+    timed = put_delta(bits, next - delta)
+    (written, used) = put_xor(timed, window, sample.value.to_bits() ^ previous.value.to_bits())
+    {bits: written, previous: sample, delta: next, window: used}
   )).bits
 )
 
@@ -111,8 +111,8 @@ get_xor(words, position, window) if get(words, position, 1) == 0 then (0, positi
 get_xor(words, position, window) if get(words, position + 1, 1) == 0 then get_meaningful(words, position + 2, window)
 get_xor(words, position, _) -> (
   leading = get(words, position + 2, 5).to_nat()
-  length = get(words, position + 7, 6).to_nat()
-  length = if length == 0 then 64 else length
+  bits = get(words, position + 7, 6).to_nat()
+  length = if bits == 0 then 64 else bits
   get_meaningful(words, position + 13, {leading, trailing: 64 - leading - length})
 )
 
@@ -121,11 +121,11 @@ decompress(words, n) -> (
   first = {time: get(words, 0, 64), value: F64.of_bits(get(words, 64, 64))}
   start = {position: 128, previous: first, delta: U64.zero, window: {leading: 0, trailing: 0}}
   (_, rest) = List.range(n - 1).map_with_state(start, |{position, previous, delta, window}, _| (
-    (d, position) = get_delta(words, position)
-    delta = delta + d
-    (x, position, window) = get_xor(words, position, window)
-    sample = {time: previous.time + delta, value: F64.of_bits(previous.value.to_bits() ^ x)}
-    ({position, previous: sample, delta, window}, sample)
+    (d, after) = get_delta(words, position)
+    next_delta = delta + d
+    (x, end, used) = get_xor(words, after, window)
+    sample = {time: previous.time + next_delta, value: F64.of_bits(previous.value.to_bits() ^ x)}
+    ({position: end, previous: sample, delta: next_delta, window: used}, sample)
   ))
   rest.prepend(first)
 )

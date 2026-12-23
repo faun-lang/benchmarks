@@ -2,9 +2,9 @@
 
 mix : U64 -> U64
 mix(i) -> (
-  z = i + 0x9e3779b97f4a7c15
-  z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
-  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  x = i + 0x9e3779b97f4a7c15
+  y = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9
+  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
   z ^ (z >> 31)
 )
 
@@ -20,7 +20,7 @@ main!(host) -> (
   deposits = n / 100
   accounts = List.range(120).fold(opened, |accounts, month|
     List.range(deposits)
-      .fold(accounts, |accounts, k| deposit(accounts, U64.wrap(n), U64.wrap(n + month * deposits + k)))
+      .fold(accounts, |current, k| deposit(current, U64.wrap(n), U64.wrap(n + month * deposits + k)))
       .map_values(|balance| balance + balance / 1000)
   )
   (total, checksum) = accounts.fold((U64.zero, U64.zero), |(total, checksum), number, balance|
