@@ -76,7 +76,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
     let n = std.num.parse_u64(arg) ?? 0
     let bytes = std.bytes.Bytes.new()
     while (std.sys.Stdio.read_in(mut bytes) ?? 0) > 0 {}
-    let input = bytes.into_str() catch { _ => return 1 }
+    let input = bytes.into_str() catch { std.Malformed { .. } => return 1 }
     let tokens: Vec<str> = []
     let i = 0u64
     while i < input.len() {

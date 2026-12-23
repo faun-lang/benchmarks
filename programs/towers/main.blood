@@ -12,7 +12,7 @@ fn put(mut pile: Option<Box<Disk>>, move disk: Box<Disk>) {
 }
 
 fn take(mut pile: Option<Box<Disk>>) -> Box<Disk> fails { NotFound } {
-    let disk = pile.take().get()?
+    let .Some(disk) = pile.take() else { fail NotFound {} }
     let d = disk.take()
     pile = d.below.take()
     disk.set(move d)

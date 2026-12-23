@@ -15,7 +15,7 @@ fn red(t: Option<Box<Node>>) -> bool {
 
 fn rotate_left(move root: Box<Node>) -> Box<Node> fails { NotFound } {
     let node = root.take()
-    let pivot = node.right.take().get()?
+    let .Some(pivot) = node.right.take() else { fail NotFound {} }
     let child = pivot.take()
     node.right = child.left.take()
     child.red = node.red
@@ -28,7 +28,7 @@ fn rotate_left(move root: Box<Node>) -> Box<Node> fails { NotFound } {
 
 fn rotate_right(move root: Box<Node>) -> Box<Node> fails { NotFound } {
     let node = root.take()
-    let pivot = node.left.take().get()?
+    let .Some(pivot) = node.left.take() else { fail NotFound {} }
     let child = pivot.take()
     node.left = child.right.take()
     child.red = node.red
@@ -39,8 +39,8 @@ fn rotate_right(move root: Box<Node>) -> Box<Node> fails { NotFound } {
     move pivot
 }
 
-fn blacken(mut tree: Option<Box<Node>>) fails { NotFound } {
-    let root = tree.take().get()?
+fn blacken(mut tree: Option<Box<Node>>) {
+    let .Some(root) = tree.take() else { return }
     let node = root.take()
     node.red = false
     root.set(move node)
@@ -48,11 +48,10 @@ fn blacken(mut tree: Option<Box<Node>>) fails { NotFound } {
 }
 
 fn insert(mut tree: Option<Box<Node>>, key: u64, value: bool) fails { NotFound } {
-    if tree is .None {
+    let .Some(root) = tree.take() else {
         tree = .Some(Box.new(Node { red: true, key, value, left: .None, right: .None }))
         return
     }
-    let root = tree.take().get()?
     let node = root.take()
     if key < node.key { insert(mut node.left, key, value)? }
     else if key > node.key { insert(mut node.right, key, value)? }
@@ -65,8 +64,8 @@ fn insert(mut tree: Option<Box<Node>>, key: u64, value: bool) fails { NotFound }
     if red(root.view().left) && red(root.view().right) {
         let parent = root.take()
         parent.red = true
-        blacken(mut parent.left)?
-        blacken(mut parent.right)?
+        blacken(mut parent.left)
+        blacken(mut parent.right)
         root.set(move parent)
     }
     tree = .Some(move root)
@@ -91,7 +90,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } fails { NotFound } {
     for i in 0..n {
         let key = n - 1 - i
         insert(mut tree, key, key % 10 == 0)?
-        blacken(mut tree)?
+        blacken(mut tree)
     }
     std.sys.Stdio.write_out("${count(tree)} ${height(tree)}\n") ?? ()
     0

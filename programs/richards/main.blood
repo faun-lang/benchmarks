@@ -9,6 +9,7 @@ const HANDLER_B: u64 = 3
 const DEVICE_A: u64 = 4
 const DEVICE_B: u64 = 5
 
+@derive(Copy)
 struct Packet {
     next: u64 = NONE,
     task: u64,
@@ -17,6 +18,7 @@ struct Packet {
     data: [u8; 4] = [0; 4],
 }
 
+@derive(Copy)
 struct Task {
     waiting: bool,
     holding: bool = false,

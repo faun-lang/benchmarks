@@ -78,7 +78,9 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
     }
     let text = save(players)
     for _ in 0..20 {
-        players = load(text) catch { _ => return 1 }
+        players = load(text) catch {
+            std.Malformed { .. } | std.Overflow { .. } => return 1
+        }
         for _ in 0..n {
             let i = next(mut state) % n
             change(mut players[i], mut state)

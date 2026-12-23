@@ -30,7 +30,7 @@ fn solve(mut board: Vec<u8>) -> bool {
 pub fn main() -> u8 needs { std.sys.Stdio } {
     let bytes = std.bytes.Bytes.new()
     while (std.sys.Stdio.read_in(mut bytes) ?? 0) > 0 {}
-    let input = bytes.into_str() catch { _ => return 1 }
+    let input = bytes.into_str() catch { std.Malformed { .. } => return 1 }
     for line in input.lines() {
         let board = std.bytes.of_str(line)
         if solve(mut board) {

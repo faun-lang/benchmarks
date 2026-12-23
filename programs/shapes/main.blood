@@ -1,6 +1,7 @@
 // Shapes: read tagged dimensions, count bad lines and add the areas.
 namespace bench
 
+@derive(Copy)
 enum Shape {
     Square(u64),
     Rectangle { width: u64, height: u64 },
@@ -10,10 +11,14 @@ enum Shape {
 fn parse(line: str) -> Option<Shape> {
     let words = line.split(" ")
     if words.len() < 2 { return .None }
-    let a = std.num.parse_u64(words[1]) catch { _ => return .None }
+    let a = std.num.parse_u64(words[1]) catch {
+        std.Malformed { .. } | std.Overflow { .. } => return .None
+    }
     if words.len() == 2 && words[0] == "square" { return .Some(.Square(a)) }
     if words.len() != 3 { return .None }
-    let b = std.num.parse_u64(words[2]) catch { _ => return .None }
+    let b = std.num.parse_u64(words[2]) catch {
+        std.Malformed { .. } | std.Overflow { .. } => return .None
+    }
     if words[0] == "rectangle" { return .Some(.Rectangle { width: a, height: b }) }
     if words[0] == "triangle" { return .Some(.Triangle { base: a, height: b }) }
     .None
@@ -30,7 +35,7 @@ fn area(shape: Shape) -> u64 {
 pub fn main() -> u8 needs { std.sys.Stdio } {
     let bytes = std.bytes.Bytes.new()
     while (std.sys.Stdio.read_in(mut bytes) ?? 0) > 0 {}
-    let input = bytes.into_str() catch { _ => return 1 }
+    let input = bytes.into_str() catch { std.Malformed { .. } => return 1 }
     let total = 0u64
     let bad = 0u64
     for line in input.lines() {

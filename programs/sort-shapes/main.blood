@@ -1,6 +1,7 @@
 // Sort shapes: sort four sequences and sum each by position.
 namespace bench
 
+@derive(Copy)
 enum Shape { Random, Duplicates, Ascending, Descending }
 
 @overflow(wrap)

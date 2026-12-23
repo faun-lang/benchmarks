@@ -2,6 +2,7 @@
 namespace bench
 
 enum Ticket { Open, Assigned(str), Closed }
+@derive(Copy)
 enum Refusal { AlreadyClosed, NotAssigned, AlreadyAssigned }
 
 fn step(ticket: Ticket, event: Vec<str>) -> Ticket fails { Refusal } {
@@ -19,7 +20,7 @@ fn step(ticket: Ticket, event: Vec<str>) -> Ticket fails { Refusal } {
 pub fn main() -> u8 needs { std.sys.Stdio } {
     let bytes = std.bytes.Bytes.new()
     while (std.sys.Stdio.read_in(mut bytes) ?? 0) > 0 {}
-    let input = bytes.into_str() catch { _ => return 1 }
+    let input = bytes.into_str() catch { std.Malformed { .. } => return 1 }
     let tickets: Map<str, Ticket> = Map.new()
     let already_closed = 0u64
     let not_assigned = 0u64
