@@ -72,7 +72,7 @@ string(text) -> (
 
 number : List(U8) -> Parsed(Json)
 number(text) -> (
-  digits = text.keep_while(|byte| byte == '-' | byte.is_digit())
+  digits = text.keep_while(|byte| byte == '-' | byte.is_ascii_digit())
   Ok((Number(Int.from_utf8(digits).set_error(Malformed)?), text.drop(digits.size())))
 )
 

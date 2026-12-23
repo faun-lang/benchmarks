@@ -37,7 +37,7 @@ span(input, matches) -> (
 
 number : Input -> Parsed(Int)
 number(input) -> (
-  (digits, input) = span(input, .is_digit())?
+  (digits, input) = span(input, .is_ascii_digit())?
   Ok((Int.from_utf8(digits).set_error(NoMatch)?, input))
 )
 
