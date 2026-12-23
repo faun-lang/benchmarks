@@ -22,7 +22,7 @@
     {% for row in view.languages -%}
     <tr role="row" data-language="{{ row.id }}"{% if row.name == base %} class="baseline"{% endif %}>
       <th role="rowheader" scope="row"><button type="button" class="pick" data-against="{{ row.id }}" title="Compare with {{ row.name }}">{{ row.name }}</button></th>
-      {% for mean in row.means %}<td role="cell" class="measure{% if loop.first %} is-picked{% endif %}" data-of="{{ mean.id }}">{{ mean.text }}</td>{% endfor %}
+      {% for mean in row.means %}<td role="cell" class="measure{% if loop.first %} is-picked{% endif %}{% if mean.class %} {{ mean.class }}{% endif %}" data-of="{{ mean.id }}">{{ mean.text }}</td>{% endfor %}
       <td role="cell" class="strip"><div class="track{% if row.mean is not number %} empty{% endif %}" tabindex="0" role="group" aria-label="{{ row.name }}"><i class="range" style="left:{{ row.range.at }}%;width:{{ row.range.width }}%"></i>{% for dot in row.dots %}<i data-p="{{ loop.index0 }}" class="{{ dot.class }}"{% if dot.at is number %} style="left:{{ dot.at }}%"{% else %} hidden{% endif %}></i>{% endfor %}<i class="mean" style="left:{{ row.mean | default(value=0) }}%"></i></div></td>
     </tr>
     {% endfor %}
