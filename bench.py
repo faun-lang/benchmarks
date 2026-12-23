@@ -97,6 +97,23 @@ WARM_UP_SECONDS = 0.5
 BUILD_WARM_UP_SECONDS = 0.5
 LONG_NS = 1e9
 PATIENCE_HOURS = 12
+# How much slower than the fastest clock of a program's samples another's may
+# be. Now and then a core runs a whole sample a fifth slower than the others,
+# for reasons no counter gives, and where most of five did, so did the median.
+# Such a sample is left out and another taken, until there have been TRIES
+# times as many as wanted.
+CLOCK_SPREAD = 0.05
+TRIES = 3
+# Each sample of a program is started with this much more in its environment
+# than the one before, which moves its stack: some run half as slow again at
+# one address as at another, and one environment would show only one of them.
+SHIFT_BYTES = 816
+# Samples kept from earlier runs stand beside new ones only while the machine
+# runs a program as it did, so a run first times one of each language again,
+# and stops where a median has moved by more than this.
+DRIFT = 0.03
+# The programs that can tell: long enough to time well, and soon run.
+STEADY_NS = 1e8, 1e9
 
 
 def build_tool(source, name):
@@ -284,10 +301,6 @@ def made_input(kind, size):
     return path
 
 
-def reads_a_file(program):
-    return "input" in PROGRAMS[program] or "file" in PROGRAMS[program]
-
-
 @contextlib.contextmanager
 def in_memory(program, which):
     """A folder in memory with a copy of the file `program` reads, if any. How
@@ -333,6 +346,44 @@ def wanted(samples, kind="run"):
     the first took over a second, since a long sample varies less."""
     long = samples and samples[0]["wall_ns"] > LONG_NS
     return (LONG_SAMPLES if long else SAMPLES)[kind]
+
+
+def clock(sample):
+    """The cycles a second of a sample, or None without a count of them."""
+    if not sample.get("cycles") or not sample.get("cpu_ns"):
+        return None
+    return sample["cycles"] / sample["cpu_ns"]
+
+
+def at_full_clock(samples):
+    """The samples whose clock was near the fastest of them."""
+    fastest = max((clock(sample) or 0 for sample in samples), default=0)
+    return [
+        sample
+        for sample in samples
+        if (clock(sample) or fastest) >= (1 - CLOCK_SPREAD) * fastest
+    ]
+
+
+def chosen(samples):
+    """The samples of a program that count, as many as are wanted: the first
+    at full clock, and where there were never enough, those nearest to it."""
+    count = wanted(samples)
+    steady = at_full_clock(samples)
+    if len(steady) < count:
+        steady = sorted(samples, key=lambda sample: -(clock(sample) or 0))
+    return steady[:count]
+
+
+def enough(samples):
+    """Whether a program has as many samples as it wants, or as it gets."""
+    count = wanted(samples)
+    return len(at_full_clock(samples)) >= count or len(samples) >= TRIES * count
+
+
+def shifted(trial):
+    """What the environment of a program's sample number `trial` has more."""
+    return {"BENCH_SHIFT": "x" * (SHIFT_BYTES * (trial % SAMPLES["run"]))}
 
 
 def inputs(programs, sizes):
@@ -658,7 +709,7 @@ def fingerprint_parts(program, language, which, cpu):
     it is run and measured: on which CPU, at what size, on what input, and
     with what warm-up and limits of quiet."""
     kind = PROGRAMS[program].get("input")
-    parts = {
+    return {
         "build": build_fingerprint(program, language, which),
         "cpu": cpu,
         "size": PROGRAMS[program].get(which, PROGRAMS[program].get("args")),
@@ -668,9 +719,10 @@ def fingerprint_parts(program, language, which, cpu):
         "fasta": contents(FASTA) if kind == "fasta" else None,
         "quiet": LIMITS,
         "warm-up": WARM_UP_SECONDS,
+        "read from": MEMORY,
+        "clock": CLOCK_SPREAD,
+        "shift": SHIFT_BYTES,
     }
-    # The samples of programs that read no file are known without this.
-    return parts | ({"read from": "memory"} if reads_a_file(program) else {})
 
 
 def digest(parts):
@@ -785,7 +837,9 @@ class Progress:
         before builds had a fingerprint of their own gives its runs alone."""
         for results in reversed(published(folder)):
             for entry in results["programs"]:
-                self.samples.setdefault(entry["fingerprint"], {"run": entry["run"]})
+                self.samples.setdefault(
+                    entry["fingerprint"], {"run": entry["run"], "chosen": True}
+                )
                 if "build_fingerprint" in entry:
                     self.samples.setdefault(
                         entry["build_fingerprint"],
@@ -799,15 +853,21 @@ class Progress:
         """Whether a build fingerprint has every sample it wants, and the size
         of its binary."""
         found = self.samples.get(key, {})
-        taken = found.get("compile", [])
-        return found.get("binary_bytes") is not None and len(taken) >= wanted(
-            taken, "compile"
-        )
+        return found.get("binary_bytes") is not None and self.compiled(key)
+
+    def compiled(self, key):
+        """Whether a build fingerprint has every sample it wants."""
+        taken = self.samples.get(key, {}).get("compile", [])
+        return len(taken) >= wanted(taken, "compile")
 
     def ran(self, key):
-        """Whether a run fingerprint has every sample it wants."""
-        taken = self.samples.get(key, {}).get("run", [])
-        return len(taken) >= wanted(taken)
+        """Whether a run fingerprint has every sample it wants. Published
+        samples are those that were chosen, and want no more."""
+        found = self.samples.get(key, {})
+        taken = found.get("run", [])
+        if found.get("chosen"):
+            return len(taken) >= wanted(taken)
+        return enough(taken)
 
     def complete(self, keys):
         """Whether a program in a language, by its build and run
@@ -852,6 +912,45 @@ def warm_up(once, seconds=WARM_UP_SECONDS):
     once()
     while time.monotonic() < until:
         once()
+
+
+def references(every, progress):
+    """For each language, the program whose kept samples vary least, of those
+    that take long enough to tell, as `{(program, language): samples}`."""
+    found = {}
+    for program, keys in every.items():
+        for language, (_, ran) in keys.items():
+            if not progress.ran(ran):
+                continue
+            samples = progress.of(ran, "run")
+            times = [sample["wall_ns"] for sample in samples]
+            if STEADY_NS[0] <= min(times) and max(times) <= STEADY_NS[1]:
+                spread = max(times) / min(times)
+                found.setdefault(language, []).append((spread, program, samples))
+    return {
+        (program, language): samples
+        for language, programs in found.items()
+        for _, program, samples in [min(programs, key=lambda item: item[:2])]
+    }
+
+
+def hold_to(kept, retake):
+    """Stop where `retake(program, language)`, new samples of a program whose
+    kept ones are in `kept`, says that the machine no longer runs it alike."""
+    for (program, language), samples in kept.items():
+        then = middle(samples, "wall_ns")
+        ratio = middle(retake(program, language), "wall_ns") / then
+        print(
+            f"{program} in {language} takes {ratio:.3f} times what it did",
+            file=sys.stderr,
+            flush=True,
+        )
+        if abs(ratio - 1) > DRIFT:
+            raise SystemExit(
+                "the machine has changed since the samples kept were taken, so new "
+                "ones can't be set beside them. Find what changed and undo it, or "
+                "measure everything again with --afresh"
+            )
 
 
 def run(programs, languages, progress):
@@ -901,6 +1000,40 @@ def run(programs, languages, progress):
     # The builds also warm the compilers' caches and Go's library.
     if measuring:
         prepare(measuring, asked, everywhere - core_of(cpu), which)
+
+    def sample(program, language, folder, trial, new):
+        """A program's sample number `trial`, after a warm-up where it is a
+        `new` one's first. Programs run on one CPU; compilers, as in use, on
+        them all."""
+        command, stdin = invocation(program, language, which)
+        stdin = stdin and folder / stdin.name
+
+        def once():
+            return measured(
+                command, cwd=folder, stdin=stdin, environment=shifted(trial)
+            )
+
+        os.sched_setaffinity(0, {cpu})
+        try:
+            if new:
+                warm_up(once)
+            return guard.sample(once, cpu, warm=lambda: warm_up(once))
+        finally:
+            os.sched_setaffinity(0, everywhere)
+
+    def retake(program, language):
+        """New samples of a program whose kept ones are not to be added to."""
+        build(program, language, 0)
+        guard.wait(cpu)
+        taken = []
+        with in_memory(program, which) as folder:
+            while not enough(taken):
+                trial = len(taken)
+                taken.append(sample(program, language, folder, trial, trial == 0))
+        return chosen(taken)
+
+    if measuring:
+        hold_to(references(every, progress), retake)
     for program in programs:
         keys = every[program]
         languages = list(keys)
@@ -908,22 +1041,22 @@ def run(programs, languages, progress):
         def lacking(kind):
             """The languages in turn, until each has the samples it wants of
             a kind, each kind kept under its own fingerprint."""
-            at = 0 if kind == "compile" else 1
-            for trial in range(SAMPLES[kind]):
+            at, has = (0, progress.compiled) if kind == "compile" else (1, progress.ran)
+            for trial in range(TRIES * SAMPLES[kind]):
                 # Reverse alternate rounds to balance early and late slots.
                 for language in reversed(languages) if trial % 2 else languages:
-                    taken = progress.of(keys[language][at], kind)
-                    if len(taken) <= trial < wanted(taken, kind):
+                    key = keys[language][at]
+                    if len(progress.of(key, kind)) <= trial and not has(key):
                         yield language
 
         warm = set()
 
-        def warmed(kind, language, once, seconds):
-            """Run `once` unrecorded before a language's first sample of a
-            kind in this run."""
-            if (kind, language) not in warm:
-                warm.add((kind, language))
-                warm_up(once, seconds)
+        def first(kind, language):
+            """Whether this is a language's first sample of a kind in this
+            run, which a warm-up comes before."""
+            new = (kind, language) not in warm
+            warm.add((kind, language))
+            return new
 
         for i, language in enumerate(lacking("compile")):
             if i == 0:
@@ -932,32 +1065,22 @@ def run(programs, languages, progress):
             def once():
                 return build(program, language, time.time_ns())
 
-            warmed("compile", language, once, BUILD_WARM_UP_SECONDS)
+            if first("compile", language):
+                warm_up(once, BUILD_WARM_UP_SECONDS)
             progress.add(
                 keys[language][0],
                 "compile",
                 guard.sample(once, warm=lambda: warm_up(once, BUILD_WARM_UP_SECONDS)),
             )
-        # Programs run on one CPU; compilers, as in use, on them all.
         if program in measuring:
-            os.sched_setaffinity(0, {cpu})
             with in_memory(program, which) as folder:
                 for i, language in enumerate(lacking("run")):
                     if i == 0:
                         guard.wait(cpu)
-                    command, stdin = invocation(program, language, which)
-                    stdin = stdin and folder / stdin.name
-
-                    def once():
-                        return measured(command, cwd=folder, stdin=stdin)
-
-                    warmed("run", language, once, WARM_UP_SECONDS)
-                    progress.add(
-                        keys[language][1],
-                        "run",
-                        guard.sample(once, cpu, warm=lambda: warm_up(once)),
-                    )
-            os.sched_setaffinity(0, everywhere)
+                    ran = keys[language][1]
+                    trial, new = len(progress.of(ran, "run")), first("run", language)
+                    taken = sample(program, language, folder, trial, new)
+                    progress.add(ran, "run", taken)
         for language in languages:
             built, ran = keys[language]
             if program in measuring:
@@ -975,7 +1098,7 @@ def run(programs, languages, progress):
                     "source_lines": source_lines(program, language),
                     "binary_bytes": progress.samples[built]["binary_bytes"],
                     "compile": progress.of(built, "compile"),
-                    "run": progress.of(ran, "run"),
+                    "run": chosen(progress.of(ran, "run")),
                 }
             )
         print(
@@ -1086,6 +1209,17 @@ def programs_mean(ratios):
     return geometric(ratio for program, ratio in ratios.items() if does_work(program))
 
 
+def mean_range(ratios):
+    """Where `programs_mean` would lie 19 times in 20 with as many other
+    programs like these: two standard errors either side of it, on a log scale,
+    or None of fewer than two programs."""
+    logs = [math.log(r) for program, r in ratios.items() if does_work(program)]
+    if len(logs) < 2:
+        return None
+    middle, error = statistics.mean(logs), statistics.stdev(logs) / len(logs) ** 0.5
+    return math.exp(middle - 2 * error), math.exp(middle + 2 * error)
+
+
 def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -1095,6 +1229,9 @@ def main():
         commands.add_parser(command).add_argument(
             "names", nargs="*", help="by default every program in every language"
         )
+    commands.choices["run"].add_argument(
+        "--afresh", action="store_true", help="use no published sample again"
+    )
     args = parser.parse_args()
     programs, languages = selected(args.names)
     # Two at once would share build/, and disturb each other.
@@ -1112,7 +1249,8 @@ def main():
     # has changed.
     path = BUILD / "full.progress"
     progress = Progress(path)
-    progress.take_published(RESULTS)
+    if not args.afresh:
+        progress.take_published(RESULTS)
     results = run(programs, languages, progress)
     RESULTS.mkdir(exist_ok=True)
     stamp = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%d-%H%M%S")

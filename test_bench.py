@@ -405,6 +405,12 @@ class Means(unittest.TestCase):
         with unittest.mock.patch.dict(PROGRAMS, idle):
             self.assertAlmostEqual(programs_mean({"idle": 100, "shapes": 2}), 2)
 
+    def test_a_mean_has_a_range_that_other_programs_would_give(self):
+        low, high = bench.mean_range({"shapes": 2, "primes": 0.5, "matmul": 1})
+        self.assertAlmostEqual(low * high, 1)
+        self.assertAlmostEqual(high, 4 ** (1 / 3**0.5))
+        self.assertIsNone(bench.mean_range({"shapes": 2}))
+
     def test_a_program_a_language_runs_a_hundred_times_faster_is_left_out(self):
         self.assertEqual(left_out({"c": entry(100), "go": entry(1)}), {"go"})
         self.assertEqual(left_out({"c": entry(100), "go": entry(1.01)}), set())
@@ -734,10 +740,73 @@ class Inputs(unittest.TestCase):
             )
         self.assertFalse(folder.exists())
 
-    def test_only_a_program_that_reads_a_file_is_known_by_where_it_lies(self):
-        for program, spec in PROGRAMS.items():
-            parts = fingerprint_parts(program, "c", "full", cpu=2)
-            self.assertEqual("read from" in parts, "input" in spec or "file" in spec)
+
+def at(clock, wall=0.2):
+    """A sample of `wall` seconds at `clock` GHz."""
+    return {"wall_ns": wall * 1e9, "cpu_ns": wall * 1e9, "cycles": clock * wall * 1e9}
+
+
+class Clock(unittest.TestCase):
+    def test_a_sample_at_a_low_clock_is_left_out_and_another_taken(self):
+        slow, fast = at(4.3), at(5.3)
+        self.assertFalse(bench.enough([slow, slow, slow, fast, slow]))
+        taken = [slow, slow, slow, fast, slow, fast, fast, fast, fast]
+        self.assertTrue(bench.enough(taken))
+        self.assertEqual(bench.chosen(taken), [fast] * 5)
+        self.assertTrue(bench.enough([at(5.2), at(5.3)] * 3))
+
+    def test_a_program_whose_clock_never_settles_ends(self):
+        taken = [at(3 + trial / 4) for trial in range(15)]
+        self.assertFalse(bench.enough(taken[:14]))
+        self.assertTrue(bench.enough(taken))
+        self.assertEqual(bench.chosen(taken), taken[:9:-1])
+
+    def test_samples_without_a_count_of_cycles_all_count(self):
+        taken = [{"wall_ns": 1, "cpu_ns": 1, "cycles": None}] * 5
+        self.assertTrue(bench.enough(taken))
+        self.assertEqual(bench.chosen(taken), taken)
+
+    def test_published_samples_are_not_chosen_from_again(self):
+        with tempfile.TemporaryDirectory() as directory:
+            progress = Progress(Path(directory) / "full.progress")
+        progress.samples["ran"] = {"run": [at(4), at(5), at(5), at(5), at(5)]}
+        self.assertFalse(progress.ran("ran"))
+        progress.samples["ran"]["chosen"] = True
+        self.assertTrue(progress.ran("ran"))
+
+
+class Shift(unittest.TestCase):
+    def test_each_sample_has_its_own_place_for_the_stack(self):
+        sizes = [len(bench.shifted(trial)["BENCH_SHIFT"]) for trial in range(6)]
+        self.assertEqual(len(set(sizes)), 5)
+        self.assertEqual(sizes[5], sizes[0])
+        # A stack is aligned to 16 bytes, and a page is where it starts over.
+        self.assertTrue(all(size % 16 == 0 and size < 4096 for size in sizes))
+
+
+class Drift(unittest.TestCase):
+    def test_the_steadiest_program_of_each_language_is_timed_again(self):
+        with tempfile.TemporaryDirectory() as directory:
+            progress = Progress(Path(directory) / "full.progress")
+        steady, loose, short = [at(5)] * 5, [at(5), at(5, 0.3)] * 3, [at(5, 0.01)] * 5
+        for key, samples in (("a", loose), ("b", steady), ("c", short)):
+            progress.samples[key] = {"run": samples}
+        every = {
+            "blur": {"c": ("", "a"), "go": ("", "a")},
+            "deriv": {"c": ("", "b"), "go": ("", "none")},
+            "fft": {"c": ("", "c")},
+        }
+        self.assertEqual(
+            bench.references(every, progress),
+            {("deriv", "c"): steady, ("blur", "go"): loose},
+        )
+
+    def test_a_machine_that_has_changed_stops_the_run(self):
+        kept = {("blur", "c"): [at(5)] * 5}
+        bench.hold_to(kept, lambda program, language: [at(5, 0.203)] * 5)
+        for wall in (0.19, 0.21):
+            with self.assertRaisesRegex(SystemExit, "--afresh"):
+                bench.hold_to(kept, lambda program, language: [at(5, wall)] * 5)
 
 
 class Units(unittest.TestCase):
