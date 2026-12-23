@@ -152,6 +152,9 @@ thead { color: var(--muted); }
   .ran { width: 42rem; }
   .ran th:first-child { width: 8rem; }
   .compare .lines { display: none; }
+  .compare .code figcaption { gap: 0.6rem; }
+  .code [role="tablist"] { margin-left: -0.3rem; }
+  .code [role="tab"] { padding: 0 0.3rem; }
 }
 @media (width < 24rem) {
   :is(#languages, #work, .program):not(.ran) { width: calc(100% + 0.8rem); margin-inline: -0.4rem; }
