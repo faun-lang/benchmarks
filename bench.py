@@ -37,9 +37,7 @@ from inputs import GENERATORS
 from quiet import LIMITS, Guard, can_judge, core_of, last_core
 
 ROOT = Path(__file__).resolve().parent
-# BENCH_BUILD lets bench.py run from a read-only checkout, such as a flake
-# input that another repository imports it from.
-BUILD = Path(os.environ.get("BENCH_BUILD", ROOT / "build"))
+BUILD = ROOT / "build"
 RESULTS = ROOT / "results"
 # A file system whose files are only ever in memory.
 MEMORY = "/dev/shm"

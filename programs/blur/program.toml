@@ -1,5 +1,4 @@
 origin = "goose-bench"
 patterns = ["arrays", "integers"]
 check = 64
-quick = 512
 full = 4096

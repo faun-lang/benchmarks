@@ -1,5 +1,4 @@
 origin = "programming-language-benchmarks"
 patterns = ["maps", "arrays"]
 check = 100_000
-quick = 200_000
 full = 20_000_000

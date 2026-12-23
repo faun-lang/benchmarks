@@ -1,5 +1,4 @@
 origin = "lean"
 patterns = ["arrays", "integers"]
 check = 1000
-quick = 10_000
 full = 1_000_000

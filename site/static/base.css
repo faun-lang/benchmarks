@@ -1,0 +1,95 @@
+/* What this site and faun-lang.org share, which links this file, the fonts and
+   theme.js from here: the colours, the text, the masthead, the footer and the
+   frame around code. The pages `faun docs` writes keep a copy of the values in
+   src/cli/src/docs/style.css, so change them there too. */
+
+@font-face { font-family: "iA Writer Mono"; font-weight: 400; font-display: swap; src: url(fonts/iAWriterMonoS-Regular.woff2) format("woff2"); }
+@font-face { font-family: "iA Writer Mono"; font-weight: 700; font-display: swap; src: url(fonts/iAWriterMonoS-Bold.woff2) format("woff2"); }
+
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fdfdfc, #161615);
+  --ink: light-dark(#171716, #d8d8d4);
+  --muted: light-dark(#686863, #a0a098);
+  --rule: light-dark(#e3e3df, #33332f);
+  --bar: light-dark(#358ee6, #4a9ef8);
+  --code-paper: light-dark(#f8f8f7, #1c1c1b);
+  --code-string: light-dark(#0a6640, #7cc99a);
+  --code-constant: light-dark(#9a3c00, #f0a070);
+  --code-keyword: light-dark(#8a2386, #d99ae0);
+  --code-function: light-dark(#1f5fb0, #8bbcf2);
+  --code-type: light-dark(#755000, #d9bd6a);
+  --code-property: light-dark(#1b6a78, #7fd0dc);
+  --mono: "iA Writer Mono", ui-monospace, Menlo, Consolas, monospace;
+  /* The space at the page's sides, and the masthead's height. */
+  --gutter: 1.25rem;
+  --masthead: 3.5rem;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 1rem; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  max-width: 50rem; margin: 0 auto; padding: 0 var(--gutter) 4rem;
+  background: var(--paper); color: var(--ink);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+}
+a { color: inherit; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+a:hover { text-decoration-color: currentColor; }
+button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; }
+.js button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; border-radius: 2px; }
+
+.masthead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1.25rem; min-height: var(--masthead); border-bottom: 1px solid var(--rule); }
+.masthead a { padding: 0.5rem 0; text-decoration: none; }
+.masthead > a { font-weight: 700; }
+.masthead nav { display: flex; align-items: center; gap: 1.25rem; color: var(--muted); }
+.masthead :is(a:hover, [aria-current], button:hover) { color: var(--ink); }
+.theme { margin: 0 -0.75rem; padding: 0.75rem; }
+.theme svg { display: block; width: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2; }
+footer { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+
+h1 { margin: 2rem 0 0.5rem; font-size: 1.75rem; line-height: 1.25; }
+h2 { margin: 3rem 0 0.5rem; font-size: 1.3rem; }
+h3 { margin: 2.5rem 0 0.25rem; font-size: 1.05rem; }
+h1 small { color: var(--muted); font-size: 1rem; font-weight: 400; }
+p { margin: 0 0 1rem; }
+li { margin-bottom: 0.25rem; }
+.note, .key, summary, footer { color: var(--muted); font-size: 0.875rem; }
+details { margin-top: 0.75rem; }
+summary { padding: 0.35rem 0; cursor: pointer; }
+summary:hover { color: var(--ink); }
+/* What a thing is called, and what there is to say of it. */
+:is(.facts, main > dl) { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: 0.5rem 1.5rem; margin: 1rem 0; }
+:is(.facts, main > dl) dt { color: var(--muted); }
+:is(.facts, main > dl) dd { margin: 0; }
+
+/* Code sits in a frame and scrolls inside it, under a line that names it. */
+code { overflow-wrap: anywhere; font: 0.9em var(--mono); font-variant-ligatures: none; }
+pre { max-height: 40rem; margin: 0; padding: 0.75rem 1rem; overflow: auto; overscroll-behavior-x: contain; font: 0.8125rem/1.6 var(--mono); font-variant-ligatures: none; }
+pre code { overflow-wrap: normal; font: inherit; }
+.code, main > pre { margin: 1rem 0; border: 1px solid var(--rule); border-radius: 8px; background: var(--code-paper); }
+.code { overflow: hidden; }
+.code figcaption { display: flex; justify-content: space-between; gap: 1.25rem; padding: 0 1rem; border-bottom: 1px solid var(--rule); background: var(--paper); color: var(--muted); font-size: 0.8125rem; line-height: 2.5rem; white-space: nowrap; }
+.code figcaption a { display: inline-block; }
+.code :focus-visible { outline-offset: -2px; }
+.code pre:focus-visible { border-radius: 0 0 8px 8px; }
+pre .comment { color: var(--muted); }
+pre .string { color: var(--code-string); }
+pre .constant { color: var(--code-constant); }
+pre .keyword { color: var(--code-keyword); }
+pre .function { color: var(--code-function); }
+pre .type { color: var(--code-type); }
+pre .property { color: var(--code-property); }
+pre :is(.operator, .punctuation) { color: var(--muted); }
+
+/* On a phone the frame reaches the screen's edges, its code in line with the
+   text, and the page alone scrolls down. */
+@media (width < 48rem) {
+  :root { --gutter: 1rem; --masthead: 3rem; }
+  h1 small { display: block; line-height: 1.5; }
+  pre { max-height: none; padding: 0.625rem var(--gutter); font-size: 0.6875rem; }
+  .code, main > pre { margin-inline: calc(-1 * var(--gutter)); border-inline: 0; border-radius: 0; }
+  .code figcaption { padding: 0 var(--gutter); }
+  .code pre:focus-visible { border-radius: 0; }
+}

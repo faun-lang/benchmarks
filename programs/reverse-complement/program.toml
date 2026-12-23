@@ -2,5 +2,4 @@ origin = "benchmarks-game"
 patterns = ["io", "strings"]
 input = "fasta"
 check = 1000
-quick = 50_000
 full = 10_000_000

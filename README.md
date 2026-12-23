@@ -42,7 +42,7 @@ A program is a folder in [`programs`](programs), and its name there is its name 
 | ------------------------ | ------------------------------------------------- |
 | `origin`                 | where it comes from, in `origins.toml`            |
 | `patterns`               | the work it does, in `patterns.toml`, main first  |
-| `check`, `quick`, `full` | its sizes: tested, counted by Faun's repo, timed  |
+| `check`, `full`          | its sizes: tested, and timed                      |
 | `input`                  | the file it reads, made by `inputs.py` or `fasta` |
 | `file`                   | or one of its own files to read                   |
 | `by_name`                | it opens its input itself, named by the argument  |

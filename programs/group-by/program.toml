@@ -2,5 +2,4 @@ origin = "everyday"
 patterns = ["dispatch", "maps"]
 input = "purchases"
 check = 300
-quick = 100_000
 full = 3_000_000

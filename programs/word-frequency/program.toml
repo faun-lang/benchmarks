@@ -2,5 +2,4 @@ origin = "everyday"
 patterns = ["maps", "strings", "io"]
 input = "words"
 check = 2000
-quick = 500_000
 full = 10_000_000

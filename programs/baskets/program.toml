@@ -1,5 +1,4 @@
 origin = "everyday"
 patterns = ["maps", "allocation"]
 check = 1000
-quick = 50_000
 full = 5_000_000

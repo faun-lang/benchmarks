@@ -1,5 +1,4 @@
 origin = "goose-bench"
 patterns = ["dispatch", "allocation", "strings"]
 check = 1000
-quick = 80_000
 full = 8_000_000

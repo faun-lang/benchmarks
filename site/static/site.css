@@ -1,56 +1,14 @@
-/* The whole site's look: one column, a plain sans for reading, and the
-   monospace for figures and code. */
-
-@font-face { font-family: "iA Writer Mono"; font-weight: 400; font-display: swap; src: url(fonts/iAWriterMonoS-Regular.woff2) format("woff2"); }
-@font-face { font-family: "iA Writer Mono"; font-weight: 700; font-display: swap; src: url(fonts/iAWriterMonoS-Bold.woff2) format("woff2"); }
+/* The tables, and what is this site's alone. The rest is in base.css. */
 
 :root {
-  color-scheme: light dark;
-  --paper: light-dark(#fdfdfc, #161615);
-  --ink: light-dark(#171716, #d8d8d4);
-  --muted: light-dark(#686863, #a0a098);
-  --rule: light-dark(#e3e3df, #33332f);
-  --bar: light-dark(#358ee6, #4a9ef8);
   --on: light-dark(#d9480f, #e8743a);
   --wash: light-dark(#f1f1ee, #222220);
   --end: light-dark(rgb(0 0 0 / 0.045), rgb(255 255 255 / 0.05));
   --b1: light-dark(#dae8f9, #1f2d3c); --b2: light-dark(#b9d4f6, #253f5d); --b3: light-dark(#98c0f2, #2a527f);
   --w1: light-dark(#ffddd9, #3a2523); --w2: light-dark(#ffbfb8, #58302e); --w3: light-dark(#fca098, #773c3a);
-  --code-paper: light-dark(#f8f8f7, #1c1c1b);
-  --code-string: light-dark(#0a6640, #7cc99a);
-  --code-constant: light-dark(#9a3c00, #f0a070);
-  --code-keyword: light-dark(#8a2386, #d99ae0);
-  --code-function: light-dark(#1f5fb0, #8bbcf2);
-  --code-type: light-dark(#755000, #d9bd6a);
-  --code-property: light-dark(#1b6a78, #7fd0dc);
-  --mono: "iA Writer Mono", ui-monospace, Menlo, Consolas, monospace;
 }
-:root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; }
-* { box-sizing: border-box; }
+/* Room for the table's head, which stays in view. */
 html { scroll-padding-top: 3rem; }
-body {
-  max-width: 50rem; margin: 0 auto; padding: 1.25rem 1.25rem 4rem;
-  background: var(--paper); color: var(--ink);
-  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-}
-a { color: inherit; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
-a:hover { text-decoration-color: currentColor; }
-button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; }
-.js button { cursor: pointer; }
-:focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; border-radius: 2px; }
-.masthead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 2rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--rule); }
-.masthead > a { font-weight: 700; text-decoration: none; }
-.masthead nav { display: flex; align-items: center; gap: 1.25rem; color: var(--muted); }
-/* The theme: an icon for the one in force, system, light or dark. */
-.theme svg { display: none; width: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2; }
-.theme[data-theme="system"] .for-system, .theme[data-theme="light"] .for-light, .theme[data-theme="dark"] .for-dark { display: block; }
-.masthead nav a { text-decoration: none; }
-h1 { margin: 2rem 0 0.5rem; font-size: 1.75rem; line-height: 1.25; }
-h2 { margin: 3rem 0 0.5rem; font-size: 1.3rem; }
-h1 small { color: var(--muted); font-size: 1rem; font-weight: 400; }
-p { margin: 0 0 0.5rem; }
-.note, .key, footer { color: var(--muted); font-size: 0.875rem; }
 
 table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.9rem; }
 th { font-weight: 400; text-align: left; }
@@ -127,20 +85,11 @@ thead { color: var(--muted); }
 #tip div > :not(:first-child) { font-family: var(--mono); text-align: right; }
 #tip .on { font-weight: 700; }
 #tip .about { grid-column: 1 / -1; max-width: 17rem; line-height: 1.4; }
-footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
 
 /* The pages of prose. */
-summary { cursor: pointer; }
-li { margin-bottom: 0.25rem; }
-.prose p { margin-bottom: 1rem; }
 .prose table { table-layout: auto; }
 .prose :is(th, td) { padding: 0.3rem 1.5rem 0.3rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
 .prose td { font: inherit; text-align: left; white-space: normal; }
-code { overflow-wrap: anywhere; font: 0.9em var(--mono); }
-.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.25rem 1.5rem; }
-.facts dt { color: var(--muted); }
-.facts dd { margin: 0; }
-
 /* A program's page: its figures, each over its multiple of the baseline's,
    then how it ran and what it does, folded, and the code. */
 .program { margin: 1.5rem 0 0.75rem; }
@@ -155,50 +104,25 @@ code { overflow-wrap: anywhere; font: 0.9em var(--mono); }
 .ran th:first-child { width: 7.5rem; }
 .ran tbody th { font-size: 0.8rem; }
 .ran td { font-size: 0.75rem; }
-details { margin-top: 0.75rem; }
-details > summary { padding: 0.35rem 0; }
 
-/* Code sits in a frame of its own and scrolls inside it. Without scripts each
-   language is folded under its name; with them, two panes stand side by side,
-   each with a tab for every language, or one where there is room for one. */
-pre { margin: 0; overflow-x: auto; font: 0.8125rem/1.6 var(--mono); }
-pre code { overflow-wrap: normal; font: inherit; }
-.source pre, .viewer { border: 1px solid var(--rule); border-radius: 8px; background: var(--code-paper); }
-.source pre { padding: 0.75rem 1rem; }
+/* Without scripts each language is folded under its name. With them, two frames
+   stand side by side, each with a tab for every language, or one where there
+   is room for one. */
 .compare { display: grid; gap: 1rem; }
-.compare .viewer + .viewer { display: none; }
-.viewer { min-width: 0; overflow: hidden; }
-.viewer .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; padding: 0 0.5rem; border-bottom: 1px solid var(--rule); background: var(--paper); }
-.viewer [role="tablist"] { display: flex; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-.viewer [role="tab"] { min-height: 2.75rem; padding: 0 0.5rem; border-bottom: 2px solid transparent; color: var(--muted); font-size: 0.875rem; }
-.viewer [role="tab"]:hover { color: var(--ink); }
-.viewer [role="tab"][aria-selected="true"] { border-color: var(--ink); color: var(--ink); font-weight: 700; }
-.viewer :is([role="tab"], .body):focus-visible { outline-offset: -2px; }
-.viewer .about { display: flex; gap: 0.75rem; padding: 0.25rem 0; color: var(--muted); font-size: 0.8125rem; }
-/* The body is the one scroller, both ways, so the line numbers move with the
-   code down and stay put across. */
-.viewer .body { display: flex; align-items: flex-start; max-height: 40rem; overflow: auto; }
-.viewer .body pre { padding: 0.75rem 1rem; overflow: visible; }
-.viewer .body pre:not(.gutter) { flex: 1 0 auto; }
-.viewer .gutter { position: sticky; left: 0; padding-right: 0.75rem; border-right: 1px solid var(--rule); background: var(--code-paper); color: var(--muted); text-align: right; user-select: none; }
-pre .comment { color: var(--muted); }
-pre .string { color: var(--code-string); }
-pre .constant { color: var(--code-constant); }
-pre .keyword { color: var(--code-keyword); }
-pre .function { color: var(--code-function); }
-pre .type { color: var(--code-type); }
-pre .property { color: var(--code-property); }
-pre :is(.operator, .punctuation) { color: var(--muted); }
+.compare .code { min-width: 0; margin-block: 0; }
+.compare .code + .code { display: none; }
+.code [role="tablist"] { display: flex; margin-left: -0.5rem; overflow-x: auto; scrollbar-width: none; }
+.code [role="tab"] { padding: 0 0.5rem; }
+.code [role="tab"]:hover { color: var(--ink); }
+.code [role="tab"][aria-selected="true"] { color: var(--ink); font-weight: 700; box-shadow: inset 0 -2px; }
 @media (width >= 60rem) {
-  .code:has(.compare) { width: min(100vw - 4rem, 80rem); margin-left: 50%; transform: translateX(-50%); }
-  .compare { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .compare .viewer + .viewer { display: block; }
+  .compare { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: min(100vw - 4rem, 80rem); margin-left: 50%; transform: translateX(-50%); }
+  .compare .code + .code { display: block; }
 }
 
 /* On a phone the strips take a line of their own, and the language compared
    with has no column, its own figure being under each program's name. */
 @media (width < 48rem) {
-  body { padding: 1rem 1rem 3rem; }
   #languages, #languages :is(thead, tbody) { display: block; }
   #languages tr { display: grid; grid-template-columns: 4.6rem repeat(5, minmax(0, 1fr)); align-items: baseline; }
   #languages tr > * { width: auto !important; border: 0 !important; height: auto !important; }
@@ -227,12 +151,13 @@ pre :is(.operator, .punctuation) { color: var(--muted); }
   .program td small { font-size: 0.68rem; letter-spacing: -0.04em; }
   .ran { width: 42rem; }
   .ran th:first-child { width: 8rem; }
-  .viewer .body { max-height: none; }
-  .viewer .gutter { display: none; }
-  .viewer .body pre { padding: 0.5rem 0.75rem; font-size: 0.75rem; }
+  .compare .lines { display: none; }
+  .compare .code figcaption { gap: 0.6rem; }
+  .code [role="tablist"] { margin-left: -0.3rem; }
+  .code [role="tab"] { padding: 0 0.3rem; }
 }
 @media (width < 24rem) {
-  body { padding-inline: 0.6rem; }
+  :is(#languages, #work, .program):not(.ran) { width: calc(100% + 0.8rem); margin-inline: -0.4rem; }
   #languages tr { grid-template-columns: 3.4rem repeat(5, minmax(0, 1fr)); }
   #languages thead, #work thead { font-size: 0.7rem; }
   #languages td { font-size: 0.72rem; }

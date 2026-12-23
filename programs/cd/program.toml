@@ -1,5 +1,4 @@
 origin = "are-we-fast-yet"
 patterns = ["maps", "floats", "allocation"]
 check = 100
-quick = 300
 full = 30_000
