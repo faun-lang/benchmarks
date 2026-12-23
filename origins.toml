@@ -91,3 +91,9 @@ description = "After Halide's apps, real pipelines from photography and vision. 
 license = "MIT"
 upstream = "https://github.com/halide/Halide/tree/11a22b4/apps"
 website = "https://halide-lang.org"
+
+[origins.blood-benchmarks]
+name = "Blood benchmarks"
+description = "After Blood's comparisons of languages, libraries and command-line tools. Here the programs isolate one task at a time, using only the standard library."
+license = "MIT"
+upstream = "https://github.com/anomalyco/blood-benchmarks/tree/a093f1b164ce82a11b5e2d418816631dace3a19e/benches"

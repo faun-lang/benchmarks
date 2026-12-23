@@ -1,0 +1,38 @@
+// Varint: write signed numbers as ZigZag varints and read them back.
+namespace bench
+
+fn encode(mut bytes: Vec<u8>, x: i64) {
+    let value = if x >= 0 { 2 * x } else { -2 * x - 1 }
+    while value >= 128 {
+        bytes.push(((value & 127) | 128).to_u8())
+        value = value >> 7
+    }
+    bytes.push(value.to_u8())
+}
+
+pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "1000") ?? 1000
+    let bytes: Vec<u8> = []
+    let state: i64 = 1
+    for _ in 0..n {
+        state = state * 48271 % 2147483647
+        let width = 1i64 << (1 + state % 31)
+        encode(mut bytes, state % width - width / 2)
+    }
+    let total: i64 = 0
+    let byte_sum: i64 = 0
+    let value: i64 = 0
+    let shift: i64 = 0
+    for byte in bytes {
+        byte_sum += byte.to_i64()
+        value |= (byte.to_i64() & 127) << shift
+        if byte < 128 {
+            total += if (value & 1) == 0 { value / 2 } else { -(value / 2) - 1 }
+            shift = 0
+            value = 0
+        } else {
+            shift += 7
+        }
+    }
+    std.sys.Stdio.write_out("${bytes.len()} $byte_sum $total\n")?
+}
