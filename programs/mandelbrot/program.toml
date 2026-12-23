@@ -1,5 +1,4 @@
 origin = "benchmarks-game"
 patterns = ["floats", "io"]
 check = 200
-quick = 400
 full = 4000

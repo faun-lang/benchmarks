@@ -1,5 +1,4 @@
 origin = "plb2"
 patterns = ["floats", "arrays"]
 check = 100
-quick = 500
 full = 1500

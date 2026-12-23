@@ -1,5 +1,4 @@
 origin = "hbench"
 patterns = ["integers", "maps"]
 check = 1
-quick = 8
 full = 256

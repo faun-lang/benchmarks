@@ -1,5 +1,4 @@
 origin = "everyday"
 patterns = ["integers"]
 check = 300
-quick = 3_000
 full = 300_000

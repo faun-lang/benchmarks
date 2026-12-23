@@ -1,5 +1,4 @@
 origin = "benchmarks-game"
 patterns = ["arrays", "integers"]
 check = 7
-quick = 9
 full = 11

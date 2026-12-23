@@ -1,5 +1,4 @@
 origin = "everyday"
 patterns = ["floats", "arrays"]
 check = 100
-quick = 5_000
 full = 500_000

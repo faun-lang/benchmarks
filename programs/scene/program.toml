@@ -1,5 +1,4 @@
 origin = "goose-bench"
 patterns = ["floats", "allocation", "recursion"]
 check = 4
-quick = 9
 full = 14

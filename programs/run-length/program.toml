@@ -2,5 +2,4 @@ origin = "everyday"
 patterns = ["strings", "io"]
 input = "runs"
 check = 30
-quick = 50_000
 full = 2_000_000

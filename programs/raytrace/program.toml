@@ -1,5 +1,4 @@
 origin = "hbench"
 patterns = ["floats"]
 check = 64
-quick = 512
 full = 4096

@@ -1,5 +1,4 @@
 origin = "are-we-fast-yet"
 patterns = ["allocation", "recursion"]
 check = 10
-quick = 10_000
 full = 100_000

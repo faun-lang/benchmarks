@@ -1,5 +1,4 @@
 origin = "benchmarks-game"
 patterns = ["allocation", "recursion"]
 check = 10
-quick = 14
 full = 18

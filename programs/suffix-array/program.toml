@@ -1,5 +1,4 @@
 origin = "alien"
 patterns = ["arrays", "integers", "strings"]
 check = 1000
-quick = 40_000
 full = 4_000_000
