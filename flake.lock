@@ -6,11 +6,11 @@
         "zola": "zola"
       },
       "locked": {
-        "lastModified": 1798004346,
-        "narHash": "sha256-jIVDOHGtdjbOd4oxgVieMvRlVaVW4FiRgDwR7ixlH+c=",
+        "lastModified": 1798008038,
+        "narHash": "sha256-0Pp9qQs2JALU5VTy77wUKCGZZTmWbgJdbc2WM/7ZiFY=",
         "owner": "faun-lang",
         "repo": "faun",
-        "rev": "587df41b9d134a127c441bf23f2c3b747d50674f",
+        "rev": "c79d14b2a90feb413ff627514424aaa036e84c74",
         "type": "github"
       },
       "original": {
