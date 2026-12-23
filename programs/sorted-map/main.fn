@@ -20,22 +20,24 @@ main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   size = U64.wrap(n)
   numbers = List.range(n).map(U64.wrap)
-  map = numbers.fold(SortedMap.empty, |map, i| map.insert(mix(i), i))
+  fresh = numbers.fold(SortedMap.empty, |map, i| map.insert(mix(i), i))
+  map = numbers.fold(fresh, |map, j| map.remove(mix(mix(3 * size + j) % size)).insert(mix(size + j), size + j))
 
-  found = numbers.fold(none, |total, j| map.get(mix(mix(2 * size + j) % (2 * size))) is (
+  found = numbers.fold(none, |total, j| map.get(mix(mix(4 * size + j) % (3 * size))) is (
     Ok(value) then add(total, value)
     Error(Missing) then total
   ))
   host.println!("found ${found.count} ${found.sum}")
 
-  width = 0xffffffffffffffff / size * 10
-  in_ranges = numbers.fold(none, |total, j| (
-    low = mix(3 * size + j) / 2
+  largest = 0xffffffffffffffff
+  width = largest / size * 10
+  in_ranges = numbers.keep(n / 4).fold(none, |total, j| (
+    low = mix(5 * size + j) % (largest - width)
     map.range(low, low + width).fold(total, |total, (_, value)| add(total, value))
   ))
   host.println!("in ranges ${in_ranges.count} ${in_ranges.sum}")
 
-  left = numbers.step_by(2).fold(map, |map, i| map.remove(mix(i)))
-  host.println!("left ${left.size()} ${left.fold(U64.zero, |sum, _, value| sum * 31 + value)}")
+  walked = List.range(10).fold(U64.zero, |sum, _| map.fold(sum, |sum, _, value| sum * 31 + value))
+  host.println!("walked ${map.size()} ${walked}")
   host.exit!(0)
 )

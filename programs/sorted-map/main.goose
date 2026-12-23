@@ -142,10 +142,14 @@ fn main() {
     let n = count as u64;
     var tree = -1;
     for i in n { tree = insert(tree, mix(i), i); }
+    for j in n {
+        tree = remove(tree, mix(mix(3 * n + j) % n));
+        tree = insert(tree, mix(n + j), n + j);
+    }
 
     var found = Total { count: 0, sum: 0 };
     for j in n {
-        let at = find(tree, mix(mix(2 * n + j) % (2 * n)));
+        let at = find(tree, mix(mix(4 * n + j) % (3 * n)));
         if at >= 0 {
             found.count++;
             found.sum += nodes.items[at].value;
@@ -153,20 +157,16 @@ fn main() {
     }
     print("found ", found.count, " ", found.sum);
 
-    let width = 0xffffffffffffffff / n * 10;
+    let largest = 0xffffffffffffffff;
+    let width = largest / n * 10;
     var in_ranges = Total { count: 0, sum: 0 };
-    for j in n {
-        let low = mix(3 * n + j) / 2;
+    for j in n / 4 {
+        let low = mix(5 * n + j) % (largest - width);
         add_range(tree, low, low + width, in_ranges);
     }
     print("in ranges ", in_ranges.count, " ", in_ranges.sum);
 
-    var even: u64 = 0;
-    while even < n {
-        tree = remove(tree, mix(even));
-        even += 2;
-    }
-    var left = Total { count: 0, sum: 0 };
-    walk(tree, left);
-    print("left ", left.count, " ", left.sum);
+    var walked = Total { count: 0, sum: 0 };
+    for i in 10 { walk(tree, walked); }
+    print("walked ", walked.count / 10, " ", walked.sum);
 }

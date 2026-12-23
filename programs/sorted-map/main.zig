@@ -13,6 +13,24 @@ const Entry = struct {
     }
 };
 
+fn insert(gpa: std.mem.Allocator, treap: *Treap, key: u64, value: u64) !void {
+    var slot = treap.getEntryFor(key);
+    if (slot.node) |node| {
+        Entry.of(node).value = value;
+    } else {
+        const entry = try gpa.create(Entry);
+        entry.* = .{ .value = value };
+        slot.set(&entry.node);
+    }
+}
+
+fn remove(gpa: std.mem.Allocator, treap: *Treap, key: u64) void {
+    var slot = treap.getEntryFor(key);
+    const node = slot.node orelse return;
+    slot.set(null);
+    gpa.destroy(Entry.of(node));
+}
+
 // The first node whose key is at least `key`.
 fn firstFrom(treap: *const Treap, key: u64) ?*Treap.Node {
     var first: ?*Treap.Node = null;
@@ -54,28 +72,28 @@ pub fn main(init: std.process.Init) !void {
 
     var treap: Treap = .{};
     defer destroy(gpa, treap.root);
-    for (0..n) |i| {
-        const entry = try gpa.create(Entry);
-        entry.* = .{ .value = i };
-        var slot = treap.getEntryFor(mix(i));
-        slot.set(&entry.node);
+    for (0..n) |i| try insert(gpa, &treap, mix(i), i);
+    for (0..n) |j| {
+        remove(gpa, &treap, mix(mix(3 * n + j) % n));
+        try insert(gpa, &treap, mix(n + j), n + j);
     }
 
     var count: u64 = 0;
     var sum: u64 = 0;
     for (0..n) |j| {
-        if (treap.getEntryFor(mix(mix(2 * n + j) % (2 * n))).node) |node| {
+        if (treap.getEntryFor(mix(mix(4 * n + j) % (3 * n))).node) |node| {
             count += 1;
             sum += Entry.of(node).value;
         }
     }
     try out.print("found {} {}\n", .{ count, sum });
 
-    const width = std.math.maxInt(u64) / n * 10;
+    const largest: u64 = std.math.maxInt(u64);
+    const width = largest / n * 10;
     count = 0;
     sum = 0;
-    for (0..n) |j| {
-        const low = mix(3 * n + j) / 2;
+    for (0..n / 4) |j| {
+        const low = mix(5 * n + j) % (largest - width);
         var at = firstFrom(&treap, low);
         while (at) |node| : (at = node.next()) {
             if (node.key >= low + width) break;
@@ -85,20 +103,15 @@ pub fn main(init: std.process.Init) !void {
     }
     try out.print("in ranges {} {}\n", .{ count, sum });
 
-    var even: u64 = 0;
-    while (even < n) : (even += 2) {
-        var slot = treap.getEntryFor(mix(even));
-        const node = slot.node orelse continue;
-        slot.set(null);
-        gpa.destroy(Entry.of(node));
-    }
     count = 0;
     sum = 0;
-    var entries = treap.inorderIterator();
-    while (entries.next()) |node| {
-        count += 1;
-        sum = sum *% 31 +% Entry.of(node).value;
+    for (0..10) |_| {
+        var entries = treap.inorderIterator();
+        while (entries.next()) |node| {
+            count += 1;
+            sum = sum *% 31 +% Entry.of(node).value;
+        }
     }
-    try out.print("left {} {}\n", .{ count, sum });
+    try out.print("walked {} {}\n", .{ count / 10, sum });
     try out.flush();
 }

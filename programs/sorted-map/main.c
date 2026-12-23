@@ -140,9 +140,14 @@ int main(int argc, char **argv) {
     Node *map = NULL;
     for (uint64_t i = 0; i < n; i++) map = insert(map, mix(i), i);
 
+    for (uint64_t j = 0; j < n; j++) {
+        map = delete(map, mix(mix(3 * n + j) % n));
+        map = insert(map, mix(n + j), n + j);
+    }
+
     Total found = {0};
     for (uint64_t j = 0; j < n; j++) {
-        const Node *node = find(map, mix(mix(2 * n + j) % (2 * n)));
+        const Node *node = find(map, mix(mix(4 * n + j) % (3 * n)));
         if (node) {
             found.count++;
             found.sum += node->value;
@@ -152,15 +157,14 @@ int main(int argc, char **argv) {
 
     uint64_t width = UINT64_MAX / n * 10;
     Total in_ranges = {0};
-    for (uint64_t j = 0; j < n; j++) {
-        uint64_t low = mix(3 * n + j) / 2;
+    for (uint64_t j = 0; j < n / 4; j++) {
+        uint64_t low = mix(5 * n + j) % (UINT64_MAX - width);
         add_range(map, low, low + width, &in_ranges);
     }
     printf("in ranges %" PRIu64 " %" PRIu64 "\n", in_ranges.count, in_ranges.sum);
 
-    for (uint64_t i = 0; i < n; i += 2) map = delete(map, mix(i));
-    Total left = {0};
-    walk(map, &left);
-    printf("left %" PRIu64 " %" PRIu64 "\n", left.count, left.sum);
+    Total walked = {0};
+    for (int i = 0; i < 10; i++) walk(map, &walked);
+    printf("walked %" PRIu64 " %" PRIu64 "\n", walked.count / 10, walked.sum);
     free_tree(map);
 }

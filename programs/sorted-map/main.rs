@@ -17,10 +17,14 @@ fn main() {
     for i in 0..n {
         map.insert(mix(i), i);
     }
+    for j in 0..n {
+        map.remove(&mix(mix(3 * n + j) % n));
+        map.insert(mix(n + j), n + j);
+    }
 
     let (mut count, mut sum) = (0u64, 0u64);
     for j in 0..n {
-        if let Some(value) = map.get(&mix(mix(2 * n + j) % (2 * n))) {
+        if let Some(value) = map.get(&mix(mix(4 * n + j) % (3 * n))) {
             count += 1;
             sum += value;
         }
@@ -29,8 +33,8 @@ fn main() {
 
     let width = u64::MAX / n * 10;
     let (mut count, mut sum) = (0u64, 0u64);
-    for j in 0..n {
-        let low = mix(3 * n + j) / 2;
+    for j in 0..n / 4 {
+        let low = mix(5 * n + j) % (u64::MAX - width);
         for (_, value) in map.range(low..low + width) {
             count += 1;
             sum += value;
@@ -38,11 +42,11 @@ fn main() {
     }
     println!("in ranges {count} {sum}");
 
-    for i in (0..n).step_by(2) {
-        map.remove(&mix(i));
+    let mut sum = 0u64;
+    for _ in 0..10 {
+        for value in map.values() {
+            sum = sum.wrapping_mul(31).wrapping_add(*value);
+        }
     }
-    let sum = map
-        .values()
-        .fold(0u64, |sum, value| sum.wrapping_mul(31).wrapping_add(*value));
-    println!("left {} {sum}", map.len());
+    println!("walked {} {sum}", map.len());
 }

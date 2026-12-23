@@ -157,20 +157,25 @@ func main() {
 	for i := range n {
 		tree = tree.insert(mix(i), i)
 	}
+	for j := range n {
+		tree = tree.delete(mix(mix(3*n+j) % n))
+		tree = tree.insert(mix(n+j), n+j)
+	}
 
 	var count, sum uint64
 	for j := range n {
-		if value, found := tree.get(mix(mix(2*n+j) % (2 * n))); found {
+		if value, found := tree.get(mix(mix(4*n+j) % (3 * n))); found {
 			count++
 			sum += value
 		}
 	}
 	fmt.Println("found", count, sum)
 
-	width := math.MaxUint64 / n * 10
+	var largest uint64 = math.MaxUint64
+	width := largest / n * 10
 	count, sum = 0, 0
-	for j := range n {
-		low := mix(3*n+j) / 2
+	for j := range n / 4 {
+		low := mix(5*n+j) % (largest - width)
 		tree.eachIn(low, low+width, func(_, value uint64) {
 			count++
 			sum += value
@@ -178,13 +183,12 @@ func main() {
 	}
 	fmt.Println("in ranges", count, sum)
 
-	for i := uint64(0); i < n; i += 2 {
-		tree = tree.delete(mix(i))
-	}
 	count, sum = 0, 0
-	tree.each(func(_, value uint64) {
-		count++
-		sum = sum*31 + value
-	})
-	fmt.Println("left", count, sum)
+	for range 10 {
+		tree.each(func(_, value uint64) {
+			count++
+			sum = sum*31 + value
+		})
+	}
+	fmt.Println("walked", count/10, sum)
 }

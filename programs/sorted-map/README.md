@@ -1,14 +1,14 @@
 # Sorted map
 
-Inserts scattered keys into a map that keeps them in order, looks keys up, adds up the values in short ranges of keys, removes half of the keys and walks through the rest in order. It measures each language's own sorted map, where its library has one, and otherwise a balanced tree of the program's own.
+Inserts scattered keys into a map that keeps them in order, replaces many of them with others, looks keys up, adds up the values in short ranges of keys and walks through them all in order. It measures each language's own sorted map, where its library has one, and otherwise a balanced tree of the program's own.
 
 The argument is n. Keys and values are unsigned 64-bit numbers, and every random number is SplitMix64's mixing alone, with no state carried: `mix(i)` is `z = i + 0x9e3779b97f4a7c15; z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9; z = (z ^ (z >> 27)) * 0x94d049bb133111eb; z ^ (z >> 31)`, wrapping, which is different for every i. The program takes these steps:
 
 1. Insert the key `mix(i)` with the value i, one at a time, for each i from 0 to n − 1.
-2. For each j from 0 to n − 1, look up the key `mix(r % 2n)`, where `r = mix(2n + j)`, so that about half are not there. Print `found`, how many were there and the sum of their values.
-3. For each j from 0 to n − 1, visit in order the entries whose keys are at least `low = mix(3n + j) / 2` and less than `low + width`, where `width = (2^64 − 1) / n * 10`, both divisions rounding down, so that a range holds about ten. Print `in ranges`, how many were visited and the sum of their values.
-4. Remove the key `mix(i)` for each even i below n.
-5. Walk through the entries left in order of their keys, taking `sum = sum * 31 + value` from zero, wrapping. Print `left`, how many there are and the sum.
+2. For each j from 0 to n − 1, remove the key `mix(mix(3n + j) % n)`, if it is still there, and insert the key `mix(n + j)` with the value n + j, so that the rest is done on a map that has seen use.
+3. For each j from 0 to n − 1, look up the key `mix(mix(4n + j) % 3n)`, so that about half are not there. Print `found`, how many were there and the sum of their values.
+4. For each j from 0 to n / 4 − 1, visit in order the entries whose keys are at least `low = mix(5n + j) % (2^64 − 1 − width)` and less than `low + width`, where `width = (2^64 − 1) / n * 10`, both divisions rounding down, so that a range holds ten or so. Print `in ranges`, how many were visited and the sum of their values.
+5. Walk through all the entries in order of their keys ten times over, taking `sum = sum * 31 + value` for each, from zero at the start of the first walk, wrapping. Print `walked`, how many entries the map has and the sum.
 
 A language whose library has no sorted map writes an AVL tree: a binary search tree whose nodes each hold a key, a value and the height of the tree below them, and where an insert or a removal, on the way back up, rotates any node whose two sides have come to differ in height by two. A removed node with two children gives its place to the first node on its right.
 
