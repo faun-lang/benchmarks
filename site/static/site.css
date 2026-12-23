@@ -23,12 +23,12 @@ thead { color: var(--muted); }
 #languages { margin-top: 1.25rem; }
 #languages th:first-child { width: 5.5rem; }
 #languages thead th { padding: 0 0 0.35rem; vertical-align: bottom; border-bottom: 1px solid var(--muted); }
-#languages .measure { width: 4rem; text-align: right; }
+#languages .measure { width: 4.2rem; padding-inline: 0.4rem; border-left: 2px solid transparent; background-clip: padding-box; text-align: right; }
 #languages thead .strip { padding-left: 1.5rem; }
 #languages tbody :is(th, td) { height: 2.1rem; padding: 0; border-bottom: 1px solid var(--rule); }
 #languages tbody .strip { padding-left: 1.5rem; }
 #languages .is-picked { color: var(--ink); font-weight: 700; }
-#languages tbody .measure:not(.is-picked) { color: var(--muted); }
+#languages tbody .measure:not(.is-picked, .b1, .b2, .b3, .w1, .w2, .w3) { color: var(--muted); }
 #languages .baseline { background: var(--wash); }
 #languages .baseline th::after { content: " = 1"; color: var(--muted); font-family: var(--mono); font-size: 0.85rem; }
 .axis { position: relative; height: 1.1rem; margin: 0 6px; font: 0.7rem var(--mono); }
@@ -124,7 +124,7 @@ thead { color: var(--muted); }
    with has no column, its own figure being under each program's name. */
 @media (width < 48rem) {
   #languages, #languages :is(thead, tbody) { display: block; }
-  #languages tr { display: grid; grid-template-columns: 4.6rem repeat(5, minmax(0, 1fr)); align-items: baseline; }
+  #languages tr { display: grid; grid-template-columns: 4.6rem repeat(5, minmax(0, 1fr)); gap: 0 2px; align-items: baseline; }
   #languages tr > * { width: auto !important; border: 0 !important; height: auto !important; }
   #languages thead { font-size: 0.78rem; }
   #languages thead tr { border-bottom: 1px solid var(--muted); }

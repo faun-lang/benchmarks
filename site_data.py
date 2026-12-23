@@ -299,8 +299,9 @@ def view(entries, languages):
             "id": language,
             "name": names[language],
             "means": [
-                {"id": name, "text": multiple(mean(name, language, programs))}
+                {"id": name, "text": multiple(found), "class": shade(found)}
                 for name in MEASURES
+                for found in [mean(name, language, programs)]
             ],
             "dots": [
                 {

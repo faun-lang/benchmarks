@@ -106,8 +106,9 @@ function draw() {
     row.mean = own ?? Infinity;
     row.classList.toggle("baseline", row.dataset.language === state.against);
     for (const cell of all(".measure", row)) {
-      say(cell, figures(mean(l, state.work, cell.dataset.of)));
-      cell.classList.toggle("is-picked", cell.dataset.of === state.measure);
+      const r = mean(l, state.work, cell.dataset.of);
+      say(cell, figures(r));
+      cell.className = ["measure", cell.dataset.of === state.measure && "is-picked", r && shade(r)].filter(Boolean).join(" ");
     }
     const track = row.querySelector(".track");
     track.classList.toggle("empty", own === null);

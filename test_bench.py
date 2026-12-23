@@ -627,7 +627,7 @@ class Site(unittest.TestCase):
         with unittest.mock.patch.object(site_data, "edited", lambda _: False):
             shown = site_data.view(entries, languages)
         faun = shown["languages"][0]
-        self.assertEqual(faun["means"][0], {"id": "time", "text": "0.50"})
+        self.assertEqual(faun["means"][0], {"id": "time", "text": "0.50", "class": "b2"})
         # Each program counts in each of its patterns: blur in arrays and
         # integers, deriv in allocation and recursion.
         kinds = {
