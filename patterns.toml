@@ -24,7 +24,7 @@ description = "Text split, built, parsed and compared."
 
 [patterns.maps]
 name = "Maps"
-description = "Hash maps, keyed by strings or numbers, grown and looked up."
+description = "Hash maps and sorted maps, keyed by strings or numbers, grown and looked up."
 
 [patterns.recursion]
 name = "Recursion"

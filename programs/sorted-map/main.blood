@@ -1,0 +1,50 @@
+// Sorted map: insert, look up, visit in ranges and remove keys in a map that keeps them in order.
+namespace bench
+
+@overflow(wrap)
+fn mix(i: u64) -> u64 {
+    let z = i + 0x9e3779b97f4a7c15
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+@overflow(wrap)
+fn roll(sum: u64, value: u64) -> u64 { sum * 31 + value }
+
+pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "1000") ?? 1000
+    let map = std.BTreeMap.new<u64, u64>()
+    for i in 0..n { map.insert(mix(i), i) }
+
+    let count = 0u64
+    let sum = 0u64
+    for j in 0..n {
+        if map.get_cloned(mix(mix(2 * n + j) % (2 * n))) is .Some(value) {
+            count += 1
+            sum += value
+        }
+    }
+    std.sys.Stdio.write_out("found $count $sum\n")?
+
+    let width = 0xffffffffffffffff / n * 10
+    count = 0
+    sum = 0
+    for j in 0..n {
+        let low = mix(3 * n + j) / 2
+        map.for_each_range(.Included(low), .Excluded(low + width), |_key: u64, value: u64| {
+            count += 1
+            sum += value
+        })
+    }
+    std.sys.Stdio.write_out("in ranges $count $sum\n")?
+
+    let even = 0u64
+    while even < n {
+        let _ = map.remove(mix(even))
+        even += 2
+    }
+    sum = 0
+    map.for_each(|_key: u64, value: u64| { sum = roll(sum, value) })
+    std.sys.Stdio.write_out("left ${map.len()} $sum\n")?
+}

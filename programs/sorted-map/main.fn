@@ -1,0 +1,41 @@
+# Sorted map: insert, look up, visit in ranges and remove keys in a map that keeps them in order.
+
+Total = {count: Nat, sum: U64}
+
+none : Total
+none = {count: 0, sum: 0}
+
+mix : U64 -> U64
+mix(i) -> (
+  z = i + 0x9e3779b97f4a7c15
+  z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  z ^ (z >> 31)
+)
+
+add : (Total, U64) -> Total
+add({count, sum}, value) -> {count: count + 1, sum: sum + value}
+
+main!(host) -> (
+  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
+  size = U64.wrap(n)
+  numbers = List.range(n).map(U64.wrap)
+  map = numbers.fold(SortedMap.empty, |map, i| map.insert(mix(i), i))
+
+  found = numbers.fold(none, |total, j| map.get(mix(mix(2 * size + j) % (2 * size))) is (
+    Ok(value) then add(total, value)
+    Error(Missing) then total
+  ))
+  host.println!("found ${found.count} ${found.sum}")
+
+  width = 0xffffffffffffffff / size * 10
+  in_ranges = numbers.fold(none, |total, j| (
+    low = mix(3 * size + j) / 2
+    map.range(low, low + width).fold(total, |total, (_, value)| add(total, value))
+  ))
+  host.println!("in ranges ${in_ranges.count} ${in_ranges.sum}")
+
+  left = numbers.step_by(2).fold(map, |map, i| map.remove(mix(i)))
+  host.println!("left ${left.size()} ${left.fold(U64.zero, |sum, _, value| sum * 31 + value)}")
+  host.exit!(0)
+)
