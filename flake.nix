@@ -7,6 +7,10 @@
   # `nix flake update INPUT` moves one to its newest.
   # Faun's compiler is built with the nixpkgs Faun pins, as its repo builds it.
   inputs.faun.url = "github:faun-lang/faun";
+  inputs.tree-sitter-faun = {
+    url = "github:faun-lang/tree-sitter-faun";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
   inputs.goose = {
     url = "github:aardappel/goose";
     flake = false;
@@ -18,6 +22,7 @@
       nixpkgs,
       zola,
       faun,
+      tree-sitter-faun,
       goose,
     }:
     let
@@ -86,7 +91,7 @@
         rust = pkgs.tree-sitter-grammars.tree-sitter-rust;
         go = pkgs.tree-sitter-grammars.tree-sitter-go;
         zig = pkgs.tree-sitter-grammars.tree-sitter-zig;
-        faun = faun.packages.${system}.tree-sitter-faun;
+        faun = tree-sitter-faun.packages.${system}.default;
         # Goose keeps its grammar, parser generated, in its own repository.
         goose = pkgs.tree-sitter.buildGrammar {
           language = "goose";
