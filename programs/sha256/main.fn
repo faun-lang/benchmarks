@@ -63,7 +63,7 @@ compress(state, block) -> (
     h: word(state, 7),
   }
   {a, b, c, d, e, f, g, h} = round_constants.zip(w).fold(start, round)
-  state.zip([a, b, c, d, e, f, g, h]).map(|(x, y)| x + y)
+  state.map2([a, b, c, d, e, f, g, h], |x, y| x + y)
 )
 
 sha256 : List(U8) -> List(U8)
