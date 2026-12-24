@@ -44,8 +44,8 @@ nest(build, depth) -> (
 
 graph : (List(Link), Nat) -> Graph
 graph(links, count) -> links.fold({successors: List.repeat([], count), predecessors: List.repeat([], count)}, |graph, {from, to}| {
-  successors: graph.successors.update(from.to_nat(), |list| list.append(to)),
-  predecessors: graph.predecessors.update(to.to_nat(), |list| list.append(from)),
+  successors: graph.successors.update(from.to_nat(), .append(to)),
+  predecessors: graph.predecessors.update(to.to_nat(), .append(from)),
 })
 
 at : (List(U32), U32) -> U32
@@ -106,7 +106,7 @@ header_at(back, other, last, loops, w) -> (
 find_loops : Graph -> (Nat, Nat)
 find_loops(graph) -> (
   count = graph.successors.size()
-  blocks = List.range(count).map(|w| U32.wrap(w))
+  blocks = List.range(count).map(U32.wrap)
   {number, order, last} = search(graph.successors, {number: List.repeat(U32.wrap(count), count), order: [], last: List.repeat(0, count)}, 0)
 
   # Each block's predecessors by number: back from beneath it, or other.

@@ -129,7 +129,7 @@ definition(input) -> (
   named = |input| right(input, |input| token(input, "let"), name)
   valued = |input| right(input, |input| token(input, "="), expression)
   ((found, value), input) = left(input, |input| both(input, named, valued), |input| token(input, ";"))?
-  Ok((value, {bindings: input.bindings.prepend({name: found, value: value}), *input}))
+  Ok((value, {bindings: input.bindings.prepend({name: found, value}), *input}))
 )
 
 end : Input -> Parsed({})

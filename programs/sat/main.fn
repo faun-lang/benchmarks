@@ -37,7 +37,7 @@ truth(solver, literal) -> solver.values.get(literal / 2).ok_or(Free) is (
 )
 
 assign : (Solver, Nat) -> Solver
-assign(solver, literal) -> {values: solver.values.set(literal / 2, Set(is_negated(literal).not())), trail: solver.trail.append(literal), *solver}
+assign(solver, literal) -> {values: solver.values.set(literal / 2, Set(!is_negated(literal))), trail: solver.trail.append(literal), *solver}
 
 # The clauses in `watching` that still watch `falsified`, and whether none of
 # them became false. On a conflict, the rest still watch it.
@@ -51,7 +51,7 @@ visit(solver, falsified, [clause, *rest], kept) -> (
   solver = {clauses, *solver}
   if truth(solver, first) == Set(True) return visit(solver, falsified, rest, kept.append(clause))
   if truth(solver, third) != Set(False) return visit(
-    {clauses: clauses.swap(start + 1, start + 2), watches: solver.watches.update(third, |watching| watching.append(clause)), *solver},
+    {clauses: clauses.swap(start + 1, start + 2), watches: solver.watches.update(third, .append(clause)), *solver},
     falsified, rest, kept)
   if truth(solver, first) == Free return visit(assign(solver, first), falsified, rest, kept.append(clause))
   (solver, kept.append(clause).concat(rest), False)
@@ -79,7 +79,7 @@ undo(solver, mark) -> (
 solve : Solver -> (Solver, Bool)
 solve(solver) -> (
   (solver, consistent) = propagate(solver)
-  if consistent.not() return (solver, False)
+  if !consistent return (solver, False)
   solver.values.find_index(|value| value == Free) is Ok(variable) else return (solver, True)
   mark = solver.trail.size()
   solver = {decisions: solver.decisions + 1, *solver}
@@ -107,8 +107,8 @@ instance(state) -> (
     (state, clauses.concat(clause))
   ))
   watches = List.range(clause_count).fold(List.repeat([], 2 * variables), |watches, clause| watches
-    .update(at(clauses, 3 * clause), |watching| watching.append(clause))
-    .update(at(clauses, 3 * clause + 1), |watching| watching.append(clause)))
+    .update(at(clauses, 3 * clause), .append(clause))
+    .update(at(clauses, 3 * clause + 1), .append(clause)))
   (state, {clauses, watches, values: List.repeat(Free, variables), trail: [], propagated: 0, decisions: 0})
 )
 

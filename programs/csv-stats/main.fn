@@ -3,7 +3,7 @@
 # The readings in one column of the rows, leaving out an empty one.
 column : (List(List(Str)), Nat) -> Result(List(F64), [Malformed])
 column(rows, at) -> rows
-  .map(|fields| fields.get(at).ok_or(""))
+  .map(.get(at).ok_or(""))
   .keep_if(|field| field != "")
   .try_map(F64.from_str)
 
@@ -18,7 +18,7 @@ describe(name, values) -> (
 main!(host) -> (
   host.stdin.read_lines!() is Ok([header, *lines]) else return host.exit!(1)
   names = header.split(",").drop(2)
-  rows = lines.map(|line| line.split(",").drop(2))
+  rows = lines.map(.split(",").drop(2))
   List.range(names.size()).try_map(|at| column(rows, at)) is Ok(columns) else return host.exit!(1)
   host.print_lines!(names.zip(columns).map(|(name, values)| describe(name, values)))
   host.exit!(0)

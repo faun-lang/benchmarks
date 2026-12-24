@@ -57,8 +57,8 @@ double(sa, rank, k) -> (
 
 suffix_array : List(U8) -> List(U32)
 suffix_array(text) -> (
-  rank = text.map(|letter| U32.wrap(letter))
-  double(sort_by_rank(List.range(text.size()).map(|i| U32.wrap(i)), rank, 256), rank, 1)
+  rank = text.map(U32.wrap)
+  double(sort_by_rank(List.range(text.size()).map(U32.wrap), rank, 256), rank, 1)
 )
 
 # How far the suffixes at `i` and `j` agree from `length` on. They differ, so at most one runs off the end.

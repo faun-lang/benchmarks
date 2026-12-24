@@ -48,7 +48,7 @@ release(system, id) -> (updated(system, id, |task| {holding: False, *task}), Ok(
 send : (System, Packet) -> (System, Next)
 send(system, packet) -> (
   to = packet.task
-  had_none = system.tasks.get(to).map(|task| task.input.is_empty()).ok_or(False)
+  had_none = system.tasks.get(to).map(.input.is_empty()).ok_or(False)
   system = updated(system, to, |task| {input: task.input.append({task: system.current, *packet}), *task})
   ({queued: system.queued + 1, *system}, Ok(if had_none then to.max(system.current) else system.current))
 )

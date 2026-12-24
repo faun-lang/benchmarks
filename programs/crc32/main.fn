@@ -21,7 +21,7 @@ main!(host) -> (
   (_, crc) = List.range(passes).fold((buffer, U32.zero), |(buffer, _), i| (
     crc = crc32(buffer)
     at = i % buffer.size()
-    (buffer.set(at, buffer.get(at).ok_or(0) ^ (U8.wrap(crc) | 1)), crc)
+    (buffer.update(at, |n| n ^ (U8.wrap(crc) | 1)), crc)
   ))
   (b0, b1, b2, b3) = crc.to_le_bytes()
   host.println!(Str.hex([b3, b2, b1, b0]))
