@@ -1,11 +1,11 @@
 # Benchmarks
 
-The same small programs, written plainly in each of several compiled languages and measured side by side: how long they take to run and to compile, how much memory they use, and how large they are.
+The same small programs, written plainly in each of several compiled languages and measured side by side: how long they take to run and to compile, how much memory they use, and how large they are. Faun's author runs it, which [the methodology](METHODOLOGY.md) says more about.
 
 - **[The site](https://faun-lang.github.io/benchmarks/)** has the results, and every program's code.
 - **[METHODOLOGY.md](METHODOLOGY.md)** says what is measured, how it is kept fair, and what the figures mean.
 - **[STYLE.md](STYLE.md)** says how a program is written, and when it is changed.
-- **[`results`](results)** has every sample behind them.
+- **[`results`](results)** has the samples behind them.
 
 ## Running
 
