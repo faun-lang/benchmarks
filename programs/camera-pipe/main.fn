@@ -45,9 +45,6 @@ at(plane, i) -> plane.get(i).ok_or(0).to_nat()
 average : (Nat, Nat) -> Nat
 average(a, b) -> (a + b + 1) / 2
 
-distance : (Nat, Nat) -> Nat
-distance(a, b) -> if a > b then a - b else b - a
-
 # The raw pixel at `x`, `y`, no brighter than the brightest of its four neighbours of the same colour.
 suppressed : (List(U16), Nat, Nat, Nat) -> U16
 suppressed(raw, n, x, y) -> (
@@ -71,7 +68,7 @@ plane(raw, n, dx, dy) -> (
 # Green at red or blue sites, along whichever direction changes least.
 green : (Nat, Nat, Nat, Nat) -> U16
 green(along, along_next, across, across_next) -> U16.wrap(
-  if distance(across, across_next) < distance(along, along_next) then
+  if across.distance(across_next) < along.distance(along_next) then
     average(across, across_next)
   else average(along, along_next)
 )
@@ -86,13 +83,15 @@ Planes = {
   width: Nat,
 }
 
+is_inside : (Nat, Nat) -> Bool
+is_inside(i, width) ->
+  i % width > 0 & i % width + 1 < width & i / width > 0 & i / width + 1 < width
+
 # Green at the red and the blue sites inside the edge of the planes.
 interpolated : (List(U16), List(U16), List(U16), List(U16), Nat) -> Planes
 interpolated(green_red, red, blue, green_blue, width) -> (
-  inside = |i|
-    i % width > 0 & i % width + 1 < width & i / width > 0 & i / width + 1 < width
   green_at_red = List.range(width * width).map(|i|
-    if inside(i) then green(
+    if is_inside(i, width) then green(
       at(green_blue, i - width),
       at(green_blue, i),
       at(green_red, i + 1),
@@ -101,7 +100,7 @@ interpolated(green_red, red, blue, green_blue, width) -> (
     else 0
   )
   green_at_blue = List.range(width * width).map(|i|
-    if inside(i) then green(
+    if is_inside(i, width) then green(
       at(green_red, i + width),
       at(green_red, i),
       at(green_blue, i - 1),
@@ -121,7 +120,7 @@ corrected(known, green, other, i, j) -> Int.of_nat(known)
 # Red or blue at a site of the other, along the diagonal that changes least.
 diagonal : (Nat, List(U16), List(U16), Nat, Nat, Nat, Nat) -> Int
 diagonal(known, green, other, i, j, k, l) ->
-  if distance(at(other, i), at(other, j)) < distance(at(other, k), at(other, l)) then
+  if at(other, i).distance(at(other, j)) < at(other, k).distance(at(other, l)) then
     corrected(known, green, other, i, j)
   else corrected(known, green, other, k, l)
 
@@ -179,10 +178,11 @@ image(planes, curve) -> (
     cells = List.range(width - 4).map(|column|
       demosaic(planes, (row + 2) * width + column + 2)
     )
-    half = |first| cells.flat_map(|pixels|
-      pixels.drop(first).keep(2).flat_map(|colour| bytes(curve, colour))
+    [0, 2].flat_map(|first|
+      cells.flat_map(|pixels|
+        pixels.slice(first, 2).flat_map(|colour| bytes(curve, colour))
+      )
     )
-    half(0).concat(half(2))
   ))
 )
 
@@ -191,12 +191,17 @@ pixel(image, i) -> image.get(i).ok_or(0).to_nat()
 
 Totals = {red: Nat, green: Nat, blue: Nat, hash: U64}
 
+# The byte at `i` of an image `m` across, averaged with those above and below.
+blurred : (List(U8), Nat, Nat) -> Nat
+blurred(image, m, i) ->
+  average(average(pixel(image, i - 3 * m), pixel(image, i + 3 * m)), pixel(image, i))
+
 # The byte at `i` of an image `m` across, sharpened by itself less its [1 2 1] blur.
 sharpened : (List(U8), Nat, Nat) -> Nat
 sharpened(image, m, i) -> (
-  blurred = |j|
-    average(average(pixel(image, j - 3 * m), pixel(image, j + 3 * m)), pixel(image, j))
-  unsharp = average(average(blurred(i - 3), blurred(i + 3)), blurred(i))
+  unsharp = average(
+    average(blurred(image, m, i - 3), blurred(image, m, i + 3)), blurred(image, m, i)
+  )
   (2 * pixel(image, i) - unsharp).min(255)
 )
 

@@ -15,18 +15,21 @@ next_random(state) -> (
   (state, z ^ (z >> 31))
 )
 
+# The six bits of `noise` from `shift` up.
+bits : (U64, Nat) -> Nat
+bits(noise, shift) -> ((noise >> shift) & 63).to_nat()
+
 # A frame's pixels, row after row, and the generator's state after them.
 frame : U64 -> (U64, List(Pixel))
 frame(seed) -> List.range(pixels).map_with_state(seed, |state, i| (
   (state, noise) = next_random(state)
-  bits = |shift| ((noise >> shift) & 63).to_nat()
   (x, y) = (i % size, i / size)
   (
     state,
     {
-      red: x * 192 / size + bits(0),
-      green: y * 192 / size + bits(8),
-      blue: (x + y) * 96 / size + bits(16),
+      red: x * 192 / size + bits(noise, 0),
+      green: y * 192 / size + bits(noise, 8),
+      blue: (x + y) * 96 / size + bits(noise, 16),
     },
   )
 ))

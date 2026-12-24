@@ -111,14 +111,11 @@ variable(input) -> (
 )
 
 operation : (Input, Str, Operation) -> Parsed(Operation)
-operation(input, symbol, function) ->
-  map(input, |at| token(at, symbol), |_| function)
+operation(input, symbol, function) -> map(input, |at| token(at, symbol), |_| function)
 
 expression : Input -> Parsed(Int)
 expression(input) -> chain(input, term, |rest|
-  choice(rest, |at| operation(at, "+", Add), |at|
-    operation(at, "-", Subtract)
-  )
+  choice(rest, |at| operation(at, "+", Add), |at| operation(at, "-", Subtract))
 )
 
 term : Input -> Parsed(Int)
@@ -128,15 +125,18 @@ factor : Input -> Parsed(Int)
 factor(input) -> choice(input, number, |at| choice(at, variable, parenthesized))
 
 parenthesized : Input -> Parsed(Int)
-parenthesized(input) -> right(input, |at| token(at, "("), |rest|
-  left(rest, expression, |at| token(at, ")"))
-)
+parenthesized(input) ->
+  right(input, |at| token(at, "("), |rest| left(rest, expression, |at| token(at, ")")))
+
+named : Input -> Parsed(List(U8))
+named(input) -> right(input, |at| token(at, "let"), name)
+
+valued : Input -> Parsed(Int)
+valued(input) -> right(input, |at| token(at, "="), expression)
 
 # Binds a name to its value for the rest of the line.
 definition : Input -> Parsed(Int)
 definition(input) -> (
-  named = |rest| right(rest, |at| token(at, "let"), name)
-  valued = |rest| right(rest, |at| token(at, "="), expression)
   ((found, value), input) = left(input, |rest| both(rest, named, valued), |at|
     token(at, ";")
   )?

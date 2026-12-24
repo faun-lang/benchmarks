@@ -127,17 +127,23 @@ choose(planner, c, mark) -> (
   else Backward
 )
 
+value : (Planner, Nat) -> Int
+value(planner, v) -> variable(planner, v).value
+
 execute : (Planner, Nat) -> Planner
 execute(planner, c) -> (
   {kind, direction, from, to, *} = constraint(planner, c)
-  value = |v| variable(planner, v).value
   (kind, direction) is (
-    (Equality, Forward) then with_value(planner, to, value(from))
-    (Equality, _) then with_value(planner, from, value(to))
-    (Scale(scale, offset), Forward) then
-      with_value(planner, to, value(from) * value(scale) + value(offset))
-    (Scale(scale, offset), _) then
-      with_value(planner, from, (value(to) - value(offset)) / value(scale))
+    (Equality, Forward) then with_value(planner, to, value(planner, from))
+    (Equality, _) then with_value(planner, from, value(planner, to))
+    (Scale(scale, offset), Forward) then with_value(
+      planner, to, value(planner, from) * value(planner, scale) + value(planner, offset)
+    )
+    (Scale(scale, offset), _) then with_value(
+      planner,
+      from,
+      (value(planner, to) - value(planner, offset)) / value(planner, scale),
+    )
     _ then planner
   )
 )
