@@ -1,6 +1,6 @@
 # Word frequency: count the words of a text, and print the twenty most frequent.
 
-import std {Reverse}
+import faun {Reverse}
 
 # Part of a word: a letter, or any byte of a character past ASCII.
 in_word : U8 -> Bool

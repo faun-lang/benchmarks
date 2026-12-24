@@ -1,6 +1,6 @@
 # Errors that add up: price orders, and explain each that can't be.
 
-import std.host {Host}
+import faun.host {Host}
 
 in_stock : Str -> Result(Nat, [UnknownItem(Str)])
 in_stock("apple") -> Ok(50)

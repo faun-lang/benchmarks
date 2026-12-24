@@ -1,6 +1,6 @@
 # K-nucleotide: count every run of k bases of a DNA sequence in a hash map.
 
-import std {Reverse}
+import faun {Reverse}
 
 code : U8 -> U8
 code(base) -> base is (

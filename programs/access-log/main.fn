@@ -1,6 +1,6 @@
 # Access log: find the pages that a web server sent the most for.
 
-import std {Reverse}
+import faun {Reverse}
 
 Request = {path: Str, status: Nat, bytes: Nat}
 

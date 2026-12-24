@@ -1,6 +1,6 @@
 # Group by: one function that groups anything, used on purchases twice.
 
-import std {Reverse}
+import faun {Reverse}
 
 Purchase = {customer: Str, item: Str, cents: Nat}
 

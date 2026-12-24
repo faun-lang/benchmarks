@@ -1,6 +1,6 @@
 # Mandelbrot: draw the Mandelbrot set as a PBM bitmap, eight pixels to a byte.
 
-import std.host {Host, WriteError}
+import faun.host {Host, WriteError}
 
 # Whether `z` stays within two of zero over `left` more steps of `z = z² + c`.
 in_set : (F64, F64, F64, F64, Nat) -> Bool
