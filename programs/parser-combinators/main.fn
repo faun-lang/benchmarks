@@ -132,12 +132,16 @@ parenthesized(input) -> right(input, |at| token(at, "("), |rest|
   left(rest, expression, |at| token(at, ")"))
 )
 
+bound_name : Input -> Parsed(List(U8))
+bound_name(input) -> right(input, |at| token(at, "let"), name)
+
+bound_value : Input -> Parsed(Int)
+bound_value(input) -> right(input, |at| token(at, "="), expression)
+
 # Binds a name to its value for the rest of the line.
 definition : Input -> Parsed(Int)
 definition(input) -> (
-  named = |rest| right(rest, |at| token(at, "let"), name)
-  valued = |rest| right(rest, |at| token(at, "="), expression)
-  ((found, value), input) = left(input, |rest| both(rest, named, valued), |at|
+  ((found, value), input) = left(input, |rest| both(rest, bound_name, bound_value), |at|
     token(at, ";")
   )?
   Ok((value, {bindings: input.bindings.prepend({name: found, value}), *input}))

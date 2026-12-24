@@ -86,13 +86,16 @@ Planes = {
   width: Nat,
 }
 
+# Whether site `i` of a plane `width` across lies inside its edge.
+is_inside : (Nat, Nat) -> Bool
+is_inside(i, width) ->
+  i % width > 0 & i % width + 1 < width & i / width > 0 & i / width + 1 < width
+
 # Green at the red and the blue sites inside the edge of the planes.
 interpolated : (List(U16), List(U16), List(U16), List(U16), Nat) -> Planes
 interpolated(green_red, red, blue, green_blue, width) -> (
-  inside = |i|
-    i % width > 0 & i % width + 1 < width & i / width > 0 & i / width + 1 < width
   green_at_red = List.range(width * width).map(|i|
-    if inside(i) then green(
+    if is_inside(i, width) then green(
       at(green_blue, i - width),
       at(green_blue, i),
       at(green_red, i + 1),
@@ -101,7 +104,7 @@ interpolated(green_red, red, blue, green_blue, width) -> (
     else 0
   )
   green_at_blue = List.range(width * width).map(|i|
-    if inside(i) then green(
+    if is_inside(i, width) then green(
       at(green_red, i + width),
       at(green_red, i),
       at(green_blue, i - 1),
@@ -172,6 +175,12 @@ bytes(curve, {red, green, blue}) -> matrix.map(|row| (
   curve.get(Nat.from_int(v).ok_or(0).min(1023)).ok_or(0)
 ))
 
+# The row of pixels made of two from each cell, its `first` and the next.
+half : (List(U8), List(List(Colour)), Nat) -> List(U8)
+half(curve, cells, first) -> cells.flat_map(|pixels|
+  pixels.drop(first).keep(2).flat_map(|colour| bytes(curve, colour))
+)
+
 image : (Planes, List(U8)) -> List(U8)
 image(planes, curve) -> (
   width = planes.width
@@ -179,10 +188,7 @@ image(planes, curve) -> (
     cells = List.range(width - 4).map(|column|
       demosaic(planes, (row + 2) * width + column + 2)
     )
-    half = |first| cells.flat_map(|pixels|
-      pixels.drop(first).keep(2).flat_map(|colour| bytes(curve, colour))
-    )
-    half(0).concat(half(2))
+    half(curve, cells, 0).concat(half(curve, cells, 2))
   ))
 )
 
@@ -191,12 +197,17 @@ pixel(image, i) -> image.get(i).ok_or(0).to_nat()
 
 Totals = {red: Nat, green: Nat, blue: Nat, hash: U64}
 
+# The byte at `i` averaged with the average of those three rows above and below.
+blurred : (List(U8), Nat, Nat) -> Nat
+blurred(image, m, i) ->
+  average(average(pixel(image, i - 3 * m), pixel(image, i + 3 * m)), pixel(image, i))
+
 # The byte at `i` of an image `m` across, sharpened by itself less its [1 2 1] blur.
 sharpened : (List(U8), Nat, Nat) -> Nat
 sharpened(image, m, i) -> (
-  blurred = |j|
-    average(average(pixel(image, j - 3 * m), pixel(image, j + 3 * m)), pixel(image, j))
-  unsharp = average(average(blurred(i - 3), blurred(i + 3)), blurred(i))
+  unsharp = average(
+    average(blurred(image, m, i - 3), blurred(image, m, i + 3)), blurred(image, m, i)
+  )
   (2 * pixel(image, i) - unsharp).min(255)
 )
 
