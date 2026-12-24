@@ -46,6 +46,7 @@ LIMITS = {
 # in LIMITS, as it says when to give up and not what a good sample is.
 REFUSALS = 3
 VMSTAT = Path("/proc/vmstat")
+HUGE_PAGES = Path("/sys/kernel/mm/transparent_hugepage/enabled")
 MACHINE = Path("/sys/fs/cgroup/cpu.stat")
 SCHEDSTAT = Path("/proc/schedstat")
 
@@ -83,6 +84,15 @@ def huge_pages_refused(vmstat=None):
         if name == "thp_fault_fallback":
             return int(value)
     return 0
+
+
+def huge_pages(setting=None):
+    """Which programs the kernel gives huge pages to: "always" for every one,
+    "madvise" for those that ask, or "never"; None on a kernel without them."""
+    if setting is None:
+        setting = HUGE_PAGES.read_text() if HUGE_PAGES.exists() else ""
+    _, chosen, rest = setting.partition("[")
+    return rest.partition("]")[0] if chosen else None
 
 
 def core_of(cpu):
@@ -190,11 +200,12 @@ class Guard:
                     flush=True,
                 )
 
-    def sample(self, take, cpu=None, warm=None):
+    def sample(self, take, cpu=None, warm=None, drop=None):
         """What `take` measured, taken again until nothing disturbed it, each
         time after `warm` where it waited for quiet, since the core's clock
         falls while it waits. A sample during which the kernel had no huge page
-        to give is disturbed too, and a few in a row end the run."""
+        to give is disturbed too, and a few in a row end the run. `drop` is given
+        each sample thrown away."""
         if self.patience is None:
             return take()
         refusals = 0
@@ -208,6 +219,8 @@ class Guard:
             if not noisy and not refusals:
                 return taken
             self.discarded += 1
+            if drop:
+                drop(taken)
             if refusals == REFUSALS:
                 raise SystemExit(
                     "free memory is in pieces too small for huge pages, which "

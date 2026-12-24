@@ -34,7 +34,7 @@ import tomllib
 from pathlib import Path
 
 from inputs import GENERATORS
-from quiet import LIMITS, Guard, can_judge, core_of, last_core
+from quiet import LIMITS, Guard, can_judge, core_of, huge_pages, last_core
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / "build"
@@ -99,7 +99,7 @@ PATIENCE_HOURS = 12
 # be. Now and then a core runs a whole sample a fifth slower than the others,
 # for reasons no counter gives, and where most of five did, so did the median.
 # Such a sample is left out and another taken, until there have been TRIES
-# times as many as wanted.
+# times as many as wanted. The results keep those left out, as `dropped`.
 CLOCK_SPREAD = 0.05
 TRIES = 3
 # Each sample of a program is started with this much more in its environment
@@ -347,7 +347,10 @@ def wanted(samples, kind="run"):
 
 
 def clock(sample):
-    """The cycles a second of a sample, or None without a count of them."""
+    """The cycles in user space a second of a sample, or None without a count
+    of them. A sample that spent longer in the kernel reads lower too: the
+    kernel's own cycles take a privilege to count, and its share of the time
+    is only an estimate, too rough to divide by the rest."""
     if not sample.get("cycles") or not sample.get("cpu_ns"):
         return None
     return sample["cycles"] / sample["cpu_ns"]
@@ -377,6 +380,12 @@ def enough(samples):
     """Whether a program has as many samples as it wants, or as it gets."""
     count = wanted(samples)
     return len(at_full_clock(samples)) >= count or len(samples) >= TRIES * count
+
+
+def dropped(samples):
+    """The samples of a program that `chosen` leaves out."""
+    kept = {id(sample) for sample in chosen(samples)}
+    return [sample for sample in samples if id(sample) not in kept]
 
 
 def shifted(trial):
@@ -617,6 +626,20 @@ def machine():
     }
 
 
+def commit():
+    """This repo's commit, with `-dirty` where files differ from it, or None
+    outside a checkout."""
+    if not shutil.which("git"):
+        return None
+    done = subprocess.run(
+        ["git", "describe", "--always", "--dirty", "--exclude=*", "--abbrev=40"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    return done.stdout.strip() or None
+
+
 def versions(languages):
     found = {}
     for language in languages:
@@ -836,13 +859,19 @@ class Progress:
         for results in reversed(published(folder)):
             for entry in results["programs"]:
                 self.samples.setdefault(
-                    entry["fingerprint"], {"run": entry["run"], "chosen": True}
+                    entry["fingerprint"],
+                    {
+                        "run": entry["run"],
+                        "dropped": entry.get("dropped", {}).get("run", []),
+                        "chosen": True,
+                    },
                 )
                 if "build_fingerprint" in entry:
                     self.samples.setdefault(
                         entry["build_fingerprint"],
                         {
                             "compile": entry["compile"],
+                            "dropped": entry.get("dropped", {}).get("compile", []),
                             "binary_bytes": entry.get("binary_bytes"),
                         },
                     )
@@ -934,7 +963,9 @@ def references(every, progress):
 
 def hold_to(kept, retake):
     """Stop where `retake(program, language)`, new samples of a program whose
-    kept ones are in `kept`, says that the machine no longer runs it alike."""
+    kept ones are in `kept`, says that the machine no longer runs it alike.
+    Otherwise how many times as long each took, for the results to say."""
+    found = []
     for (program, language), samples in kept.items():
         then = middle(samples, "wall_ns")
         ratio = middle(retake(program, language), "wall_ns") / then
@@ -949,6 +980,8 @@ def hold_to(kept, retake):
                 "ones can't be set beside them. Find what changed and undo it, or "
                 "measure everything again with --afresh"
             )
+        found.append({"program": program, "language": language, "ratio": ratio})
+    return found
 
 
 def run(programs, languages, progress):
@@ -967,6 +1000,9 @@ def run(programs, languages, progress):
         "sizes": which,
         "cpu": cpu,
         "guarded": can_judge(),
+        "huge_pages": huge_pages(),
+        "commit": commit(),
+        "drift": [],
         "programs": [],
     }
     if not results["guarded"]:
@@ -978,17 +1014,21 @@ def run(programs, languages, progress):
     guard = Guard(PATIENCE_HOURS * 3600 if results["guarded"] else None)
     everywhere = os.sched_getaffinity(0)
     asked = languages
-    # Each program's build and run fingerprints in each language.
-    every = {
-        program: {
-            language: (
-                build_fingerprint(program, language, which),
-                fingerprint(program, language, which, cpu),
-            )
-            for language in written_in(program, asked)
+
+    def fingerprints(programs, languages):
+        """Each program's build and run fingerprints in each language."""
+        return {
+            program: {
+                language: (
+                    build_fingerprint(program, language, which),
+                    fingerprint(program, language, which, cpu),
+                )
+                for language in written_in(program, languages)
+            }
+            for program in programs
         }
-        for program in programs
-    }
+
+    every = fingerprints(programs, asked)
     # A program whose samples are all kept is neither built nor run: a run
     # with nothing new to measure builds nothing.
     measuring = needing(every, progress)
@@ -999,7 +1039,7 @@ def run(programs, languages, progress):
     if measuring:
         prepare(measuring, asked, everywhere - core_of(cpu), which)
 
-    def sample(program, language, folder, trial, new):
+    def sample(program, language, folder, trial, new, drop=None):
         """A program's sample number `trial`, after a warm-up where it is a
         `new` one's first. Programs run on one CPU; compilers, as in use, on
         them all."""
@@ -1015,7 +1055,7 @@ def run(programs, languages, progress):
         try:
             if new:
                 warm_up(once)
-            return guard.sample(once, cpu, warm=lambda: warm_up(once))
+            return guard.sample(once, cpu, warm=lambda: warm_up(once), drop=drop)
         finally:
             os.sched_setaffinity(0, everywhere)
 
@@ -1030,8 +1070,11 @@ def run(programs, languages, progress):
                 taken.append(sample(program, language, folder, trial, trial == 0))
         return chosen(taken)
 
+    # Whatever is measured is set beside every language's kept samples, those
+    # of languages this run was not asked for among them.
     if measuring:
-        hold_to(references(every, progress), retake)
+        kept = references(fingerprints(PROGRAMS, LANGUAGES), progress)
+        results["drift"] = hold_to(kept, retake)
     for program in programs:
         keys = every[program]
         languages = list(keys)
@@ -1068,7 +1111,13 @@ def run(programs, languages, progress):
             progress.add(
                 keys[language][0],
                 "compile",
-                guard.sample(once, warm=lambda: warm_up(once, BUILD_WARM_UP_SECONDS)),
+                guard.sample(
+                    once,
+                    warm=lambda: warm_up(once, BUILD_WARM_UP_SECONDS),
+                    drop=functools.partial(
+                        progress.add, keys[language][0], "dropped"
+                    ),
+                ),
             )
         if program in measuring:
             with in_memory(program, which) as folder:
@@ -1077,7 +1126,8 @@ def run(programs, languages, progress):
                         guard.wait(cpu)
                     ran = keys[language][1]
                     trial, new = len(progress.of(ran, "run")), first("run", language)
-                    taken = sample(program, language, folder, trial, new)
+                    drop = functools.partial(progress.add, ran, "dropped")
+                    taken = sample(program, language, folder, trial, new, drop)
                     progress.add(ran, "run", taken)
         for language in languages:
             built, ran = keys[language]
@@ -1097,6 +1147,13 @@ def run(programs, languages, progress):
                     "binary_bytes": progress.samples[built]["binary_bytes"],
                     "compile": progress.of(built, "compile"),
                     "run": chosen(progress.of(ran, "run")),
+                    # Those another program disturbed, and of the runs those
+                    # `chosen` left out.
+                    "dropped": {
+                        "compile": progress.of(built, "dropped"),
+                        "run": progress.of(ran, "dropped")
+                        + dropped(progress.of(ran, "run")),
+                    },
                 }
             )
         print(
@@ -1160,8 +1217,8 @@ def does_work(program):
 
 
 # A language that runs a program at least this many times faster than every
-# other has had its compiler work the program out once, ahead of time, so
-# the program says nothing of how it runs; its means leave that program out.
+# other is not doing the work the others do: its compiler has found a way to
+# skip or share most of it. Its means leave that program out.
 LEFT_OUT = 100
 # What marks such a figure.
 MARK = "†"
@@ -1208,9 +1265,9 @@ def programs_mean(ratios):
 
 
 def mean_range(ratios):
-    """Where `programs_mean` would lie 19 times in 20 with as many other
-    programs like these: two standard errors either side of it, on a log scale,
-    or None of fewer than two programs."""
+    """The 95% confidence interval of `programs_mean`, were these programs
+    drawn at random: two standard errors either side of it, on a log scale, or
+    None of fewer than two programs."""
     logs = [math.log(r) for program, r in ratios.items() if does_work(program)]
     if len(logs) < 2:
         return None

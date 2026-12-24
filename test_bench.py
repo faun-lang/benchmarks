@@ -50,6 +50,7 @@ from highlight import highlighted
 from quiet import (
     busy_seconds,
     disturbed,
+    huge_pages,
     huge_pages_refused,
     judged,
     machine_seconds,
@@ -693,6 +694,18 @@ class WarmUp(unittest.TestCase):
             )
         self.assertEqual(done, ["take", "wait", "warm", "take"])
 
+    def test_a_disturbed_sample_is_handed_over_as_it_is_dropped(self):
+        import quiet
+
+        guard = quiet.Guard(3600)
+        guard.wait = lambda cpu=None: None
+        taken, gone = iter([{"cpu_ns": 1}, {"cpu_ns": 2}]), []
+        with unittest.mock.patch.object(quiet, "Activity") as activity:
+            activity.return_value.others.side_effect = [(3, 0, True), (0, 0, False)]
+            kept = guard.sample(lambda: next(taken), drop=gone.append)
+        self.assertEqual(kept["cpu_ns"], 2)
+        self.assertEqual(gone, [{"cpu_ns": 1, "others": 3}])
+
 
 class HugePages(unittest.TestCase):
     def sampled(self, counts):
@@ -718,6 +731,10 @@ class HugePages(unittest.TestCase):
         vmstat = "thp_fault_alloc 9\nthp_fault_fallback 4\nthp_fault_fallback_charge 1"
         self.assertEqual(huge_pages_refused(vmstat), 4)
         self.assertEqual(huge_pages_refused("nr_free_pages 1"), 0)
+
+    def test_the_kernels_setting_is_the_one_in_brackets(self):
+        self.assertEqual(huge_pages("always [madvise] never\n"), "madvise")
+        self.assertIsNone(huge_pages(""))
 
     def test_a_sample_refused_a_huge_page_is_taken_again(self):
         self.assertEqual(self.sampled([5, 5]), 1)
@@ -754,6 +771,11 @@ class Clock(unittest.TestCase):
         self.assertTrue(bench.enough(taken))
         self.assertEqual(bench.chosen(taken), [fast] * 5)
         self.assertTrue(bench.enough([at(5.2), at(5.3)] * 3))
+
+    def test_what_is_not_chosen_is_dropped(self):
+        slow, fast = [at(4.3) for _ in range(4)], [at(5.3) for _ in range(6)]
+        self.assertEqual(bench.dropped([*slow, *fast]), [*slow, fast[5]])
+        self.assertEqual(bench.dropped(fast[:5]), [])
 
     def test_a_program_whose_clock_never_settles_ends(self):
         taken = [at(3 + trial / 4) for trial in range(15)]
@@ -803,7 +825,9 @@ class Drift(unittest.TestCase):
 
     def test_a_machine_that_has_changed_stops_the_run(self):
         kept = {("blur", "c"): [at(5)] * 5}
-        bench.hold_to(kept, lambda program, language: [at(5, 0.203)] * 5)
+        [found] = bench.hold_to(kept, lambda program, language: [at(5, 0.203)] * 5)
+        self.assertEqual((found["program"], found["language"]), ("blur", "c"))
+        self.assertAlmostEqual(found["ratio"], 1.015)
         for wall in (0.19, 0.21):
             with self.assertRaisesRegex(SystemExit, "--afresh"):
                 bench.hold_to(kept, lambda program, language: [at(5, wall)] * 5)
