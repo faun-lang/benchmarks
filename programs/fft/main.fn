@@ -25,8 +25,8 @@ next_reversed(j, bit) -> j ^ bit
 reorder : (List(Complex), Nat, Nat) -> List(Complex)
 reorder(x, i, _) if i >= x.size() then x
 reorder(x, i, j) -> (
-  next_j = next_reversed(j, x.size() >> 1)
-  reorder(if i < next_j then x.swap(i, next_j) else x, i + 1, next_j)
+  j = next_reversed(j, x.size() >> 1)
+  reorder(if i < j then x.swap(i, j) else x, i + 1, j)
 )
 
 # The butterflies of one block, from `k` on, the twiddle `w` turned by `turn` after each.
@@ -44,22 +44,28 @@ stages(x, len) -> (
   angle = -2.0 * F64.pi / F64.round_of_nat(len)
   turn = Complex.of(angle.cos(), angle.sin())
   half = len / 2
-  merged = List.range(x.size() / len).fold(x, |y, block| butterflies(y, block * len, block * len + half, half, Complex.of(1.0, 0.0), turn))
-  stages(merged, len * 2)
+  x = List.range(x.size() / len).fold(x, |x, block|
+    butterflies(x, block * len, block * len + half, half, Complex.of(1.0, 0.0), turn)
+  )
+  stages(x, len * 2)
 )
 
 fft : List(Complex) -> List(Complex)
 fft(x) -> stages(reorder(x, 1, 0), 2)
 
 signal : Nat -> List(Complex)
-signal(pass) -> List.range(262144).map(|i| Complex.of(
-  (F64.round_of_nat((i * 73 + pass * 31 + 19) & 1023) - 512.0) / 512.0,
-  (F64.round_of_nat((i * 19 + pass * 97 + 7) & 1023) - 512.0) / 1024.0,
-))
+signal(pass) -> List.range(262144).map(|i|
+  Complex.of(
+    (F64.round_of_nat((i * 73 + pass * 31 + 19) & 1023) - 512.0) / 512.0,
+    (F64.round_of_nat((i * 19 + pass * 97 + 7) & 1023) - 512.0) / 1024.0,
+  )
+)
 
 main!(host) -> (
   passes = host.args!().get(1).try_map(Nat.from_utf8).ok_or(12)
-  sum = List.range(passes).fold(zero, |sum, pass| fft(signal(pass)).step_by(17).fold(sum, |partial, c| partial + c))
+  sum = List.range(passes).fold(zero, |sum, pass|
+    fft(signal(pass)).step_by(17).fold(sum, |sum, c| sum + c)
+  )
   host.println!("${sum.re.to_fixed(6)} ${sum.im.to_fixed(6)}")
   host.exit!(0)
 )

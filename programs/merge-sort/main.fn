@@ -6,16 +6,15 @@ Numbers : [End, Link(U32, Numbers)].(
   cut(numbers, 0) -> (End, numbers)
   cut(End, _) -> (End, End)
   cut(Link(number, rest), count) -> (
-    (first, second) = rest.cut(count - 1)
-    (Link(number, first), second)
+    (first, rest) = rest.cut(count - 1)
+    (Link(number, first), rest)
   )
 
   merge : (Numbers, Numbers) -> Numbers
   merge(End, right) -> right
   merge(left, End) -> left
   merge(left is Link(l, ls), right is Link(r, rs))
-    if l <= r then Link(l, ls.merge(right))
-    else Link(r, left.merge(rs))
+    if l <= r then Link(l, ls.merge(right)) else Link(r, left.merge(rs))
 
   sort : (Numbers, Nat) -> Numbers
   sort(numbers, length) if length < 2 then numbers
@@ -39,8 +38,8 @@ Numbers : [End, Link(U32, Numbers)].(
 random_numbers : (Nat, U32, Numbers) -> Numbers
 random_numbers(0, _, numbers) -> numbers
 random_numbers(count, random, numbers) -> (
-  next = random * 22695477 + 1
-  random_numbers(count - 1, next, Link(next, numbers))
+  random = random * 22695477 + 1
+  random_numbers(count - 1, random, Link(random, numbers))
 )
 
 main!(host) -> (

@@ -4,8 +4,10 @@ Shape : [Square(Nat), Rectangle(Nat, Nat), Triangle(Nat, Nat)].(
   from_str : Str -> Result(Shape, [Malformed])
   from_str(line) -> line.split(" ") is (
     ["square", side] then Ok(Square(Nat.from_str(side)?))
-    ["rectangle", width, height] then Ok(Rectangle(Nat.from_str(width)?, Nat.from_str(height)?))
-    ["triangle", base, height] then Ok(Triangle(Nat.from_str(base)?, Nat.from_str(height)?))
+    ["rectangle", width, height] then
+      Ok(Rectangle(Nat.from_str(width)?, Nat.from_str(height)?))
+    ["triangle", base, height] then
+      Ok(Triangle(Nat.from_str(base)?, Nat.from_str(height)?))
     _ then Error(Malformed)
   )
 
@@ -25,7 +27,8 @@ add(tally, line) -> Shape.from_str(line) is (
 )
 
 main!(host) -> (
-  host.stdin.fold_lines!({area: 0, bad: 0}, add) is Ok({area, bad}) else return host.exit!(1)
+  host.stdin.fold_lines!({area: 0, bad: 0}, add) is Ok({area, bad})
+    else return host.exit!(1)
   host.println!("total area ${area}")
   host.println!("bad lines ${bad}")
   host.exit!(0)

@@ -1,5 +1,4 @@
 origin = "koka"
 patterns = ["allocation"]
 check = 1000
-quick = 50_000
 full = 1_000_000

@@ -2,5 +2,4 @@ origin = "everyday"
 patterns = ["dispatch", "io"]
 input = "shapes"
 check = 300
-quick = 300_000
 full = 5_000_000

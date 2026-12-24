@@ -2,5 +2,4 @@ origin = "everyday"
 patterns = ["arrays"]
 input = "maze"
 check = 20
-quick = 800
 full = 8000

@@ -1,5 +1,4 @@
 origin = "alien"
 patterns = ["maps", "allocation"]
 check = 300
-quick = 1000
 full = 100_000

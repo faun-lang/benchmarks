@@ -5,6 +5,7 @@ Inst : [Range(U8, U8), Split(Nat, Nat), Jump(Nat), Match]
 # .*(err|warn)[0-9]+:[a-z]+(dx|vk)[0-9a-f]+
 program : List(Inst)
 program = [
+  # fmt: off
   Split(1, 3), Range(0, 255), Jump(0),
   Split(4, 8), Range('e', 'e'), Range('r', 'r'), Range('r', 'r'), Jump(12),
   Range('w', 'w'), Range('a', 'a'), Range('r', 'r'), Range('n', 'n'),
@@ -14,12 +15,19 @@ program = [
   Split(18, 21), Range('d', 'd'), Range('x', 'x'), Jump(23), Range('v', 'v'), Range('k', 'k'),
   Split(24, 26), Range('0', '9'), Jump(27), Range('a', 'f'), Split(23, 28),
   Match,
+  # fmt: on
 ]
 
 entries : List(List(U8))
 entries = [
-  "err42:shddx3f", "warn7:qvk0a", "err:shddx3f", "note42:shddx3f",
-  "warn13_shddx3f", "err5:shdgl3f", "warn99:vk", "err1:abvkf",
+  "err42:shddx3f",
+  "warn7:qvk0a",
+  "err:shddx3f",
+  "note42:shddx3f",
+  "warn13_shddx3f",
+  "err5:shdgl3f",
+  "warn99:vk",
+  "err1:abvkf",
 ].map(Str.to_utf8)
 
 instruction : Nat -> Inst
@@ -38,7 +46,8 @@ add(set, s) -> instruction(s) is (
 step : (List(Nat), U8) -> Result(List(Nat), [Matched])
 step(current, byte) -> current.try_fold([], |next, s| instruction(s) is (
   Match then Error(Matched)
-  Range(low, high) then Ok(if byte >= low & byte <= high then add(next, s + 1) else next)
+  Range(low, high) then
+    Ok(if byte >= low & byte <= high then add(next, s + 1) else next)
   _ then Ok(next)
 ))
 
@@ -50,10 +59,10 @@ matches(line) -> line.try_fold(add([], 0), step) is (
 
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
-  next = state + 0x9e3779b97f4a7c15
-  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
-  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
-  (next, z ^ (z >> 31))
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
 )
 
 # Letters, with an entry written over them.
@@ -62,15 +71,18 @@ line(r) -> (
   letters = List.range(64).map(|i| 'a' + U8.wrap((r + U64.wrap(7 * i)) % 26))
   entry = entries.get(((r >> 8) & 7).to_nat()).ok_or([])
   at = ((r >> 16) % 32).to_nat()
-  entry.with_index().fold(letters, |placed, (i, byte)| placed.set(at + i, byte))
+  entry.with_index().fold(letters, |letters, (i, byte)| letters.set(at + i, byte))
 )
 
 main!(host) -> (
   lines = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
-  (_, matched, sum) = List.range(lines).fold((U64.wrap(0), 0, 0), |(state, matched, sum), n| (
-    (next, r) = next_random(state)
-    if matches(line(r)) then (next, matched + 1, sum + n) else (next, matched, sum)
-  ))
+  (_, matched, sum) = List.range(lines).fold(
+    (U64.wrap(0), 0, 0),
+    |(state, matched, sum), n| (
+      (state, r) = next_random(state)
+      if matches(line(r)) then (state, matched + 1, sum + n) else (state, matched, sum)
+    ),
+  )
   host.println!("${matched} ${sum}")
   host.exit!(0)
 )

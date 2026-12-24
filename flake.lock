@@ -2,15 +2,14 @@
   "nodes": {
     "faun": {
       "inputs": {
-        "nixpkgs": "nixpkgs",
-        "zola": "zola"
+        "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1798011075,
-        "narHash": "sha256-NXsSRYvkVsjH8ug0hJPcHYBE/id1pQ+ygiVbhSlUff8=",
+        "lastModified": 1798075862,
+        "narHash": "sha256-1PhrvMuPyppDWuvrQb85ZI7VMtJ50UVGu10fIyLE25Q=",
         "owner": "faun-lang",
         "repo": "faun",
-        "rev": "516e45a5cfa627dd14ae5e1c5c380fdf76302fa6",
+        "rev": "da1ca0e1422e7add1d02f92e706189bfd56c9f5b",
         "type": "github"
       },
       "original": {
@@ -71,7 +70,29 @@
       "inputs": {
         "faun": "faun",
         "goose": "goose",
-        "nixpkgs": "nixpkgs_2"
+        "nixpkgs": "nixpkgs_2",
+        "tree-sitter-faun": "tree-sitter-faun",
+        "zola": "zola"
+      }
+    },
+    "tree-sitter-faun": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798040220,
+        "narHash": "sha256-wxOJUIP8zzfyg5lYlDJY2T1EOFzVFuHVlj3sO+JeWzU=",
+        "owner": "faun-lang",
+        "repo": "tree-sitter-faun",
+        "rev": "1ef614327e2d77520396bfade83f41239ee55c73",
+        "type": "github"
+      },
+      "original": {
+        "owner": "faun-lang",
+        "repo": "tree-sitter-faun",
+        "type": "github"
       }
     },
     "zola": {

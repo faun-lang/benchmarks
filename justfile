@@ -7,10 +7,9 @@ default:
 
 alias fmt := format
 
-# Format the code and docs, and name any table row too long to format
+# Format the code, and name any table row too long
 format:
     just --fmt
-    dprint fmt
     fd -e nix -X nixfmt
     fd -e rs -X rustfmt --edition 2024
     fd -e go -X gofmt -w
@@ -20,12 +19,11 @@ format:
     rg -l '[^\n]\z' --multiline . | xargs -r sed -i -e '$a\\'
     @fd -e md --hidden -E .git -X awk '/^[[:space:]]*[|]/ && length($0) > 80 {print FILENAME ":" FNR ": table row is " length($0) " chars (>80)"; bad=1} END {exit bad}'
 
-# What `just format` would change, and table rows too long to format. Hidden:
+# What `just format` would change, and table rows too long. Hidden:
 # CI and the pre-commit hook run it.
 [private]
 check:
     just --fmt --check
-    dprint check
     @fd -e md --hidden -E .git -X awk '/^[[:space:]]*[|]/ && length($0) > 80 {print FILENAME ":" FNR ": table row is " length($0) " chars (>80)"; bad=1} END {exit bad}'
     fd -e nix -X nixfmt --check
     fd -e rs -X rustfmt --edition 2024 --check
@@ -41,4 +39,3 @@ test *names:
 # Measure at full size, or what is named, while the machine is quiet, and add the run to results/
 bench *names:
     python3 bench.py run {{ names }}
-    dprint fmt

@@ -2,18 +2,18 @@
 
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
-  next = state + 0x9e3779b97f4a7c15
-  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
-  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
-  (next, z ^ (z >> 31))
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
 )
 
 # `result` times `base` to the power `exponent`, mod m.
 power : (U64, U64, U64, U64) -> U64
 power(result, base, exponent, m) -> (
   if exponent == 0 return result
-  product = if (exponent & 1) == 1 then result * base % m else result
-  power(product, base * base % m, exponent >> 1, m)
+  result = if (exponent & 1) == 1 then result * base % m else result
+  power(result, base * base % m, exponent >> 1, m)
 )
 
 gcd : (U64, U64) -> U64
@@ -44,10 +44,10 @@ step(value, c, m) -> (value * value + c) % m
 # Floyd's cycle-finding from x and y, until the gap between them shares a factor with m.
 cycle : (U64, U64, U64, U64) -> U64
 cycle(x, y, c, m) -> (
-  next_x = step(x, c, m)
-  next_y = step(step(y, c, m), c, m)
-  d = gcd(if next_x > next_y then next_x - next_y else next_y - next_x, m)
-  if d == 1 then cycle(next_x, next_y, c, m) else d
+  x = step(x, c, m)
+  y = step(step(y, c, m), c, m)
+  d = gcd(if x > y then x - y else y - x, m)
+  if d == 1 then cycle(x, y, c, m) else d
 )
 
 # A divisor of the composite m other than 1 and m, by Pollard's rho.
@@ -66,7 +66,8 @@ factor(primes, m) -> (
 )
 
 divide_out : ((List(U64), U64), U64) -> (List(U64), U64)
-divide_out((primes, m), p) -> if m % p == 0 then divide_out((primes.append(p), m / p), p) else (primes, m)
+divide_out((primes, m), p) ->
+  if m % p == 0 then divide_out((primes.append(p), m / p), p) else (primes, m)
 
 # Rho does poorly on the smallest primes, so they are divided out first.
 prime_factors : U64 -> List(U64)
@@ -78,13 +79,13 @@ prime_factors(number) -> (
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   (_, numbers) = List.range(n).map_with_state(U64.zero, |state, _| (
-    (after, random) = next_random(state)
-    (after, (random >> 32) | 1)
+    (state, random) = next_random(state)
+    (state, (random >> 32) | 1)
   ))
   factored = numbers.map(prime_factors)
-  count = factored.map(|primes| primes.size()).sum()
-  largest = factored.map(|primes| primes.max().ok_or(0)).sum()
-  smallest = factored.map(|primes| primes.min().ok_or(0)).sum()
+  count = factored.map(.size()).sum()
+  largest = factored.map(.max().ok_or(0)).sum()
+  smallest = factored.map(.min().ok_or(0)).sum()
   host.println!("factors ${count}")
   host.println!("largest ${largest}")
   host.println!("smallest ${smallest}")

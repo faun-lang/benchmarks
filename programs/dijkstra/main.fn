@@ -11,8 +11,8 @@ Entry = {distance: U64, node: Nat}
 # Knuth's MMIX generator: the seed after `seed`, and the number it gives.
 random : U64 -> (U64, Nat)
 random(seed) -> (
-  next = seed * 6364136223846793005 + 1442695040888963407
-  (next, (next >> 32).to_nat())
+  seed = seed * 6364136223846793005 + 1442695040888963407
+  (seed, (seed >> 32).to_nat())
 )
 
 # Six edges out of each node, the first to the next node and the rest to
@@ -20,12 +20,12 @@ random(seed) -> (
 graph : Nat -> List(Edge)
 graph(n) -> (
   (_, edges) = List.range(n * degree).map_with_state(U64.zero, |seed, i| (
-    (after, to) = if i % degree == 0 then (seed, (i / degree + 1) % n) else (
-      (next, number) = random(seed)
-      (next, number % n)
+    (seed, to) = if i % degree == 0 then (seed, (i / degree + 1) % n) else (
+      (seed, number) = random(seed)
+      (seed, number % n)
     )
-    (next, number) = random(after)
-    (next, {to, weight: U64.wrap(number % 1000 + 1)})
+    (seed, number) = random(seed)
+    (seed, {to, weight: U64.wrap(number % 1000 + 1)})
   ))
   edges
 )
@@ -51,7 +51,8 @@ sift_down : (List(Entry), Nat, Entry) -> List(Entry)
 sift_down(heap, i, last) -> (
   left = 2 * i + 1
   if left >= heap.size() return heap.set(i, last)
-  child = if at(heap, left + 1).distance < at(heap, left).distance then left + 1 else left
+  child =
+    if at(heap, left + 1).distance < at(heap, left).distance then left + 1 else left
   if last.distance <= at(heap, child).distance then heap.set(i, last)
   else sift_down(heap.set(i, at(heap, child)), child, last)
 )
@@ -67,21 +68,28 @@ settle : (List(Edge), List(U64), List(Entry)) -> List(U64)
 settle(edges, distances, heap) -> pop(heap) is (
   Error(Empty) then distances
   # A node is pushed again each time a shorter path to it is found.
-  Ok((nearest, rest)) if nearest.distance > distances.get(nearest.node).ok_or(0) then settle(edges, distances, rest)
-  Ok((nearest, rest)) then (
-    (shorter, pushed) = List.range(degree).fold((distances, rest), |(best, waiting), k| (
-      edge = edges.get(nearest.node * degree + k).ok_or({to: 0, weight: 0})
-      distance = nearest.distance + edge.weight
-      if distance < best.get(edge.to).ok_or(0) then (best.set(edge.to, distance), push(waiting, {distance, node: edge.to}))
-      else (best, waiting)
-    ))
-    settle(edges, shorter, pushed)
+  Ok((nearest, heap)) if nearest.distance > distances.get(nearest.node).ok_or(0) then
+    settle(edges, distances, heap)
+  Ok((nearest, heap)) then (
+    (distances, heap) = List.range(degree).fold(
+      (distances, heap),
+      |(distances, heap), k| (
+        edge = edges.get(nearest.node * degree + k).ok_or({to: 0, weight: 0})
+        distance = nearest.distance + edge.weight
+        if distance < distances.get(edge.to).ok_or(0) then
+          (distances.set(edge.to, distance), push(heap, {distance, node: edge.to}))
+        else (distances, heap)
+      ),
+    )
+    settle(edges, distances, heap)
   )
 )
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
-  distances = settle(graph(n), List.repeat(unreached, n).set(0, 0), [{distance: 0, node: 0}])
+  distances = settle(graph(n), List.repeat(unreached, n).set(0, 0), [{
+    distance: 0, node: 0
+  }])
   host.println!("${distances.sum()} ${distances.max().ok_or(0)}")
   host.exit!(0)
 )

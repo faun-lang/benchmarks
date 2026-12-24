@@ -11,8 +11,8 @@ Sums = {values: List(F64), weights: List(F64)}
 # SplitMix64's finalizer.
 mix : U64 -> U64
 mix(state) -> (
-  y = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
-  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
   z ^ (z >> 31)
 )
 
@@ -24,7 +24,7 @@ pixel(image, n, x, y) -> image.get(y.min(n - 1) * n + x.min(n - 1)).ok_or(0.0)
 weight : F64 -> F64
 weight(distance) -> (
   w = 1.0 - distance / 180.0
-  if w < 0.0 then 0.0 else 8.times(w, |power| power * power)
+  if w < 0.0 then 0.0 else 8.times(w, |w| w * w)
 )
 
 # `sums` with each pixel's neighbour at offset `dx`, `dy`, counted from -3 as 0, weighted by how alike their patches are.
@@ -33,19 +33,26 @@ accumulate(image, n, sums, dx, dy) -> (
   p = n + side - 1
   differences = List.range(p * p).map(|i| (
     (x, y) = (i % p, i / p)
-    d = pixel(image, n, x - radius, y - radius) - pixel(image, n, x + dx - 2 * radius, y + dy - 2 * radius)
+    d = pixel(image, n, x - radius, y - radius)
+      - pixel(image, n, x + dx - 2 * radius, y + dy - 2 * radius)
     d * d
   ))
   columns = List.range(n * p).map(|i| (
     (x, y) = (i % p, i / p)
-    List.range(side).fold(0.0, |sum, t| sum + differences.get((y + t) * p + x).ok_or(0.0))
+    List.range(side).fold(0.0, |sum, t|
+      sum + differences.get((y + t) * p + x).ok_or(0.0)
+    )
   ))
   weights = List.range(n * n).map(|i| (
     at = (i / n) * p + i % n
     weight(List.range(side).fold(0.0, |sum, t| sum + columns.get(at + t).ok_or(0.0)))
   ))
   {
-    values: sums.values.with_index().map2(weights, |(i, sum), w| sum + w * pixel(image, n, i % n + dx - radius, i / n + dy - radius)),
+    values: sums.values
+      .with_index()
+      .map2(weights, |(i, sum), w|
+        sum + w * pixel(image, n, i % n + dx - radius, i / n + dy - radius)
+      ),
     weights: sums.weights.map2(weights, |sum, w| sum + w),
   }
 )
@@ -60,8 +67,14 @@ main!(host) -> (
       0.75 * (F64.round_of_nat(i % n + i / n) / F64.round_of_nat(2 * n)) + 0.25 * noise
     ))
   zeros = List.repeat(0.0, n * n)
-  sums = List.range(side * side).fold({values: zeros, weights: zeros}, |sums, offset| accumulate(image, n, sums, offset % side, offset / side))
-  sum = sums.values.map2(sums.weights, |value, w| (value / w * 255.0 + 0.5).integer_part().try_map(Nat.from_int).ok_or(0)).sum()
+  sums = List.range(side * side).fold({values: zeros, weights: zeros}, |sums, offset|
+    accumulate(image, n, sums, offset % side, offset / side)
+  )
+  sum = sums.values
+    .map2(sums.weights, |value, w|
+      (value / w * 255.0 + 0.5).integer_part().try_map(Nat.from_int).ok_or(0)
+    )
+    .sum()
   host.println!("${sum}")
   host.exit!(0)
 )

@@ -41,14 +41,15 @@
 </details>
 
 <h2 id="code">Code</h2>
-<div class="code">
-  <div class="panes">
-    {% for source in program.sources -%}
-    <details class="source" data-language="{{ source.language }}" data-name="{{ source.name }}" data-lines="{{ source.lines }}" data-url="{{ source.url }}">
-      <summary>{{ source.name }}, {{ source.lines }} lines</summary>
+<div class="sources">
+  {% for source in program.sources -%}
+  <details data-language="{{ source.name }}">
+    <summary>{{ source.name }}</summary>
+    <figure class="code">
+      <figcaption><span class="about"><span class="lines">{{ source.lines }} lines · </span><a href="{{ source.url }}" title="On GitHub">{{ source.file }}</a></span></figcaption>
       <pre tabindex="0" aria-label="{{ source.name }} source"><code>{{ source.html | safe }}</code></pre>
-    </details>
-    {% endfor %}
-  </div>
+    </figure>
+  </details>
+  {% endfor %}
 </div>
 {% endblock %}

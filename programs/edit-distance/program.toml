@@ -2,5 +2,4 @@ origin = "everyday"
 patterns = ["strings", "arrays"]
 input = "pairs"
 check = 300
-quick = 50_000
 full = 2_000_000

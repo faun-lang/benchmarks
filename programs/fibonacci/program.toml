@@ -1,5 +1,4 @@
 origin = "everyday"
 patterns = ["recursion"]
 check = 20
-quick = 30
 full = 45

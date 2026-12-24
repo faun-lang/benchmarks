@@ -1,5 +1,4 @@
 origin = "blood-benchmarks"
 patterns = ["integers", "arrays"]
 check = 1_000
-quick = 100_000
 full = 10_000_000

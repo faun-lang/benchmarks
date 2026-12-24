@@ -1,6 +1,13 @@
 # Json: parse a JSON document again and again into a tree of values.
 
-Json : [Null, Bool(Bool), Number(Int), String(Str), Array(List(Json)), Object(List((Str, Json)))]
+Json : [
+  Null,
+  Bool(Bool),
+  Number(Int),
+  String(Str),
+  Array(List(Json)),
+  Object(List((Str, Json))),
+]
 
 Parsed(a) = Result((a, List(U8)), [Malformed])
 
@@ -21,16 +28,16 @@ value(text) -> text.drop_while(is_space) is (
   ['t', 'r', 'u', 'e', *rest] then Ok((Bool(True), rest))
   ['f', 'a', 'l', 's', 'e', *rest] then Ok((Bool(False), rest))
   ['"', *rest] then (
-    (string, after) = string(rest)?
-    Ok((String(string), after))
+    (string, rest) = string(rest)?
+    Ok((String(string), rest))
   )
   ['[', *rest] then rest.drop_while(is_space) is (
-    [']', *after] then Ok((Array([]), after))
-    items then array(items, [])
+    [']', *rest] then Ok((Array([]), rest))
+    rest then array(rest, [])
   )
   ['{', *rest] then rest.drop_while(is_space) is (
-    ['}', *after] then Ok((Object([]), after))
-    members then object(members, [])
+    ['}', *rest] then Ok((Object([]), rest))
+    rest then object(rest, [])
   )
   rest then number(rest)
 )
@@ -38,11 +45,11 @@ value(text) -> text.drop_while(is_space) is (
 # The rest of an array, `items` those before.
 array : (List(U8), List(Json)) -> Parsed(Json)
 array(text, items) -> (
-  (item, after) = value(text)?
-  longer = items.append(item)
-  after.drop_while(is_space) is (
-    [',', *rest] then array(rest, longer)
-    [']', *rest] then Ok((Array(longer), rest))
+  (item, text) = value(text)?
+  items = items.append(item)
+  text.drop_while(is_space) is (
+    [',', *rest] then array(rest, items)
+    [']', *rest] then Ok((Array(items), rest))
     _ then Error(Malformed)
   )
 )
@@ -50,14 +57,14 @@ array(text, items) -> (
 # The rest of an object, `members` those before.
 object : (List(U8), List((Str, Json))) -> Parsed(Json)
 object(text, members) -> (
-  text.drop_while(is_space) is ['"', *quoted] else return Error(Malformed)
-  (name, after_name) = string(quoted)?
-  after_name.drop_while(is_space) is [':', *after_colon] else return Error(Malformed)
-  (item, after) = value(after_colon)?
-  longer = members.append((name, item))
-  after.drop_while(is_space) is (
-    [',', *rest] then object(rest, longer)
-    ['}', *rest] then Ok((Object(longer), rest))
+  text.drop_while(is_space) is ['"', *text] else return Error(Malformed)
+  (name, text) = string(text)?
+  text.drop_while(is_space) is [':', *text] else return Error(Malformed)
+  (item, text) = value(text)?
+  members = members.append((name, item))
+  text.drop_while(is_space) is (
+    [',', *rest] then object(rest, members)
+    ['}', *rest] then Ok((Object(members), rest))
     _ then Error(Malformed)
   )
 )
@@ -82,13 +89,15 @@ Totals = {values: Nat, bytes: Nat, sum: Int}
 # and each number.
 add : (Totals, Json) -> Totals
 add(totals, json) -> (
-  counted = {values: totals.values + 1, *totals}
+  totals = {values: totals.values + 1, *totals}
   json is (
-    Number(number) then {sum: counted.sum + number, *counted}
-    String(string) then {bytes: counted.bytes + string.size(), *counted}
-    Array(items) then items.fold(counted, add)
-    Object(members) then members.fold(counted, |so_far, (name, item)| add({bytes: so_far.bytes + name.size(), *so_far}, item))
-    _ then counted
+    Number(number) then {sum: totals.sum + number, *totals}
+    String(string) then {bytes: totals.bytes + string.size(), *totals}
+    Array(items) then items.fold(totals, add)
+    Object(members) then members.fold(totals, |totals, (name, item)|
+      add({bytes: totals.bytes + name.size(), *totals}, item)
+    )
+    _ then totals
   )
 )
 

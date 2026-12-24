@@ -1,6 +1,14 @@
 # Interpreter: parse a small Lisp into trees, and walk them to run it.
 
-Problem = [UnexpectedEnd, UnexpectedToken(Str), UnknownName(Str), WrongOperands(Str), MissingArgument, MissingFunction, NoFunctions]
+Problem = [
+  UnexpectedEnd,
+  UnexpectedToken(Str),
+  UnknownName(Str),
+  WrongOperands(Str),
+  MissingArgument,
+  MissingFunction,
+  NoFunctions,
+]
 
 Operator : [Add, Subtract, Multiply, Remainder, Less].(
   apply : (Operator, U64, U64) -> U64
@@ -16,15 +24,17 @@ Expr : [
   Argument(Nat),
   If(Expr, Expr, Expr),
   Binary(Operator, Expr, Expr),
-  Call(Nat, List(Expr))
+  Call(Nat, List(Expr)),
 ].(
   # What the expression comes to, given its function's arguments and the
   # bodies of every function it can call.
   evaluate : (Expr, List(U64), List(Expr)) -> Result(U64, Problem)
   evaluate(Number(number), _, _) -> Ok(number)
-  evaluate(Argument(index), arguments, _) -> arguments.get(index).set_error(MissingArgument)
+  evaluate(Argument(index), arguments, _) ->
+    arguments.get(index).set_error(MissingArgument)
   evaluate(If(condition, then_, else_), arguments, bodies) ->
-    if condition.evaluate(arguments, bodies)? != 0 then then_.evaluate(arguments, bodies)
+    if condition.evaluate(arguments, bodies)? != 0 then
+      then_.evaluate(arguments, bodies)
     else else_.evaluate(arguments, bodies)
   evaluate(Binary(operator, a, b), arguments, bodies) ->
     Ok(operator.apply(a.evaluate(arguments, bodies)?, b.evaluate(arguments, bodies)?))
@@ -45,19 +55,26 @@ Program : List(Expr).(
 )
 
 tokens : Str -> List(Str)
-tokens(source) -> source.split("(").join(" ( ").split(")").join(" ) ")
-  .split("\n").join(" ").split(" ").keep_if(|token| !token.is_empty())
+tokens(source) -> source
+  .split("(")
+  .join(" ( ")
+  .split(")")
+  .join(" ) ")
+  .split("\n")
+  .join(" ")
+  .split(" ")
+  .keep_if(|token| !token.is_empty())
 
 # The bodies of every function defined, in order. A body can call its own
 # function and those before it, which `functions` names.
 definitions : (List(Str), List(Str), List(Expr)) -> Result(List(Expr), Problem)
 definitions([], _, bodies) -> Ok(bodies)
 definitions(["(", "def", name, "(", *rest], functions, bodies) -> (
-  known = functions.append(name)
+  functions = functions.append(name)
   parameters = rest.keep_while(|token| token != ")")
-  (body, after) = expr(rest.drop(parameters.size() + 1), known, parameters)?
-  after is (
-    [")", *following] then definitions(following, known, bodies.append(body))
+  (body, rest) = expr(rest.drop(parameters.size() + 1), functions, parameters)?
+  rest is (
+    [")", *rest] then definitions(rest, functions, bodies.append(body))
     [token, *_] then Error(UnexpectedToken(token))
     [] then Error(UnexpectedEnd)
   )
@@ -67,8 +84,8 @@ definitions([token, *_], _, _) -> Error(UnexpectedToken(token))
 # The expression `tokens` starts with, and the tokens after it.
 expr : (List(Str), List(Str), List(Str)) -> Result((Expr, List(Str)), Problem)
 expr(["(", head, *rest], functions, parameters) -> (
-  (parts, after) = exprs(rest, functions, parameters, [])?
-  Ok((applied(head, parts, functions)?, after))
+  (parts, rest) = exprs(rest, functions, parameters, [])?
+  Ok((applied(head, parts, functions)?, rest))
 )
 expr([token, *rest], _, parameters) -> U64.from_str(token) is (
   Ok(number) then Ok((Number(number), rest))
@@ -77,7 +94,8 @@ expr([token, *rest], _, parameters) -> U64.from_str(token) is (
 expr([], _, _) -> Error(UnexpectedEnd)
 
 # The expressions up to a closing parenthesis, and the tokens after it.
-exprs : (List(Str), List(Str), List(Str), List(Expr)) -> Result((List(Expr), List(Str)), Problem)
+exprs : (List(Str), List(Str), List(Str), List(Expr)) ->
+  Result((List(Expr), List(Str)), Problem)
 exprs([")", *rest], _, _, parts) -> Ok((parts, rest))
 exprs(tokens, functions, parameters, parts) -> (
   (part, rest) = expr(tokens, functions, parameters)?
@@ -91,11 +109,13 @@ applied("-", [a, b], _) -> Ok(Binary(Subtract, a, b))
 applied("*", [a, b], _) -> Ok(Binary(Multiply, a, b))
 applied("%", [a, b], _) -> Ok(Binary(Remainder, a, b))
 applied("<", [a, b], _) -> Ok(Binary(Less, a, b))
-applied(head, _, _) if ["if", "+", "-", "*", "%", "<"].contains(head) then Error(WrongOperands(head))
+applied(head, _, _) if ["if", "+", "-", "*", "%", "<"].contains(head) then
+  Error(WrongOperands(head))
 applied(name, parts, functions) -> Ok(Call(found(functions, name)?, parts))
 
 found : (List(Str), Str) -> Result(Nat, Problem)
-found(names, name) -> names.find_index(|known| known == name).set_error(UnknownName(name))
+found(names, name) ->
+  names.find_index(|known| known == name).set_error(UnknownName(name))
 
 main!(host) -> (
   n = host.args!().get(1).try_map(U64.from_utf8).ok_or(1)

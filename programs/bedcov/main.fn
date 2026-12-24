@@ -7,18 +7,18 @@ none = {start: 0, end: 0, max: 0}
 
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
-  next = state + 0x9e3779b97f4a7c15
-  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
-  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
-  (next, z ^ (z >> 31))
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
 )
 
 draw : U64 -> (U64, Interval)
 draw(state) -> (
-  (after, first) = next_random(state)
-  (next, second) = next_random(after)
-  start = (first >> 36).to_nat()
-  (next, {start, end: start + (second >> 50).to_nat(), max: 0})
+  (state, start) = next_random(state)
+  (state, length) = next_random(state)
+  start = (start >> 36).to_nat()
+  (state, {start, end: start + (length >> 50).to_nat(), max: 0})
 )
 
 at : (List(Interval), Nat) -> Interval
@@ -31,23 +31,25 @@ levels : (List(Interval), Nat, Nat, Nat) -> (List(Interval), Nat)
 levels(a, k, _, _) if 1 << k > a.size() then (a, k - 1)
 levels(a, k, last_i, last) -> (
   (n, half) = (a.size(), 1 << (k - 1))
-  raised = List.range((n + 2 * half) / (4 * half)).fold(a, |tree, m| (
+  a = List.range((n + 2 * half) / (4 * half)).fold(a, |a, m| (
     i = 2 * half - 1 + 4 * half * m
-    right = if i + half < n then at(tree, i + half).max else last
-    node = at(tree, i)
-    tree.set(i, {max: node.end.max(at(tree, i - half).max).max(right), *node})
+    right = if i + half < n then at(a, i + half).max else last
+    node = at(a, i)
+    a.set(i, {max: node.end.max(at(a, i - half).max).max(right), *node})
   ))
-  next_i = if ((last_i >> k) & 1) == 1 then last_i - half else last_i + half
-  next_last = if next_i < n then last.max(at(raised, next_i).max) else last
-  levels(raised, k + 1, next_i, next_last)
+  last_i = if ((last_i >> k) & 1) == 1 then last_i - half else last_i + half
+  last = if last_i < n then last.max(at(a, last_i).max) else last
+  levels(a, k + 1, last_i, last)
 )
 
 # Sorts the intervals and sets each one's `max`, the sorted list read as a
 # complete binary tree whose leaves are the even positions.
 build : List(Interval) -> (List(Interval), Nat)
 build(intervals) -> (
-  sorted = intervals.sort_on(.start)
-  a = List.range((sorted.size() + 1) / 2).fold(sorted, |leaves, j| leaves.update(2 * j, |leaf| {max: leaf.end, *leaf}))
+  a = intervals.sort_on(.start)
+  a = List.range((a.size() + 1) / 2).fold(a, |a, j|
+    a.update(2 * j, |leaf| {max: leaf.end, *leaf})
+  )
   last_i = (a.size() - 1) / 2 * 2
   levels(a, 1, last_i, at(a, last_i).end)
 )
@@ -69,29 +71,36 @@ query(a, x, k, q, hits) if k <= 3 then (
 )
 query(a, x, k, q, hits) -> (
   half = U64.wrap(1) << (k - 1)
-  found = if (x - half).to_nat() >= a.size() | at(a, (x - half).to_nat()).max > q.start then query(a, x - half, k - 1, q, hits) else hits
-  if x.to_nat() >= a.size() return found
+  hits =
+    if (x - half).to_nat() >= a.size() | at(a, (x - half).to_nat()).max > q.start then
+      query(a, x - half, k - 1, q, hits)
+    else hits
+  if x.to_nat() >= a.size() return hits
   node = at(a, x.to_nat())
-  if node.start >= q.end return found
-  query(a, x + half, k - 1, q, if q.start < node.end then found.append(node) else found)
+  if node.start >= q.end return hits
+  query(a, x + half, k - 1, q, if q.start < node.end then hits.append(node) else hits)
 )
 
 # How much of q the hits cover. They come sorted by start, so they merge into runs from left to right.
 coverage : (Interval, List(Interval)) -> Nat
 coverage(_, []) -> 0
 coverage(q, [first, *rest]) -> (
-  (covered, from, to) = rest.fold((0, first.start.max(q.start), first.end.min(q.end)), |(covered, from, to), hit| (
-    (start, end) = (hit.start.max(q.start), hit.end.min(q.end))
-    if start > to then (covered + to - from, start, end) else (covered, from, to.max(end))
-  ))
+  (covered, from, to) = rest.fold(
+    (0, first.start.max(q.start), first.end.min(q.end)),
+    |(covered, from, to), hit| (
+      (start, end) = (hit.start.max(q.start), hit.end.min(q.end))
+      if start > to then (covered + to - from, start, end)
+      else (covered, from, to.max(end))
+    ),
+  )
   covered + to - from
 )
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000000)
-  (after, intervals) = List.range(n).map_with_state(U64.wrap(11), |state, _| draw(state))
-  (_, queries) = List.range(n).map_with_state(after, |state, _| draw(state))
-  (index, root) = build(intervals)
+  (state, index) = List.range(n).map_with_state(U64.wrap(11), |state, _| draw(state))
+  (_, queries) = List.range(n).map_with_state(state, |state, _| draw(state))
+  (index, root) = build(index)
   (overlaps, covered) = queries.fold((0, 0), |(overlaps, covered), q| (
     hits = query(index, (U64.wrap(1) << root) - 1, root, q, [])
     (overlaps + hits.size(), covered + coverage(q, hits))

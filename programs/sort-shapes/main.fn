@@ -5,10 +5,10 @@ Shape : [Random, Duplicates, Ascending, Descending]
 numbers : (Nat, Shape) -> List(U64)
 numbers(n, shape) -> (
   (_, numbers) = List.range(n).map_with_state(U64.wrap(42), |seed, i| (
-    next = seed * 48271 % 2147483647
-    (next, shape is (
-      Random then next
-      Duplicates then next % 7
+    seed = seed * 48271 % 2147483647
+    (seed, shape is (
+      Random then seed
+      Duplicates then seed % 7
       Ascending then U64.wrap(i)
       Descending then U64.wrap(n - i)
     ))
@@ -17,10 +17,15 @@ numbers(n, shape) -> (
 )
 
 checksum : List(U64) -> U64
-checksum(sorted) -> sorted.with_index().fold(U64.zero, |sum, (i, x)| sum + x * U64.wrap(i + 1))
+checksum(sorted) ->
+  sorted.with_index().fold(U64.zero, |sum, (i, x)| sum + x * U64.wrap(i + 1))
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
-  host.print_lines!([Random, Duplicates, Ascending, Descending].map(|shape| "${checksum(numbers(n, shape).sort())}"))
+  host.print_lines!(
+    [Random, Duplicates, Ascending, Descending].map(|shape|
+      "${checksum(numbers(n, shape).sort())}"
+    )
+  )
   host.exit!(0)
 )

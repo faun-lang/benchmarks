@@ -19,8 +19,10 @@ words(text, found) -> (
 # Adds the next line of the text, a word's line once however often it is there.
 add : (Text, Str) -> Text
 add({index, line}, text) -> {
-  index: words(text.to_utf8(), []).fold(index, |entries, word|
-    entries.update_or(word, [], |lines| if lines.last() == Ok(line) then lines else lines.append(line))
+  index: words(text.to_utf8(), []).fold(index, |index, word|
+    index.update_or(word, [], |lines|
+      if lines.last() == Ok(line) then lines else lines.append(line)
+    )
   ),
   line: line + 1,
 }
@@ -34,13 +36,20 @@ starting(index, a, b) -> (
 )
 
 main!(host) -> (
-  host.stdin.fold_lines!({index: SortedMap.empty, line: 1}, add) is Ok({index, *}) else return host.exit!(1)
-  host.print_lines!(index.to_list().map(|(word, lines)| lines.fold(word, |entry, line| "${entry} ${line}")))
+  host.stdin.fold_lines!({index: SortedMap.empty, line: 1}, add) is Ok({index, *})
+    else return host.exit!(1)
+  host.print_lines!(
+    index
+      .to_list()
+      .map(|(word, lines)| lines.fold(word, |entry, line| "${entry} ${line}"))
+  )
   letters = "abcdefghijklmnopqrstuvwxyz".to_utf8()
-  (start, most) = letters.fold(("", 0), |best, a| letters.fold(best, |(start, most), b| (
-    count = starting(index, a, b)
-    if count > most then (Str.from_ascii([a, b]).ok_or(""), count) else (start, most)
-  )))
+  (start, most) = letters.fold(("", 0), |most, a|
+    letters.fold(most, |(start, most), b| (
+      count = starting(index, a, b)
+      if count > most then (Str.from_ascii([a, b]).ok_or(""), count) else (start, most)
+    ))
+  )
   host.println!("most start with ${start}: ${most}")
   host.exit!(0)
 )

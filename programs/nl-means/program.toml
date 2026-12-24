@@ -1,5 +1,4 @@
 origin = "halide"
 patterns = ["floats", "arrays"]
 check = 16
-quick = 150
 full = 1536

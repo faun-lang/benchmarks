@@ -299,8 +299,9 @@ def view(entries, languages):
             "id": language,
             "name": names[language],
             "means": [
-                {"id": name, "text": multiple(mean(name, language, programs))}
+                {"id": name, "text": multiple(found), "class": shade(found)}
                 for name in MEASURES
+                for found in [mean(name, language, programs)]
             ],
             "dots": [
                 {
@@ -522,8 +523,8 @@ def source(program, language):
     text = shown_source(whole, spec["comment"])
     grammar = spec.get("grammar")
     return {
-        "language": language,
         "name": spec["name"],
+        "file": spec["source"],
         # As the measure counts them, of the whole file.
         "lines": lines_of_code(whole, spec["comment"], spec.get("checks")),
         "url": f"{REPOSITORY}/blob/main/{path.relative_to(ROOT).as_posix()}",

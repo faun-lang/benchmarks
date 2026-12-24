@@ -1,6 +1,6 @@
 # K-nucleotide: count every run of k bases of a DNA sequence in a hash map.
 
-import std {Reverse}
+import faun {Reverse}
 
 code : U8 -> U8
 code(base) -> base is (
@@ -20,7 +20,9 @@ letter(bits) -> bits is (
 
 # The bases of the record that `>THREE` starts.
 third : List(Str) -> List(U8)
-third(lines) -> lines.drop_while(|line| !line.starts_with(">THREE")).drop(1)
+third(lines) -> lines
+  .drop_while(|line| !line.starts_with(">THREE"))
+  .drop(1)
   .keep_while(|line| !line.starts_with(">"))
   .flat_map(.to_utf8().map(code))
 
@@ -29,10 +31,10 @@ count : (List(U8), Nat) -> Map(U64, U32)
 count(sequence, k) -> (
   mask = 1.shift_left(2 * k) - 1
   (front, rest) = sequence.split_at(k - 1)
-  first = front.fold(0, |key, base| key.shift_left(2) | U64.of_u8(base))
-  (_, counts) = rest.fold((first, Map.empty), |(key, counts), base| (
-    next = (key.shift_left(2) | U64.of_u8(base)) & mask
-    (next, counts.update_or(next, 0, .add(1)))
+  key = front.fold(0, |key, base| key.shift_left(2) | U64.of_u8(base))
+  (_, counts) = rest.fold((key, Map.empty), |(key, counts), base| (
+    key = (key.shift_left(2) | U64.of_u8(base)) & mask
+    (key, counts.update_or(key, 0, .add(1)))
   ))
   counts
 )
@@ -47,10 +49,13 @@ run(key, k) -> (
 frequencies : (List(U8), Nat) -> List(Str)
 frequencies(sequence, k) -> (
   total = F64.round_of_nat(sequence.size() - k + 1)
-  count(sequence, k).to_list().sort_on(|(key, count)| (Reverse(count), key)).map(|(key, count)| (
-    share = 100.0 * F64.of_u32(count) / total
-    "${run(key, k)} ${share.to_fixed(3)}"
-  ))
+  count(sequence, k)
+    .to_list()
+    .sort_on(|(key, count)| (Reverse(count), key))
+    .map(|(key, count)| (
+      share = 100.0 * F64.of_u32(count) / total
+      "${run(key, k)} ${share.to_fixed(3)}"
+    ))
 )
 
 occurrences : (List(U8), Str) -> Str
@@ -63,7 +68,13 @@ report : List(Str) -> List(Str)
 report(lines) -> (
   sequence = third(lines)
   runs = ["GGT", "GGTA", "GGTATT", "GGTATTTTAATT", "GGTATTTTAATTTATAGT"]
-  [*frequencies(sequence, 1), "", *frequencies(sequence, 2), "", *runs.map(|bases| occurrences(sequence, bases))]
+  [
+    *frequencies(sequence, 1),
+    "",
+    *frequencies(sequence, 2),
+    "",
+    *runs.map(|bases| occurrences(sequence, bases)),
+  ]
 )
 
 main!(host) -> (

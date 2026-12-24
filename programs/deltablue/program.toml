@@ -1,5 +1,4 @@
 origin = "are-we-fast-yet"
 patterns = ["dispatch", "allocation"]
 check = 100
-quick = 20_000
 full = 500_000

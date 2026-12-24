@@ -14,25 +14,28 @@ Solution = {x: List(F64), r: List(F64), p: List(F64), rr: F64}
 # SplitMix64: the next state and its number.
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
-  next = state + 0x9e3779b97f4a7c15
-  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
-  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
-  (next, z ^ (z >> 31))
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
 )
 
 fraction : U64 -> (U64, F64)
 fraction(state) -> (
-  (after, r) = next_random(state)
-  (after, F64.round_of_u64(r >> 11) / 9007199254740992.0)
+  (state, r) = next_random(state)
+  (state, F64.round_of_u64(r >> 11) / 9007199254740992.0)
 )
 
 edges : (U64, Nat) -> (U64, List(Edge))
-edges(seed, n) -> (
-  (state, edges) = List.range(4 * n).map_with_state(seed, |state, _| (
-    (after_from, from) = next_random(state)
-    (after_to, to) = next_random(after_from)
-    (next, weight) = fraction(after_to)
-    (next, {from: (from % U64.wrap(n)).to_nat(), to: (to % U64.wrap(n)).to_nat(), weight})
+edges(state, n) -> (
+  (state, edges) = List.range(4 * n).map_with_state(state, |state, _| (
+    (state, from) = next_random(state)
+    (state, to) = next_random(state)
+    (state, weight) = fraction(state)
+    (
+      state,
+      {from: (from % U64.wrap(n)).to_nat(), to: (to % U64.wrap(n)).to_nat(), weight},
+    )
   ))
   (state, edges.keep_if(|edge| edge.from != edge.to))
 )
@@ -40,12 +43,17 @@ edges(seed, n) -> (
 # Each row's entries, its diagonal first and then the others in the order of their edges.
 rows : (List(Edge), Nat) -> List(List(Entry))
 rows(edges, n) -> (
-  backwards = edges.fold(List.repeat([], n), |rows, edge| rows
-    .update(edge.from, |row| [{column: edge.to, value: -edge.weight}, *row])
-    .update(edge.to, |row| [{column: edge.from, value: -edge.weight}, *row]))
-  backwards.with_index().map(|(row, reversed)| (
-    others = reversed.reverse()
-    [{column: row, value: 1.0 + others.fold(0.0, |sum, entry| sum - entry.value)}, *others]
+  backwards = edges.fold(List.repeat([], n), |rows, edge|
+    rows
+      .update(edge.from, |row| [{column: edge.to, value: -edge.weight}, *row])
+      .update(edge.to, |row| [{column: edge.from, value: -edge.weight}, *row])
+  )
+  backwards.with_index().map(|(row, others)| (
+    others = others.reverse()
+    [
+      {column: row, value: 1.0 + others.fold(0.0, |sum, entry| sum - entry.value)},
+      *others,
+    ]
   ))
 )
 
@@ -61,7 +69,8 @@ multiply({starts, columns, values}, p) -> starts.map2(starts.drop(1), |start, en
   List.range(end - start).fold(0.0, |sum, i| (
     column = columns.get(start + i).ok_or(0)
     sum + values.get(start + i).ok_or(0.0) * p.get(column).ok_or(0.0)
-  )))
+  ))
+)
 
 dot : (List(F64), List(F64)) -> F64
 dot(u, v) -> u.map2(v, |a, b| a * b).sum()
@@ -70,18 +79,26 @@ step : (Matrix, Solution) -> Solution
 step(matrix, {x, r, p, rr}) -> (
   q = multiply(matrix, p)
   alpha = rr / dot(p, q)
-  next_r = r.map2(q, |r_i, q_i| r_i - alpha * q_i)
+  next_r = r.map2(q, |r, q| r - alpha * q)
   next_rr = dot(next_r, next_r)
   beta = next_rr / rr
-  {x: x.map2(p, |x_i, p_i| x_i + alpha * p_i), r: next_r, p: next_r.map2(p, |r_i, p_i| r_i + beta * p_i), rr: next_rr}
+  {
+    x: x.map2(p, |x, p| x + alpha * p),
+    r: next_r,
+    p: next_r.map2(p, |r, p| r + beta * p),
+    rr: next_rr,
+  }
 )
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
-  (after, edges) = edges(U64.zero, n)
+  (state, edges) = edges(U64.zero, n)
   matrix = compress(rows(edges, n))
-  (_, b) = List.range(n).map_with_state(after, |state, _| fraction(state))
-  solution = rounds.times({x: List.repeat(0.0, n), r: b, p: b, rr: dot(b, b)}, |solution| step(matrix, solution))
+  (_, b) = List.range(n).map_with_state(state, |state, _| fraction(state))
+  solution = rounds.times(
+    {x: List.repeat(0.0, n), r: b, p: b, rr: dot(b, b)},
+    |solution| step(matrix, solution),
+  )
   host.println!("residual ${solution.rr.sqrt().to_fixed(9)}")
   host.println!("sum ${solution.x.sum().to_fixed(9)}")
   host.exit!(0)

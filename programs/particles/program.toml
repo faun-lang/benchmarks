@@ -1,5 +1,4 @@
 origin = "goose-bench"
 patterns = ["floats", "arrays"]
 check = 1000
-quick = 5_000
 full = 500_000

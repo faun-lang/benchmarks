@@ -1,6 +1,6 @@
 # Group by: one function that groups anything, used on purchases twice.
 
-import std {Reverse}
+import faun {Reverse}
 
 Purchase = {customer: Str, item: Str, cents: Nat}
 
@@ -11,14 +11,16 @@ parse(line) -> (
 )
 
 spending : List(Purchase) -> List(Str)
-spending(purchases) -> Map.grouped(purchases, .customer).to_list()
+spending(purchases) -> Map.grouped(purchases, .customer)
+  .to_list()
   .map(|(customer, bought)| (bought.map(.cents).sum(), customer))
   .sort_on(|(cents, customer)| (Reverse(cents), customer))
   .keep(3)
   .map(|(cents, customer)| "${customer} spent ${cents}")
 
 lengths : List(Purchase) -> List(Str)
-lengths(purchases) -> Map.grouped(purchases, .item.size()).to_list()
+lengths(purchases) -> Map.grouped(purchases, .item.size())
+  .to_list()
   .sort_on(|(length, _)| length)
   .map(|(length, bought)| "${bought.size()} items of ${length} letters")
 

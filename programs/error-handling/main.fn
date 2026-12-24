@@ -1,6 +1,6 @@
 # Errors that add up: price orders, and explain each that can't be.
 
-import std.host {Host}
+import faun.host {Host}
 
 in_stock : Str -> Result(Nat, [UnknownItem(Str)])
 in_stock("apple") -> Ok(50)
@@ -14,10 +14,10 @@ number(text) -> Nat.from_str(text).set_error(NotANumber(text))
 # Its errors are whatever its steps' are, and its own two.
 price : Str -> Result(Nat, _)
 price(order) -> (
-  order.split(" ") is [item, count, cost] else return Error(Malformed)
+  order.split(" ") is [item, quantity, each] else return Error(Malformed)
   stock = in_stock(item)?
-  quantity = number(count)?
-  each = number(cost)?
+  quantity = number(quantity)?
+  each = number(each)?
   if quantity > stock then Error(OutOfStock(item)) else Ok(quantity * each)
 )
 
@@ -39,7 +39,8 @@ report(orders) -> (
 
 main!(host) -> (
   args = host.args!()
-  args.get(1).try_map(Str.from_utf8) is Ok(path) else return fail!(host, "path must be UTF-8")
+  args.get(1).try_map(Str.from_utf8) is Ok(path)
+    else return fail!(host, "path must be UTF-8")
   host.files.open!(path) is Ok(file) else return fail!(host, "can't open ${path}")
   reading = file.read_lines!()
   # The file is closed whether or not it could be read.

@@ -2,26 +2,33 @@
 
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
-  next = state + 0x9e3779b97f4a7c15
-  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
-  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
-  (next, z ^ (z >> 31))
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
 )
 
 table : List(U32)
-table = List.range(256).map(|i| 8.times(U32.wrap(i), |c| (c >> 1) ^ (if (c & 1) == 1 then 0xedb88320 else 0)))
+table = List.range(256).map(|i|
+  8.times(U32.wrap(i), |c| (c >> 1) ^ (if (c & 1) == 1 then 0xedb88320 else 0))
+)
 
 crc32 : List(U8) -> U32
-crc32(bytes) -> bytes.fold(0xffffffff, |crc, byte| table.get(((crc ^ U32.of_u8(byte)) & 0xff).to_nat()).ok_or(0) ^ (crc >> 8)) ^ 0xffffffff
+crc32(bytes) -> bytes.fold(0xffffffff, |crc, byte|
+  table.get(((crc ^ U32.of_u8(byte)) & 0xff).to_nat()).ok_or(0) ^ (crc >> 8)
+)
+  ^ 0xffffffff
 
 main!(host) -> (
   passes = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1)
-  (_, words) = List.range(1048576 / 8).map_with_state(U64.zero, |state, _| next_random(state))
-  bytes = words.flat_map(|r| List.range(8).map(|i| U8.wrap(r >> (8 * i))))
-  (_, crc) = List.range(passes).fold((bytes, U32.zero), |(buffer, _), i| (
+  (_, words) = List.range(1048576 / 8).map_with_state(U64.zero, |state, _|
+    next_random(state)
+  )
+  buffer = words.flat_map(|r| List.range(8).map(|i| U8.wrap(r >> (8 * i))))
+  (_, crc) = List.range(passes).fold((buffer, U32.zero), |(buffer, _), i| (
     crc = crc32(buffer)
     at = i % buffer.size()
-    (buffer.set(at, buffer.get(at).ok_or(0) ^ (U8.wrap(crc) | 1)), crc)
+    (buffer.update(at, |n| n ^ (U8.wrap(crc) | 1)), crc)
   ))
   (b0, b1, b2, b3) = crc.to_le_bytes()
   host.println!(Str.hex([b3, b2, b1, b0]))

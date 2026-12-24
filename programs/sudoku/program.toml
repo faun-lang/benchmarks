@@ -2,5 +2,4 @@ origin = "everyday"
 patterns = ["recursion", "arrays"]
 input = "puzzles"
 check = 10
-quick = 200
 full = 10_000

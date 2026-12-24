@@ -7,10 +7,10 @@ moves = 100
 # SplitMix64.
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
-  next = state + 0x9e3779b97f4a7c15
-  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
-  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
-  (next, z ^ (z >> 31))
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
 )
 
 # The number below `n` that `r` picks.
@@ -27,7 +27,12 @@ Transform : {c: F64, s: F64, x: F64, y: F64}.(
     a = F64.round_of_nat(below(r, 64)) - 31.5
     b = F64.round_of_nat(below(r >> 8, 64)) - 31.5
     length = (a * a + b * b).sqrt()
-    Transform({c: a / length, s: b / length, x: F64.round_of_nat(below(r >> 16, 64)) - 32.0, y: F64.round_of_nat(below(r >> 24, 64)) - 32.0})
+    Transform({
+      c: a / length,
+      s: b / length,
+      x: F64.round_of_nat(below(r >> 16, 64)) - 32.0,
+      y: F64.round_of_nat(below(r >> 24, 64)) - 32.0,
+    })
   )
 
   # `local` carried out, and then `parent`.
@@ -42,10 +47,12 @@ Transform : {c: F64, s: F64, x: F64, y: F64}.(
 
 Node : {local: Transform, world: Transform, children: List(Node)}.(
   new : (Nat, U64) -> (U64, Node)
-  new(depth, seed) -> (
-    (after, r) = next_random(seed)
+  new(depth, state) -> (
+    (state, r) = next_random(state)
     count = if depth == 0 then 0 else 1 + below(r >> 32, 4)
-    (state, children) = List.range(count).map_with_state(after, |state, _| new(depth - 1, state))
+    (state, children) = List.range(count).map_with_state(state, |state, _|
+      new(depth - 1, state)
+    )
     (state, Node({local: Transform.new(r), world: Transform.identity, children}))
   )
 
@@ -55,12 +62,13 @@ Node : {local: Transform, world: Transform, children: List(Node)}.(
   # The node `steps` down a random path, stopping at a leaf, given a new transform.
   moved : (Node, Nat, U64) -> (U64, Node)
   moved(Node(node), steps, state) -> (
-    (after, r) = next_random(state)
-    if steps == 0 | node.children.is_empty() return (after, Node({local: Transform.new(r), *node}))
+    (state, r) = next_random(state)
+    if steps == 0 | node.children.is_empty() return
+      (state, Node({local: Transform.new(r), *node}))
     index = below(r, node.children.size())
-    node.children.get(index) is Ok(child) else return (after, Node(node))
-    (next, changed) = child.moved(steps - 1, after)
-    (next, Node({children: node.children.set(index, changed), *node}))
+    node.children.get(index) is Ok(child) else return (state, Node(node))
+    (state, child) = child.moved(steps - 1, state)
+    (state, Node({children: node.children.set(index, child), *node}))
   )
 
   # Every node placed in the world, its parent being at `parent`, and the sum
@@ -70,8 +78,8 @@ Node : {local: Transform, world: Transform, children: List(Node)}.(
     world = parent.compose(node.local)
     here = (world.x + world.y).integer_part().ok_or(0)
     (sum, children) = node.children.map_with_state(here, |sum, child| (
-      (updated, part) = child.placed(world)
-      (sum + part, updated)
+      (child, part) = child.placed(world)
+      (sum + part, child)
     ))
     (Node({world, children, *node}), sum)
   )
@@ -79,14 +87,14 @@ Node : {local: Transform, world: Transform, children: List(Node)}.(
 
 main!(host) -> (
   depth = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1)
-  (seed, built) = Node.new(depth, U64.wrap(42))
-  (_, scene, total) = frames.times((seed, built, 0), |(state, scene, total)| (
-    (next, shaken) = moves.times((state, scene), |(last, tree)| (
-      (after, r) = next_random(last)
-      tree.moved(below(r, depth + 1), after)
+  (state, scene) = Node.new(depth, U64.wrap(42))
+  (_, scene, total) = frames.times((state, scene, 0), |(state, scene, total)| (
+    (state, scene) = moves.times((state, scene), |(state, scene)| (
+      (state, r) = next_random(state)
+      scene.moved(below(r, depth + 1), state)
     ))
-    (placed, sum) = shaken.placed(Transform.identity)
-    (next, placed, total + sum)
+    (scene, sum) = scene.placed(Transform.identity)
+    (state, scene, total + sum)
   ))
   host.println!("${scene.size()} ${total}")
   host.exit!(0)

@@ -16,17 +16,21 @@ matrix = [
 # SplitMix64's finalizer.
 mix : U64 -> U64
 mix(state) -> (
-  y = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
-  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
   z ^ (z >> 31)
 )
 
 # Smooth gradients in tiles, mosaiced green-red over blue-green, with noise and hot pixels.
 sample : (Nat, Nat, Nat, U64) -> U16
 sample(n, x, y, random) -> (
-  gradient = if x % 2 == y % 2 then 768 * y / n if y % 2 == 0 then 768 * x / n else 384 * (x + y) / n
+  gradient =
+    if x % 2 == y % 2 then 768 * y / n
+    if y % 2 == 0 then 768 * x / n
+    else 384 * (x + y) / n
   tile = if (x / 32 + y / 32) % 2 == 1 then 160 else 0
-  if random >> 54 == 0 then 1023 else U16.wrap(32 + gradient + tile + (random & 63).to_nat())
+  if random >> 54 == 0 then 1023
+  else U16.wrap(32 + gradient + tile + (random & 63).to_nat())
 )
 
 generate : Nat -> List(U16)
@@ -48,7 +52,10 @@ distance(a, b) -> if a > b then a - b else b - a
 suppressed : (List(U16), Nat, Nat, Nat) -> U16
 suppressed(raw, n, x, y) -> (
   i = y * n + x
-  brightest = at(raw, i - 2).max(at(raw, i + 2)).max(at(raw, i - 2 * n)).max(at(raw, i + 2 * n))
+  brightest = at(raw, i - 2)
+    .max(at(raw, i + 2))
+    .max(at(raw, i - 2 * n))
+    .max(at(raw, i + 2 * n))
   U16.wrap(at(raw, i).min(brightest))
 )
 
@@ -56,43 +63,95 @@ suppressed(raw, n, x, y) -> (
 plane : (List(U16), Nat, Nat, Nat) -> List(U16)
 plane(raw, n, dx, dy) -> (
   p = (n - 4) / 2
-  List.range(p * p).map(|i| suppressed(raw, n, 2 * (i % p) + 2 + dx, 2 * (i / p) + 2 + dy))
+  List.range(p * p).map(|i|
+    suppressed(raw, n, 2 * (i % p) + 2 + dx, 2 * (i / p) + 2 + dy)
+  )
 )
 
 # Green at red or blue sites, along whichever direction changes least.
 green : (Nat, Nat, Nat, Nat) -> U16
 green(along, along_next, across, across_next) -> U16.wrap(
-  if distance(across, across_next) < distance(along, along_next) then average(across, across_next) else average(along, along_next)
+  if distance(across, across_next) < distance(along, along_next) then
+    average(across, across_next)
+  else average(along, along_next)
 )
 
-Planes = {green_red: List(U16), red: List(U16), blue: List(U16), green_blue: List(U16), green_at_red: List(U16), green_at_blue: List(U16), width: Nat}
+Planes = {
+  green_red: List(U16),
+  red: List(U16),
+  blue: List(U16),
+  green_blue: List(U16),
+  green_at_red: List(U16),
+  green_at_blue: List(U16),
+  width: Nat,
+}
 
 # Green at the red and the blue sites inside the edge of the planes.
 interpolated : (List(U16), List(U16), List(U16), List(U16), Nat) -> Planes
 interpolated(green_red, red, blue, green_blue, width) -> (
-  inside = |i| i % width > 0 & i % width + 1 < width & i / width > 0 & i / width + 1 < width
-  green_at_red = List.range(width * width).map(|i| if inside(i) then green(at(green_blue, i - width), at(green_blue, i), at(green_red, i + 1), at(green_red, i)) else 0)
-  green_at_blue = List.range(width * width).map(|i| if inside(i) then green(at(green_red, i + width), at(green_red, i), at(green_blue, i - 1), at(green_blue, i)) else 0)
+  inside = |i|
+    i % width > 0 & i % width + 1 < width & i / width > 0 & i / width + 1 < width
+  green_at_red = List.range(width * width).map(|i|
+    if inside(i) then green(
+      at(green_blue, i - width),
+      at(green_blue, i),
+      at(green_red, i + 1),
+      at(green_red, i),
+    )
+    else 0
+  )
+  green_at_blue = List.range(width * width).map(|i|
+    if inside(i) then green(
+      at(green_red, i + width),
+      at(green_red, i),
+      at(green_blue, i - 1),
+      at(green_blue, i),
+    )
+    else 0
+  )
   {green_red, red, blue, green_blue, green_at_red, green_at_blue, width}
 )
 
 # `known` less the average of `green` at `i` and `j`, plus the average of `other` there.
 corrected : (Nat, List(U16), List(U16), Nat, Nat) -> Int
-corrected(known, green, other, i, j) -> Int.of_nat(known) - Int.of_nat(average(at(green, i), at(green, j))) + Int.of_nat(average(at(other, i), at(other, j)))
+corrected(known, green, other, i, j) -> Int.of_nat(known)
+  - Int.of_nat(average(at(green, i), at(green, j)))
+  + Int.of_nat(average(at(other, i), at(other, j)))
 
 # Red or blue at a site of the other, along the diagonal that changes least.
 diagonal : (Nat, List(U16), List(U16), Nat, Nat, Nat, Nat) -> Int
 diagonal(known, green, other, i, j, k, l) ->
-  if distance(at(other, i), at(other, j)) < distance(at(other, k), at(other, l)) then corrected(known, green, other, i, j)
+  if distance(at(other, i), at(other, j)) < distance(at(other, k), at(other, l)) then
+    corrected(known, green, other, i, j)
   else corrected(known, green, other, k, l)
 
 # The four pixels of the cell at `i`, top left, top right, bottom left and bottom right.
 demosaic : (Planes, Nat) -> List(Colour)
 demosaic({green_red, red, blue, green_blue, green_at_red, green_at_blue, width}, i) -> [
-  {red: corrected(at(green_red, i), green_at_red, red, i, i - 1), green: Int.of_nat(at(green_red, i)), blue: corrected(at(green_red, i), green_at_blue, blue, i, i - width)},
-  {red: Int.of_nat(at(red, i)), green: Int.of_nat(at(green_at_red, i)), blue: diagonal(at(green_at_red, i), green_at_blue, blue, i, i - width + 1, i + 1, i - width)},
-  {red: diagonal(at(green_at_blue, i), green_at_red, red, i, i + width - 1, i - 1, i + width), green: Int.of_nat(at(green_at_blue, i)), blue: Int.of_nat(at(blue, i))},
-  {red: corrected(at(green_blue, i), green_at_red, red, i, i + width), green: Int.of_nat(at(green_blue, i)), blue: corrected(at(green_blue, i), green_at_blue, blue, i, i + 1)},
+  {
+    red: corrected(at(green_red, i), green_at_red, red, i, i - 1),
+    green: Int.of_nat(at(green_red, i)),
+    blue: corrected(at(green_red, i), green_at_blue, blue, i, i - width),
+  },
+  {
+    red: Int.of_nat(at(red, i)),
+    green: Int.of_nat(at(green_at_red, i)),
+    blue: diagonal(
+      at(green_at_red, i), green_at_blue, blue, i, i - width + 1, i + 1, i - width
+    ),
+  },
+  {
+    red: diagonal(
+      at(green_at_blue, i), green_at_red, red, i, i + width - 1, i - 1, i + width
+    ),
+    green: Int.of_nat(at(green_at_blue, i)),
+    blue: Int.of_nat(at(blue, i)),
+  },
+  {
+    red: corrected(at(green_blue, i), green_at_red, red, i, i + width),
+    green: Int.of_nat(at(green_blue, i)),
+    blue: corrected(at(green_blue, i), green_at_blue, blue, i, i + 1),
+  },
 ]
 
 # Gamma 2 and contrast 50, for black at 25 and white at 1023.
@@ -117,8 +176,12 @@ image : (Planes, List(U8)) -> List(U8)
 image(planes, curve) -> (
   width = planes.width
   List.range(width - 4).flat_map(|row| (
-    cells = List.range(width - 4).map(|column| demosaic(planes, (row + 2) * width + column + 2))
-    half = |first| cells.flat_map(|pixels| pixels.drop(first).keep(2).flat_map(|colour| bytes(curve, colour)))
+    cells = List.range(width - 4).map(|column|
+      demosaic(planes, (row + 2) * width + column + 2)
+    )
+    half = |first| cells.flat_map(|pixels|
+      pixels.drop(first).keep(2).flat_map(|colour| bytes(curve, colour))
+    )
     half(0).concat(half(2))
   ))
 )
@@ -131,7 +194,8 @@ Totals = {red: Nat, green: Nat, blue: Nat, hash: U64}
 # The byte at `i` of an image `m` across, sharpened by itself less its [1 2 1] blur.
 sharpened : (List(U8), Nat, Nat) -> Nat
 sharpened(image, m, i) -> (
-  blurred = |j| average(average(pixel(image, j - 3 * m), pixel(image, j + 3 * m)), pixel(image, j))
+  blurred = |j|
+    average(average(pixel(image, j - 3 * m), pixel(image, j + 3 * m)), pixel(image, j))
   unsharp = average(average(blurred(i - 3), blurred(i + 3)), blurred(i))
   (2 * pixel(image, i) - unsharp).min(255)
 )
@@ -143,15 +207,28 @@ main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1024)
   raw = generate(n)
   p = (n - 4) / 2
-  planes = interpolated(plane(raw, n, 0, 0), plane(raw, n, 1, 0), plane(raw, n, 0, 1), plane(raw, n, 1, 1), p)
+  planes = interpolated(
+    plane(raw, n, 0, 0),
+    plane(raw, n, 1, 0),
+    plane(raw, n, 0, 1),
+    plane(raw, n, 1, 1),
+    p,
+  )
   curve = List.range(1024).map(level)
   m = n - 12
   pixels = image(planes, curve)
   start = {red: 0, green: 0, blue: 0, hash: U64.wrap(0xcbf29ce484222325)}
   totals = List.range((m - 2) * (m - 2)).fold(start, |{red, green, blue, hash}, k| (
     i = ((k / (m - 2) + 1) * m + k % (m - 2) + 1) * 3
-    (r, g, b) = (sharpened(pixels, m, i), sharpened(pixels, m, i + 1), sharpened(pixels, m, i + 2))
-    {red: red + r, green: green + g, blue: blue + b, hash: hashed(hashed(hashed(hash, r), g), b)}
+    (r, g, b) = (
+      sharpened(pixels, m, i), sharpened(pixels, m, i + 1), sharpened(pixels, m, i + 2)
+    )
+    {
+      red: red + r,
+      green: green + g,
+      blue: blue + b,
+      hash: hashed(hashed(hashed(hash, r), g), b),
+    }
   ))
   host.println!("${totals.red} ${totals.green} ${totals.blue}")
   host.println!("${totals.hash}")

@@ -9,70 +9,80 @@ Response = {id: Nat, user: Str, items: List(Item)}
 
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
-  next = state + 0x9e3779b97f4a7c15
-  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
-  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
-  (next, z ^ (z >> 31))
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
 )
 
 below : (U64, Nat) -> (U64, Nat)
 below(state, n) -> (
-  (after, r) = next_random(state)
-  (after, (r % U64.wrap(n)).to_nat())
+  (state, r) = next_random(state)
+  (state, (r % U64.wrap(n)).to_nat())
 )
 
 random_text : (U64, List(U8), Nat) -> (U64, Str)
-random_text(seed, chars, length) -> (
-  (state, picked) = List.range(length).map_with_state(seed, |state, _| (
-    (next, i) = below(state, chars.size())
-    (next, chars.get(i).ok_or(' '))
+random_text(state, chars, length) -> (
+  (state, picked) = List.range(length).map_with_state(state, |state, _| (
+    (state, i) = below(state, chars.size())
+    (state, chars.get(i).ok_or(' '))
   ))
   (state, Str.from_ascii(picked).ok_or(""))
 )
 
 item : U64 -> (U64, Item)
 item(state) -> (
-  (after_length, length) = below(state, 5)
-  (after_sku, sku) = random_text(after_length, sku_chars, 4 + length)
-  (after_quantity, quantity) = below(after_sku, 5)
-  (next, price) = below(after_quantity, 99900)
-  (next, {sku, quantity: 1 + quantity, price: 100 + price})
+  (state, length) = below(state, 5)
+  (state, sku) = random_text(state, sku_chars, 4 + length)
+  (state, quantity) = below(state, 5)
+  (state, price) = below(state, 99900)
+  (state, {sku, quantity: 1 + quantity, price: 100 + price})
 )
 
 request : U64 -> (U64, Response)
-request(seed) -> (
-  (after_id, id) = below(seed, 1000000)
-  (after_length, length) = below(after_id, 8)
-  (after_user, user) = random_text(after_length, name_chars, 3 + length)
-  (after_count, count) = below(after_user, 8)
-  (state, items) = List.range(1 + count).map_with_state(after_count, |state, _| item(state))
+request(state) -> (
+  (state, id) = below(state, 1000000)
+  (state, length) = below(state, 8)
+  (state, user) = random_text(state, name_chars, 3 + length)
+  (state, count) = below(state, 8)
+  (state, items) = List.range(1 + count).map_with_state(state, |state, _| item(state))
   (state, {id, user, items})
 )
 
 quoted : Str -> Str
 quoted(text) -> (
-  escaped = text.to_utf8().flat_map(|byte| if byte == '"' | byte == '\\' then ['\\', byte] else [byte])
+  escaped = text
+    .to_utf8()
+    .flat_map(|byte| if byte == '"' | byte == '\\' then ['\\', byte] else [byte])
   Str.from_ascii(['"', *escaped, '"']).ok_or("")
 )
 
 to_json : Response -> Str
 to_json({id, user, items}) -> (
-  rows = items.map(|item| "{\"sku\":${quoted(item.sku)},\"qty\":${item.quantity},\"price\":${item.price}}").join(",")
+  rows = items
+    .map(|item|
+      "{\"sku\":${quoted(item.sku)},\"qty\":${item.quantity},\"price\":${item.price}}"
+    )
+    .join(",")
   total = items.map(|item| item.quantity * item.price).sum()
   "{\"id\":${id},\"user\":${quoted(user)},\"items\":[${rows}],\"total\":${total}}"
 )
 
-# FNV-1a, carried on from `start`.
+# FNV-1a, carried on from `hash`.
 fnv : (U64, List(U8)) -> U64
-fnv(start, bytes) -> bytes.fold(start, |hash, byte| (hash ^ U64.of_u8(byte)) * 0x100000001b3)
+fnv(hash, bytes) ->
+  bytes.fold(hash, |hash, byte| (hash ^ U64.of_u8(byte)) * 0x100000001b3)
 
 main!(host) -> (
   requests = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
-  (_, bytes, hash) = List.range(requests).fold((U64.zero, 0, U64.wrap(0xcbf29ce484222325)), |(state, bytes, hash), _| (
-    (next, response) = request(state)
-    json = to_json(response).to_utf8()
-    (next, bytes + json.size(), fnv(hash, json))
-  ))
+  (_, bytes, hash) = List.range(requests).fold(
+    (U64.zero, 0, U64.wrap(0xcbf29ce484222325)),
+    |(state, bytes, hash), _| (
+      (state, response) = request(state)
+      json = to_json(response).to_utf8()
+      (state, bytes + json.size(), fnv(hash, json))
+    ),
+  )
   host.println!("${bytes}")
   host.println!("${hash}")
   host.exit!(0)
