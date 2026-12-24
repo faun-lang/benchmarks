@@ -11,7 +11,7 @@ import (
 
 type edge struct {
 	weight   uint64
-	from, to int
+	from, to uint32
 }
 
 func nextRandom(state *uint64) uint64 {
@@ -23,7 +23,7 @@ func nextRandom(state *uint64) uint64 {
 }
 
 // find uses path halving: each node passed points to its grandparent.
-func find(parent []int, x int) int {
+func find(parent []uint32, x uint32) uint32 {
 	for parent[x] != x {
 		parent[x] = parent[parent[x]]
 		x = parent[x]
@@ -36,16 +36,16 @@ func main() {
 	var state uint64
 	edges := make([]edge, 4*n)
 	for i := range edges {
-		edges[i].from = int(nextRandom(&state) % uint64(n))
-		edges[i].to = int(nextRandom(&state) % uint64(n))
+		edges[i].from = uint32(nextRandom(&state) % uint64(n))
+		edges[i].to = uint32(nextRandom(&state) % uint64(n))
 		edges[i].weight = nextRandom(&state) % 1000000
 	}
 	slices.SortFunc(edges, func(a, b edge) int { return cmp.Compare(a.weight, b.weight) })
 
-	parent := make([]int, n)
-	size := make([]int, n)
+	parent := make([]uint32, n)
+	size := make([]uint32, n)
 	for v := range n {
-		parent[v] = v
+		parent[v] = uint32(v)
 		size[v] = 1
 	}
 	var total uint64

@@ -2,7 +2,7 @@
 import std;
 import os;
 
-struct Edge { weight: u64, from: i64, to: i64 }
+struct Edge { weight: u64, from: u32, to: u32 }
 
 fn next_random(state: u64&) -> u64 {
     state += 0x9e3779b97f4a7c15;
@@ -13,7 +13,7 @@ fn next_random(state: u64&) -> u64 {
 }
 
 // Path halving: each node passed points to its grandparent.
-fn find(parent: i64[:], start: i64) -> i64 {
+fn find(parent: u32[:], start: u32) -> u32 {
     var x = start;
     while parent[x] != x {
         parent[x] = parent[parent[x]];
@@ -28,16 +28,16 @@ fn main() {
     var state: u64 = 0;
     var edges: Edge[>..] = [];
     for i in 4 * n {
-        let from = (next_random(state) % n as u64) as i64;
-        let to = (next_random(state) % n as u64) as i64;
+        let from = (next_random(state) % n as u64) as u32;
+        let to = (next_random(state) % n as u64) as u32;
         edges.push(Edge { weight: next_random(state) % 1000000, from: from, to: to });
     }
     sort(edges) { a, b => a.weight < b.weight };
 
-    var parent: i64[>..] = [];
-    var size: i64[>..] = [];
+    var parent: u32[>..] = [];
+    var size: u32[>..] = [];
     for v in n {
-        parent.push(v);
+        parent.push(v as u32);
         size.push(1);
     }
     var total: u64 = 0;

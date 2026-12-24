@@ -11,13 +11,13 @@ fn random(mut seed: u64) -> u64 {
 }
 
 @derive(Copy)
-struct Edge { a: u64, b: u64, weight: u64 }
+struct Edge { a: u32, b: u32, weight: u64 }
 
-fn find(mut parent: Vec<u64>, vertex: u64) -> u64 {
+fn find(mut parent: Vec<u32>, vertex: u32) -> u32 {
     let x = vertex
-    while parent[x] != x {
-        parent[x] = parent[parent[x]]
-        x = parent[x]
+    while parent[x.to_u64()] != x {
+        parent[x.to_u64()] = parent[parent[x.to_u64()].to_u64()]
+        x = parent[x.to_u64()]
     }
     x
 }
@@ -28,16 +28,16 @@ pub fn main() -> u8 {
         let seed = 0u64
         let edges = Vec.with_capacity<Edge>(4 * n)
         for i in 0..4 * n {
-            let a = random(mut seed) % n
-            let b = random(mut seed) % n
+            let a = (random(mut seed) % n).to_u32()
+            let b = (random(mut seed) % n).to_u32()
             let weight = random(mut seed) % 1000000
             edges.push(Edge { a, b, weight })
         }
         edges.sort_by { (a: Edge, b: Edge) -> Ordering => a.weight.cmp(b.weight) }
-        let parent: Vec<u64> = []
-        let size: Vec<u64> = []
+        let parent: Vec<u32> = []
+        let size: Vec<u32> = []
         for i in 0..n {
-            parent.push(i)
+            parent.push(i.to_u32())
             size.push(1)
         }
         let joined = 0u64
@@ -46,13 +46,13 @@ pub fn main() -> u8 {
             let a = find(mut parent, edge.a)
             let b = find(mut parent, edge.b)
             if a == b { continue }
-            if size[a] < size[b] {
+            if size[a.to_u64()] < size[b.to_u64()] {
                 let old = a
                 a = b
                 b = old
             }
-            parent[b] = a
-            size[a] += size[b]
+            parent[b.to_u64()] = a
+            size[a.to_u64()] += size[b.to_u64()]
             total += edge.weight
             joined += 1
         }
