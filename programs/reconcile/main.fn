@@ -4,9 +4,9 @@ Ledger = {unpaid: Map(U64, U64), sent: U64, settled: Nat, mistaken: Nat}
 
 mix : U64 -> U64
 mix(i) -> (
-  x = i + 0x9e3779b97f4a7c15
-  y = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9
-  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
+  z = i + 0x9e3779b97f4a7c15
+  z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
   z ^ (z >> 31)
 )
 
@@ -28,9 +28,9 @@ main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   start = List.range(n).fold({unpaid: Map.empty, sent: 0, settled: 0, mistaken: 0}, |ledger, _| send(ledger))
   ledger = List.range(4 * n).fold(start, |ledger, j| (
-    grown = if j % 2 == 0 then send(ledger) else ledger
+    ledger = if j % 2 == 0 then send(ledger) else ledger
     r = mix(U64.wrap(4 * n + j))
-    pay(grown, mix(r % grown.sent), (r >> 32) % 1000 + 1)
+    pay(ledger, mix(r % ledger.sent), (r >> 32) % 1000 + 1)
   ))
   (owing, checksum) = ledger.unpaid.fold((U64.zero, U64.zero), |(owing, checksum), number, owed|
     (owing + owed, checksum + number * owed)

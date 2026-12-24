@@ -25,8 +25,8 @@ next_reversed(j, bit) -> j ^ bit
 reorder : (List(Complex), Nat, Nat) -> List(Complex)
 reorder(x, i, _) if i >= x.size() then x
 reorder(x, i, j) -> (
-  next_j = next_reversed(j, x.size() >> 1)
-  reorder(if i < next_j then x.swap(i, next_j) else x, i + 1, next_j)
+  j = next_reversed(j, x.size() >> 1)
+  reorder(if i < j then x.swap(i, j) else x, i + 1, j)
 )
 
 # The butterflies of one block, from `k` on, the twiddle `w` turned by `turn` after each.
@@ -44,8 +44,8 @@ stages(x, len) -> (
   angle = -2.0 * F64.pi / F64.round_of_nat(len)
   turn = Complex.of(angle.cos(), angle.sin())
   half = len / 2
-  merged = List.range(x.size() / len).fold(x, |y, block| butterflies(y, block * len, block * len + half, half, Complex.of(1.0, 0.0), turn))
-  stages(merged, len * 2)
+  x = List.range(x.size() / len).fold(x, |y, block| butterflies(y, block * len, block * len + half, half, Complex.of(1.0, 0.0), turn))
+  stages(x, len * 2)
 )
 
 fft : List(Complex) -> List(Complex)

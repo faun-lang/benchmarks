@@ -6,19 +6,19 @@ Forest = {parent: List(U32), size: List(U32), total: U64, joined: Nat}
 
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
-  next = state + 0x9e3779b97f4a7c15
-  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
-  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
-  (next, z ^ (z >> 31))
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
 )
 
 edges : Nat -> List(Edge)
 edges(n) -> (
   (_, edges) = List.range(4 * n).map_with_state(U64.zero, |state, _| (
-    (after_from, from) = next_random(state)
-    (after_to, to) = next_random(after_from)
-    (next, weight) = next_random(after_to)
-    (next, {weight: weight % 1000000, from: U32.wrap(from % U64.wrap(n)), to: U32.wrap(to % U64.wrap(n))})
+    (state, from) = next_random(state)
+    (state, to) = next_random(state)
+    (state, weight) = next_random(state)
+    (state, {weight: weight % 1000000, from: U32.wrap(from % U64.wrap(n)), to: U32.wrap(to % U64.wrap(n))})
   ))
   edges
 )
@@ -36,8 +36,8 @@ find(parent, x) -> (
 
 join : (Forest, Edge) -> Forest
 join(forest, edge) -> (
-  (shorter, a) = find(forest.parent, edge.from)
-  (parent, b) = find(shorter, edge.to)
+  (parent, a) = find(forest.parent, edge.from)
+  (parent, b) = find(parent, edge.to)
   if a == b then {parent, *forest}
   else (
     (larger, smaller) = if at(forest.size, a) < at(forest.size, b) then (b, a) else (a, b)

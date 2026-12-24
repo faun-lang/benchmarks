@@ -20,37 +20,37 @@ Motion = {from: Vector, to: Vector}
 
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
-  next = state + 0x9e3779b97f4a7c15
-  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
-  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
-  (next, z ^ (z >> 31))
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
 )
 
 uniform : U64 -> (U64, F64)
 uniform(state) -> (
-  (next, r) = next_random(state)
-  (next, F64.round_of_nat((r >> 11).to_nat()) / 9007199254740992.0)
+  (state, r) = next_random(state)
+  (state, F64.round_of_nat((r >> 11).to_nat()) / 9007199254740992.0)
 )
 
 launch : (U64, F64) -> (U64, Aircraft)
 launch(state, depth) -> (
-  (after_x, x) = uniform(state)
-  (after_y, y) = uniform(after_x)
-  (after_z, z) = uniform(after_y)
-  (after_vx, vx) = uniform(after_z)
-  (after_vy, vy) = uniform(after_vx)
-  (next, vz) = uniform(after_vy)
+  (state, x) = uniform(state)
+  (state, y) = uniform(state)
+  (state, z) = uniform(state)
+  (state, vx) = uniform(state)
+  (state, vy) = uniform(state)
+  (state, vz) = uniform(state)
   position = Vector({x: x * width, y: y * depth, z: z * height})
-  (next, {position, velocity: Vector({x: vx * 2.0 - 1.0, y: vy * 2.0 - 1.0, z: vz * 0.2 - 0.1})})
+  (state, {position, velocity: Vector({x: vx * 2.0 - 1.0, y: vy * 2.0 - 1.0, z: vz * 0.2 - 0.1})})
 )
 
 # One axis's position and velocity after a step, bouncing off the walls at 0 and `limit`.
 fly : (F64, F64, F64) -> (F64, F64)
 fly(position, velocity, limit) -> (
-  moved = position + velocity
-  if moved < 0.0 return (-moved, -velocity)
-  if moved > limit return (limit - (moved - limit), -velocity)
-  (moved, velocity)
+  position = position + velocity
+  if position < 0.0 return (-position, -velocity)
+  if position > limit return (limit - (position - limit), -velocity)
+  (position, velocity)
 )
 
 step : (Aircraft, F64) -> Aircraft

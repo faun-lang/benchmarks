@@ -16,8 +16,8 @@ main!(host) -> (
   first = List.range(n * n).map(|k| F64.round_of_nat((k / n) * (k % n + 2) + 2) / size)
   second = List.range(n * n).map(|k| F64.round_of_nat((k / n) * (k % n + 3) + 3) / size)
   (a, _) = List.range(100).fold((first, second), |(a, b), _| (
-    next = step(a, b, n)
-    (step(next, a, n), next)
+    b = step(a, b, n)
+    (step(b, a, n), b)
   ))
   sum = a.fold(0.0, |sum, x| sum + x)
   host.println!("${(sum / size / size).to_fixed(6)}")

@@ -15,10 +15,10 @@ Solver = {clauses: List(Nat), watches: List(List(Nat)), values: List(Truth), tra
 
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
-  next = state + 0x9e3779b97f4a7c15
-  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
-  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
-  (next, z ^ (z >> 31))
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
 )
 
 is_negated : Nat -> Bool
@@ -48,13 +48,13 @@ visit(solver, falsified, [clause, *rest], kept) -> (
   clauses = if at(solver.clauses, start) == falsified then solver.clauses.swap(start, start + 1) else solver.clauses
   first = at(clauses, start)
   third = at(clauses, start + 2)
-  ordered = {clauses, *solver}
-  if truth(ordered, first) == Set(True) return visit(ordered, falsified, rest, kept.append(clause))
-  if truth(ordered, third) != Set(False) return visit(
-    {clauses: clauses.swap(start + 1, start + 2), watches: ordered.watches.update(third, |watching| watching.append(clause)), *ordered},
+  solver = {clauses, *solver}
+  if truth(solver, first) == Set(True) return visit(solver, falsified, rest, kept.append(clause))
+  if truth(solver, third) != Set(False) return visit(
+    {clauses: clauses.swap(start + 1, start + 2), watches: solver.watches.update(third, |watching| watching.append(clause)), *solver},
     falsified, rest, kept)
-  if truth(ordered, first) == Free return visit(assign(ordered, first), falsified, rest, kept.append(clause))
-  (ordered, kept.append(clause).concat(rest), False)
+  if truth(solver, first) == Free return visit(assign(solver, first), falsified, rest, kept.append(clause))
+  (solver, kept.append(clause).concat(rest), False)
 )
 
 # Whether the trail's literals imply others without making a clause false.
@@ -63,10 +63,10 @@ propagate(solver) if solver.propagated >= solver.trail.size() then (solver, True
 propagate(solver) -> (
   falsified = negation(at(solver.trail, solver.propagated))
   watching = solver.watches.get(falsified).ok_or([])
-  taken = {watches: solver.watches.set(falsified, []), propagated: solver.propagated + 1, *solver}
-  (visited, kept, consistent) = visit(taken, falsified, watching, [])
-  watched = {watches: visited.watches.set(falsified, kept), *visited}
-  if consistent then propagate(watched) else (watched, False)
+  solver = {watches: solver.watches.set(falsified, []), propagated: solver.propagated + 1, *solver}
+  (solver, kept, consistent) = visit(solver, falsified, watching, [])
+  solver = {watches: solver.watches.set(falsified, kept), *solver}
+  if consistent then propagate(solver) else (solver, False)
 )
 
 # The solver with every literal assigned since the trail was `mark` long unassigned.
@@ -78,33 +78,33 @@ undo(solver, mark) -> (
 
 solve : Solver -> (Solver, Bool)
 solve(solver) -> (
-  (implied, consistent) = propagate(solver)
-  if consistent.not() return (implied, False)
-  implied.values.find_index(|value| value == Free) is Ok(variable) else return (implied, True)
-  mark = implied.trail.size()
-  counted = {decisions: implied.decisions + 1, *implied}
-  (tried, satisfied) = solve(assign(counted, 2 * variable))
-  if satisfied return (tried, True)
-  (flipped, is_satisfied) = solve(assign(undo(tried, mark), 2 * variable + 1))
-  if is_satisfied return (flipped, True)
-  (undo(flipped, mark), False)
+  (solver, consistent) = propagate(solver)
+  if consistent.not() return (solver, False)
+  solver.values.find_index(|value| value == Free) is Ok(variable) else return (solver, True)
+  mark = solver.trail.size()
+  solver = {decisions: solver.decisions + 1, *solver}
+  (solver, satisfied) = solve(assign(solver, 2 * variable))
+  if satisfied return (solver, True)
+  (solver, is_satisfied) = solve(assign(undo(solver, mark), 2 * variable + 1))
+  if is_satisfied return (solver, True)
+  (undo(solver, mark), False)
 )
 
 # A clause's literals, each of a variable none of the others has.
 literals : (U64, List(Nat)) -> (U64, List(Nat))
 literals(state, clause) if clause.size() == 3 then (state, clause)
 literals(state, clause) -> (
-  (after, r) = next_random(state)
+  (state, r) = next_random(state)
   variable = (r % U64.wrap(variables)).to_nat()
-  if clause.any(|literal| literal / 2 == variable) return literals(after, clause)
-  literals(after, clause.append(2 * variable + (r >> 63).to_nat()))
+  if clause.any(|literal| literal / 2 == variable) return literals(state, clause)
+  literals(state, clause.append(2 * variable + (r >> 63).to_nat()))
 )
 
 instance : U64 -> (U64, Solver)
 instance(seed) -> (
   (state, clauses) = List.range(clause_count).fold((seed, []), |(state, clauses), _| (
-    (next, clause) = literals(state, [])
-    (next, clauses.concat(clause))
+    (state, clause) = literals(state, [])
+    (state, clauses.concat(clause))
   ))
   watches = List.range(clause_count).fold(List.repeat([], 2 * variables), |watches, clause| watches
     .update(at(clauses, 3 * clause), |watching| watching.append(clause))
@@ -115,9 +115,9 @@ instance(seed) -> (
 main!(host) -> (
   instances = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1)
   (_, satisfiable, decisions) = List.range(instances).fold((U64.zero, 0, 0), |(state, satisfiable, decisions), _| (
-    (next, start) = instance(state)
+    (state, start) = instance(state)
     (solver, satisfied) = solve(start)
-    (next, if satisfied then satisfiable + 1 else satisfiable, decisions + solver.decisions)
+    (state, if satisfied then satisfiable + 1 else satisfiable, decisions + solver.decisions)
   ))
   host.println!("${satisfiable} ${instances - satisfiable} ${decisions}")
   host.exit!(0)

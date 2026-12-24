@@ -53,11 +53,11 @@ tokens(source) -> source.split("(").join(" ( ").split(")").join(" ) ")
 definitions : (List(Str), List(Str), List(Expr)) -> Result(List(Expr), Problem)
 definitions([], _, bodies) -> Ok(bodies)
 definitions(["(", "def", name, "(", *rest], functions, bodies) -> (
-  known = functions.append(name)
+  functions = functions.append(name)
   parameters = rest.keep_while(|token| token != ")")
-  (body, after) = expr(rest.drop(parameters.size() + 1), known, parameters)?
-  after is (
-    [")", *following] then definitions(following, known, bodies.append(body))
+  (body, rest) = expr(rest.drop(parameters.size() + 1), functions, parameters)?
+  rest is (
+    [")", *following] then definitions(following, functions, bodies.append(body))
     [token, *_] then Error(UnexpectedToken(token))
     [] then Error(UnexpectedEnd)
   )
@@ -67,8 +67,8 @@ definitions([token, *_], _, _) -> Error(UnexpectedToken(token))
 # The expression `tokens` starts with, and the tokens after it.
 expr : (List(Str), List(Str), List(Str)) -> Result((Expr, List(Str)), Problem)
 expr(["(", head, *rest], functions, parameters) -> (
-  (parts, after) = exprs(rest, functions, parameters, [])?
-  Ok((applied(head, parts, functions)?, after))
+  (parts, rest) = exprs(rest, functions, parameters, [])?
+  Ok((applied(head, parts, functions)?, rest))
 )
 expr([token, *rest], _, parameters) -> U64.from_str(token) is (
   Ok(number) then Ok((Number(number), rest))

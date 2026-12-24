@@ -3,9 +3,9 @@
 # The xorshift64 state after `state`.
 next : U64 -> U64
 next(state) -> (
-  x = state ^ (state << 13)
-  y = x ^ (x >> 7)
-  y ^ (y << 17)
+  state = state ^ (state << 13)
+  state = state ^ (state >> 7)
+  state ^ (state << 17)
 )
 
 pixel : (List(U8), Nat) -> Nat
@@ -33,8 +33,8 @@ main!(host) -> (
   image = List.range(n * n).running_fold(12345, |state, _| next(state)).map(U8.wrap)
   blank = List.repeat(0, n * n)
   (blurred, _) = 32.times((image, blank), |(a, b)| (
-    once = blur(a, b, n)
-    (blur(once, a, n), once)
+    b = blur(a, b, n)
+    (blur(b, a, n), b)
   ))
   host.println!("${blurred.fold(0, |total, pixel| total + pixel.to_nat())}")
   host.exit!(0)

@@ -20,10 +20,10 @@ Loops = {parent: List(U32), header: List(U32), pooled: List(Bool), is_header: Li
 
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
-  next = state + 0x9e3779b97f4a7c15
-  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
-  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
-  (next, z ^ (z >> 31))
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
 )
 
 # A loop from block `at` holding base loops and loops like itself, nested at
@@ -35,9 +35,9 @@ nest(build, depth) -> (
   start = {links: build.links.append({from: top, to: top + 1}), state, at: top + 1}
   nested = List.range(1 + (children % 6).to_nat()).fold(start, |current, _| (
     (next, choice) = next_random(current.state)
-    drawn = {state: next, *current}
-    if choice % 4 == 0 & depth < 5 then nest(drawn, depth + 1)
-    else {links: drawn.links.concat(base_loop.map(|(from, to)| {from: drawn.at + from, to: drawn.at + to})), at: drawn.at + 10, *drawn}
+    current = {state: next, *current}
+    if choice % 4 == 0 & depth < 5 then nest(current, depth + 1)
+    else {links: current.links.concat(base_loop.map(|(from, to)| {from: current.at + from, to: current.at + to})), at: current.at + 10, *current}
   ))
   {links: nested.links.concat([{from: nested.at, to: nested.at + 1}, {from: nested.at, to: top}]), at: nested.at + 1, *nested}
 )
@@ -55,17 +55,17 @@ at(list, i) -> list.get(i.to_nat()).ok_or(0)
 search : (List(List(U32)), Search, U32) -> Search
 search(successors, found, block) -> (
   here = U32.wrap(found.order.size())
-  numbered = {number: found.number.set(block.to_nat(), here), order: found.order.append(block), *found}
-  searched = successors.get(block.to_nat()).ok_or([]).fold(numbered, |current, next|
+  found = {number: found.number.set(block.to_nat(), here), order: found.order.append(block), *found}
+  found = successors.get(block.to_nat()).ok_or([]).fold(found, |current, next|
     if at(current.number, next).to_nat() == successors.size() then search(successors, current, next) else current)
-  {last: searched.last.set(here.to_nat(), U32.wrap(searched.order.size()) - 1), *searched}
+  {last: found.last.set(here.to_nat(), U32.wrap(found.order.size()) - 1), *found}
 )
 
 find : (List(U32), U32) -> (List(U32), U32)
 find(parent, x) if at(parent, x) == x then (parent, x)
 find(parent, x) -> (
-  (compressed, root) = find(parent, at(parent, x))
-  (compressed.set(x.to_nat(), root), root)
+  (parent, root) = find(parent, at(parent, x))
+  (parent.set(x.to_nat(), root), root)
 )
 
 # The pool with `x` at its end, unless it is there already.
@@ -80,9 +80,9 @@ grow(other, w, last, (loops, pool), i) -> pool.get(i) is (
   Error(_) then (loops, pool)
   Ok(x) then (
     found = other.get(x.to_nat()).ok_or([]).fold((loops, pool), |(merged, members), y| (
-      (parent, root) = find(merged.parent, y)
+      (parent, y) = find(merged.parent, y)
       # A block outside the header's subtree would make the loop irreducible.
-      if root != w & w <= root & root <= last then gather(({parent, *merged}, members), root) else ({parent, *merged}, members)
+      if y != w & w <= y & y <= last then gather(({parent, *merged}, members), y) else ({parent, *merged}, members)
     ))
     grow(other, w, last, found, i + 1)
   )

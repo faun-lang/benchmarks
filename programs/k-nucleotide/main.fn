@@ -31,8 +31,8 @@ count(sequence, k) -> (
   (front, rest) = sequence.split_at(k - 1)
   first = front.fold(0, |key, base| key.shift_left(2) | U64.of_u8(base))
   (_, counts) = rest.fold((first, Map.empty), |(key, counts), base| (
-    next = (key.shift_left(2) | U64.of_u8(base)) & mask
-    (next, counts.update_or(next, 0, .add(1)))
+    key = (key.shift_left(2) | U64.of_u8(base)) & mask
+    (key, counts.update_or(key, 0, .add(1)))
   ))
   counts
 )

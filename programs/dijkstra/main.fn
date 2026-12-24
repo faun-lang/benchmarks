@@ -11,8 +11,8 @@ Entry = {distance: U64, node: Nat}
 # Knuth's MMIX generator: the seed after `seed`, and the number it gives.
 random : U64 -> (U64, Nat)
 random(seed) -> (
-  next = seed * 6364136223846793005 + 1442695040888963407
-  (next, (next >> 32).to_nat())
+  seed = seed * 6364136223846793005 + 1442695040888963407
+  (seed, (seed >> 32).to_nat())
 )
 
 # Six edges out of each node, the first to the next node and the rest to
@@ -20,12 +20,12 @@ random(seed) -> (
 graph : Nat -> List(Edge)
 graph(n) -> (
   (_, edges) = List.range(n * degree).map_with_state(U64.zero, |seed, i| (
-    (after, to) = if i % degree == 0 then (seed, (i / degree + 1) % n) else (
+    (seed, to) = if i % degree == 0 then (seed, (i / degree + 1) % n) else (
       (next, number) = random(seed)
       (next, number % n)
     )
-    (next, number) = random(after)
-    (next, {to, weight: U64.wrap(number % 1000 + 1)})
+    (seed, number) = random(seed)
+    (seed, {to, weight: U64.wrap(number % 1000 + 1)})
   ))
   edges
 )

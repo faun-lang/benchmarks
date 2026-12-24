@@ -50,10 +50,10 @@ matches(line) -> line.try_fold(add([], 0), step) is (
 
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
-  next = state + 0x9e3779b97f4a7c15
-  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
-  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
-  (next, z ^ (z >> 31))
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
 )
 
 # Letters, with an entry written over them.
@@ -68,8 +68,8 @@ line(r) -> (
 main!(host) -> (
   lines = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   (_, matched, sum) = List.range(lines).fold((U64.wrap(0), 0, 0), |(state, matched, sum), n| (
-    (next, r) = next_random(state)
-    if matches(line(r)) then (next, matched + 1, sum + n) else (next, matched, sum)
+    (state, r) = next_random(state)
+    if matches(line(r)) then (state, matched + 1, sum + n) else (state, matched, sum)
   ))
   host.println!("${matched} ${sum}")
   host.exit!(0)

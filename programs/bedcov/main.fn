@@ -7,18 +7,18 @@ none = {start: 0, end: 0, max: 0}
 
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
-  next = state + 0x9e3779b97f4a7c15
-  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
-  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
-  (next, z ^ (z >> 31))
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
 )
 
 draw : U64 -> (U64, Interval)
 draw(state) -> (
-  (after, first) = next_random(state)
-  (next, second) = next_random(after)
+  (state, first) = next_random(state)
+  (state, second) = next_random(state)
   start = (first >> 36).to_nat()
-  (next, {start, end: start + (second >> 50).to_nat(), max: 0})
+  (state, {start, end: start + (second >> 50).to_nat(), max: 0})
 )
 
 at : (List(Interval), Nat) -> Interval
@@ -31,15 +31,15 @@ levels : (List(Interval), Nat, Nat, Nat) -> (List(Interval), Nat)
 levels(a, k, _, _) if 1 << k > a.size() then (a, k - 1)
 levels(a, k, last_i, last) -> (
   (n, half) = (a.size(), 1 << (k - 1))
-  raised = List.range((n + 2 * half) / (4 * half)).fold(a, |tree, m| (
+  a = List.range((n + 2 * half) / (4 * half)).fold(a, |tree, m| (
     i = 2 * half - 1 + 4 * half * m
     right = if i + half < n then at(tree, i + half).max else last
     node = at(tree, i)
     tree.set(i, {max: node.end.max(at(tree, i - half).max).max(right), *node})
   ))
-  next_i = if ((last_i >> k) & 1) == 1 then last_i - half else last_i + half
-  next_last = if next_i < n then last.max(at(raised, next_i).max) else last
-  levels(raised, k + 1, next_i, next_last)
+  last_i = if ((last_i >> k) & 1) == 1 then last_i - half else last_i + half
+  last = if last_i < n then last.max(at(a, last_i).max) else last
+  levels(a, k + 1, last_i, last)
 )
 
 # Sorts the intervals and sets each one's `max`, the sorted list read as a
@@ -69,11 +69,11 @@ query(a, x, k, q, hits) if k <= 3 then (
 )
 query(a, x, k, q, hits) -> (
   half = U64.wrap(1) << (k - 1)
-  found = if (x - half).to_nat() >= a.size() | at(a, (x - half).to_nat()).max > q.start then query(a, x - half, k - 1, q, hits) else hits
-  if x.to_nat() >= a.size() return found
+  hits = if (x - half).to_nat() >= a.size() | at(a, (x - half).to_nat()).max > q.start then query(a, x - half, k - 1, q, hits) else hits
+  if x.to_nat() >= a.size() return hits
   node = at(a, x.to_nat())
-  if node.start >= q.end return found
-  query(a, x + half, k - 1, q, if q.start < node.end then found.append(node) else found)
+  if node.start >= q.end return hits
+  query(a, x + half, k - 1, q, if q.start < node.end then hits.append(node) else hits)
 )
 
 # How much of q the hits cover. They come sorted by start, so they merge into runs from left to right.

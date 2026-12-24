@@ -9,20 +9,20 @@ depth = 256 / levels + 1
 # SplitMix64: the next state and its number.
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
-  next = state + 0x9e3779b97f4a7c15
-  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
-  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
-  (next, z ^ (z >> 31))
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
 )
 
 # The intensities of an image `n` across, row after row.
 image : Nat -> List(Nat)
 image(n) -> (
   (_, pixels) = List.range(n * n).map_with_state(42, |state, i| (
-    (next, noise) = next_random(state)
+    (state, noise) = next_random(state)
     (x, y) = (i % n, i / n)
     square = (x / 32 + y / 32) % 2 * 128
-    (next, ((x + y) * 96 / n + square + (noise >> 59).to_nat()).max(16).min(271) - 16)
+    (state, ((x + y) * 96 / n + square + (noise >> 59).to_nat()).max(16).min(271) - 16)
   ))
   pixels
 )

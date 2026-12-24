@@ -11,9 +11,9 @@ table(capacity) -> {slots: List.repeat(Empty, capacity), used: 0}
 # SplitMix64's finalizer.
 mix : U64 -> U64
 mix(key) -> (
-  y = (key ^ (key >> 30)) * 0xbf58476d1ce4e5b9
-  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
-  z ^ (z >> 31)
+  key = (key ^ (key >> 30)) * 0xbf58476d1ce4e5b9
+  key = (key ^ (key >> 27)) * 0x94d049bb133111eb
+  key ^ (key >> 31)
 )
 
 # The slot from `i` on that holds `key`, or else the empty slot where it would go.
@@ -35,10 +35,10 @@ grow({slots, *}) -> slots.fold(table(2 * slots.size()), |grown, slot| slot is (
 
 put : (Table, U64, U64) -> Table
 put(t, key, value) -> (
-  roomy = if t.used * 10 >= U64.wrap(t.slots.size() * 7) then grow(t) else t
-  i = find(roomy, key)
-  used = if roomy.slots.get(i) is Ok(Empty) then roomy.used + 1 else roomy.used
-  {slots: roomy.slots.set(i, Full(key, value)), used}
+  t = if t.used * 10 >= U64.wrap(t.slots.size() * 7) then grow(t) else t
+  i = find(t, key)
+  used = if t.slots.get(i) is Ok(Empty) then t.used + 1 else t.used
+  {slots: t.slots.set(i, Full(key, value)), used}
 )
 
 delete : (Table, U64) -> Table

@@ -39,8 +39,8 @@ Numbers : [End, Link(U32, Numbers)].(
 random_numbers : (Nat, U32, Numbers) -> Numbers
 random_numbers(0, _, numbers) -> numbers
 random_numbers(count, random, numbers) -> (
-  next = random * 22695477 + 1
-  random_numbers(count - 1, next, Link(next, numbers))
+  random = random * 22695477 + 1
+  random_numbers(count - 1, random, Link(random, numbers))
 )
 
 main!(host) -> (

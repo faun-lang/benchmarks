@@ -2,20 +2,20 @@
 
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
-  next = state + 0x9e3779b97f4a7c15
-  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
-  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
-  (next, z ^ (z >> 31))
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
 )
 
 # Now and then a letter, and otherwise a copy of a stretch of the text so far.
 generate : (List(U8), Nat, U64) -> List(U8)
 generate(text, length, _) if text.size() >= length then text.keep(length)
 generate(text, length, state) -> (
-  (after, r) = next_random(state)
-  if text.size() < 64 | r % 4 == 0 return generate(text.append('a' + U8.wrap(r / 4 % 4)), length, after)
+  (state, r) = next_random(state)
+  if text.size() < 64 | r % 4 == 0 return generate(text.append('a' + U8.wrap(r / 4 % 4)), length, state)
   from = ((r >> 32) % U64.wrap(text.size())).to_nat()
-  generate(copy(text, from, (8 + r / 16 % 56).to_nat()), length, after)
+  generate(copy(text, from, (8 + r / 16 % 56).to_nat()), length, state)
 )
 
 copy : (List(U8), Nat, Nat) -> List(U8)
@@ -46,13 +46,13 @@ double(sa, rank, k) -> (
   n = sa.size()
   # By the rank k further on: those past the end first, then in the order of sa.
   order = List.range(n.min(k)).map(|i| U32.wrap(n - k + i)).concat(sa.keep_if(|i| i.to_nat() >= k).map(|i| U32.wrap(i.to_nat() - k)))
-  sorted = sort_by_rank(order, rank, rank.get(sa.last().ok_or(0).to_nat()).ok_or(0).to_nat() + 1)
-  first = sorted.first().ok_or(0)
-  (_, next) = sorted.drop(1).fold((first, List.repeat(0, n).set(first.to_nat(), 1)), |(previous, next), i| (
+  sa = sort_by_rank(order, rank, rank.get(sa.last().ok_or(0).to_nat()).ok_or(0).to_nat() + 1)
+  first = sa.first().ok_or(0)
+  (_, next) = sa.drop(1).fold((first, List.repeat(0, n).set(first.to_nat(), 1)), |(previous, next), i| (
     same = rank.get(previous.to_nat()) == rank.get(i.to_nat()) & rank_after(rank, previous, k) == rank_after(rank, i, k)
     (i, next.set(i.to_nat(), next.get(previous.to_nat()).ok_or(0) + (if same then 0 else 1)))
   ))
-  if next.get(sorted.last().ok_or(0).to_nat()) == Ok(U32.wrap(n)) then sorted else double(sorted, next, 2 * k)
+  if next.get(sa.last().ok_or(0).to_nat()) == Ok(U32.wrap(n)) then sa else double(sa, next, 2 * k)
 )
 
 suffix_array : List(U8) -> List(U32)

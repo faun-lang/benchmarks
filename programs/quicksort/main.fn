@@ -28,8 +28,8 @@ partition(numbers, i, j, pivot) -> (
 sort : (List(U64), Nat, Nat) -> List(U64)
 sort(numbers, low, high) if high <= low then numbers
 sort(numbers, low, high) -> (
-  (partitioned, middle) = partition(numbers, U64.wrap(low), high, at(numbers, (low + high) / 2))
-  sort(sort(partitioned, low, middle), middle + 1, high)
+  (numbers, middle) = partition(numbers, U64.wrap(low), high, at(numbers, (low + high) / 2))
+  sort(sort(numbers, low, middle), middle + 1, high)
 )
 
 main!(host) -> (

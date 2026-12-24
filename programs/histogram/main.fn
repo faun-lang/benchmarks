@@ -9,19 +9,19 @@ pixels = size * size
 # SplitMix64: the next state and its number.
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
-  next = state + 0x9e3779b97f4a7c15
-  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
-  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
-  (next, z ^ (z >> 31))
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
 )
 
 # A frame's pixels, row after row, and the generator's state after them.
 frame : U64 -> (U64, List(Pixel))
 frame(seed) -> List.range(pixels).map_with_state(seed, |state, i| (
-  (after, noise) = next_random(state)
+  (state, noise) = next_random(state)
   bits = |shift| ((noise >> shift) & 63).to_nat()
   (x, y) = (i % size, i / size)
-  (after, {red: x * 192 / size + bits(0), green: y * 192 / size + bits(8), blue: (x + y) * 96 / size + bits(16)})
+  (state, {red: x * 192 / size + bits(0), green: y * 192 / size + bits(8), blue: (x + y) * 96 / size + bits(16)})
 ))
 
 luma : Pixel -> F64
@@ -53,9 +53,9 @@ equalise(image) -> (
 main!(host) -> (
   frames = host.args!().get(1).try_map(Nat.from_utf8).ok_or(10)
   (_, (red, green, blue)) = frames.times((42, (U64.zero, U64.zero, U64.zero)), |(state, (red, green, blue))| (
-    (next, image) = frame(state)
+    (state, image) = frame(state)
     (r, g, b) = equalise(image)
-    (next, (red + r, green + g, blue + b))
+    (state, (red + r, green + g, blue + b))
   ))
   host.println!("${red} ${green} ${blue}")
   host.exit!(0)

@@ -14,25 +14,25 @@ Solution = {x: List(F64), r: List(F64), p: List(F64), rr: F64}
 # SplitMix64: the next state and its number.
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
-  next = state + 0x9e3779b97f4a7c15
-  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
-  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
-  (next, z ^ (z >> 31))
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
 )
 
 fraction : U64 -> (U64, F64)
 fraction(state) -> (
-  (after, r) = next_random(state)
-  (after, F64.round_of_u64(r >> 11) / 9007199254740992.0)
+  (state, r) = next_random(state)
+  (state, F64.round_of_u64(r >> 11) / 9007199254740992.0)
 )
 
 edges : (U64, Nat) -> (U64, List(Edge))
 edges(seed, n) -> (
   (state, edges) = List.range(4 * n).map_with_state(seed, |state, _| (
-    (after_from, from) = next_random(state)
-    (after_to, to) = next_random(after_from)
-    (next, weight) = fraction(after_to)
-    (next, {from: (from % U64.wrap(n)).to_nat(), to: (to % U64.wrap(n)).to_nat(), weight})
+    (state, from) = next_random(state)
+    (state, to) = next_random(state)
+    (state, weight) = fraction(state)
+    (state, {from: (from % U64.wrap(n)).to_nat(), to: (to % U64.wrap(n)).to_nat(), weight})
   ))
   (state, edges.keep_if(|edge| edge.from != edge.to))
 )

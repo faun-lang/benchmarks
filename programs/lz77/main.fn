@@ -4,19 +4,19 @@ phrase = "GET /api/v2/frame?engine=bitters&pass=deferred&page=".to_utf8()
 
 next_random : U64 -> (U64, U64)
 next_random(state) -> (
-  next = state + 0x9e3779b97f4a7c15
-  y = (next ^ (next >> 30)) * 0xbf58476d1ce4e5b9
-  z = (y ^ (y >> 27)) * 0x94d049bb133111eb
-  (next, z ^ (z >> 31))
+  state = state + 0x9e3779b97f4a7c15
+  z = (state ^ (state >> 30)) * 0xbf58476d1ce4e5b9
+  z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+  (state, z ^ (z >> 31))
 )
 
 # Lines of the phrase and a digit, and now and then eight bytes of noise.
 generate : (List(U8), Nat, U64) -> List(U8)
 generate(text, length, _) if text.size() >= length then text.keep(length)
 generate(text, length, state) -> (
-  (after, r) = next_random(state)
+  (state, r) = next_random(state)
   piece = if r % 4 != 0 then [*phrase, '0' + U8.wrap(r / 4 % 10), '\n'] else List.range(8).map(|i| U8.wrap(r >> (8 * i)))
-  generate(text.concat(piece), length, after)
+  generate(text.concat(piece), length, state)
 )
 
 byte : (List(U8), Nat) -> U8
@@ -44,12 +44,12 @@ compress(text, _, out, at, start) if at + 4 > text.size() then put_literals(out,
 compress(text, last, out, at, start) -> (
   h = hash(text, at)
   candidate = last.get(h).ok_or(0).to_nat()
-  latest = last.set(h, U32.wrap(at))
+  last = last.set(h, U32.wrap(at))
   distance = at - candidate
   length = if distance > 0 & distance < 65536 then matching(text, candidate, at, 0) else 0
-  if length < 4 return compress(text, latest, out, at + 1, start)
-  written = put_literals(out, text, start, at).concat([U8.wrap(128 + length - 4), U8.wrap(distance), U8.wrap(distance >> 8)])
-  compress(text, latest, written, at + length, at + length)
+  if length < 4 return compress(text, last, out, at + 1, start)
+  out = put_literals(out, text, start, at).concat([U8.wrap(128 + length - 4), U8.wrap(distance), U8.wrap(distance >> 8)])
+  compress(text, last, out, at + length, at + length)
 )
 
 # Byte by byte, since a match may overlap what it copies.
