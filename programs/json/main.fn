@@ -32,12 +32,12 @@ value(text) -> text.drop_while(is_space) is (
     Ok((String(string), rest))
   )
   ['[', *rest] then rest.drop_while(is_space) is (
-    [']', *rest] then Ok((Array([]), rest))
-    rest then array(rest, [])
+    [']', *after] then Ok((Array([]), after))
+    items then array(items, [])
   )
   ['{', *rest] then rest.drop_while(is_space) is (
-    ['}', *rest] then Ok((Object([]), rest))
-    rest then object(rest, [])
+    ['}', *after] then Ok((Object([]), after))
+    members then object(members, [])
   )
   rest then number(rest)
 )
@@ -57,12 +57,12 @@ array(text, items) -> (
 # The rest of an object, `members` those before.
 object : (List(U8), List((Str, Json))) -> Parsed(Json)
 object(text, members) -> (
-  text.drop_while(is_space) is ['"', *text] else return Error(Malformed)
-  (name, text) = string(text)?
-  text.drop_while(is_space) is [':', *text] else return Error(Malformed)
-  (item, text) = value(text)?
+  text.drop_while(is_space) is ['"', *quoted] else return Error(Malformed)
+  (name, after_name) = string(quoted)?
+  after_name.drop_while(is_space) is [':', *after_colon] else return Error(Malformed)
+  (item, after) = value(after_colon)?
   members = members.append((name, item))
-  text.drop_while(is_space) is (
+  after.drop_while(is_space) is (
     [',', *rest] then object(rest, members)
     ['}', *rest] then Ok((Object(members), rest))
     _ then Error(Malformed)
@@ -94,8 +94,8 @@ add(totals, json) -> (
     Number(number) then {sum: totals.sum + number, *totals}
     String(string) then {bytes: totals.bytes + string.size(), *totals}
     Array(items) then items.fold(totals, add)
-    Object(members) then members.fold(totals, |totals, (name, item)|
-      add({bytes: totals.bytes + name.size(), *totals}, item)
+    Object(members) then members.fold(totals, |so_far, (name, item)|
+      add({bytes: so_far.bytes + name.size(), *so_far}, item)
     )
     _ then totals
   )

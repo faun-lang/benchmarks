@@ -115,8 +115,8 @@ solve(solver) -> (
   solver = {decisions: solver.decisions + 1, *solver}
   (solver, satisfied) = solve(assign(solver, 2 * variable))
   if satisfied return (solver, True)
-  (solver, satisfied) = solve(assign(undo(solver, mark), 2 * variable + 1))
-  if satisfied return (solver, True)
+  (solver, is_satisfied) = solve(assign(undo(solver, mark), 2 * variable + 1))
+  if is_satisfied return (solver, True)
   (undo(solver, mark), False)
 )
 
@@ -131,8 +131,8 @@ literals(state, clause) -> (
 )
 
 instance : U64 -> (U64, Solver)
-instance(state) -> (
-  (state, clauses) = List.range(clause_count).fold((state, []), |(state, clauses), _| (
+instance(seed) -> (
+  (state, clauses) = List.range(clause_count).fold((seed, []), |(state, clauses), _| (
     (state, clause) = literals(state, [])
     (state, clauses.concat(clause))
   ))
@@ -160,8 +160,8 @@ main!(host) -> (
   (_, satisfiable, decisions) = List.range(instances).fold(
     (U64.zero, 0, 0),
     |(state, satisfiable, decisions), _| (
-      (state, solver) = instance(state)
-      (solver, satisfied) = solve(solver)
+      (state, start) = instance(state)
+      (solver, satisfied) = solve(start)
       (
         state,
         if satisfied then satisfiable + 1 else satisfiable,

@@ -21,10 +21,10 @@ past_larger(numbers, j, pivot) ->
 # numbers, and the last of those no larger than it.
 partition : (List(U64), U64, Nat, U64) -> (List(U64), Nat)
 partition(numbers, i, j, pivot) -> (
-  i = past_smaller(numbers, i, pivot)
-  j = past_larger(numbers, j, pivot)
-  if i.to_nat() >= j then (numbers, j)
-  else partition(numbers.swap(i.to_nat(), j), i + 1, j - 1, pivot)
+  left = past_smaller(numbers, i, pivot)
+  right = past_larger(numbers, j, pivot)
+  if left.to_nat() >= right then (numbers, right)
+  else partition(numbers.swap(left.to_nat(), right), left + 1, right - 1, pivot)
 )
 
 # The numbers with those from `low` to `high` sorted.

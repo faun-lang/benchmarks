@@ -71,7 +71,7 @@ line(r) -> (
   letters = List.range(64).map(|i| 'a' + U8.wrap((r + U64.wrap(7 * i)) % 26))
   entry = entries.get(((r >> 8) & 7).to_nat()).ok_or([])
   at = ((r >> 16) % 32).to_nat()
-  entry.with_index().fold(letters, |letters, (i, byte)| letters.set(at + i, byte))
+  entry.with_index().fold(letters, |placed, (i, byte)| placed.set(at + i, byte))
 )
 
 main!(host) -> (

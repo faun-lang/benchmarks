@@ -63,7 +63,7 @@ round(v, m) -> (
 # The compression function, returning the first half of its output.
 compress : (List(U32), List(U32), Nat, Nat, U32) -> List(U32)
 compress(cv, block, counter, length, flags) -> (
-  v = [
+  start = [
     *cv,
     *initial.keep(4),
     U32.wrap(counter),
@@ -71,7 +71,7 @@ compress(cv, block, counter, length, flags) -> (
     U32.wrap(length),
     flags,
   ]
-  (v, _) = 7.times((v, block), |(v, m)| (round(v, m), permutation.map(|i| word(m, i))))
+  (v, _) = 7.times((start, block), |(v, m)| (round(v, m), permutation.map(|i| word(m, i))))
   List.range(8).map(|i| word(v, i) ^ word(v, i + 8))
 )
 
@@ -123,9 +123,9 @@ main!(host) -> (
   (_, words) = List.range(1000000 / 8).map_with_state(U64.zero, |state, _|
     next_random(state)
   )
-  message = words.flat_map(|r| List.range(8).map(|i| U8.wrap(r >> (8 * i))))
-  message = hashes.times(message, |message|
-    digest(message).with_index().fold(message, |message, (i, b)| message.set(i, b))
+  start = words.flat_map(|r| List.range(8).map(|i| U8.wrap(r >> (8 * i))))
+  message = hashes.times(start, |message|
+    digest(message).with_index().fold(message, |changed, (i, b)| changed.set(i, b))
   )
   host.println!(Str.hex(message.keep(32)))
   host.exit!(0)

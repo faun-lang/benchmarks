@@ -14,10 +14,10 @@ number(text) -> Nat.from_str(text).set_error(NotANumber(text))
 # Its errors are whatever its steps' are, and its own two.
 price : Str -> Result(Nat, _)
 price(order) -> (
-  order.split(" ") is [item, quantity, each] else return Error(Malformed)
+  order.split(" ") is [item, count, cost] else return Error(Malformed)
   stock = in_stock(item)?
-  quantity = number(quantity)?
-  each = number(each)?
+  quantity = number(count)?
+  each = number(cost)?
   if quantity > stock then Error(OutOfStock(item)) else Ok(quantity * each)
 )
 

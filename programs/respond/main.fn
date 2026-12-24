@@ -22,8 +22,8 @@ below(state, n) -> (
 )
 
 random_text : (U64, List(U8), Nat) -> (U64, Str)
-random_text(state, chars, length) -> (
-  (state, picked) = List.range(length).map_with_state(state, |state, _| (
+random_text(seed, chars, length) -> (
+  (state, picked) = List.range(length).map_with_state(seed, |state, _| (
     (state, i) = below(state, chars.size())
     (state, chars.get(i).ok_or(' '))
   ))
@@ -40,12 +40,12 @@ item(state) -> (
 )
 
 request : U64 -> (U64, Response)
-request(state) -> (
-  (state, id) = below(state, 1000000)
-  (state, length) = below(state, 8)
-  (state, user) = random_text(state, name_chars, 3 + length)
-  (state, count) = below(state, 8)
-  (state, items) = List.range(1 + count).map_with_state(state, |state, _| item(state))
+request(seed) -> (
+  (seed, id) = below(seed, 1000000)
+  (seed, length) = below(seed, 8)
+  (seed, user) = random_text(seed, name_chars, 3 + length)
+  (seed, count) = below(seed, 8)
+  (state, items) = List.range(1 + count).map_with_state(seed, |state, _| item(state))
   (state, {id, user, items})
 )
 
@@ -70,8 +70,8 @@ to_json({id, user, items}) -> (
 
 # FNV-1a, carried on from `hash`.
 fnv : (U64, List(U8)) -> U64
-fnv(hash, bytes) ->
-  bytes.fold(hash, |hash, byte| (hash ^ U64.of_u8(byte)) * 0x100000001b3)
+fnv(start, bytes) ->
+  bytes.fold(start, |hash, byte| (hash ^ U64.of_u8(byte)) * 0x100000001b3)
 
 main!(host) -> (
   requests = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)

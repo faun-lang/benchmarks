@@ -37,12 +37,12 @@ main!(host) -> (
   width = largest / size * 10
   in_ranges = numbers.keep(n / 4).fold(none, |total, j| (
     low = mix(5 * size + j) % (largest - width)
-    map.range(low, low + width).fold(total, |total, (_, value)| add(total, value))
+    map.range(low, low + width).fold(total, |partial, (_, value)| add(partial, value))
   ))
   host.println!("in ranges ${in_ranges.count} ${in_ranges.sum}")
 
   walked = List.range(10).fold(U64.zero, |sum, _|
-    map.fold(sum, |sum, _, value| sum * 31 + value)
+    map.fold(sum, |partial, _, value| partial * 31 + value)
   )
   host.println!("walked ${map.size()} ${walked}")
   host.exit!(0)

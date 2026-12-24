@@ -112,33 +112,33 @@ variable(input) -> (
 
 operation : (Input, Str, Operation) -> Parsed(Operation)
 operation(input, symbol, function) ->
-  map(input, |input| token(input, symbol), |_| function)
+  map(input, |at| token(at, symbol), |_| function)
 
 expression : Input -> Parsed(Int)
-expression(input) -> chain(input, term, |input|
-  choice(input, |input| operation(input, "+", Add), |input|
-    operation(input, "-", Subtract)
+expression(input) -> chain(input, term, |rest|
+  choice(rest, |at| operation(at, "+", Add), |at|
+    operation(at, "-", Subtract)
   )
 )
 
 term : Input -> Parsed(Int)
-term(input) -> chain(input, factor, |input| operation(input, "*", Multiply))
+term(input) -> chain(input, factor, |at| operation(at, "*", Multiply))
 
 factor : Input -> Parsed(Int)
-factor(input) -> choice(input, number, |input| choice(input, variable, parenthesized))
+factor(input) -> choice(input, number, |at| choice(at, variable, parenthesized))
 
 parenthesized : Input -> Parsed(Int)
-parenthesized(input) -> right(input, |input| token(input, "("), |input|
-  left(input, expression, |input| token(input, ")"))
+parenthesized(input) -> right(input, |at| token(at, "("), |rest|
+  left(rest, expression, |at| token(at, ")"))
 )
 
 # Binds a name to its value for the rest of the line.
 definition : Input -> Parsed(Int)
 definition(input) -> (
-  named = |input| right(input, |input| token(input, "let"), name)
-  valued = |input| right(input, |input| token(input, "="), expression)
-  ((found, value), input) = left(input, |input| both(input, named, valued), |input|
-    token(input, ";")
+  named = |rest| right(rest, |at| token(at, "let"), name)
+  valued = |rest| right(rest, |at| token(at, "="), expression)
+  ((found, value), input) = left(input, |rest| both(rest, named, valued), |at|
+    token(at, ";")
   )?
   Ok((value, {bindings: input.bindings.prepend({name: found, value}), *input}))
 )
@@ -152,14 +152,14 @@ end(input) -> (
 
 line : Input -> Parsed(Int)
 line(input) ->
-  right(input, |input| many(input, definition), |input| left(input, expression, end))
+  right(input, |rest| many(rest, definition), |rest| left(rest, expression, end))
 
 main!(host) -> (
   host.stdin.read_lines!() is Ok(lines) else return host.exit!(1)
   values = lines.map(|text| line({rest: text.to_utf8(), bindings: []}))
   wrong = values.count(.is_error())
   total = values.fold(0, |total, value| value is (
-    Ok((value, _)) then total + value
+    Ok((result, _)) then total + result
     Error(_) then total
   ))
   host.println!("lines ${lines.size()}\nwrong ${wrong}\ntotal ${total}")

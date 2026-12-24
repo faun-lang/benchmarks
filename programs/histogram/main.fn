@@ -17,7 +17,7 @@ next_random(state) -> (
 
 # A frame's pixels, row after row, and the generator's state after them.
 frame : U64 -> (U64, List(Pixel))
-frame(state) -> List.range(pixels).map_with_state(state, |state, i| (
+frame(seed) -> List.range(pixels).map_with_state(seed, |state, i| (
   (state, noise) = next_random(state)
   bits = |shift| ((noise >> shift) & 63).to_nat()
   (x, y) = (i % size, i / size)

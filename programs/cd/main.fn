@@ -82,8 +82,8 @@ reach(a, b) -> (
 # The times from 0 to 1 at which a point moving from `from` by `by` is within
 # half a mile of the voxel that starts at `low`, as the first and last.
 between : (F64, F64, F64) -> (F64, F64)
-between(low, from, by) -> (
-  (low, high) = (low - 0.5, low + 2.5)
+between(start, from, by) -> (
+  (low, high) = (start - 0.5, start + 2.5)
   if by == 0.0 return (if low <= from & from <= high then (0.0, 1.0) else (1.0, 0.0))
   (a, b) = ((low - from) / by, (high - from) / by)
   (a.min(b), a.max(b))
@@ -127,25 +127,25 @@ tally({entries, pairs, collisions}, [m, *rest]) -> tally(
 # Each voxel's motions, those that pass within half a mile of it.
 voxels : List(Motion) -> Map((Int, Int), List(Motion))
 voxels(motions) -> motions.fold(Map.empty, |voxels, m|
-  reach(m.from.x, m.to.x).fold(voxels, |voxels, x|
-    reach(m.from.y, m.to.y).fold(voxels, |voxels, y|
-      if touches(m, (x, y)) then voxels.update_or((x, y), [], .append(m)) else voxels
+  reach(m.from.x, m.to.x).fold(voxels, |across, x|
+    reach(m.from.y, m.to.y).fold(across, |filled, y|
+      if touches(m, (x, y)) then filled.update_or((x, y), [], .append(m)) else filled
     )
   )
 )
 
 frame : (Counts, List(Motion)) -> Counts
-frame(counts, motions) ->
-  voxels(motions).fold(counts, |counts, _, group| tally(counts, group))
+frame(start, motions) ->
+  voxels(motions).fold(start, |counts, _, group| tally(counts, group))
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   depth = F64.round_of_nat(n) / 50.0
-  (_, aircraft) = List.range(n).map_with_state(U64.wrap(42), |state, _|
+  (_, launched) = List.range(n).map_with_state(U64.wrap(42), |state, _|
     launch(state, depth)
   )
   (_, counts) = frames.times(
-    (aircraft, {entries: 0, pairs: 0, collisions: 0}),
+    (launched, {entries: 0, pairs: 0, collisions: 0}),
     |(aircraft, counts)| (
       flown = aircraft.map(|a| step(a, depth))
       (

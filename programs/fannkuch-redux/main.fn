@@ -33,7 +33,7 @@ walk(order, turns, {index, checksum, max_flips}) -> (
     index: index + 1, checksum: checksum + signed, max_flips: max_flips.max(count)
   }
   next(order, turns, 1) is (
-    Ok((order, turns)) then walk(order, turns, tally)
+    Ok((next_order, next_turns)) then walk(next_order, next_turns, tally)
     Error(Done) then tally
   )
 )

@@ -22,8 +22,8 @@ main!(host) -> (
   deposits = n / 100
   accounts = List.range(120).fold(opened, |accounts, month|
     List.range(deposits)
-      .fold(accounts, |accounts, k|
-        deposit(accounts, U64.wrap(n), U64.wrap(n + month * deposits + k))
+      .fold(accounts, |current, k|
+        deposit(current, U64.wrap(n), U64.wrap(n + month * deposits + k))
       )
       .map_values(|balance| balance + balance / 1000)
   )

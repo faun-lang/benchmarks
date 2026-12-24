@@ -6,8 +6,8 @@ Numbers : [End, Link(U32, Numbers)].(
   cut(numbers, 0) -> (End, numbers)
   cut(End, _) -> (End, End)
   cut(Link(number, rest), count) -> (
-    (first, rest) = rest.cut(count - 1)
-    (Link(number, first), rest)
+    (first, second) = rest.cut(count - 1)
+    (Link(number, first), second)
   )
 
   merge : (Numbers, Numbers) -> Numbers

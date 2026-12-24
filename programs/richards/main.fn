@@ -76,13 +76,13 @@ idle(system, control, count)
 work : (System, Result(Packet, [Empty]), Nat, Nat) -> (System, Next)
 work(system, Error(_), _, _) -> wait(system)
 work(system, Ok(packet), destination, letter) -> (
-  destination = if destination == handler_a then handler_b else handler_a
-  (letter, data) = packet.data.map_with_state(letter, |letter, _| (
-    letter = letter % 26 + 1
-    (letter, 'A'.to_nat() + letter - 1)
+  other = if destination == handler_a then handler_b else handler_a
+  (letter, data) = packet.data.map_with_state(letter, |last, _| (
+    last = last % 26 + 1
+    (last, 'A'.to_nat() + last - 1)
   ))
-  send(kept(system, Worker(destination, letter)), {
-    task: destination, datum: 0, data, *packet
+  send(kept(system, Worker(other, letter)), {
+    task: other, datum: 0, data, *packet
   })
 )
 

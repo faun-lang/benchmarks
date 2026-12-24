@@ -101,18 +101,18 @@ trace(from, direction, color, weight, hits) -> (
       + Vec.of(0.15 + 0.35 * sky, 0.25 + 0.45 * sky, 0.45 + 0.50 * sky).scale(weight)
   )
   normal = hit.normal
-  from = from + direction.scale(hit.distance) + normal.scale(1.0e-4)
-  to_light = light - from
+  point = from + direction.scale(hit.distance) + normal.scale(1.0e-4)
+  to_light = light - point
   distance = to_light.dot(to_light).sqrt()
   towards = to_light.scale(1.0 / distance)
   facing = normal.dot(towards)
-  is_lit = if facing > 0.0 then !is_shadowed(from, towards, distance) else False
+  is_lit = if facing > 0.0 then !is_shadowed(point, towards, distance) else False
   diffuse = if is_lit then facing else 0.0
   specular = if is_lit then highlight(normal.dot((towards - direction).unit())) else 0.0
   lit = hit.color.scale(0.14 + 0.86 * diffuse) + Vec.of(specular, specular, specular)
   bounced = (direction - normal.scale(2.0 * direction.dot(normal))).unit()
   trace(
-    from,
+    point,
     bounced,
     color + lit.scale(weight * (1.0 - hit.reflectance)),
     weight * hit.reflectance,
@@ -125,13 +125,13 @@ main!(host) -> (
   size = F64.round_of_nat(n)
   camera = Vec.of(0.0, 0.35, 1.2)
   black = Vec.of(0.0, 0.0, 0.0)
-  sum = List.range(n).fold(black, |sum, y| List.range(n).fold(sum, |sum, x| (
+  sum = List.range(n).fold(black, |sum, y| List.range(n).fold(sum, |row, x| (
     pixel = Vec.of(
       2.0 * (F64.round_of_nat(x) + 0.5) / size - 1.0,
       1.0 - 2.0 * (F64.round_of_nat(y) + 0.5) / size,
       -1.6,
     )
-    sum + trace(camera, pixel.unit(), black, 1.0, 0).clamp()
+    row + trace(camera, pixel.unit(), black, 1.0, 0).clamp()
   )))
   pixels = size * size
   host.println!(

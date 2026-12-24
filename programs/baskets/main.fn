@@ -21,8 +21,8 @@ basket(order) -> (
 )
 
 add : (Totals, Map(U64, U64)) -> Totals
-add({products, free, total}, basket) -> basket.fold(
-  {products: products + basket.size(), free, total},
+add(totals, basket) -> basket.fold(
+  {products: totals.products + basket.size(), *totals},
   |{products, free, total}, product, quantity| {
     products,
     free: free + quantity / 3,

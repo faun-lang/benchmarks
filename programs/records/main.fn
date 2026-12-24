@@ -23,9 +23,9 @@ step(state) -> (
 )
 
 word : U64 -> (U64, Str)
-word(state) -> (
-  (state, length) = below(state, 12)
-  (state, letters) = List.range(4 + length).map_with_state(state, |state, _| (
+word(seed) -> (
+  (seed, length) = below(seed, 12)
+  (state, letters) = List.range(4 + length).map_with_state(seed, |state, _| (
     (state, letter) = below(state, 26)
     (state, 'a' + U8.wrap(letter))
   ))
@@ -45,17 +45,17 @@ Event : [
     (state, id) = below(state, 100000)
     kind is (
       0..3 then (
-        (state, dx) = step(state)
-        (state, dy) = step(state)
-        (state, Move({id, dx, dy}))
+        (next, dx) = step(state)
+        (next, dy) = step(next)
+        (next, Move({id, dx, dy}))
       )
       4..5 then (
-        (state, word) = word(state)
-        (state, Say({id, word}))
+        (next, word) = word(state)
+        (next, Say({id, word}))
       )
       _ then (
-        (state, code) = below(state, 256)
-        (state, Quit({id, code}))
+        (next, code) = below(state, 256)
+        (next, Quit({id, code}))
       )
     )
   )
@@ -73,7 +73,7 @@ main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   (_, log) = List.range(n).map_with_state(U64.zero, |state, _| Event.random(state))
   total = List.range(10).fold(0, |total, pass|
-    log.fold(total, |total, event| total + event.weight(Int.of_nat(pass)))
+    log.fold(total, |partial, event| partial + event.weight(Int.of_nat(pass)))
   )
   host.println!("${total}")
   host.exit!(0)
