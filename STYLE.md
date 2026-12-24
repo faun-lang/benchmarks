@@ -7,6 +7,7 @@ How to write a program here, and when to change one. [README.md](README.md#addin
 - **Ones people know.** Readers look for the classic problems, and want to see how each language does them.
 - **Ones that work alike.** An optimisation that helps one program and not its like is too narrow, and only a suite that has both shows it.
 - **Ones the languages tie on.** A tie is a result, and no reason to leave a program out.
+- **Ones chosen before they are timed.** What a program does is the reason to add it, and how a language fares on it is no reason to add it or drop it.
 
 ## Who writes it
 
@@ -21,7 +22,7 @@ Settle this first, since no spelling makes up for it. The README is the task, an
 - **The same algorithm,** with the same steps in the same order where the README gives them.
 - **The same information.** If one program is told a length, a capacity or that its input is sorted, all are.
 - **The same data,** laid out as the README says where it says. Where it doesn't, the language's usual way.
-- **The same work.** None may be skipped, or done ahead of time by the compiler. Vary each round's input, and print something that depends on all of it.
+- **The same work.** Leave a compiler no excuse to skip any or do it ahead of time: vary each round's input, and print something that depends on all of it. Where one still finds a way, as with a program whose rounds a suite fixes, the README says what it does.
 
 Where a language cannot do what the README asks, it does the nearest thing its own people would, and the README says so. Goose, for one, has no general heap and no arrays of growing arrays, so its trees are kept in one growing array, and its lists of lists in another.
 

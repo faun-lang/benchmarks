@@ -19,16 +19,24 @@ const ratio = (p, l, m = state.measure) => {
   const value = median(p, l, m), base = median(p, L[state.against], m);
   return value === null || !base ? null : value / base;
 };
-// Whether one language's samples and the baseline's overlap.
+// Whether one language's samples and the baseline's are too close to call, as
+// `close` in site_data.py works it out.
 const close = (p, l) => {
   const [, low, high] = spanned(p, l), [, from, to] = spanned(p, L[state.against]);
-  return low <= to && from <= high;
+  if (low <= to && from <= high) return true;
+  const r = ratio(p, l);
+  return kind().drifts && Math.max(r, 1 / r) < 1 + D.drift;
 };
 // A mean leaves out what bench.py leaves out, for the language or for the one
-// it is compared with.
-const counted = (p, l) => !gone(p, l) && !gone(p, L[state.against]);
-const programs = (work = state.work) => D.programs.map((_, p) => p).filter((p) => work === "all" || D.programs[p].patterns.includes(work));
-const logs = (l, work, m) => programs(work).filter((p) => counted(p, l)).map((p) => ratio(p, l, m)).filter((r) => r !== null).map(Math.log);
+// it is compared with, and one of memory the programs that hold too little.
+const small = (p, m = state.measure) => m === "memory" && D.programs[p].small;
+const counted = (p, l, m) => !gone(p, l) && !gone(p, L[state.against]) && !small(p, m);
+// Whether a figure of a program rests on a source edited since.
+const stale = (p, l) => old(p, l) || old(p, L[state.against]);
+const programs = (work = state.work) => D.programs.map((_, p) => p).filter((p) => work === "all" || D.programs[p].kinds.includes(work));
+const within = (l, work, m) => programs(work).filter((p) => counted(p, l, m) && ratio(p, l, m) !== null);
+const logs = (l, work, m) => within(l, work, m).map((p) => Math.log(ratio(p, l, m)));
+const staleMean = (l, work, m) => within(l, work, m).some((p) => stale(p, l));
 const average = (found) => found.reduce((sum, x) => sum + x, 0) / found.length;
 const mean = (l, work, m) => {
   const found = logs(l, work, m);
@@ -90,7 +98,7 @@ function scale() {
 // ---- drawing
 function draw() {
   scale();
-  const base = D.languages[L[state.against]].name, work = D.kinds.find((k) => k.id === state.work), within = new Set(programs());
+  const base = D.languages[L[state.against]].name, work = D.kinds.find((k) => k.id === state.work), shown = new Set(programs());
   for (const element of all("[data-base]")) say(element, base);
   say($("scope").firstElementChild, state.work === "all" ? kind().name : `${kind().name}, ${work.name.toLowerCase()}`);
   for (const button of all("[data-measure]")) button.setAttribute("aria-pressed", button.dataset.measure === state.measure);
@@ -108,17 +116,17 @@ function draw() {
     for (const cell of all(".measure", row)) {
       const r = mean(l, state.work, cell.dataset.of);
       say(cell, figures(r));
-      cell.className = ["measure", cell.dataset.of === state.measure && "is-picked", r && shade(r)].filter(Boolean).join(" ");
+      cell.className = ["measure", cell.dataset.of === state.measure && "is-picked", r && shade(r), r && row.dataset.language !== state.against && staleMean(l, state.work, cell.dataset.of) && "old"].filter(Boolean).join(" ");
     }
     const track = row.querySelector(".track");
     track.classList.toggle("empty", own === null);
     let of = 0;
     all("i[data-p]", track).forEach((dot, p) => {
-      const r = within.has(p) ? ratio(p, l) : null;
+      const r = shown.has(p) ? ratio(p, l) : null;
       dot.hidden = r === null;
       if (r === null) return;
-      const out = !counted(p, l);
-      dot.className = [out && "gone", old(p, l) && "old", pinned === p && "on"].filter(Boolean).join(" ");
+      const out = gone(p, l) || gone(p, L[state.against]);
+      dot.className = [out && "gone", small(p) && "small", old(p, l) && "old", pinned === p && "on"].filter(Boolean).join(" ");
       dot.style.left = `${place(r).toFixed(2)}%`;
       of++;
     });
@@ -135,6 +143,7 @@ function draw() {
     const r = mean(L[cell.dataset.l], row.dataset.kind);
     say(cell, figures(r));
     cell.className = cell.dataset.l === state.against ? "base" : r ? shade(r) : "none";
+    cell.classList.toggle("old", cell.dataset.l !== state.against && r !== null && staleMean(L[cell.dataset.l], row.dataset.kind));
   }
   for (const cell of all("#work thead th")) {
     const sort = cell.firstElementChild.dataset.sort;
@@ -145,7 +154,7 @@ function draw() {
   const lines = all("#programs tr[data-p]");
   for (const row of lines) {
     const p = Number(row.dataset.p);
-    row.hidden = !within.has(p);
+    row.hidden = !shown.has(p);
     row.classList.toggle("on", pinned === p);
     const own = median(p, L[state.against]);
     say(row.querySelector(".abs"), own === null ? "" : `${base} ${written(own)}`);
@@ -159,6 +168,7 @@ function draw() {
         say(cell, figures(r) + (r !== null && gone(p, l) ? "†" : ""));
         cell.className = r === null ? "none" : near ? "close" : shade(r);
         cell.classList.toggle("long", cell.textContent.length > 5);
+        cell.classList.toggle("old", r !== null && stale(p, l));
       }
     }
   }

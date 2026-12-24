@@ -10,10 +10,10 @@ fn random(mut seed: u64) -> u64 {
     z ^ (z >> 31)
 }
 
-struct Node { next: [u64; 8], fallback: u64, outputs: u64, visits: u64 }
+struct Node { next: [u32; 8], fallback: u64, outputs: u64, visits: u64 }
 
 fn empty() -> Node {
-    Node { next: [0u64; 8], fallback: 0, outputs: 0, visits: 0 }
+    Node { next: [0u32; 8], fallback: 0, outputs: 0, visits: 0 }
 }
 
 @overflow(wrap)
@@ -33,9 +33,9 @@ pub fn main() -> u8 {
                 if nodes[node].next[letter] == 0 {
                     let child = nodes.len()
                     nodes.push(empty())
-                    nodes[node].next[letter] = child
+                    nodes[node].next[letter] = child.to_u32()
                 }
-                node = nodes[node].next[letter]
+                node = nodes[node].next[letter].to_u64()
             }
             ends.push(node)
             nodes[node].outputs += 1
@@ -44,7 +44,7 @@ pub fn main() -> u8 {
         // A node's fallback transitions are ready before we reach its children.
         let queue: Vec<u64> = []
         for child in nodes[0].next {
-            if child != 0 { queue.push(child) }
+            if child != 0 { queue.push(child.to_u64()) }
         }
         let head = 0u64
         while head < queue.len() {
@@ -54,11 +54,11 @@ pub fn main() -> u8 {
             nodes[node].outputs += nodes[fallback].outputs
             for c in 0u64..8 {
                 let target = nodes[fallback].next[c]
-                let child = nodes[node].next[c]
+                let child = nodes[node].next[c].to_u64()
                 if child == 0 {
                     nodes[node].next[c] = target
                 } else {
-                    nodes[child].fallback = target
+                    nodes[child].fallback = target.to_u64()
                     queue.push(child)
                 }
             }
@@ -72,7 +72,7 @@ pub fn main() -> u8 {
         let matches = 0u64
         let state = 0u64
         for c in text {
-            state = nodes[state].next[c.to_u64()]
+            state = nodes[state].next[c.to_u64()].to_u64()
             matches += nodes[state].outputs
             nodes[state].visits += 1
         }

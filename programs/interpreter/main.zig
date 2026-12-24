@@ -15,26 +15,26 @@ const Expr = union(enum) {
 
 const ParseError = error{ UnexpectedEnd, UnexpectedToken, UnknownName, WrongOperands, OutOfMemory };
 
-// The tree lives in an arena, freed all at once when the program is done.
+// The tree is used until the program ends, so none of it is freed before.
 const Parser = struct {
-    arena: Allocator,
+    gpa: Allocator,
     tokens: []const []const u8,
     at: usize = 0,
     functions: std.ArrayList([]const u8) = .empty,
 
-    fn tokenize(arena: Allocator, source: []const u8) ![]const []const u8 {
+    fn tokenize(gpa: Allocator, source: []const u8) ![]const []const u8 {
         var tokens: std.ArrayList([]const u8) = .empty;
         var start: ?usize = null;
         for (source, 0..) |c, i| {
             if (c == '(' or c == ')' or std.ascii.isWhitespace(c)) {
-                if (start) |s| try tokens.append(arena, source[s..i]);
+                if (start) |s| try tokens.append(gpa, source[s..i]);
                 start = null;
-                if (!std.ascii.isWhitespace(c)) try tokens.append(arena, source[i .. i + 1]);
+                if (!std.ascii.isWhitespace(c)) try tokens.append(gpa, source[i .. i + 1]);
             } else if (start == null) {
                 start = i;
             }
         }
-        if (start) |s| try tokens.append(arena, source[s..]);
+        if (start) |s| try tokens.append(gpa, source[s..]);
         return tokens.items;
     }
 
@@ -55,20 +55,20 @@ const Parser = struct {
     // The bodies of every function defined, in order.
     fn program(parser: *Parser) ParseError![]const Expr {
         var bodies: std.ArrayList(Expr) = .empty;
-        while (parser.peek() != null) try bodies.append(parser.arena, try parser.definition());
+        while (parser.peek() != null) try bodies.append(parser.gpa, try parser.definition());
         return bodies.items;
     }
 
     fn definition(parser: *Parser) ParseError!Expr {
         try parser.expect("(");
         try parser.expect("def");
-        try parser.functions.append(parser.arena, try parser.next());
+        try parser.functions.append(parser.gpa, try parser.next());
         try parser.expect("(");
         var parameters: std.ArrayList([]const u8) = .empty;
         while (true) {
             const token = try parser.next();
             if (std.mem.eql(u8, token, ")")) break;
-            try parameters.append(parser.arena, token);
+            try parameters.append(parser.gpa, token);
         }
         const body = try parser.expr(parameters.items);
         try parser.expect(")");
@@ -88,7 +88,7 @@ const Parser = struct {
         var parts: std.ArrayList(Expr) = .empty;
         while (parser.peek()) |next_token| {
             if (std.mem.eql(u8, next_token, ")")) break;
-            try parts.append(parser.arena, try parser.expr(parameters));
+            try parts.append(parser.gpa, try parser.expr(parameters));
         }
         try parser.expect(")");
         if (std.mem.eql(u8, head, "if")) return .{ .@"if" = try operands(3, parts.items) };
@@ -147,15 +147,14 @@ fn evaluate(gpa: Allocator, expr: Expr, arguments: []const u64, bodies: []const 
 }
 
 pub fn main(init: std.process.Init) !void {
-    const arena = init.arena.allocator();
     var args = init.minimal.args.iterate();
     _ = args.skip();
     const n = try std.fmt.parseInt(u64, args.next() orelse return error.Usage, 10);
 
     var in_buffer: [4096]u8 = undefined;
     var stdin = std.Io.File.stdin().reader(init.io, &in_buffer);
-    const source = try stdin.interface.allocRemaining(arena, .unlimited);
-    var parser: Parser = .{ .arena = arena, .tokens = try Parser.tokenize(arena, source) };
+    const source = try stdin.interface.allocRemaining(init.gpa, .unlimited);
+    var parser: Parser = .{ .gpa = init.gpa, .tokens = try Parser.tokenize(init.gpa, source) };
     const bodies = try parser.program();
     if (bodies.len == 0) return error.NoFunctions;
 

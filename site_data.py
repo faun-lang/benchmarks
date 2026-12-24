@@ -18,6 +18,7 @@ from pathlib import Path
 from bench import (
     BASELINE,
     COUNT,
+    DRIFT,
     LANGUAGES,
     MARK,
     ORIGINS,
@@ -40,6 +41,7 @@ from bench import (
     mean_range,
     programs_mean,
     published,
+    too_small,
     written_in,
 )
 from highlight import highlighted
@@ -55,7 +57,7 @@ MEASURES = {
     "memory": (
         "Memory",
         "Memory",
-        "Peak memory while running",
+        "Peak memory while running. The mean is of programs that hold enough to tell",
         SIZE,
         "run.rss_bytes",
     ),
@@ -69,7 +71,7 @@ MEASURES = {
     "binary": (
         "Binary size",
         "Binary",
-        "The program file, stripped of symbols",
+        "The program file, stripped of symbols and without shared libraries",
         SIZE,
         "binary_bytes",
     ),
@@ -128,9 +130,19 @@ def spanned(entry, measure):
     return [statistics.median(found), found[0], found[-1]] if found else None
 
 
-def overlap(one, other):
-    """Whether two spans, as `spanned` gives them, are too close to call."""
-    return one[1] <= other[2] and other[1] <= one[2]
+def close(measure, one, other):
+    """Whether two spans of a measure, as `spanned` gives them, are too close
+    to call: they overlap or, of times, their medians are no further apart
+    than the machine may drift between one day's samples and another's."""
+    if one[1] <= other[2] and other[1] <= one[2]:
+        return True
+    low, high = sorted((one[0], other[0]))
+    return drifts(measure) and high < (1 + DRIFT) * low
+
+
+def drifts(measure):
+    """Whether a measure is a time, which the machine's state sways."""
+    return MEASURES[measure][3] is TIME
 
 
 # The page's script writes figures again as the view changes, in the same way
@@ -259,12 +271,25 @@ def fastest_first(entries):
     return sorted(LANGUAGES, key=lambda language: means.get(language) or math.inf)
 
 
+# The programs by who chose them, beside the kinds of work, and whether they
+# are of an origin with an upstream.
+OWNERS = [
+    ("own", "Written here", "Programs this repo's author chose.", False),
+    ("adapted", "From elsewhere", "Programs that follow another suite's.", True),
+]
+
+
 def view(entries, languages):
     """The main view as it is first drawn, run time against the baseline over
     every program, and the figures its script draws every other view from."""
     programs = sorted(PROGRAMS, key=lambda program: title_of(program).lower())
     ratios = {name: ratios_of(name, entries) for name in MEASURES}
     counted = {name: kept(found, entries) for name, found in ratios.items()}
+    small = {program for program, found in entries.items() if too_small(found)}
+    counted["memory"] = {
+        language: {p: ratio for p, ratio in found.items() if p not in small}
+        for language, found in counted["memory"].items()
+    }
     gone = {program: left_out(found) for program, found in entries.items()}
     old = {
         program: {language for language, entry in found.items() if edited(entry)}
@@ -277,6 +302,13 @@ def view(entries, languages):
         {"id": pattern, **config, "programs": having(pattern)}
         for pattern, config in PATTERNS.items()
     ]
+    for kind, name, description, upstream in OWNERS:
+        found = [
+            p for p in programs if ("upstream" in ORIGINS[origin_of(p)]) == upstream
+        ]
+        kinds.append(
+            {"id": kind, "name": name, "description": description, "programs": found}
+        )
 
     def among(measure, language, programs):
         found = counted[measure].get(language, {})
@@ -284,6 +316,13 @@ def view(entries, languages):
 
     def mean(measure, language, programs):
         return programs_mean(among(measure, language, programs))
+
+    def look(measure, language, programs):
+        """How a mean is shown: shaded, and marked where a program in it has
+        been edited since it was measured."""
+        found = among(measure, language, programs)
+        marked = any({language, BASELINE} & old[program] for program in found)
+        return f"{shade(programs_mean(found))}{' old' if marked else ''}".strip()
 
     scale = Scale(
         [r for found in ratios["time"].values() for r in found.values()],
@@ -299,9 +338,11 @@ def view(entries, languages):
             "id": language,
             "name": names[language],
             "means": [
-                {"id": name, "text": multiple(found), "class": shade(found)}
+                {"id": name, "text": multiple(found), "class": found_look}
                 for name in MEASURES
-                for found in [mean(name, language, programs)]
+                for found, found_look in [
+                    (mean(name, language, programs), look(name, language, programs))
+                ]
             ],
             "dots": [
                 {
@@ -323,24 +364,27 @@ def view(entries, languages):
         base = spanned(entries[program].get(BASELINE), "time")
         ratio = ratios["time"].get(language, {}).get(program)
         if language == BASELINE:
-            text, look = written(base[0], TIME) if base else "–", "base"
+            text, shown = written(base[0], TIME) if base else "–", "base"
         elif ratio is None:
-            text, look = "–", "none"
+            text, shown = "–", "none"
         else:
             text = multiple(ratio) + (MARK if language in gone[program] else "")
-            look = "close" if overlap(found, base) else shade(ratio)
+            shown = "close" if close("time", found, base) else shade(ratio)
         if language != BASELINE and len(text) > 5:
-            look = f"{look} long".strip()
-        return {"language": language, "text": text, "class": look}
+            shown = f"{shown} long".strip()
+        if language != BASELINE and {language, BASELINE} & old[program]:
+            shown = f"{shown} old".strip()
+        return {"language": language, "text": text, "class": shown}
 
     data = {
         "baseline": BASELINE,
         "shades": SHADES,
         "end": END,
         "outliers": OUTLIERS,
+        "drift": DRIFT,
         "languages": [{"id": name, "name": names[name]} for name in languages],
         "measures": [
-            {"id": name, "name": label, "units": units}
+            {"id": name, "name": label, "units": units, "drifts": drifts(name)}
             for name, (label, _, _, units, _) in MEASURES.items()
         ],
         "kinds": [
@@ -350,7 +394,10 @@ def view(entries, languages):
             {
                 "title": title_of(program),
                 "url": f"programs/{program}/",
-                "patterns": PROGRAMS[program]["patterns"],
+                "kinds": [
+                    kind["id"] for kind in kinds[1:] if program in kind["programs"]
+                ],
+                "small": program in small,
                 "gone": [languages.index(language) for language in gone[program]],
                 "old": [languages.index(language) for language in old[program]],
             }
@@ -392,7 +439,9 @@ def view(entries, languages):
                         "text": multiple(
                             ratio := mean("time", language, kind["programs"])
                         ),
-                        "class": "base" if language == BASELINE else shade(ratio),
+                        "class": "base"
+                        if language == BASELINE
+                        else look("time", language, kind["programs"]),
                     }
                     for language in languages
                 ],
@@ -437,13 +486,13 @@ def program_rows(entries):
                 cells.append({"text": "–", "times": "", "class": "none"})
                 continue
             ratio = got[0] / own[0] if own and own[0] else None
-            close = language != BASELINE and own and overlap(got, own)
+            near = language != BASELINE and own and close(name, got, own)
             mark = MARK if name == "time" and language in gone else ""
             cells.append(
                 {
                     "text": written(got[0], units),
                     "times": "" if ratio is None else multiple(ratio) + mark,
-                    "class": "close" if close else shade(ratio),
+                    "class": "close" if near else shade(ratio),
                 }
             )
         rows.append(
@@ -573,6 +622,11 @@ def hardware(results):
         if machine.get(level)
     ]
     cores = machine.get("cores")
+    huge = {
+        "always": "given to every program",
+        "madvise": "given to programs that ask",
+        "never": "off",
+    }
     facts = [
         ("Measured", measured_dates(results)),
         ("CPU", machine["cpu"]),
@@ -582,6 +636,7 @@ def hardware(results):
         ("System", machine.get("system")),
         ("Kernel", f"Linux {machine['kernel']}, {results.get('arch', 'x86_64')}"),
         ("Clock", machine.get("governor") and f"{machine['governor']} governor{boost}"),
+        ("Huge pages", huge.get(results.get("huge_pages"))),
     ]
     return [{"name": name, "fact": fact} for name, fact in facts if fact]
 
@@ -599,6 +654,7 @@ def data(results):
         "preview": not results["guarded"] or results["sizes"] != "full",
         "measured": measured_dates(results),
         "machine": results["machine"]["cpu"],
+        "author": [spec["name"] for spec in LANGUAGES.values() if spec.get("author")],
         "hardware": hardware(results),
         "compilers": [
             {

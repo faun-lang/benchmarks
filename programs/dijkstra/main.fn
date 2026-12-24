@@ -4,7 +4,7 @@ degree = 6
 
 unreached = U64.zero.not()
 
-Edge = {to: Nat, weight: U64}
+Edge = {to: U32, weight: U32}
 
 Entry = {distance: U64, node: Nat}
 
@@ -25,7 +25,7 @@ graph(n) -> (
       (next, number % n)
     )
     (seed, number) = random(seed)
-    (seed, {to, weight: U64.wrap(number % 1000 + 1)})
+    (seed, {to: U32.wrap(to), weight: U32.wrap(number % 1000 + 1)})
   ))
   edges
 )
@@ -75,9 +75,10 @@ settle(edges, distances, heap) -> pop(heap) is (
       (distances, rest),
       |(best, waiting), k| (
         edge = edges.get(nearest.node * degree + k).ok_or({to: 0, weight: 0})
-        distance = nearest.distance + edge.weight
-        if distance < best.get(edge.to).ok_or(0) then
-          (best.set(edge.to, distance), push(waiting, {distance, node: edge.to}))
+        to = edge.to.to_nat()
+        distance = nearest.distance + U64.wrap(edge.weight)
+        if distance < best.get(to).ok_or(0) then
+          (best.set(to, distance), push(waiting, {distance, node: to}))
         else (best, waiting)
       ),
     )

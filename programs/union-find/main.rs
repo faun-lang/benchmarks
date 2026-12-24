@@ -2,8 +2,8 @@
 
 struct Edge {
     weight: u64,
-    from: usize,
-    to: usize,
+    from: u32,
+    to: u32,
 }
 
 fn next_random(state: &mut u64) -> u64 {
@@ -15,31 +15,31 @@ fn next_random(state: &mut u64) -> u64 {
 }
 
 /// Path halving: each node passed points to its grandparent.
-fn find(parent: &mut [usize], mut x: usize) -> usize {
-    while parent[x] != x {
-        parent[x] = parent[parent[x]];
-        x = parent[x];
+fn find(parent: &mut [u32], mut x: u32) -> u32 {
+    while parent[x as usize] != x {
+        parent[x as usize] = parent[parent[x as usize] as usize];
+        x = parent[x as usize];
     }
     x
 }
 
 fn main() {
-    let n: usize = std::env::args()
+    let n: u32 = std::env::args()
         .nth(1)
         .and_then(|arg| arg.parse().ok())
         .unwrap_or(1000);
     let mut state = 0;
     let mut edges: Vec<Edge> = (0..4 * n)
         .map(|_| Edge {
-            from: (next_random(&mut state) % n as u64) as usize,
-            to: (next_random(&mut state) % n as u64) as usize,
+            from: (next_random(&mut state) % n as u64) as u32,
+            to: (next_random(&mut state) % n as u64) as u32,
             weight: next_random(&mut state) % 1_000_000,
         })
         .collect();
     edges.sort_unstable_by_key(|edge| edge.weight);
 
-    let mut parent: Vec<usize> = (0..n).collect();
-    let mut size = vec![1; n];
+    let mut parent: Vec<u32> = (0..n).collect();
+    let mut size = vec![1u32; n as usize];
     let mut total = 0;
     let mut joined = 0;
     for edge in &edges {
@@ -48,11 +48,11 @@ fn main() {
         if a == b {
             continue;
         }
-        if size[a] < size[b] {
+        if size[a as usize] < size[b as usize] {
             std::mem::swap(&mut a, &mut b);
         }
-        parent[b] = a;
-        size[a] += size[b];
+        parent[b as usize] = a;
+        size[a as usize] += size[b as usize];
         total += edge.weight;
         joined += 1;
     }

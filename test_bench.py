@@ -50,6 +50,7 @@ from highlight import highlighted
 from quiet import (
     busy_seconds,
     disturbed,
+    huge_pages,
     huge_pages_refused,
     judged,
     machine_seconds,
@@ -420,6 +421,11 @@ class Means(unittest.TestCase):
         # One language alone is ahead of none.
         self.assertEqual(left_out({"faun": entry(1)}), set())
 
+    def test_a_program_the_baseline_holds_little_in_is_too_small_for_memory(self):
+        self.assertTrue(bench.too_small({"c": entry(1, rss=9e6), "go": entry(1)}))
+        self.assertFalse(bench.too_small({"c": entry(1, rss=1e7)}))
+        self.assertTrue(bench.too_small({"go": entry(1, rss=1e9)}))
+
 
 def everything(entry):
     return True
@@ -641,6 +647,45 @@ class Site(unittest.TestCase):
         self.assertEqual(cells["programs/deriv.md"][2]["text"], "4.00")
         self.assertEqual(cells["programs/shapes.md"][0]["text"], "–")
 
+    def test_times_nearer_than_the_machine_drifts_are_too_close_to_call(self):
+        def near(measure, one, other):
+            return site_data.close(measure, one, other)
+
+        self.assertTrue(near("time", [102, 102, 102], [100, 100, 100]))
+        self.assertFalse(near("time", [104, 104, 104], [100, 100, 100]))
+        self.assertTrue(near("time", [110, 100, 120], [100, 99, 100]))
+        # A file's size does not drift.
+        self.assertFalse(near("binary", [102, 102, 102], [100, 100, 100]))
+
+    def test_a_mean_of_memory_leaves_out_what_holds_too_little(self):
+        entries = {program: {} for program in PROGRAMS}
+        entries["blur"] = {"c": entry(1, rss=2e6), "go": entry(1, rss=1e6)}
+        entries["deriv"] = {"c": entry(1, rss=2e7), "go": entry(1, rss=4e7)}
+        with unittest.mock.patch.object(site_data, "edited", lambda _: False):
+            shown = site_data.view(entries, ["c", "go"])
+        means = {mean["id"]: mean["text"] for mean in shown["languages"][1]["means"]}
+        self.assertEqual(means["memory"], "2.00")
+
+    def test_an_edited_program_marks_its_cells_and_the_means_that_have_it(self):
+        entries = {program: {} for program in PROGRAMS}
+        entries["blur"] = {"c": entry(100), "go": entry(400) | {"stale": True}}
+        entries["deriv"] = {"c": entry(100), "go": entry(400)}
+        with unittest.mock.patch.object(
+            site_data, "edited", lambda entry: "stale" in entry
+        ):
+            shown = site_data.view(entries, ["c", "go"])
+        self.assertEqual(shown["languages"][0]["means"][0]["class"], "")
+        self.assertEqual(shown["languages"][1]["means"][0]["class"], "w3 old")
+        cells = {row["page"]: row["cells"][1] for row in shown["programs"]}
+        self.assertEqual(cells["programs/blur.md"]["class"], "w3 old")
+        self.assertEqual(cells["programs/deriv.md"]["class"], "w3")
+
+    def test_every_program_is_the_repos_own_or_from_elsewhere(self):
+        shown = site_data.view({program: {} for program in PROGRAMS}, [])
+        count = {kind["id"]: kind["count"] for kind in shown["kinds"]}
+        self.assertEqual(count["own"], len(ORIGINS["everyday"]["programs"]))
+        self.assertEqual(count["own"] + count["adapted"], count["all"])
+
     def test_the_scale_squeezes_the_few_far_from_the_baseline_into_its_ends(self):
         near = [0.4, 0.6, *([1.0] * 60), 1.5, 2.8]
         scale = site_data.Scale([*near, 0.001, 9, 20], [*near, 9, 20])
@@ -693,6 +738,18 @@ class WarmUp(unittest.TestCase):
             )
         self.assertEqual(done, ["take", "wait", "warm", "take"])
 
+    def test_a_disturbed_sample_is_handed_over_as_it_is_dropped(self):
+        import quiet
+
+        guard = quiet.Guard(3600)
+        guard.wait = lambda cpu=None: None
+        taken, gone = iter([{"cpu_ns": 1}, {"cpu_ns": 2}]), []
+        with unittest.mock.patch.object(quiet, "Activity") as activity:
+            activity.return_value.others.side_effect = [(3, 0, True), (0, 0, False)]
+            kept = guard.sample(lambda: next(taken), drop=gone.append)
+        self.assertEqual(kept["cpu_ns"], 2)
+        self.assertEqual(gone, [{"cpu_ns": 1, "others": 3}])
+
 
 class HugePages(unittest.TestCase):
     def sampled(self, counts):
@@ -718,6 +775,10 @@ class HugePages(unittest.TestCase):
         vmstat = "thp_fault_alloc 9\nthp_fault_fallback 4\nthp_fault_fallback_charge 1"
         self.assertEqual(huge_pages_refused(vmstat), 4)
         self.assertEqual(huge_pages_refused("nr_free_pages 1"), 0)
+
+    def test_the_kernels_setting_is_the_one_in_brackets(self):
+        self.assertEqual(huge_pages("always [madvise] never\n"), "madvise")
+        self.assertIsNone(huge_pages(""))
 
     def test_a_sample_refused_a_huge_page_is_taken_again(self):
         self.assertEqual(self.sampled([5, 5]), 1)
@@ -754,6 +815,11 @@ class Clock(unittest.TestCase):
         self.assertTrue(bench.enough(taken))
         self.assertEqual(bench.chosen(taken), [fast] * 5)
         self.assertTrue(bench.enough([at(5.2), at(5.3)] * 3))
+
+    def test_what_is_not_chosen_is_dropped(self):
+        slow, fast = [at(4.3) for _ in range(4)], [at(5.3) for _ in range(6)]
+        self.assertEqual(bench.dropped([*slow, *fast]), [*slow, fast[5]])
+        self.assertEqual(bench.dropped(fast[:5]), [])
 
     def test_a_program_whose_clock_never_settles_ends(self):
         taken = [at(3 + trial / 4) for trial in range(15)]
@@ -803,7 +869,9 @@ class Drift(unittest.TestCase):
 
     def test_a_machine_that_has_changed_stops_the_run(self):
         kept = {("blur", "c"): [at(5)] * 5}
-        bench.hold_to(kept, lambda program, language: [at(5, 0.203)] * 5)
+        [found] = bench.hold_to(kept, lambda program, language: [at(5, 0.203)] * 5)
+        self.assertEqual((found["program"], found["language"]), ("blur", "c"))
+        self.assertAlmostEqual(found["ratio"], 1.015)
         for wall in (0.19, 0.21):
             with self.assertRaisesRegex(SystemExit, "--afresh"):
                 bench.hold_to(kept, lambda program, language: [at(5, wall)] * 5)
