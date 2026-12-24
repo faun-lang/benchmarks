@@ -412,12 +412,20 @@ class Means(unittest.TestCase):
         self.assertAlmostEqual(high, 4 ** (1 / 3**0.5))
         self.assertIsNone(bench.mean_range({"shapes": 2}))
 
-    def test_a_program_a_language_runs_a_hundred_times_faster_is_left_out(self):
-        self.assertEqual(left_out({"c": entry(100), "go": entry(1)}), {"go"})
-        self.assertEqual(left_out({"c": entry(100), "go": entry(1.01)}), set())
+    def test_a_program_a_language_runs_twenty_times_faster_is_left_out(self):
+        found = {"c": entry(20), "go": entry(21), "faun": entry(1)}
+        self.assertEqual(left_out(found), {"faun"})
+        self.assertEqual(left_out(found | {"faun": entry(1.01)}), set())
         # Every other language, not the slowest: ahead of one is not enough.
-        found = {"c": entry(100), "go": entry(50), "faun": entry(0.9)}
+        found = {"c": entry(100), "go": entry(10), "faun": entry(0.9)}
         self.assertEqual(left_out(found), set())
+
+    def test_a_program_a_language_runs_twenty_times_slower_is_left_out(self):
+        found = {"c": entry(1), "go": entry(0.9), "faun": entry(20)}
+        self.assertEqual(left_out(found), {"faun"})
+        self.assertEqual(left_out(found | {"faun": entry(19.9)}), set())
+        # Behind one language is not enough either.
+        self.assertEqual(left_out(found | {"go": entry(2)}), set())
         # One language alone is ahead of none.
         self.assertEqual(left_out({"faun": entry(1)}), set())
 
