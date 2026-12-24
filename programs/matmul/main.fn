@@ -17,7 +17,7 @@ multiply : (Matrix, Matrix) -> Matrix
 multiply(a, b) -> (
   zero = List.repeat(0.0, b.size())
   a.map(|row|
-    row.zip(b).fold(zero, |sum, (x, other)| sum.zip(other).map(|(s, y)| s + x * y))
+    row.zip(b).fold(zero, |sum, (x, other)| sum.map2(other, |s, y| s + x * y))
   )
 )
 

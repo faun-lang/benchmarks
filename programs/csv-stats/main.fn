@@ -19,6 +19,6 @@ main!(host) -> (
   rows = lines.map(.split(",").drop(2))
   List.range(names.size()).try_map(|at| column(rows, at)) is Ok(columns)
     else return host.exit!(1)
-  host.print_lines!(names.zip(columns).map(|(name, values)| describe(name, values)))
+  host.print_lines!(names.map2(columns, describe))
   host.exit!(0)
 )

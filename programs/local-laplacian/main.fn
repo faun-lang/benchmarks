@@ -84,8 +84,7 @@ laplacian : List(Image) -> List(Image)
 laplacian(pyramid) -> (
   top = pyramid.last().ok_or(Image({pixels: [], width: 1}))
   pyramid
-    .zip(pyramid.drop(1))
-    .map(|(fine, coarse)|
+    .map2(pyramid.drop(1), |fine, coarse|
       Image({
         width: fine.width,
         pixels: fine.pixels.map2(upsample(coarse, fine.width).pixels, |a, b| a - b),
