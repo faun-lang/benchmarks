@@ -5,8 +5,10 @@
   inputs.zola.url = "github:nixos/nixpkgs/nixos-26.05";
   # The compilers that nixpkgs lacks come from their own repositories.
   # `nix flake update INPUT` moves one to its newest.
-  # Faun's compiler is built with the nixpkgs Faun pins, as its repo builds it.
-  inputs.faun.url = "github:faun-lang/faun";
+  inputs.faun = {
+    url = "github:faun-lang/faun";
+    flake = false;
+  };
   inputs.tree-sitter-faun = {
     url = "github:faun-lang/tree-sitter-faun";
     inputs.nixpkgs.follows = "nixpkgs";
@@ -30,8 +32,17 @@
       # x86-64.
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
-      # A compiler's tests are its own repo's to run.
-      faunCompiler = faun.packages.${system}.default.overrideAttrs { doCheck = false; };
+      faunCompiler = pkgs.rustPlatform.buildRustPackage {
+        pname = "faun";
+        version = faun.shortRev or "unknown";
+        src = faun;
+        cargoLock.lockFile = "${faun}/Cargo.lock";
+        # zstd-sys links the system's zstd, which it finds by pkg-config.
+        nativeBuildInputs = [ pkgs.pkg-config ];
+        buildInputs = [ pkgs.zstd ];
+        # A compiler's tests are its own repo's to run.
+        doCheck = false;
+      };
       # Blood seals its standard library against the exact compiler bytes.
       # Patch the executable first, then build the store without further fixups.
       bloodCompiler = pkgs.stdenv.mkDerivation rec {
