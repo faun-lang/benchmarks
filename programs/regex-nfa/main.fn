@@ -5,6 +5,7 @@ Inst : [Range(U8, U8), Split(Nat, Nat), Jump(Nat), Match]
 # .*(err|warn)[0-9]+:[a-z]+(dx|vk)[0-9a-f]+
 program : List(Inst)
 program = [
+  # fmt: off
   Split(1, 3), Range(0, 255), Jump(0),
   Split(4, 8), Range('e', 'e'), Range('r', 'r'), Range('r', 'r'), Jump(12),
   Range('w', 'w'), Range('a', 'a'), Range('r', 'r'), Range('n', 'n'),
@@ -14,6 +15,7 @@ program = [
   Split(18, 21), Range('d', 'd'), Range('x', 'x'), Jump(23), Range('v', 'v'), Range('k', 'k'),
   Split(24, 26), Range('0', '9'), Jump(27), Range('a', 'f'), Split(23, 28),
   Match,
+  # fmt: on
 ]
 
 entries : List(List(U8))
