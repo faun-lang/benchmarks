@@ -5,7 +5,7 @@ Totals = {pages: Nat, dead: Nat, redirects: Nat, longest: Nat}
 add : (Map(Str, Str), Str) -> Map(Str, Str)
 add(site, line) -> line.split_once(" ") is (
   Ok({before, after}) then site.insert(before, after)
-  Error(NotFound) then site
+  Error(Missing) then site
 )
 
 # How many redirects lead on from `target`, after `followed`, and whether
