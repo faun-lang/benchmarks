@@ -39,11 +39,8 @@ Expr : [Num(Int), X, Add(Expr, Expr), Mul(Expr, Expr), Pow(Expr, Expr), Ln(Expr)
   derivative(Ln(f)) -> mul(f.derivative(), pow(f, Num(-1)))
 
   leaves : Expr -> Nat
-  leaves(Num(_)) -> 1
-  leaves(X) -> 1
-  leaves(Add(f, g)) -> f.leaves() + g.leaves()
-  leaves(Mul(f, g)) -> f.leaves() + g.leaves()
-  leaves(Pow(f, g)) -> f.leaves() + g.leaves()
+  leaves(Num(_) | X) -> 1
+  leaves(Add(f, g) | Mul(f, g) | Pow(f, g)) -> f.leaves() + g.leaves()
   leaves(Ln(f)) -> f.leaves()
 )
 

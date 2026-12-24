@@ -34,8 +34,7 @@ Tree : [Leaf, Node(Color, Tree, U32, Bool, Tree)].(
 
   count : Tree -> Nat
   count(Leaf) -> 0
-  count(Node(_, left, _, value, right)) ->
-    (if value then 1 else 0) + left.count() + right.count()
+  count(Node(_, left, _, value, right)) -> value.to_nat() + left.count() + right.count()
 
   height : Tree -> Nat
   height(Leaf) -> 0

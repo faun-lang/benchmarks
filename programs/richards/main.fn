@@ -70,7 +70,7 @@ idle(system, control, 1) -> hold(kept(system, Idler(control, 0)))
 idle(system, control, count)
   if control % 2 == 0 then
     release(kept(system, Idler(control / 2, count - 1)), device_a)
-  else release(kept(system, Idler((control / 2).xor(53256), count - 1)), device_b)
+  else release(kept(system, Idler((control / 2) ^ 53256, count - 1)), device_b)
 
 # Fills a work packet with the next four letters and sends it to the other handler.
 work : (System, Result(Packet, [Empty]), Nat, Nat) -> (System, Next)
@@ -81,9 +81,7 @@ work(system, Ok(packet), destination, letter) -> (
     last = last % 26 + 1
     (last, 'A'.to_nat() + last - 1)
   ))
-  send(kept(system, Worker(other, letter)), {
-    task: other, datum: 0, data, *packet
-  })
+  send(kept(system, Worker(other, letter)), {task: other, datum: 0, data, *packet})
 )
 
 # Gives a device packet the next letter of the first work packet and sends it

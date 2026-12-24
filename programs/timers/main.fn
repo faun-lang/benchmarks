@@ -38,7 +38,7 @@ step({timers, now, checksum}, j) -> timers.queue.first() is (
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
-  empty = {queue: SortedMap.empty, due: List.repeat(U64.zero, tasks)}
+  empty = {queue: SortedMap.empty, due: List.repeat(0, tasks)}
   timers = List.range(tasks).fold(empty, |timers, task|
     set(timers, task, mix(U64.wrap(task)) % 1000000)
   )

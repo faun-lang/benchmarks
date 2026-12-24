@@ -3,7 +3,7 @@
 # The readings in one column of the rows, leaving out an empty one.
 column : (List(List(Str)), Nat) -> Result(List(F64), [Malformed])
 column(rows, at) ->
-  rows.map(.get(at).ok_or("")).keep_if(|field| field != "").try_map(F64.from_str)
+  rows.map(.get(at).ok_or("")).drop_if(.is_empty()).try_map(F64.from_str)
 
 describe : (Str, List(F64)) -> Str
 describe(name, values) -> (

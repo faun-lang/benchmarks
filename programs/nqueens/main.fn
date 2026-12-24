@@ -22,9 +22,7 @@ extended(placements, size) -> placements.flat_map(|placement|
 
 main!(host) -> (
   size = host.args!().get(1).try_map(Nat.from_utf8).ok_or(8)
-  placements = List.range(size).fold([Empty], |placements, _|
-    extended(placements, U32.wrap(size))
-  )
+  placements = size.times([Empty], |placements| extended(placements, U32.wrap(size)))
   host.println!("${placements.size()}")
   host.exit!(0)
 )

@@ -77,7 +77,7 @@ line(r) -> (
 main!(host) -> (
   lines = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   (_, matched, sum) = List.range(lines).fold(
-    (U64.wrap(0), 0, 0),
+    (0, 0, 0),
     |(state, matched, sum), n| (
       (state, r) = next_random(state)
       if matches(line(r)) then (state, matched + 1, sum + n) else (state, matched, sum)

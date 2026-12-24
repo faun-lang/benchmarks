@@ -70,7 +70,7 @@ query(a, x, k, q, hits) if k <= 3 then (
   scan(a, first, (first + (2 << k) - 1).min(a.size()), q, hits)
 )
 query(a, x, k, q, hits) -> (
-  half = U64.wrap(1) << (k - 1)
+  half = 1 << (k - 1)
   hits =
     if (x - half).to_nat() >= a.size() | at(a, (x - half).to_nat()).max > q.start then
       query(a, x - half, k - 1, q, hits)
@@ -98,11 +98,11 @@ coverage(q, [first, *rest]) -> (
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000000)
-  (after, intervals) = List.range(n).map_with_state(U64.wrap(11), |state, _| draw(state))
+  (after, intervals) = List.range(n).map_with_state(11, |state, _| draw(state))
   (_, queries) = List.range(n).map_with_state(after, |state, _| draw(state))
   (index, root) = build(intervals)
   (overlaps, covered) = queries.fold((0, 0), |(overlaps, covered), q| (
-    hits = query(index, (U64.wrap(1) << root) - 1, root, q, [])
+    hits = query(index, (1 << root) - 1, root, q, [])
     (overlaps + hits.size(), covered + coverage(q, hits))
   ))
   host.println!("${overlaps} ${covered}")

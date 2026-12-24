@@ -14,7 +14,7 @@ next_random(state) -> (
 
 edges : Nat -> List(Edge)
 edges(n) -> (
-  (_, edges) = List.range(4 * n).map_with_state(U64.zero, |state, _| (
+  (_, edges) = List.range(4 * n).map_with_state(0, |state, _| (
     (state, from) = next_random(state)
     (state, to) = next_random(state)
     (state, weight) = next_random(state)
@@ -67,7 +67,7 @@ main!(host) -> (
       {
         parent: List.range(n).map(U32.wrap),
         size: List.repeat(1, n),
-        total: U64.zero,
+        total: 0,
         joined: 0,
       },
       join,

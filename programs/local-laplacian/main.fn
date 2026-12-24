@@ -126,10 +126,10 @@ main!(host) -> (
   gray = Image({
     width: n,
     pixels: List.range(n * n)
-      .running_fold(U64.wrap(42), |state, _| state + 0x9e3779b97f4a7c15)
+      .running_fold(42, |state, _| state + 0x9e3779b97f4a7c15)
       .with_index()
       .map(|(i, state)| (
-        noise = F64.round_of_nat((mix(state) >> 11).to_nat()) / 9007199254740992.0
+        noise = F64.round_of_u64(mix(state) >> 11) / 9007199254740992.0
         0.75 * (F64.round_of_nat(i % n + i / n) / F64.round_of_nat(2 * n))
           + 0.25 * noise
       )),

@@ -19,7 +19,7 @@ random(seed) -> (
 # random ones, each with a random weight.
 graph : Nat -> List(Edge)
 graph(n) -> (
-  (_, edges) = List.range(n * degree).map_with_state(U64.zero, |seed, i| (
+  (_, edges) = List.range(n * degree).map_with_state(0, |seed, i| (
     (seed, to) = if i % degree == 0 then (seed, (i / degree + 1) % n) else (
       (next, number) = random(seed)
       (next, number % n)
@@ -76,7 +76,7 @@ settle(edges, distances, heap) -> pop(heap) is (
       |(best, waiting), k| (
         edge = edges.get(nearest.node * degree + k).ok_or({to: 0, weight: 0})
         to = edge.to.to_nat()
-        distance = nearest.distance + U64.wrap(edge.weight)
+        distance = nearest.distance + U64.of_u32(edge.weight)
         if distance < best.get(to).ok_or(0) then
           (best.set(to, distance), push(waiting, {distance, node: to}))
         else (best, waiting)

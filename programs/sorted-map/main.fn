@@ -20,7 +20,7 @@ main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   size = U64.wrap(n)
   numbers = List.range(n).map(U64.wrap)
-  fresh = numbers.fold(SortedMap.empty, |map, i| map.insert(mix(i), i))
+  fresh = SortedMap.of_list(numbers.map(|i| (mix(i), i)))
   map = numbers.fold(fresh, |map, j|
     map.remove(mix(mix(3 * size + j) % size)).insert(mix(size + j), size + j)
   )
@@ -41,9 +41,7 @@ main!(host) -> (
   ))
   host.println!("in ranges ${in_ranges.count} ${in_ranges.sum}")
 
-  walked = List.range(10).fold(U64.zero, |sum, _|
-    map.fold(sum, |partial, _, value| partial * 31 + value)
-  )
+  walked = 10.times(0, |sum| map.fold(sum, |partial, _, value| partial * 31 + value))
   host.println!("walked ${map.size()} ${walked}")
   host.exit!(0)
 )

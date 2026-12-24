@@ -16,11 +16,11 @@ random(state) -> (
 # One to three edges out of each node, each to a random node of its block.
 graph : Nat -> List((U32, U32))
 graph(n) -> (
-  (_, edges) = List.range(n).fold((U64.zero, []), |(state, edges), x| (
+  (_, edges) = List.range(n).fold((0, []), |(state, edges), x| (
     start = x / block * block
     size = U64.wrap((n - start).min(block))
     (state, count) = random(state)
-    List.range((count % 3).to_nat() + 1).fold((state, edges), |(last, grown), _| (
+    ((count % 3).to_nat() + 1).times((state, edges), |(last, grown)| (
       (last, number) = random(last)
       (last, grown.append((U32.wrap(x), U32.wrap(start + (number % size).to_nat()))))
     ))
@@ -36,7 +36,7 @@ add(closure, (x, y)) ->
   else {
     path: closure.path.insert((x, y)),
     delta: closure.delta.append((x, y)),
-    checksum: closure.checksum + U64.wrap(x) * U64.wrap(y),
+    checksum: closure.checksum + U64.of_u32(x) * U64.of_u32(y),
   }
 
 # Joins each round's delta with the edges until a round finds nothing new.
@@ -54,7 +54,7 @@ main!(host) -> (
   edges = graph(n)
   edge = Map.grouped(edges, |(x, _)| x).map_values(.map(|(_, y)| y))
   (closure, rounds) = evaluate(
-    edge, edges.fold({path: Set.empty, delta: [], checksum: U64.zero}, add), 0
+    edge, edges.fold({path: Set.empty, delta: [], checksum: 0}, add), 0
   )
   host.println!("${closure.path.size()} ${rounds} ${closure.checksum}")
   host.exit!(0)

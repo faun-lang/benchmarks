@@ -15,18 +15,21 @@ next_random(state) -> (
   (state, z ^ (z >> 31))
 )
 
+# The six bits of `noise` from `shift` up.
+bits : (U64, Nat) -> Nat
+bits(noise, shift) -> ((noise >> shift) & 63).to_nat()
+
 # A frame's pixels, row after row, and the generator's state after them.
 frame : U64 -> (U64, List(Pixel))
 frame(seed) -> List.range(pixels).map_with_state(seed, |state, i| (
   (state, noise) = next_random(state)
-  bits = |shift| ((noise >> shift) & 63).to_nat()
   (x, y) = (i % size, i / size)
   (
     state,
     {
-      red: x * 192 / size + bits(0),
-      green: y * 192 / size + bits(8),
-      blue: (x + y) * 96 / size + bits(16),
+      red: x * 192 / size + bits(noise, 0),
+      green: y * 192 / size + bits(noise, 8),
+      blue: (x + y) * 96 / size + bits(noise, 16),
     },
   )
 ))
@@ -43,21 +46,21 @@ to_byte(value) -> U8.wrap(value.max(0.0).min(255.0).integer_part().ok_or(0))
 # The sums of the red, green and blue of the frame with its brightness equalised.
 equalise : List(Pixel) -> (U64, U64, U64)
 equalise(image) -> (
-  counts = image.fold(List.repeat(U64.zero, 256), |counts, p|
+  counts = image.fold(List.repeat(0, 256), |counts, p|
     counts.update(to_byte(luma(p)).to_nat(), |count| count + 1)
   )
-  cdf = counts.running_fold(U64.zero, |sum, count| sum + count)
+  cdf = counts.running_fold(0, |sum, count| sum + count)
   scale = 255.0 / F64.round_of_nat(pixels)
-  image.fold((U64.zero, U64.zero, U64.zero), |(red, green, blue), p| (
+  image.fold((0, 0, 0), |(red, green, blue), p| (
     y = luma(p)
     cr = (F64.round_of_nat(p.red) - y) * 0.713 + 128.0
     cb = (F64.round_of_nat(p.blue) - y) * 0.564 + 128.0
-    equalised = F64.round_of_nat(cdf.get(to_byte(y).to_nat()).ok_or(0).to_nat()) * scale
+    equalised = F64.round_of_u64(cdf.get(to_byte(y).to_nat()).ok_or(0)) * scale
     (
-      red + U64.wrap(to_byte(equalised + (cr - 128.0) * 1.4)),
+      red + U64.of_u8(to_byte(equalised + (cr - 128.0) * 1.4)),
       green
-        + U64.wrap(to_byte(equalised - 0.343 * (cb - 128.0) - 0.711 * (cr - 128.0))),
-      blue + U64.wrap(to_byte(equalised + 1.765 * (cb - 128.0))),
+        + U64.of_u8(to_byte(equalised - 0.343 * (cb - 128.0) - 0.711 * (cr - 128.0))),
+      blue + U64.of_u8(to_byte(equalised + 1.765 * (cb - 128.0))),
     )
   ))
 )
@@ -65,7 +68,7 @@ equalise(image) -> (
 main!(host) -> (
   frames = host.args!().get(1).try_map(Nat.from_utf8).ok_or(10)
   (_, (red, green, blue)) = frames.times(
-    (42, (U64.zero, U64.zero, U64.zero)),
+    (42, (0, 0, 0)),
     |(state, (red, green, blue))| (
       (state, image) = frame(state)
       (r, g, b) = equalise(image)

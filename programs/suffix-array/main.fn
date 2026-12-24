@@ -78,7 +78,7 @@ double(sa, rank, k) -> (
 
 suffix_array : List(U8) -> List(U32)
 suffix_array(text) -> (
-  rank = text.map(U32.wrap)
+  rank = text.map(U32.of_u8)
   double(sort_by_rank(List.range(text.size()).map(U32.wrap), rank, 256), rank, 1)
 )
 
@@ -114,8 +114,8 @@ main!(host) -> (
   text = generate([], n, 0)
   sa = suffix_array(text)
   {sum, largest, *} = common_prefixes(text, sa)
-  checksum = sa.fold(U64.wrap(0xcbf29ce484222325), |checksum, i|
-    (checksum ^ U64.wrap(i)) * 0x100000001b3
+  checksum = sa.fold(0xcbf29ce484222325, |checksum, i|
+    (checksum ^ U64.of_u32(i)) * 0x100000001b3
   )
   host.print_lines!(["${sum} ${largest}", "${checksum}"])
   host.exit!(0)

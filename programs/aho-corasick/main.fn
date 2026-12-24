@@ -49,7 +49,8 @@ link({next, outputs, fail}, queue, head) -> (
     |(edges, links, children), letter| (
       by_failure = edges.get(failure * letters + letter).ok_or(0)
       child = edges.get(node * letters + letter).ok_or(0)
-      if child == 0 then (edges.set(node * letters + letter, by_failure), links, children)
+      if child == 0 then
+        (edges.set(node * letters + letter, by_failure), links, children)
       else (edges, links.set(child.to_nat(), by_failure), children.append(child))
     ),
   )
@@ -70,7 +71,7 @@ main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   empty = {next: List.repeat(0, letters), outputs: [0], fail: []}
   ((trie, state), ending) = List.range(patterns).map_with_state(
-    (empty, U64.zero),
+    (empty, 0),
     |(trie, state), _| (
       (state, r) = next_random(state)
       (trie, end, state) = insert(trie, 0, 4 + (r % 8).to_nat(), state)
@@ -85,7 +86,7 @@ main!(host) -> (
   )
 
   {matches, visits: landings, *} = generate([], n, state).fold(
-    {node: U32.zero, matches: U64.zero, visits: List.repeat(U64.zero, outputs.size())},
+    {node: 0, matches: 0, visits: List.repeat(U64.zero, outputs.size())},
     |{node, matches, visits}, letter| (
       node = next.get(node.to_nat() * letters + letter.to_nat()).ok_or(0)
       {
@@ -103,7 +104,7 @@ main!(host) -> (
       failure, visits.get(failure).ok_or(0) + visits.get(node.to_nat()).ok_or(0)
     )
   ))
-  checksum = ending.fold(U64.zero, |checksum, end|
+  checksum = ending.fold(0, |checksum, end|
     checksum * 31 + visits.get(end.to_nat()).ok_or(0)
   )
   host.print_lines!(["${matches}", "${checksum}"])

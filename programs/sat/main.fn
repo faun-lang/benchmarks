@@ -108,7 +108,7 @@ undo(solver, mark) -> (
 solve : Solver -> (Solver, Bool)
 solve(solver) -> (
   (solver, consistent) = propagate(solver)
-  if !consistent return (solver, False)
+  consistent else return (solver, False)
   solver.values.find_index(|value| value == Free) is Ok(variable)
     else return (solver, True)
   mark = solver.trail.size()
@@ -132,7 +132,7 @@ literals(state, clause) -> (
 
 instance : U64 -> (U64, Solver)
 instance(seed) -> (
-  (state, clauses) = List.range(clause_count).fold((seed, []), |(state, clauses), _| (
+  (state, clauses) = clause_count.times((seed, []), |(state, clauses)| (
     (state, clause) = literals(state, [])
     (state, clauses.concat(clause))
   ))
@@ -157,9 +157,9 @@ instance(seed) -> (
 
 main!(host) -> (
   instances = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1)
-  (_, satisfiable, decisions) = List.range(instances).fold(
-    (U64.zero, 0, 0),
-    |(state, satisfiable, decisions), _| (
+  (_, satisfiable, decisions) = instances.times(
+    (0, 0, 0),
+    |(state, satisfiable, decisions)| (
       (state, start) = instance(state)
       (solver, satisfied) = solve(start)
       (

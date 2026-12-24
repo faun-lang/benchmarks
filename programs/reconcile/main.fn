@@ -27,16 +27,14 @@ pay({unpaid, sent, settled, mistaken}, number, paid) -> unpaid.get(number) is (
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
-  start = List.range(n).fold(
-    {unpaid: Map.empty, sent: 0, settled: 0, mistaken: 0}, |ledger, _| send(ledger)
-  )
+  start = n.times({unpaid: Map.empty, sent: 0, settled: 0, mistaken: 0}, send)
   ledger = List.range(4 * n).fold(start, |ledger, j| (
     ledger = if j % 2 == 0 then send(ledger) else ledger
     r = mix(U64.wrap(4 * n + j))
     pay(ledger, mix(r % ledger.sent), (r >> 32) % 1000 + 1)
   ))
   (owing, checksum) = ledger.unpaid.fold(
-    (U64.zero, U64.zero),
+    (0, 0),
     |(owing, checksum), number, owed| (owing + owed, checksum + number * owed),
   )
   host.println!("settled ${ledger.settled}\nmistaken ${ledger.mistaken}")

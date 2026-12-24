@@ -71,17 +71,31 @@ lerp(a, b, t) -> a + (b - a) * t
 fraction : (Nat, Nat) -> F64
 fraction(a, b) -> F64.round_of_nat(a % b) / F64.round_of_nat(b)
 
+at : (List(F64), Nat) -> F64
+at(grid, i) -> grid.get(i).ok_or(0.0)
+
+# Between the cell at `i` and the three after it across and down.
+plane : (List(F64), Nat, Nat, F64, F64) -> F64
+plane(grid, width, i, tx, ty) -> (
+  below = i + width * depth
+  lerp(
+    lerp(at(grid, i), at(grid, i + depth), tx),
+    lerp(at(grid, below), at(grid, below + depth), tx),
+    ty,
+  )
+)
+
 # The grid at pixel (x, y) of intensity k, between the eight cells around it.
 sample : (List(F64), Nat, Nat, Nat, Nat) -> F64
 sample(grid, width, x, y, k) -> (
-  at = |i| grid.get(i).ok_or(0.0)
-  (across, down) = (depth, width * depth)
-  (tx, ty) = (fraction(x, cell), fraction(y, cell))
-  plane = |i| lerp(
-    lerp(at(i), at(i + across), tx), lerp(at(i + down), at(i + down + across), tx), ty
-  )
+  tx = fraction(x, cell)
+  ty = fraction(y, cell)
   i = (y / cell * width + x / cell) * depth + k / levels
-  lerp(plane(i), plane(i + 1), fraction(k, levels))
+  lerp(
+    plane(grid, width, i, tx, ty),
+    plane(grid, width, i + 1, tx, ty),
+    fraction(k, levels),
+  )
 )
 
 main!(host) -> (

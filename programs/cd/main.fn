@@ -29,7 +29,7 @@ next_random(state) -> (
 uniform : U64 -> (U64, F64)
 uniform(state) -> (
   (state, r) = next_random(state)
-  (state, F64.round_of_nat((r >> 11).to_nat()) / 9007199254740992.0)
+  (state, F64.round_of_u64(r >> 11) / 9007199254740992.0)
 )
 
 launch : (U64, F64) -> (U64, Aircraft)
@@ -141,9 +141,7 @@ frame(start, motions) ->
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   depth = F64.round_of_nat(n) / 50.0
-  (_, launched) = List.range(n).map_with_state(U64.wrap(42), |state, _|
-    launch(state, depth)
-  )
+  (_, launched) = List.range(n).map_with_state(42, |state, _| launch(state, depth))
   (_, counts) = frames.times(
     (launched, {entries: 0, pairs: 0, collisions: 0}),
     |(aircraft, counts)| (

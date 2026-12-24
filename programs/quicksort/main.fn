@@ -39,7 +39,7 @@ sort(numbers, low, high) -> (
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
-  numbers = sort(List.range(n).running_fold(U64.wrap(0), |x, _| next(x)), 0, n - 1)
+  numbers = sort(List.range(n).running_fold(0, |x, _| next(x)), 0, n - 1)
   sorted = List.range(n - 1).all(|i| at(numbers, i) <= at(numbers, i + 1))
   host.println!(
     if sorted then "${at(numbers, 0)} ${at(numbers, n / 2)} ${at(numbers, n - 1)}"

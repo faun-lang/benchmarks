@@ -2,7 +2,7 @@
 
 encode : List(U8) -> Str
 encode([]) -> ""
-encode(text is [letter, *_]) -> (
+encode(text is [letter, *]) -> (
   run = text.keep_while(|other| other == letter)
   first = Str.from_ascii([letter]).ok_or("")
   "${first}${run.size()}${encode(text.drop(run.size()))}"

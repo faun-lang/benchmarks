@@ -106,7 +106,7 @@ trace(from, direction, color, weight, hits) -> (
   distance = to_light.dot(to_light).sqrt()
   towards = to_light.scale(1.0 / distance)
   facing = normal.dot(towards)
-  is_lit = if facing > 0.0 then !is_shadowed(point, towards, distance) else False
+  is_lit = facing > 0.0 & !is_shadowed(point, towards, distance)
   diffuse = if is_lit then facing else 0.0
   specular = if is_lit then highlight(normal.dot((towards - direction).unit())) else 0.0
   lit = hit.color.scale(0.14 + 0.86 * diffuse) + Vec.of(specular, specular, specular)

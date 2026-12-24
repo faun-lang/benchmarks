@@ -92,7 +92,7 @@ step(matrix, {x, r, p, rr}) -> (
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
-  (after, edges) = edges(U64.zero, n)
+  (after, edges) = edges(0, n)
   matrix = compress(rows(edges, n))
   (_, b) = List.range(n).map_with_state(after, |state, _| fraction(state))
   solution = rounds.times(

@@ -42,6 +42,6 @@ main!(host) -> (
     b = blur(a, b, n)
     (blur(b, a, n), b)
   ))
-  host.println!("${blurred.fold(0, |total, pixel| total + pixel.to_nat())}")
+  host.println!("${blurred.map(.to_nat()).sum()}")
   host.exit!(0)
 )
