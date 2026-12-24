@@ -1245,6 +1245,19 @@ def left_out(entries):
     }
 
 
+# How much memory the baseline must use for a program to count in a mean of
+# memory: several times what any language's empty process holds, since below
+# that the figure is of how a program starts and not of what it keeps.
+MEMORY_FLOOR = 10e6
+
+
+def too_small(entries):
+    """Whether a program, `{language: entry}`, holds too little for its memory
+    to say how a language keeps data."""
+    held = middle(entries.get(BASELINE, {}).get("run", []), "rss_bytes")
+    return held is None or held < MEMORY_FLOOR
+
+
 def kept(ratios, by_program):
     """`{language: {program: ratio}}` without what `left_out` leaves out."""
     gone = {program: left_out(entries) for program, entries in by_program.items()}

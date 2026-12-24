@@ -22,7 +22,7 @@
     </header>
     <main>{% block content %}{% endblock %}</main>
     <footer>
-      <a href="{{ get_url(path='@/methodology.md') }}#machine">{{ data.measured }} · {{ data.machine }}</a>
+      <a href="{{ get_url(path='@/methodology.md') }}#machine">{{ data.measured }} · {{ data.machine }}</a>{% if data.author %} · run by the author of {{ data.author | join(sep=" and ") }}{% endif %}
     </footer>
   </body>
 </html>

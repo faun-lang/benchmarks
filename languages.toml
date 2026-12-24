@@ -20,6 +20,8 @@
 # - `checks`, optional: the keyword of a test written among the code, as
 #   Faun's `expect`, which the program never runs; the lines and gzipped size
 #   leave it out, as Go's and Rust's tests in files of their own are.
+# - `author`, optional: true for a language whose author runs this suite,
+#   which every page of the site says.
 # - `baseline`, on one language: the one every other is compared with in the
 #   figures across programs, as a multiple of its figure on each program both
 #   have. It must be in every program.
@@ -168,6 +170,7 @@ BLOOD_OBJ_CACHE = "0"
 
 [languages.faun]
 name = "Faun"
+author = true
 source = "main.fn"
 comment = "#"
 checks = "expect"

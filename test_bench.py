@@ -421,6 +421,11 @@ class Means(unittest.TestCase):
         # One language alone is ahead of none.
         self.assertEqual(left_out({"faun": entry(1)}), set())
 
+    def test_a_program_the_baseline_holds_little_in_is_too_small_for_memory(self):
+        self.assertTrue(bench.too_small({"c": entry(1, rss=9e6), "go": entry(1)}))
+        self.assertFalse(bench.too_small({"c": entry(1, rss=1e7)}))
+        self.assertTrue(bench.too_small({"go": entry(1, rss=1e9)}))
+
 
 def everything(entry):
     return True
@@ -641,6 +646,45 @@ class Site(unittest.TestCase):
         self.assertEqual(cells["programs/blur.md"][0]["text"], "1/111†")
         self.assertEqual(cells["programs/deriv.md"][2]["text"], "4.00")
         self.assertEqual(cells["programs/shapes.md"][0]["text"], "–")
+
+    def test_times_nearer_than_the_machine_drifts_are_too_close_to_call(self):
+        def near(measure, one, other):
+            return site_data.close(measure, one, other)
+
+        self.assertTrue(near("time", [102, 102, 102], [100, 100, 100]))
+        self.assertFalse(near("time", [104, 104, 104], [100, 100, 100]))
+        self.assertTrue(near("time", [110, 100, 120], [100, 99, 100]))
+        # A file's size does not drift.
+        self.assertFalse(near("binary", [102, 102, 102], [100, 100, 100]))
+
+    def test_a_mean_of_memory_leaves_out_what_holds_too_little(self):
+        entries = {program: {} for program in PROGRAMS}
+        entries["blur"] = {"c": entry(1, rss=2e6), "go": entry(1, rss=1e6)}
+        entries["deriv"] = {"c": entry(1, rss=2e7), "go": entry(1, rss=4e7)}
+        with unittest.mock.patch.object(site_data, "edited", lambda _: False):
+            shown = site_data.view(entries, ["c", "go"])
+        means = {mean["id"]: mean["text"] for mean in shown["languages"][1]["means"]}
+        self.assertEqual(means["memory"], "2.00")
+
+    def test_an_edited_program_marks_its_cells_and_the_means_that_have_it(self):
+        entries = {program: {} for program in PROGRAMS}
+        entries["blur"] = {"c": entry(100), "go": entry(400) | {"stale": True}}
+        entries["deriv"] = {"c": entry(100), "go": entry(400)}
+        with unittest.mock.patch.object(
+            site_data, "edited", lambda entry: "stale" in entry
+        ):
+            shown = site_data.view(entries, ["c", "go"])
+        self.assertEqual(shown["languages"][0]["means"][0]["class"], "")
+        self.assertEqual(shown["languages"][1]["means"][0]["class"], "w3 old")
+        cells = {row["page"]: row["cells"][1] for row in shown["programs"]}
+        self.assertEqual(cells["programs/blur.md"]["class"], "w3 old")
+        self.assertEqual(cells["programs/deriv.md"]["class"], "w3")
+
+    def test_every_program_is_the_repos_own_or_from_elsewhere(self):
+        shown = site_data.view({program: {} for program in PROGRAMS}, [])
+        count = {kind["id"]: kind["count"] for kind in shown["kinds"]}
+        self.assertEqual(count["own"], len(ORIGINS["everyday"]["programs"]))
+        self.assertEqual(count["own"] + count["adapted"], count["all"])
 
     def test_the_scale_squeezes_the_few_far_from_the_baseline_into_its_ends(self):
         near = [0.4, 0.6, *([1.0] * 60), 1.5, 2.8]
