@@ -31,26 +31,31 @@ graph(n) -> (
 # The closure with the pair added to the path and the new delta, unless the
 # path has it already.
 add : (Closure, (U32, U32)) -> Closure
-add(closure, (x, y)) -> if closure.path.contains((x, y)) then closure else {
-  path: closure.path.insert((x, y)),
-  delta: closure.delta.append((x, y)),
-  checksum: closure.checksum + U64.wrap(x) * U64.wrap(y),
-}
+add(closure, (x, y)) ->
+  if closure.path.contains((x, y)) then closure
+  else {
+    path: closure.path.insert((x, y)),
+    delta: closure.delta.append((x, y)),
+    checksum: closure.checksum + U64.wrap(x) * U64.wrap(y),
+  }
 
 # Joins each round's delta with the edges until a round finds nothing new.
 evaluate : (Map(U32, List(U32)), Closure, Nat) -> (Closure, Nat)
-evaluate(edge, closure, rounds) -> if closure.delta.is_empty() then (closure, rounds) else (
-  joined = closure.delta.fold({delta: [], *closure}, |closure, (x, y)|
-    edge.get(y).ok_or([]).fold(closure, |closure, z| add(closure, (x, z)))
+evaluate(edge, closure, rounds) ->
+  if closure.delta.is_empty() then (closure, rounds) else (
+    joined = closure.delta.fold({delta: [], *closure}, |closure, (x, y)|
+      edge.get(y).ok_or([]).fold(closure, |closure, z| add(closure, (x, z)))
+    )
+    evaluate(edge, joined, rounds + 1)
   )
-  evaluate(edge, joined, rounds + 1)
-)
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   edges = graph(n)
   edge = Map.grouped(edges, |(x, _)| x).map_values(.map(|(_, y)| y))
-  (closure, rounds) = evaluate(edge, edges.fold({path: Set.empty, delta: [], checksum: U64.zero}, add), 0)
+  (closure, rounds) = evaluate(
+    edge, edges.fold({path: Set.empty, delta: [], checksum: U64.zero}, add), 0
+  )
   host.println!("${closure.path.size()} ${rounds} ${closure.checksum}")
   host.exit!(0)
 )

@@ -23,26 +23,43 @@ Constraint = {kind: Kind, strength: Int, direction: Direction, from: Nat, to: Na
 # What determines a variable: no constraint, or the constraint named.
 Determiner : [Free, By(Nat)]
 
-Variable = {value: Int, constraints: List(Nat), determined_by: Determiner, mark: Nat, walk_strength: Int, stay: Bool}
+Variable = {
+  value: Int,
+  constraints: List(Nat),
+  determined_by: Determiner,
+  mark: Nat,
+  walk_strength: Int,
+  stay: Bool,
+}
 
 Planner = {variables: List(Variable), constraints: List(Constraint), marks: Nat}
 
 Problem = [Cycle, Unsatisfiable]
 
 new_constraint : (Kind, Int, Nat, Nat) -> Constraint
-new_constraint(kind, strength, from, to) -> {kind, strength, direction: Neither, from, to}
+new_constraint(kind, strength, from, to) ->
+  {kind, strength, direction: Neither, from, to}
 
 new_variable : Int -> Variable
-new_variable(value) -> {value, constraints: [], determined_by: Free, mark: 0, walk_strength: weakest, stay: True}
+new_variable(value) -> {
+  value,
+  constraints: [],
+  determined_by: Free,
+  mark: 0,
+  walk_strength: weakest,
+  stay: True,
+}
 
 is_unary : Constraint -> Bool
 is_unary(constraint) -> constraint.kind is (Edit | Stay)
 
 input : Constraint -> Nat
-input(constraint) -> if constraint.direction is Forward then constraint.from else constraint.to
+input(constraint) ->
+  if constraint.direction is Forward then constraint.from else constraint.to
 
 output : Constraint -> Nat
-output(constraint) -> if constraint.direction is Backward then constraint.from else constraint.to
+output(constraint) ->
+  if constraint.direction is Backward then constraint.from else constraint.to
 
 ends : Constraint -> List(Nat)
 ends(constraint) -> constraint.kind is (
@@ -62,13 +79,15 @@ variable : (Planner, Nat) -> Variable
 variable(planner, v) -> planner.variables.get(v).ok_or(new_variable(0))
 
 constraint : (Planner, Nat) -> Constraint
-constraint(planner, c) -> planner.constraints.get(c).ok_or(new_constraint(Stay, weakest, 0, 0))
+constraint(planner, c) ->
+  planner.constraints.get(c).ok_or(new_constraint(Stay, weakest, 0, 0))
 
 is_satisfied : (Planner, Nat) -> Bool
 is_satisfied(planner, c) -> !(constraint(planner, c).direction is Neither)
 
 with_variable : (Planner, Nat, Variable -> Variable) -> Planner
-with_variable(planner, v, change) -> {variables: planner.variables.update(v, change), *planner}
+with_variable(planner, v, change) ->
+  {variables: planner.variables.update(v, change), *planner}
 
 with_value : (Planner, Nat, Int) -> Planner
 with_value(planner, v, value) -> with_variable(planner, v, |x| {value, *x})
@@ -77,15 +96,18 @@ with_mark : (Planner, Nat, Nat) -> Planner
 with_mark(planner, v, mark) -> with_variable(planner, v, |x| {mark, *x})
 
 with_direction : (Planner, Nat, Direction) -> Planner
-with_direction(planner, c, direction) -> {constraints: planner.constraints.update(c, |x| {direction, *x}), *planner}
+with_direction(planner, c, direction) ->
+  {constraints: planner.constraints.update(c, |x| {direction, *x}), *planner}
 
 detach : (Planner, Nat) -> Planner
 detach(planner, c) -> (
-  planner = ends(constraint(planner, c)).fold(planner, |planner, v| with_variable(planner, v, |x| {
-    constraints: x.constraints.keep_if(|d| d != c),
-    determined_by: if x.determined_by is By(==c) then Free else x.determined_by,
-    *x,
-  }))
+  planner = ends(constraint(planner, c)).fold(planner, |planner, v|
+    with_variable(planner, v, |x| {
+      constraints: x.constraints.keep_if(|d| d != c),
+      determined_by: if x.determined_by is By(==c) then Free else x.determined_by,
+      *x,
+    })
+  )
   with_direction(planner, c, Neither)
 )
 
@@ -96,7 +118,9 @@ choose(planner, c, mark) -> (
   constraint = constraint(planner, c)
   from = variable(planner, constraint.from)
   to = variable(planner, constraint.to)
-  forward = is_unary(constraint) | from.mark == mark | (to.mark != mark & from.walk_strength <= to.walk_strength)
+  forward = is_unary(constraint)
+    | from.mark == mark
+    | (to.mark != mark & from.walk_strength <= to.walk_strength)
   out = if forward then to else from
   if out.mark == mark | constraint.strength >= out.walk_strength then Neither
   if forward then Forward
@@ -110,8 +134,10 @@ execute(planner, c) -> (
   (kind, direction) is (
     (Equality, Forward) then with_value(planner, to, value(from))
     (Equality, _) then with_value(planner, from, value(to))
-    (Scale(scale, offset), Forward) then with_value(planner, to, value(from) * value(scale) + value(offset))
-    (Scale(scale, offset), _) then with_value(planner, from, (value(to) - value(offset)) / value(scale))
+    (Scale(scale, offset), Forward) then
+      with_value(planner, to, value(from) * value(scale) + value(offset))
+    (Scale(scale, offset), _) then
+      with_value(planner, from, (value(to) - value(offset)) / value(scale))
     _ then planner
   )
 )
@@ -158,7 +184,10 @@ satisfy(planner, c, mark) -> (
   direction = choose(planner, c, mark)
   planner = with_direction(planner, c, direction)
   constraint = constraint(planner, c)
-  if direction is Neither return (if constraint.strength == required then Error(Unsatisfiable) else Ok((planner, Free)))
+  if direction is Neither return (
+    if constraint.strength == required then Error(Unsatisfiable)
+    else Ok((planner, Free))
+  )
   planner = inputs(constraint).fold(planner, |planner, v| with_mark(planner, v, mark))
   out = output(constraint)
   overridden = variable(planner, out).determined_by
@@ -166,7 +195,9 @@ satisfy(planner, c, mark) -> (
     By(o) then with_direction(planner, o, Neither)
     Free then planner
   )
-  planner = propagate(with_variable(planner, out, |x| {determined_by: By(c), *x}), [c], mark)?
+  planner = propagate(
+    with_variable(planner, out, |x| {determined_by: By(c), *x}), [c], mark
+  )?
   Ok((with_mark(planner, out, mark), overridden))
 )
 
@@ -189,7 +220,9 @@ remove : (Planner, Nat) -> Result(Planner, Problem)
 remove(planner, c) -> (
   out = output(constraint(planner, c))
   planner = detach(planner, c)
-  planner = with_variable(planner, out, |x| {determined_by: Free, walk_strength: weakest, stay: True, *x})
+  planner = with_variable(planner, out, |x| {
+    determined_by: Free, walk_strength: weakest, stay: True, *x
+  })
   (planner, unsatisfied) = loosen(planner, [out], [])
   unsatisfied.sort_on(|d| constraint(planner, d).strength).try_fold(planner, add)
 )
@@ -199,22 +232,29 @@ remove(planner, c) -> (
 loosen : (Planner, List(Nat), List(Nat)) -> (Planner, List(Nat))
 loosen(planner, [], unsatisfied) -> (planner, unsatisfied)
 loosen(planner, [*todo, v], unsatisfied) -> (
-  unsatisfied = unsatisfied.concat(variable(planner, v).constraints.keep_if(|d| !is_satisfied(planner, d)))
+  unsatisfied = unsatisfied.concat(
+    variable(planner, v).constraints.keep_if(|d| !is_satisfied(planner, d))
+  )
   consumers = consumers(planner, v)
   planner = consumers.fold(planner, recalculate)
-  loosen(planner, todo.concat(consumers.map(|d| output(constraint(planner, d)))), unsatisfied)
+  loosen(
+    planner, todo.concat(consumers.map(|d| output(constraint(planner, d)))), unsatisfied
+  )
 )
 
 constrain : (Planner, Constraint) -> Result(Planner, Problem)
 constrain(planner, constraint) -> (
   c = planner.constraints.size()
   planner = {constraints: planner.constraints.append(constraint), *planner}
-  planner = ends(constraint).fold(planner, |planner, v| with_variable(planner, v, |x| {constraints: x.constraints.append(c), *x}))
+  planner = ends(constraint).fold(planner, |planner, v|
+    with_variable(planner, v, |x| {constraints: x.constraints.append(c), *x})
+  )
   add(planner, c)
 )
 
 destroy : (Planner, Nat) -> Result(Planner, Problem)
-destroy(planner, c) -> if is_satisfied(planner, c) then remove(planner, c) else Ok(detach(planner, c))
+destroy(planner, c) ->
+  if is_satisfied(planner, c) then remove(planner, c) else Ok(detach(planner, c))
 
 # The constraints to run, in order, when the variable `edit` holds changes.
 make_plan : (Planner, Nat) -> (Planner, List(Nat))
@@ -229,8 +269,12 @@ plan(planner, [*todo, c], mark, planned) -> (
   constraint = constraint(planner, c)
   out = output(constraint)
   input = variable(planner, input(constraint))
-  known = is_unary(constraint) | input.mark == mark | input.stay | input.determined_by is Free
-  if variable(planner, out).mark == mark | !known return plan(planner, todo, mark, planned)
+  known = is_unary(constraint)
+    | input.mark == mark
+    | input.stay
+    | input.determined_by is Free
+  if variable(planner, out).mark == mark | !known return
+    plan(planner, todo, mark, planned)
   planner = with_mark(planner, out, mark)
   plan(planner, todo.concat(consumers(planner, out)), mark, planned.append(c))
 )
@@ -244,7 +288,9 @@ change(planner, v, value) -> (
   edit = planner.constraints.size()
   planner = constrain(planner, new_constraint(Edit, preferred, v, v))?
   (planner, planned) = make_plan(planner, edit)
-  planner = List.range(10).fold(planner, |planner, _| run(with_value(planner, v, value), planned))
+  planner = List.range(10).fold(planner, |planner, _|
+    run(with_value(planner, v, value), planned)
+  )
   destroy(planner, edit)
 )
 
@@ -252,12 +298,16 @@ change(planner, v, value) -> (
 chain : Nat -> Result(Str, Problem)
 chain(n) -> (
   planner = {variables: List.repeat(new_variable(0), n + 1), constraints: [], marks: 1}
-  planner = List.range(n).try_fold(planner, |planner, i| constrain(planner, new_constraint(Equality, required, i, i + 1)))?
+  planner = List.range(n).try_fold(planner, |planner, i|
+    constrain(planner, new_constraint(Equality, required, i, i + 1))
+  )?
   planner = constrain(planner, new_constraint(Stay, strong_default, n, n))?
   edit = planner.constraints.size()
   planner = constrain(planner, new_constraint(Edit, preferred, 0, 0))?
   (planner, planned) = make_plan(planner, edit)
-  planner = List.range(100).fold(planner, |planner, i| run(with_value(planner, 0, Int.of_nat(i)), planned))
+  planner = List.range(100).fold(planner, |planner, i|
+    run(with_value(planner, 0, Int.of_nat(i)), planned)
+  )
   planner = destroy(planner, edit)?
   Ok("chain: ${planner.marks} marks, end value ${variable(planner, n).value}")
 )
@@ -270,7 +320,9 @@ sum_ends(planner, n) -> List.range(n).map(|i| variable(planner, 3 + 2 * i).value
 projection : Nat -> Result(Str, Problem)
 projection(n) -> (
   pairs = List.range(n).flat_map(|i| [Int.of_nat(i + 1), Int.of_nat(i + 1)])
-  planner = {variables: [10, 1000].concat(pairs).map(new_variable), constraints: [], marks: 1}
+  planner = {
+    variables: [10, 1000].concat(pairs).map(new_variable), constraints: [], marks: 1
+  }
   planner = List.range(n).try_fold(planner, |planner, i| (
     from = 2 + 2 * i
     planner = constrain(planner, new_constraint(Stay, normal, from, from))?
@@ -285,7 +337,9 @@ projection(n) -> (
   planner = change(planner, 0, 5)?
   third = sum_ends(planner, n)
   planner = change(planner, 1, 2000)?
-  Ok("projection: ${planner.marks} marks, values ${first} ${second} ${third} ${sum_ends(planner, n)}")
+  Ok(
+    "projection: ${planner.marks} marks, values ${first} ${second} ${third} ${sum_ends(planner, n)}"
+  )
 )
 
 main!(host) -> (

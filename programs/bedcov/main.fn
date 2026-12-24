@@ -47,7 +47,9 @@ levels(a, k, last_i, last) -> (
 build : List(Interval) -> (List(Interval), Nat)
 build(intervals) -> (
   a = intervals.sort_on(.start)
-  a = List.range((a.size() + 1) / 2).fold(a, |a, j| a.update(2 * j, |leaf| {max: leaf.end, *leaf}))
+  a = List.range((a.size() + 1) / 2).fold(a, |a, j|
+    a.update(2 * j, |leaf| {max: leaf.end, *leaf})
+  )
   last_i = (a.size() - 1) / 2 * 2
   levels(a, 1, last_i, at(a, last_i).end)
 )
@@ -69,7 +71,10 @@ query(a, x, k, q, hits) if k <= 3 then (
 )
 query(a, x, k, q, hits) -> (
   half = U64.wrap(1) << (k - 1)
-  hits = if (x - half).to_nat() >= a.size() | at(a, (x - half).to_nat()).max > q.start then query(a, x - half, k - 1, q, hits) else hits
+  hits =
+    if (x - half).to_nat() >= a.size() | at(a, (x - half).to_nat()).max > q.start then
+      query(a, x - half, k - 1, q, hits)
+    else hits
   if x.to_nat() >= a.size() return hits
   node = at(a, x.to_nat())
   if node.start >= q.end return hits
@@ -80,10 +85,14 @@ query(a, x, k, q, hits) -> (
 coverage : (Interval, List(Interval)) -> Nat
 coverage(_, []) -> 0
 coverage(q, [first, *rest]) -> (
-  (covered, from, to) = rest.fold((0, first.start.max(q.start), first.end.min(q.end)), |(covered, from, to), hit| (
-    (start, end) = (hit.start.max(q.start), hit.end.min(q.end))
-    if start > to then (covered + to - from, start, end) else (covered, from, to.max(end))
-  ))
+  (covered, from, to) = rest.fold(
+    (0, first.start.max(q.start), first.end.min(q.end)),
+    |(covered, from, to), hit| (
+      (start, end) = (hit.start.max(q.start), hit.end.min(q.end))
+      if start > to then (covered + to - from, start, end)
+      else (covered, from, to.max(end))
+    ),
+  )
   covered + to - from
 )
 

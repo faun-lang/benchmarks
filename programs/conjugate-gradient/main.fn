@@ -32,7 +32,10 @@ edges(state, n) -> (
     (state, from) = next_random(state)
     (state, to) = next_random(state)
     (state, weight) = fraction(state)
-    (state, {from: (from % U64.wrap(n)).to_nat(), to: (to % U64.wrap(n)).to_nat(), weight})
+    (
+      state,
+      {from: (from % U64.wrap(n)).to_nat(), to: (to % U64.wrap(n)).to_nat(), weight},
+    )
   ))
   (state, edges.keep_if(|edge| edge.from != edge.to))
 )
@@ -40,12 +43,17 @@ edges(state, n) -> (
 # Each row's entries, its diagonal first and then the others in the order of their edges.
 rows : (List(Edge), Nat) -> List(List(Entry))
 rows(edges, n) -> (
-  backwards = edges.fold(List.repeat([], n), |rows, edge| rows
-    .update(edge.from, |row| [{column: edge.to, value: -edge.weight}, *row])
-    .update(edge.to, |row| [{column: edge.from, value: -edge.weight}, *row]))
+  backwards = edges.fold(List.repeat([], n), |rows, edge|
+    rows
+      .update(edge.from, |row| [{column: edge.to, value: -edge.weight}, *row])
+      .update(edge.to, |row| [{column: edge.from, value: -edge.weight}, *row])
+  )
   backwards.with_index().map(|(row, others)| (
     others = others.reverse()
-    [{column: row, value: 1.0 + others.fold(0.0, |sum, entry| sum - entry.value)}, *others]
+    [
+      {column: row, value: 1.0 + others.fold(0.0, |sum, entry| sum - entry.value)},
+      *others,
+    ]
   ))
 )
 
@@ -61,7 +69,8 @@ multiply({starts, columns, values}, p) -> starts.map2(starts.drop(1), |start, en
   List.range(end - start).fold(0.0, |sum, i| (
     column = columns.get(start + i).ok_or(0)
     sum + values.get(start + i).ok_or(0.0) * p.get(column).ok_or(0.0)
-  )))
+  ))
+)
 
 dot : (List(F64), List(F64)) -> F64
 dot(u, v) -> u.map2(v, |a, b| a * b).sum()
@@ -73,7 +82,12 @@ step(matrix, {x, r, p, rr}) -> (
   next_r = r.map2(q, |r, q| r - alpha * q)
   next_rr = dot(next_r, next_r)
   beta = next_rr / rr
-  {x: x.map2(p, |x, p| x + alpha * p), r: next_r, p: next_r.map2(p, |r, p| r + beta * p), rr: next_rr}
+  {
+    x: x.map2(p, |x, p| x + alpha * p),
+    r: next_r,
+    p: next_r.map2(p, |r, p| r + beta * p),
+    rr: next_rr,
+  }
 )
 
 main!(host) -> (
@@ -81,7 +95,10 @@ main!(host) -> (
   (state, edges) = edges(U64.zero, n)
   matrix = compress(rows(edges, n))
   (_, b) = List.range(n).map_with_state(state, |state, _| fraction(state))
-  solution = rounds.times({x: List.repeat(0.0, n), r: b, p: b, rr: dot(b, b)}, |solution| step(matrix, solution))
+  solution = rounds.times(
+    {x: List.repeat(0.0, n), r: b, p: b, rr: dot(b, b)},
+    |solution| step(matrix, solution),
+  )
   host.println!("residual ${solution.rr.sqrt().to_fixed(9)}")
   host.println!("sum ${solution.x.sum().to_fixed(9)}")
   host.exit!(0)

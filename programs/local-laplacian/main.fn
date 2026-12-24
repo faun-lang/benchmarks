@@ -12,7 +12,9 @@ Image : {pixels: List(F64), width: Nat}.(
   at : (Image, Nat, Nat) -> F64
   at(image, x, y) -> (
     width = image.width
-    image.pixels.get(y.min(image.pixels.size() / width - 1) * width + x.min(width - 1)).ok_or(0.0)
+    image.pixels
+      .get(y.min(image.pixels.size() / width - 1) * width + x.min(width - 1))
+      .ok_or(0.0)
   )
 )
 
@@ -41,11 +43,21 @@ downsample(image) -> (
   m = (n + 1) / 2
   rows = Image({width: n, pixels: List.range(m * n).map(|i| (
     (x, y) = (i % n, i / n)
-    filter(image.at(x, 2 * y - 1), image.at(x, 2 * y), image.at(x, 2 * y + 1), image.at(x, 2 * y + 2))
+    filter(
+      image.at(x, 2 * y - 1),
+      image.at(x, 2 * y),
+      image.at(x, 2 * y + 1),
+      image.at(x, 2 * y + 2),
+    )
   ))})
   Image({width: m, pixels: List.range(m * m).map(|i| (
     (x, y) = (i % m, i / m)
-    filter(rows.at(2 * x - 1, y), rows.at(2 * x, y), rows.at(2 * x + 1, y), rows.at(2 * x + 2, y))
+    filter(
+      rows.at(2 * x - 1, y),
+      rows.at(2 * x, y),
+      rows.at(2 * x + 1, y),
+      rows.at(2 * x + 2, y),
+    )
   ))})
 )
 
@@ -64,45 +76,65 @@ upsample(image, n) -> (
 )
 
 gaussian : Image -> List(Image)
-gaussian(image) -> [image, *List.range(depth - 1).running_fold(image, |image, _| downsample(image))]
+gaussian(image) ->
+  [image, *List.range(depth - 1).running_fold(image, |image, _| downsample(image))]
 
 # Each level of the Gaussian pyramid less the next level up, stretched to its size; the last level as it is.
 laplacian : List(Image) -> List(Image)
 laplacian(pyramid) -> (
   top = pyramid.last().ok_or(Image({pixels: [], width: 1}))
-  pyramid.zip(pyramid.drop(1))
-    .map(|(fine, coarse)| Image({width: fine.width, pixels: fine.pixels.map2(upsample(coarse, fine.width).pixels, |a, b| a - b)}))
+  pyramid
+    .zip(pyramid.drop(1))
+    .map(|(fine, coarse)|
+      Image({
+        width: fine.width,
+        pixels: fine.pixels.map2(upsample(coarse, fine.width).pixels, |a, b| a - b),
+      })
+    )
     .append(top)
 )
 
 # `total` plus the detail of level `k`, weighted where the input's intensity lies next to `k`.
 blend : (List(F64), List(F64), List(F64), Nat) -> List(F64)
-blend(total, detail, intensity, k) -> total.zip(detail).map2(intensity, |(sum, change), value| (
-  level = value * F64.round_of_nat(levels - 1)
-  low = whole(level).min(levels - 2)
-  above = level - F64.round_of_nat(low)
-  if k == low then sum + (1.0 - above) * change if k == low + 1 then sum + above * change else sum
-))
+blend(total, detail, intensity, k) -> total
+  .zip(detail)
+  .map2(intensity, |(sum, change), value| (
+    level = value * F64.round_of_nat(levels - 1)
+    low = whole(level).min(levels - 2)
+    above = level - F64.round_of_nat(low)
+    if k == low then sum + (1.0 - above) * change
+    if k == low + 1 then sum + above * change
+    else sum
+  ))
 
 # The image from its Laplacian pyramid: from the top, each level plus the one above stretched to its size.
 collapse : List(Image) -> Image
 collapse(pyramid) -> (
   top = pyramid.last().ok_or(Image({pixels: [], width: 1}))
-  pyramid.reverse().drop(1).fold(top, |coarse, fine| Image({
-    width: fine.width,
-    pixels: fine.pixels.map2(upsample(coarse, fine.width).pixels, |a, b| a + b),
-  }))
+  pyramid
+    .reverse()
+    .drop(1)
+    .fold(top, |coarse, fine|
+      Image({
+        width: fine.width,
+        pixels: fine.pixels.map2(upsample(coarse, fine.width).pixels, |a, b| a + b),
+      })
+    )
 )
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1024)
-  gray = Image({width: n, pixels: List.range(n * n)
-    .running_fold(U64.wrap(42), |state, _| state + 0x9e3779b97f4a7c15)
-    .with_index()
-    .map(|(i, state)| (
-      noise = F64.round_of_nat((mix(state) >> 11).to_nat()) / 9007199254740992.0
-      0.75 * (F64.round_of_nat(i % n + i / n) / F64.round_of_nat(2 * n)) + 0.25 * noise
-    ))})
+  gray = Image({
+    width: n,
+    pixels: List.range(n * n)
+      .running_fold(U64.wrap(42), |state, _| state + 0x9e3779b97f4a7c15)
+      .with_index()
+      .map(|(i, state)| (
+        noise = F64.round_of_nat((mix(state) >> 11).to_nat()) / 9007199254740992.0
+        0.75 * (F64.round_of_nat(i % n + i / n) / F64.round_of_nat(2 * n))
+          + 0.25 * noise
+      )),
+  })
 
   span = 256 * (levels - 1)
   remap = List.range(2 * span + 1).map(|i| (
@@ -113,12 +145,25 @@ main!(host) -> (
   input = gaussian(gray)
   empty = input.map(|image| List.repeat(0.0, image.pixels.size()))
   output = List.range(levels).fold(empty, |output, k| (
-    processed = gray.pixels.map(|value| value + remap.get(whole(value * F64.round_of_nat(levels - 1) * 256.0) + 256 * (levels - 1 - k)).ok_or(0.0))
+    processed = gray.pixels.map(|value|
+      value
+      + remap
+        .get(
+          whole(value * F64.round_of_nat(levels - 1) * 256.0) + 256 * (levels - 1 - k)
+        )
+        .ok_or(0.0)
+    )
     details = laplacian(gaussian(Image({pixels: processed, width: n})))
-    output.zip(details).map2(input, |(total, detail), image| blend(total, detail.pixels, image.pixels, k))
+    output
+      .zip(details)
+      .map2(input, |(total, detail), image|
+        blend(total, detail.pixels, image.pixels, k)
+      )
   ))
 
-  result = collapse(output.map2(input, |pixels, image| Image({pixels, width: image.width})))
+  result = collapse(output.map2(input, |pixels, image|
+    Image({pixels, width: image.width})
+  ))
   sum = result.pixels.map(|value| whole(value.max(0.0).min(1.0) * 255.0 + 0.5)).sum()
   host.println!("${sum}")
   host.exit!(0)

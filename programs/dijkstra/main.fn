@@ -51,7 +51,8 @@ sift_down : (List(Entry), Nat, Entry) -> List(Entry)
 sift_down(heap, i, last) -> (
   left = 2 * i + 1
   if left >= heap.size() return heap.set(i, last)
-  child = if at(heap, left + 1).distance < at(heap, left).distance then left + 1 else left
+  child =
+    if at(heap, left + 1).distance < at(heap, left).distance then left + 1 else left
   if last.distance <= at(heap, child).distance then heap.set(i, last)
   else sift_down(heap.set(i, at(heap, child)), child, last)
 )
@@ -67,21 +68,28 @@ settle : (List(Edge), List(U64), List(Entry)) -> List(U64)
 settle(edges, distances, heap) -> pop(heap) is (
   Error(Empty) then distances
   # A node is pushed again each time a shorter path to it is found.
-  Ok((nearest, heap)) if nearest.distance > distances.get(nearest.node).ok_or(0) then settle(edges, distances, heap)
+  Ok((nearest, heap)) if nearest.distance > distances.get(nearest.node).ok_or(0) then
+    settle(edges, distances, heap)
   Ok((nearest, heap)) then (
-    (distances, heap) = List.range(degree).fold((distances, heap), |(distances, heap), k| (
-      edge = edges.get(nearest.node * degree + k).ok_or({to: 0, weight: 0})
-      distance = nearest.distance + edge.weight
-      if distance < distances.get(edge.to).ok_or(0) then (distances.set(edge.to, distance), push(heap, {distance, node: edge.to}))
-      else (distances, heap)
-    ))
+    (distances, heap) = List.range(degree).fold(
+      (distances, heap),
+      |(distances, heap), k| (
+        edge = edges.get(nearest.node * degree + k).ok_or({to: 0, weight: 0})
+        distance = nearest.distance + edge.weight
+        if distance < distances.get(edge.to).ok_or(0) then
+          (distances.set(edge.to, distance), push(heap, {distance, node: edge.to}))
+        else (distances, heap)
+      ),
+    )
     settle(edges, distances, heap)
   )
 )
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
-  distances = settle(graph(n), List.repeat(unreached, n).set(0, 0), [{distance: 0, node: 0}])
+  distances = settle(graph(n), List.repeat(unreached, n).set(0, 0), [{
+    distance: 0, node: 0
+  }])
   host.println!("${distances.sum()} ${distances.max().ok_or(0)}")
   host.exit!(0)
 )

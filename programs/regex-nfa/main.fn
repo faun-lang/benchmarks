@@ -20,8 +20,14 @@ program = [
 
 entries : List(List(U8))
 entries = [
-  "err42:shddx3f", "warn7:qvk0a", "err:shddx3f", "note42:shddx3f",
-  "warn13_shddx3f", "err5:shdgl3f", "warn99:vk", "err1:abvkf",
+  "err42:shddx3f",
+  "warn7:qvk0a",
+  "err:shddx3f",
+  "note42:shddx3f",
+  "warn13_shddx3f",
+  "err5:shdgl3f",
+  "warn99:vk",
+  "err1:abvkf",
 ].map(Str.to_utf8)
 
 instruction : Nat -> Inst
@@ -40,7 +46,8 @@ add(set, s) -> instruction(s) is (
 step : (List(Nat), U8) -> Result(List(Nat), [Matched])
 step(current, byte) -> current.try_fold([], |next, s| instruction(s) is (
   Match then Error(Matched)
-  Range(low, high) then Ok(if byte >= low & byte <= high then add(next, s + 1) else next)
+  Range(low, high) then
+    Ok(if byte >= low & byte <= high then add(next, s + 1) else next)
   _ then Ok(next)
 ))
 
@@ -69,10 +76,13 @@ line(r) -> (
 
 main!(host) -> (
   lines = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
-  (_, matched, sum) = List.range(lines).fold((U64.wrap(0), 0, 0), |(state, matched, sum), n| (
-    (state, r) = next_random(state)
-    if matches(line(r)) then (state, matched + 1, sum + n) else (state, matched, sum)
-  ))
+  (_, matched, sum) = List.range(lines).fold(
+    (U64.wrap(0), 0, 0),
+    |(state, matched, sum), n| (
+      (state, r) = next_random(state)
+      if matches(line(r)) then (state, matched + 1, sum + n) else (state, matched, sum)
+    ),
+  )
   host.println!("${matched} ${sum}")
   host.exit!(0)
 )

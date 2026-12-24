@@ -21,16 +21,14 @@ Modular : U64.(
 )
 
 # A type with a zero, an addition and a multiplication of its own.
-Number(a) = where
-  a.zero : a &
-  a.add : (a, a) -> a &
-  a.mul : (a, a) -> a
+Number(a) = where a.zero : a & a.add : (a, a) -> a & a.mul : (a, a) -> a
 
 horner : (List(a), a) -> a where Number(a)
 horner(coefficients, x) -> coefficients.fold_right(a.zero, |c, p| p * x + c)
 
 sum_at : (List(a), List(a)) -> a where Number(a)
-sum_at(coefficients, points) -> points.fold(a.zero, |sum, x| sum + horner(coefficients, x))
+sum_at(coefficients, points) ->
+  points.fold(a.zero, |sum, x| sum + horner(coefficients, x))
 
 # SplitMix64: the next state and its number.
 next_random : U64 -> (U64, U64)
@@ -45,7 +43,9 @@ next_random(state) -> (
 # and then the points drawn from a fresh generator.
 evaluate : (Nat, U64 -> a) -> a where Number(a)
 evaluate(count, convert) -> (
-  (_, draws) = List.range(64 + count).map_with_state(U64.zero, |state, _| next_random(state))
+  (_, draws) = List.range(64 + count).map_with_state(U64.zero, |state, _|
+    next_random(state)
+  )
   numbers = draws.map(convert)
   sum_at(numbers.keep(64), numbers.drop(64))
 )

@@ -94,9 +94,11 @@ chain(input, operand, operator) -> (
   Ok(chain_rest(input, value, operand, operator))
 )
 
-chain_rest : (Input, Int, Input -> Parsed(Int), Input -> Parsed(Operation)) -> (Int, Input)
+chain_rest :
+  (Input, Int, Input -> Parsed(Int), Input -> Parsed(Operation)) -> (Int, Input)
 chain_rest(input, value, operand, operator) -> both(input, operator, operand) is (
-  Ok(((operation, next), rest)) then chain_rest(rest, operation.apply(value, next), operand, operator)
+  Ok(((operation, next), rest)) then
+    chain_rest(rest, operation.apply(value, next), operand, operator)
   Error(_) then (value, input)
 )
 
@@ -109,10 +111,15 @@ variable(input) -> (
 )
 
 operation : (Input, Str, Operation) -> Parsed(Operation)
-operation(input, symbol, function) -> map(input, |input| token(input, symbol), |_| function)
+operation(input, symbol, function) ->
+  map(input, |input| token(input, symbol), |_| function)
 
 expression : Input -> Parsed(Int)
-expression(input) -> chain(input, term, |input| choice(input, |input| operation(input, "+", Add), |input| operation(input, "-", Subtract)))
+expression(input) -> chain(input, term, |input|
+  choice(input, |input| operation(input, "+", Add), |input|
+    operation(input, "-", Subtract)
+  )
+)
 
 term : Input -> Parsed(Int)
 term(input) -> chain(input, factor, |input| operation(input, "*", Multiply))
@@ -121,14 +128,18 @@ factor : Input -> Parsed(Int)
 factor(input) -> choice(input, number, |input| choice(input, variable, parenthesized))
 
 parenthesized : Input -> Parsed(Int)
-parenthesized(input) -> right(input, |input| token(input, "("), |input| left(input, expression, |input| token(input, ")")))
+parenthesized(input) -> right(input, |input| token(input, "("), |input|
+  left(input, expression, |input| token(input, ")"))
+)
 
 # Binds a name to its value for the rest of the line.
 definition : Input -> Parsed(Int)
 definition(input) -> (
   named = |input| right(input, |input| token(input, "let"), name)
   valued = |input| right(input, |input| token(input, "="), expression)
-  ((found, value), input) = left(input, |input| both(input, named, valued), |input| token(input, ";"))?
+  ((found, value), input) = left(input, |input| both(input, named, valued), |input|
+    token(input, ";")
+  )?
   Ok((value, {bindings: input.bindings.prepend({name: found, value}), *input}))
 )
 
@@ -140,7 +151,8 @@ end(input) -> (
 )
 
 line : Input -> Parsed(Int)
-line(input) -> right(input, |input| many(input, definition), |input| left(input, expression, end))
+line(input) ->
+  right(input, |input| many(input, definition), |input| left(input, expression, end))
 
 main!(host) -> (
   host.stdin.read_lines!() is Ok(lines) else return host.exit!(1)

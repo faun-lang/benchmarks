@@ -27,7 +27,8 @@ parse : Str -> Grid
 parse(text) -> text.lines().map(|line| line.to_utf8().map(|cell| cell == '#'))
 
 show : Grid -> Str
-show(grid) -> grid.map(|row| row.map(|cell| if cell then "#" else ".").join("")).join("\n")
+show(grid) ->
+  grid.map(|row| row.map(|cell| if cell then "#" else ".").join("")).join("\n")
 
 main!(host) -> (
   generations = host.args!().get(1).try_map(Nat.from_utf8).ok_or(0)

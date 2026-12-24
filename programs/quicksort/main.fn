@@ -9,11 +9,13 @@ at(numbers, i) -> numbers.get(i).ok_or(0)
 
 # The first index from `i` up whose number is no smaller than `pivot`.
 past_smaller : (List(U64), U64, U64) -> U64
-past_smaller(numbers, i, pivot) -> if at(numbers, i.to_nat()) < pivot then past_smaller(numbers, i + 1, pivot) else i
+past_smaller(numbers, i, pivot) ->
+  if at(numbers, i.to_nat()) < pivot then past_smaller(numbers, i + 1, pivot) else i
 
 # The first index from `j` down whose number is no larger than `pivot`.
 past_larger : (List(U64), Nat, U64) -> Nat
-past_larger(numbers, j, pivot) -> if at(numbers, j) > pivot then past_larger(numbers, j - 1, pivot) else j
+past_larger(numbers, j, pivot) ->
+  if at(numbers, j) > pivot then past_larger(numbers, j - 1, pivot) else j
 
 # Hoare's partition around `pivot` of the numbers from `i` to `j`: the
 # numbers, and the last of those no larger than it.
@@ -21,14 +23,17 @@ partition : (List(U64), U64, Nat, U64) -> (List(U64), Nat)
 partition(numbers, i, j, pivot) -> (
   i = past_smaller(numbers, i, pivot)
   j = past_larger(numbers, j, pivot)
-  if i.to_nat() >= j then (numbers, j) else partition(numbers.swap(i.to_nat(), j), i + 1, j - 1, pivot)
+  if i.to_nat() >= j then (numbers, j)
+  else partition(numbers.swap(i.to_nat(), j), i + 1, j - 1, pivot)
 )
 
 # The numbers with those from `low` to `high` sorted.
 sort : (List(U64), Nat, Nat) -> List(U64)
 sort(numbers, low, high) if high <= low then numbers
 sort(numbers, low, high) -> (
-  (numbers, middle) = partition(numbers, U64.wrap(low), high, at(numbers, (low + high) / 2))
+  (numbers, middle) = partition(
+    numbers, U64.wrap(low), high, at(numbers, (low + high) / 2)
+  )
   sort(sort(numbers, low, middle), middle + 1, high)
 )
 
@@ -36,6 +41,9 @@ main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   numbers = sort(List.range(n).running_fold(U64.wrap(0), |x, _| next(x)), 0, n - 1)
   sorted = List.range(n - 1).all(|i| at(numbers, i) <= at(numbers, i + 1))
-  host.println!(if sorted then "${at(numbers, 0)} ${at(numbers, n / 2)} ${at(numbers, n - 1)}" else "not sorted")
+  host.println!(
+    if sorted then "${at(numbers, 0)} ${at(numbers, n / 2)} ${at(numbers, n - 1)}"
+    else "not sorted"
+  )
   host.exit!(0)
 )

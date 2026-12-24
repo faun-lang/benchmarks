@@ -21,8 +21,12 @@ speed(bits) -> (F64.round_of_u64(bits & 255) - 128.0) / 16.0
 
 particle : U64 -> Particle
 particle(r) -> {
-  x: place(r), y: place(r >> 10), z: place(r >> 20),
-  vx: speed(r >> 30), vy: speed(r >> 38), vz: speed(r >> 46),
+  x: place(r),
+  y: place(r >> 10),
+  z: place(r >> 20),
+  vx: speed(r >> 30),
+  vy: speed(r >> 38),
+  vz: speed(r >> 46),
 }
 
 step : Particle -> Particle
@@ -43,8 +47,12 @@ main!(host) -> (
     (state, particle(r))
   ))
   particles = steps.times(particles, .map(step))
-  places = particles.fold(0, |sum, p| sum + sixteenths(p.x) + sixteenths(p.y) + sixteenths(p.z))
-  speeds = particles.fold(0, |sum, p| sum + sixteenths(p.vx) + sixteenths(p.vy) + sixteenths(p.vz))
+  places = particles.fold(0, |sum, p|
+    sum + sixteenths(p.x) + sixteenths(p.y) + sixteenths(p.z)
+  )
+  speeds = particles.fold(0, |sum, p|
+    sum + sixteenths(p.vx) + sixteenths(p.vy) + sixteenths(p.vz)
+  )
   host.println!("${places} ${speeds}")
   host.exit!(0)
 )

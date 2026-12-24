@@ -14,8 +14,7 @@ Numbers : [End, Link(U32, Numbers)].(
   merge(End, right) -> right
   merge(left, End) -> left
   merge(left is Link(l, ls), right is Link(r, rs))
-    if l <= r then Link(l, ls.merge(right))
-    else Link(r, left.merge(rs))
+    if l <= r then Link(l, ls.merge(right)) else Link(r, left.merge(rs))
 
   sort : (Numbers, Nat) -> Numbers
   sort(numbers, length) if length < 2 then numbers

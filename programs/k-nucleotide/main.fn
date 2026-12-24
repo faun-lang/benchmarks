@@ -20,7 +20,9 @@ letter(bits) -> bits is (
 
 # The bases of the record that `>THREE` starts.
 third : List(Str) -> List(U8)
-third(lines) -> lines.drop_while(|line| !line.starts_with(">THREE")).drop(1)
+third(lines) -> lines
+  .drop_while(|line| !line.starts_with(">THREE"))
+  .drop(1)
   .keep_while(|line| !line.starts_with(">"))
   .flat_map(.to_utf8().map(code))
 
@@ -47,10 +49,13 @@ run(key, k) -> (
 frequencies : (List(U8), Nat) -> List(Str)
 frequencies(sequence, k) -> (
   total = F64.round_of_nat(sequence.size() - k + 1)
-  count(sequence, k).to_list().sort_on(|(key, count)| (Reverse(count), key)).map(|(key, count)| (
-    share = 100.0 * F64.of_u32(count) / total
-    "${run(key, k)} ${share.to_fixed(3)}"
-  ))
+  count(sequence, k)
+    .to_list()
+    .sort_on(|(key, count)| (Reverse(count), key))
+    .map(|(key, count)| (
+      share = 100.0 * F64.of_u32(count) / total
+      "${run(key, k)} ${share.to_fixed(3)}"
+    ))
 )
 
 occurrences : (List(U8), Str) -> Str
@@ -63,7 +68,13 @@ report : List(Str) -> List(Str)
 report(lines) -> (
   sequence = third(lines)
   runs = ["GGT", "GGTA", "GGTATT", "GGTATTTTAATT", "GGTATTTTAATTTATAGT"]
-  [*frequencies(sequence, 1), "", *frequencies(sequence, 2), "", *runs.map(|bases| occurrences(sequence, bases))]
+  [
+    *frequencies(sequence, 1),
+    "",
+    *frequencies(sequence, 2),
+    "",
+    *runs.map(|bases| occurrences(sequence, bases)),
+  ]
 )
 
 main!(host) -> (

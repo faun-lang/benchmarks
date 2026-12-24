@@ -5,14 +5,20 @@ Matrix = List(List(F64))
 generate : Nat -> Matrix
 generate(n) -> (
   scale = 1.0 / F64.round_of_nat(n) / F64.round_of_nat(n)
-  List.range(n).map(|i| List.range(n).map(|j| scale * F64.round_of_int(Int.of_nat(i) - Int.of_nat(j)) * F64.round_of_nat(i + j)))
+  List.range(n).map(|i|
+    List.range(n).map(|j|
+      scale * F64.round_of_int(Int.of_nat(i) - Int.of_nat(j)) * F64.round_of_nat(i + j)
+    )
+  )
 )
 
 # Each row of the product is the sum of the rows of `b`, each scaled by the element of `a`'s row in its place.
 multiply : (Matrix, Matrix) -> Matrix
 multiply(a, b) -> (
   zero = List.repeat(0.0, b.size())
-  a.map(|row| row.zip(b).fold(zero, |sum, (x, other)| sum.zip(other).map(|(s, y)| s + x * y)))
+  a.map(|row|
+    row.zip(b).fold(zero, |sum, (x, other)| sum.zip(other).map(|(s, y)| s + x * y))
+  )
 )
 
 main!(host) -> (

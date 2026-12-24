@@ -5,7 +5,8 @@ codes = "ACGTUMRWSYKVHDBN".to_utf8().zip("TGCAAKYWSRMBDHVN".to_utf8())
 # Each byte's complement, and any other byte itself.
 complements : List(U8)
 complements = codes.fold(List.range(256).map(U8.wrap), |table, (code, other)|
-  table.set(code.to_nat(), other).set(code.to_ascii_lower().to_nat(), other))
+  table.set(code.to_nat(), other).set(code.to_ascii_lower().to_nat(), other)
+)
 
 # Lines of sixty bases, the last perhaps shorter.
 lines : List(U8) -> List(List(U8))
@@ -15,7 +16,8 @@ lines(bases) -> (
 )
 
 reversed : (List(U8), List(U8)) -> List(U8)
-reversed(bases, table) -> bases.reverse().map(|base| table.get(base.to_nat()).ok_or(base))
+reversed(bases, table) ->
+  bases.reverse().map(|base| table.get(base.to_nat()).ok_or(base))
 
 # Each record's header, and its bases reversed.
 records : (List(Str), List(U8)) -> List(Str)
