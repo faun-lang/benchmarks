@@ -24,9 +24,9 @@ decode({total, byte_sum, value, shift}, byte) -> (
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
-  (_, bytes) = List.range(n).fold((U64.wrap(1), []), |(state, bytes), _| (
+  (_, bytes) = n.times((U64.wrap(1), []), |(state, bytes)| (
     state = state * 48271 % 2147483647
-    width = U64.wrap(1) << (1 + state % 31).to_nat()
+    width = 1 << (1 + state % 31).to_nat()
     x = (state % width).to_int() - (width / 2).to_int()
     (state, encode(bytes, x))
   ))

@@ -20,9 +20,9 @@ random(state, n) -> (
 
 # `n` vertices joined by random edges, each added to the neighbours of both its ends.
 build : (U64, Nat) -> (U64, Graph)
-build(seed, n) -> List.range(n * edges_per_vertex).fold(
+build(seed, n) -> (n * edges_per_vertex).times(
   (seed, List.repeat([], n)),
-  |(state, graph), _| (
+  |(state, graph)| (
     (state, a) = random(state, n)
     (state, b) = random(state, n)
     (state, graph.update(a, .append(b)).update(b, .append(a)))

@@ -239,7 +239,7 @@ loosen : (Planner, List(Nat), List(Nat)) -> (Planner, List(Nat))
 loosen(planner, [], unsatisfied) -> (planner, unsatisfied)
 loosen(planner, [*todo, v], unsatisfied) -> (
   unsatisfied = unsatisfied.concat(
-    variable(planner, v).constraints.keep_if(|d| !is_satisfied(planner, d))
+    variable(planner, v).constraints.drop_if(|d| is_satisfied(planner, d))
   )
   consumers = consumers(planner, v)
   planner = consumers.fold(planner, recalculate)
@@ -294,9 +294,7 @@ change(planner, v, value) -> (
   edit = planner.constraints.size()
   planner = constrain(planner, new_constraint(Edit, preferred, v, v))?
   (planner, planned) = make_plan(planner, edit)
-  planner = List.range(10).fold(planner, |current, _|
-    run(with_value(current, v, value), planned)
-  )
+  planner = 10.times(planner, |current| run(with_value(current, v, value), planned))
   destroy(planner, edit)
 )
 

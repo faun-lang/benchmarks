@@ -46,7 +46,7 @@ cycle : (U64, U64, U64, U64) -> U64
 cycle(x, y, c, m) -> (
   x = step(x, c, m)
   y = step(step(y, c, m), c, m)
-  d = gcd(if x > y then x - y else y - x, m)
+  d = gcd(x.distance(y), m)
   if d == 1 then cycle(x, y, c, m) else d
 )
 
@@ -78,7 +78,7 @@ prime_factors(number) -> (
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
-  (_, numbers) = List.range(n).map_with_state(U64.zero, |state, _| (
+  (_, numbers) = List.range(n).map_with_state(0, |state, _| (
     (state, random) = next_random(state)
     (state, (random >> 32) | 1)
   ))

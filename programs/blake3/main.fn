@@ -71,7 +71,9 @@ compress(cv, block, counter, length, flags) -> (
     U32.wrap(length),
     flags,
   ]
-  (v, _) = 7.times((start, block), |(v, m)| (round(v, m), permutation.map(|i| word(m, i))))
+  (v, _) = 7.times((start, block), |(v, m)|
+    (round(v, m), permutation.map(|i| word(m, i)))
+  )
   List.range(8).map(|i| word(v, i) ^ word(v, i + 8))
 )
 
@@ -80,7 +82,7 @@ hash_chunk : (List(U8), Nat, U32) -> List(U32)
 hash_chunk(bytes, counter, last) -> (
   blocks = ((bytes.size() + 63) / 64).max(1)
   List.range(blocks).fold(initial, |cv, b| (
-    block = bytes.drop(64 * b).keep(64)
+    block = bytes.slice(64 * b, 64)
     words = List.range(16).map(|i|
       U32.of_le_bytes(
         byte(block, 4 * i),
@@ -120,9 +122,7 @@ digest(message) -> hash_tree(message, 0, root).flat_map(|w| [
 
 main!(host) -> (
   hashes = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1)
-  (_, words) = List.range(1000000 / 8).map_with_state(U64.zero, |state, _|
-    next_random(state)
-  )
+  (_, words) = List.range(1000000 / 8).map_with_state(0, |state, _| next_random(state))
   start = words.flat_map(|r| List.range(8).map(|i| U8.wrap(r >> (8 * i))))
   message = hashes.times(start, |message|
     digest(message).with_index().fold(message, |changed, (i, b)| changed.set(i, b))

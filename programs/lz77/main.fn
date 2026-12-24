@@ -50,7 +50,7 @@ put_literals(out, _, start, end) if start >= end then out
 put_literals(out, text, start, end) -> (
   run = (end - start).min(128)
   put_literals(
-    out.append(U8.wrap(run - 1)).concat(text.drop(start).keep(run)),
+    out.append(U8.wrap(run - 1)).concat(text.slice(start, run)),
     text,
     start + run,
     end,
@@ -77,16 +77,15 @@ compress(text, last, out, at, start) -> (
 
 # Byte by byte, since a match may overlap what it copies.
 copy : (List(U8), Nat, Nat) -> List(U8)
-copy(out, _, 0) -> out
 copy(out, distance, length) ->
-  copy(out.append(byte(out, out.size() - distance)), distance, length - 1)
+  length.times(out, |copied| copied.append(byte(copied, copied.size() - distance)))
 
 decompress : (List(U8), List(U8), Nat) -> List(U8)
 decompress(input, out, at) if at >= input.size() then out
 decompress(input, out, at) -> (
   tag = byte(input, at).to_nat()
   if tag < 128 return
-    decompress(input, out.concat(input.drop(at + 1).keep(tag + 1)), at + tag + 2)
+    decompress(input, out.concat(input.slice(at + 1, tag + 1)), at + tag + 2)
   distance = byte(input, at + 1).to_nat() | (byte(input, at + 2).to_nat() << 8)
   decompress(input, copy(out, distance, tag - 128 + 4), at + 3)
 )

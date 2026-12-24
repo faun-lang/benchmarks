@@ -18,7 +18,7 @@ main!(host) -> (
   size = F64.round_of_nat(n)
   first = List.range(n * n).map(|k| F64.round_of_nat((k / n) * (k % n + 2) + 2) / size)
   second = List.range(n * n).map(|k| F64.round_of_nat((k / n) * (k % n + 3) + 3) / size)
-  (a, _) = List.range(100).fold((first, second), |(a, b), _| (
+  (a, _) = 100.times((first, second), |(a, b)| (
     b = step(a, b, n)
     (step(b, a, n), b)
   ))

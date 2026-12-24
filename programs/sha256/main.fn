@@ -50,7 +50,7 @@ round({a, b, c, d, e, f, g, h}, (k, w)) -> (
 compress : (List(U32), List(U8)) -> List(U32)
 compress(state, block) -> (
   w = schedule(List.range(16).map(|i|
-    block.drop(4 * i).keep(4).fold(U32.zero, |w, byte| (w << 8) | U32.wrap(byte))
+    block.slice(4 * i, 4).fold(0, |w, byte| (w << 8) | U32.of_u8(byte))
   ))
   start = {
     a: word(state, 0),

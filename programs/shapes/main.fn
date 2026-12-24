@@ -3,7 +3,7 @@
 Shape : [Square(Nat), Rectangle(Nat, Nat), Triangle(Nat, Nat)].(
   from_str : Str -> Result(Shape, [Malformed])
   from_str(line) -> line.split(" ") is (
-    ["square", side] then Ok(Square(Nat.from_str(side)?))
+    ["square", side] then Nat.from_str(side).map(Square)
     ["rectangle", width, height] then
       Ok(Rectangle(Nat.from_str(width)?, Nat.from_str(height)?))
     ["triangle", base, height] then

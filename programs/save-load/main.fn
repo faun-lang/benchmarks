@@ -95,7 +95,7 @@ save(players) -> players
 parse : Str -> Result(Player, [Malformed])
 parse(line) -> (
   line.split(" ") is [name, level, gold, x, y, owned] else return Error(Malformed)
-  items = if owned == "" then [] else owned.split(",")
+  items = if owned.is_empty() then [] else owned.split(",")
   Ok({
     name,
     level: Int.from_str(level)?,
@@ -109,7 +109,7 @@ parse(line) -> (
 round : ((U64, Str), Nat) -> Result((U64, Str), [Malformed])
 round((seed, text), n) -> (
   loaded = text.lines().try_map(parse)?
-  (state, players) = List.range(n).fold((seed, loaded), |(state, players), _| (
+  (state, players) = n.times((seed, loaded), |(state, players)| (
     (state, at) = below(state, n)
     players.get(at) is Ok(p) else return (state, players)
     (state, p) = change(state, p)
@@ -119,13 +119,12 @@ round((seed, text), n) -> (
 )
 
 fnv : List(U8) -> U64
-fnv(bytes) -> bytes.fold(U64.wrap(0xcbf29ce484222325), |hash, byte|
-  (hash ^ U64.of_u8(byte)) * 0x100000001b3
-)
+fnv(bytes) ->
+  bytes.fold(0xcbf29ce484222325, |hash, byte| (hash ^ U64.of_u8(byte)) * 0x100000001b3)
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
-  (state, players) = List.range(n).map_with_state(U64.zero, |state, _| player(state))
+  (state, players) = List.range(n).map_with_state(0, |state, _| player(state))
   List.repeat(n, 20).try_fold((state, save(players)), round) is Ok((_, text))
     else return host.exit!(1)
   bytes = text.to_utf8()

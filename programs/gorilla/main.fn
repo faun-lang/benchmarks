@@ -53,17 +53,17 @@ put({words, length}, value, width) -> (
 # A delta of delta is two's complement in a word, so one unsigned comparison
 # says whether it lies between 1 - 2^(width - 1) and 2^(width - 1).
 fits : (U64, Nat) -> Bool
-fits(d, width) -> d + (U64.wrap(1) << (width - 1)) - 1 < U64.wrap(1) << width
+fits(d, width) -> d + (1 << (width - 1)) - 1 < 1 << width
 
 put_delta : (Bits, U64) -> Bits
-put_delta(bits, d) if d == 0 then put(bits, 0, 1)
+put_delta(bits, 0) -> put(bits, 0, 1)
 put_delta(bits, d) if fits(d, 7) then put(put(bits, 2, 2), d & 0x7f, 7)
 put_delta(bits, d) if fits(d, 9) then put(put(bits, 6, 3), d & 0x1ff, 9)
 put_delta(bits, d) if fits(d, 12) then put(put(bits, 14, 4), d & 0xfff, 12)
 put_delta(bits, d) -> put(put(bits, 15, 4), d & 0xffffffff, 32)
 
 put_xor : (Bits, Window, U64) -> (Bits, Window)
-put_xor(bits, window, x) if x == 0 then (put(bits, 0, 1), window)
+put_xor(bits, window, 0) -> (put(bits, 0, 1), window)
 put_xor(bits, window, x) -> (
   leading = x.leading_zeros().min(31)
   trailing = x.trailing_zeros()
@@ -81,7 +81,7 @@ compress : List(Sample) -> Bits
 compress(samples) -> (
   first = samples.first().ok_or({time: 0, value: 0.0})
   header = put(put({words: [], length: 0}, first.time, 64), first.value.to_bits(), 64)
-  start = {bits: header, previous: first, delta: U64.zero, window: {leading: 64, trailing: 64}}
+  start = {bits: header, previous: first, delta: 0, window: {leading: 64, trailing: 64}}
   samples
     .drop(1)
     .fold(start, |{bits, previous, delta, window}, sample| (
@@ -108,7 +108,7 @@ get(words, position, width) -> (
 get_signed : (List(U64), U64, Nat) -> U64
 get_signed(words, position, width) -> (
   field = get(words, position, width)
-  if field > U64.wrap(1) << (width - 1) then field - (U64.wrap(1) << width) else field
+  if field > 1 << (width - 1) then field - (1 << width) else field
 )
 
 get_delta : (List(U64), U64) -> (U64, U64)
@@ -142,9 +142,7 @@ get_xor(words, position, _) -> (
 decompress : (List(U64), Nat) -> List(Sample)
 decompress(words, n) -> (
   first = {time: get(words, 0, 64), value: F64.of_bits(get(words, 64, 64))}
-  start = {
-    position: 128, previous: first, delta: U64.zero, window: {leading: 0, trailing: 0}
-  }
+  start = {position: 128, previous: first, delta: 0, window: {leading: 0, trailing: 0}}
   (_, rest) = List.range(n - 1).map_with_state(
     start,
     |{position, previous, delta, window}, _| (
@@ -163,15 +161,13 @@ decompress(words, n) -> (
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1)
   (_, samples) = List.range(n).map_with_state(
-    {state: U64.zero, time: U64.wrap(1700000000), eighths: Int.of_nat(80000)},
+    {state: 0, time: 1700000000, eighths: 80000},
     |generator, _| next_sample(generator),
   )
   bits = compress(samples)
   restored = decompress(bits.words, n)
   if restored != samples return host.exit!(1)
-  checksum = restored.fold(U64.zero, |sum, {time, value}|
-    sum + (time ^ value.to_bits())
-  )
+  checksum = restored.fold(0, |sum, {time, value}| sum + (time ^ value.to_bits()))
   host.println!("${bits.length}")
   host.println!("${checksum}")
   host.exit!(0)

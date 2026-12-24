@@ -3,8 +3,7 @@
 Expr : [Number(U64), Add(Expr, Expr), Multiply(Expr, Expr)].(
   count : Expr -> Nat
   count(Number(_)) -> 1
-  count(Add(a, b)) -> 1 + a.count() + b.count()
-  count(Multiply(a, b)) -> 1 + a.count() + b.count()
+  count(Add(a, b) | Multiply(a, b)) -> 1 + a.count() + b.count()
 
   evaluate : Expr -> U64
   evaluate(Number(n)) -> n

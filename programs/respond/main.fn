@@ -75,9 +75,9 @@ fnv(start, bytes) ->
 
 main!(host) -> (
   requests = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
-  (_, bytes, hash) = List.range(requests).fold(
-    (U64.zero, 0, U64.wrap(0xcbf29ce484222325)),
-    |(state, bytes, hash), _| (
+  (_, bytes, hash) = requests.times(
+    (0, 0, 0xcbf29ce484222325),
+    |(state, bytes, hash)| (
       (state, response) = request(state)
       json = to_json(response).to_utf8()
       (state, bytes + json.size(), fnv(hash, json))

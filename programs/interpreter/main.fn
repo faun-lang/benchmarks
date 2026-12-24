@@ -47,7 +47,7 @@ Expr : [
 # Every function a source defines, in order.
 Program : List(Expr).(
   from_str : Str -> Result(Program, Problem)
-  from_str(source) -> Ok(Program(definitions(tokens(source), [], [])?))
+  from_str(source) -> definitions(tokens(source), [], []).map(Program)
 
   # What the last function defined returns for `n`.
   run : (Program, U64) -> Result(U64, Problem)
@@ -63,7 +63,7 @@ tokens(source) -> source
   .split("\n")
   .join(" ")
   .split(" ")
-  .keep_if(|token| !token.is_empty())
+  .drop_if(.is_empty())
 
 # The bodies of every function defined, in order. A body can call its own
 # function and those before it, which `functions` names.
@@ -75,11 +75,11 @@ definitions(["(", "def", name, "(", *rest], functions, bodies) -> (
   (body, rest) = expr(rest.drop(parameters.size() + 1), functions, parameters)?
   rest is (
     [")", *following] then definitions(following, functions, bodies.append(body))
-    [token, *_] then Error(UnexpectedToken(token))
+    [token, *] then Error(UnexpectedToken(token))
     [] then Error(UnexpectedEnd)
   )
 )
-definitions([token, *_], _, _) -> Error(UnexpectedToken(token))
+definitions([token, *], _, _) -> Error(UnexpectedToken(token))
 
 # The expression `tokens` starts with, and the tokens after it.
 expr : (List(Str), List(Str), List(Str)) -> Result((Expr, List(Str)), Problem)
@@ -109,7 +109,7 @@ applied("-", [a, b], _) -> Ok(Binary(Subtract, a, b))
 applied("*", [a, b], _) -> Ok(Binary(Multiply, a, b))
 applied("%", [a, b], _) -> Ok(Binary(Remainder, a, b))
 applied("<", [a, b], _) -> Ok(Binary(Less, a, b))
-applied(head, _, _) if ["if", "+", "-", "*", "%", "<"].contains(head) then
+applied(head, _, _) if head is ("if" | "+" | "-" | "*" | "%" | "<") then
   Error(WrongOperands(head))
 applied(name, parts, functions) -> Ok(Call(found(functions, name)?, parts))
 

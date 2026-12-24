@@ -38,7 +38,7 @@ nest(build, depth) -> (
   top = build.at
   (state, children) = next_random(build.state)
   start = {links: build.links.append({from: top, to: top + 1}), state, at: top + 1}
-  nested = List.range(1 + (children % 6).to_nat()).fold(start, |current, _| (
+  nested = (1 + (children % 6).to_nat()).times(start, |current| (
     (next, choice) = next_random(current.state)
     current = {state: next, *current}
     if choice % 4 == 0 & depth < 5 then nest(current, depth + 1)
@@ -127,7 +127,8 @@ header_at(back, other, last, loops, w) -> (
     .get(w.to_nat())
     .ok_or([])
     .fold((loops, []), |(merged, pool), v|
-      if v == w then ({is_header: merged.is_header.set(w.to_nat(), True), *merged}, pool)
+      if v == w then
+        ({is_header: merged.is_header.set(w.to_nat(), True), *merged}, pool)
       else (
         (parent, x) = find(merged.parent, v)
         gather(({parent, *merged}, pool), x)
@@ -195,11 +196,11 @@ find_loops(graph) -> (
 
 main!(host) -> (
   rounds = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1)
-  (_, loops, depths) = List.range(rounds).fold(
-    (U64.zero, 0, 0),
-    |(state, loops, depths), _| (
-      built = List.range(outer_loops).fold(
-        {links: [{from: 0, to: 2}], state, at: 2}, |build, _| nest(build, 1)
+  (_, loops, depths) = rounds.times(
+    (0, 0, 0),
+    |(state, loops, depths)| (
+      built = outer_loops.times({links: [{from: 0, to: 2}], state, at: 2}, |build|
+        nest(build, 1)
       )
       (round_loops, round_depths) = find_loops(graph(
         built.links.append({from: built.at, to: 1}), built.at.to_nat() + 1
