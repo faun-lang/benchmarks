@@ -16,7 +16,8 @@ mix(i) -> (
 )
 
 set : (Timers, Nat, U64) -> Timers
-set({queue, due}, task, time) -> {queue: queue.insert((time, task), {}), due: due.set(task, time)}
+set({queue, due}, task, time) ->
+  {queue: queue.insert((time, task), {}), due: due.set(task, time)}
 
 cancel : (Timers, Nat) -> Timers
 cancel({queue, due}, task) -> {queue: queue.remove((due.get(task).ok_or(0), task)), due}
@@ -24,7 +25,9 @@ cancel({queue, due}, task) -> {queue: queue.remove((due.get(task).ok_or(0), task
 step : (Run, U64) -> Run
 step({timers, now, checksum}, j) -> timers.queue.first() is (
   Ok(((time, task), _)) then (
-    timers = set(cancel(timers, task), task, time + mix(U64.wrap(tasks) + 2 * j) % 1000000 + 1)
+    timers = set(
+      cancel(timers, task), task, time + mix(U64.wrap(tasks) + 2 * j) % 1000000 + 1
+    )
     s = mix(U64.wrap(tasks) + 1 + 2 * j)
     other = ((s >> 32) % U64.wrap(tasks)).to_nat()
     timers = set(cancel(timers, other), other, time + s % 1000000 + 1)
@@ -36,8 +39,12 @@ step({timers, now, checksum}, j) -> timers.queue.first() is (
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   empty = {queue: SortedMap.empty, due: List.repeat(U64.zero, tasks)}
-  timers = List.range(tasks).fold(empty, |timers, task| set(timers, task, mix(U64.wrap(task)) % 1000000))
-  run = List.range(n).fold({timers, now: 0, checksum: 0}, |run, j| step(run, U64.wrap(j)))
+  timers = List.range(tasks).fold(empty, |timers, task|
+    set(timers, task, mix(U64.wrap(task)) % 1000000)
+  )
+  run = List.range(n).fold({timers, now: 0, checksum: 0}, |run, j|
+    step(run, U64.wrap(j))
+  )
   host.println!("${run.now} ${run.checksum}")
   host.exit!(0)
 )

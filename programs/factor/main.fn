@@ -66,7 +66,8 @@ factor(primes, m) -> (
 )
 
 divide_out : ((List(U64), U64), U64) -> (List(U64), U64)
-divide_out((primes, m), p) -> if m % p == 0 then divide_out((primes.append(p), m / p), p) else (primes, m)
+divide_out((primes, m), p) ->
+  if m % p == 0 then divide_out((primes.append(p), m / p), p) else (primes, m)
 
 # Rho does poorly on the smallest primes, so they are divided out first.
 prime_factors : U64 -> List(U64)
@@ -82,9 +83,9 @@ main!(host) -> (
     (state, (random >> 32) | 1)
   ))
   factored = numbers.map(prime_factors)
-  count = factored.map(|primes| primes.size()).sum()
-  largest = factored.map(|primes| primes.max().ok_or(0)).sum()
-  smallest = factored.map(|primes| primes.min().ok_or(0)).sum()
+  count = factored.map(.size()).sum()
+  largest = factored.map(.max().ok_or(0)).sum()
+  smallest = factored.map(.min().ok_or(0)).sum()
   host.println!("factors ${count}")
   host.println!("largest ${largest}")
   host.println!("smallest ${smallest}")

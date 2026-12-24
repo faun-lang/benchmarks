@@ -25,7 +25,8 @@ probe(slots, key, i) -> slots.get(i).ok_or(Empty) is (
 )
 
 find : (Table, U64) -> Nat
-find({slots, *}, key) -> probe(slots, key, (mix(key) & U64.wrap(slots.size() - 1)).to_nat())
+find({slots, *}, key) ->
+  probe(slots, key, (mix(key) & U64.wrap(slots.size() - 1)).to_nat())
 
 grow : Table -> Table
 grow({slots, *}) -> slots.fold(table(2 * slots.size()), |grown, slot| slot is (
@@ -58,10 +59,12 @@ main!(host) -> (
   t = List.range(n).fold(table(16), |t, key| put(t, U64.wrap(key), U64.wrap(2 * key)))
   t = List.range(n).step_by(2).fold(t, |t, key| delete(t, U64.wrap(key)))
   t = List.range(n / 2).fold(t, |t, i| put(t, U64.wrap(n + i), U64.wrap(2 * (n + i))))
-  (found, sum) = List.range(n + n / 2).fold((0, U64.wrap(0)), |(found, sum), key| get(t, U64.wrap(key)) is (
-    Ok(value) then (found + 1, sum + value)
-    Error(Missing) then (found, sum)
-  ))
+  (found, sum) = List.range(n + n / 2).fold((0, U64.wrap(0)), |(found, sum), key|
+    get(t, U64.wrap(key)) is (
+      Ok(value) then (found + 1, sum + value)
+      Error(Missing) then (found, sum)
+    )
+  )
   host.println!("${found} ${sum}")
   host.exit!(0)
 )

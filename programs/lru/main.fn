@@ -21,7 +21,9 @@ at(entries, e) -> entries.get(e).ok_or(blank)
 unlink : (List(Entry), Nat) -> List(Entry)
 unlink(entries, e) -> (
   {previous, next, *} = at(entries, e)
-  entries.update(previous, |entry| {next, *entry}).update(next, |entry| {previous, *entry})
+  entries
+    .update(previous, |entry| {next, *entry})
+    .update(next, |entry| {previous, *entry})
 )
 
 push_front : (List(Entry), Nat) -> List(Entry)
@@ -74,15 +76,19 @@ step(run, number) -> (
   (seed, key) = random_key(seed)
   cache = put(cache, key, number)
   found is (
-    Ok(value) then {cache, seed, hits: run.hits + 1, misses: run.misses, sum: run.sum + value}
-    Error(Missing) then {cache, seed, hits: run.hits, misses: run.misses + 1, sum: run.sum}
+    Ok(value) then
+      {cache, seed, hits: run.hits + 1, misses: run.misses, sum: run.sum + value}
+    Error(Missing) then
+      {cache, seed, hits: run.hits, misses: run.misses + 1, sum: run.sum}
   )
 )
 
 main!(host) -> (
   steps = host.args!().get(1).try_map(Nat.from_utf8).ok_or(100000)
   cache = {entries: [blank], index: Map.empty}
-  run = List.range(steps).fold({cache, seed: U64.zero, hits: 0, misses: 0, sum: 0}, step)
+  run = List.range(steps).fold(
+    {cache, seed: U64.zero, hits: 0, misses: 0, sum: 0}, step
+  )
   host.println!("${run.hits} ${run.misses} ${run.sum}")
   host.exit!(0)
 )

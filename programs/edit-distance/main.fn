@@ -3,12 +3,15 @@
 # A row holds how far the letters of `from` so far are from each beginning
 # of `to`, the empty one first.
 distance : (List(U8), List(U8)) -> Nat
-distance(from, to) -> from.fold(List.range(to.size() + 1), |row, letter| next(row, letter, to))
-  .last().ok_or(0)
+distance(from, to) -> from
+  .fold(List.range(to.size() + 1), |row, letter| next(row, letter, to))
+  .last()
+  .ok_or(0)
 
 next : (List(Nat), U8, List(U8)) -> List(Nat)
 next([], _, _) -> []
-next([corner, *above], letter, to) -> [corner + 1, *along(corner, corner + 1, above, letter, to)]
+next([corner, *above], letter, to) ->
+  [corner + 1, *along(corner, corner + 1, above, letter, to)]
 
 # The rest of a row, where `corner` is above and to the left, and `left` is
 # what came before.

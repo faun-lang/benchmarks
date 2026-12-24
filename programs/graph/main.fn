@@ -20,27 +20,34 @@ random(state, n) -> (
 
 # `n` vertices joined by random edges, each added to the neighbours of both its ends.
 build : (U64, Nat) -> (U64, Graph)
-build(state, n) -> List.range(n * edges_per_vertex).fold((state, List.repeat([], n)), |(state, graph), _| (
-  (state, a) = random(state, n)
-  (state, b) = random(state, n)
-  (state, graph.update(a, .append(b)).update(b, .append(a)))
-))
+build(state, n) -> List.range(n * edges_per_vertex).fold(
+  (state, List.repeat([], n)),
+  |(state, graph), _| (
+    (state, a) = random(state, n)
+    (state, b) = random(state, n)
+    (state, graph.update(a, .append(b)).update(b, .append(a)))
+  ),
+)
 
 # How many vertices `source` reaches, and their distances from it added together.
 search : (Graph, Nat) -> Search
-search(graph, source) -> spread(graph, List.repeat(False, graph.size()).set(source, True), [source], 0)
+search(graph, source) ->
+  spread(graph, List.repeat(False, graph.size()).set(source, True), [source], 0)
 
 # The search onward from `frontier`, the vertices `steps` from the source.
 spread : (Graph, List(Bool), List(Nat), Nat) -> Search
 spread(_, _, [], _) -> {reached: 0, total: 0}
 spread(graph, seen, frontier, steps) -> (
-  (seen, next) = frontier.fold((seen, []), |found, vertex| graph.get(vertex).ok_or([]).fold(found, visit))
+  (seen, next) = frontier.fold((seen, []), |found, vertex|
+    graph.get(vertex).ok_or([]).fold(found, visit)
+  )
   rest = spread(graph, seen, next, steps + 1)
   {reached: rest.reached + frontier.size(), total: rest.total + steps * frontier.size()}
 )
 
 visit : ((List(Bool), List(Nat)), Nat) -> (List(Bool), List(Nat))
-visit((seen, next), vertex) if seen.get(vertex) == Ok(False) then (seen.set(vertex, True), next.append(vertex))
+visit((seen, next), vertex) if seen.get(vertex) == Ok(False) then
+  (seen.set(vertex, True), next.append(vertex))
 visit(found, _) -> found
 
 main!(host) -> (

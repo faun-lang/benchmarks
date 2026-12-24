@@ -1,6 +1,23 @@
 # Save and load: change players at random, save them all as text, and load them back.
 
-item_names = ["sword", "shield", "bow", "arrow", "potion", "scroll", "ring", "amulet", "helmet", "boots", "gloves", "cloak", "lantern", "rope", "map", "key"]
+item_names = [
+  "sword",
+  "shield",
+  "bow",
+  "arrow",
+  "potion",
+  "scroll",
+  "ring",
+  "amulet",
+  "helmet",
+  "boots",
+  "gloves",
+  "cloak",
+  "lantern",
+  "rope",
+  "map",
+  "key",
+]
 
 Player = {name: Str, level: Int, gold: Int, x: Int, y: Int, items: List(Str)}
 
@@ -32,7 +49,17 @@ player(state) -> (
     (state, letter) = below(state, 26)
     (state, 'a' + U8.wrap(letter))
   ))
-  (state, {name: Str.from_ascii(letters).ok_or(""), level: 1, gold: 100, x: 0, y: 0, items: []})
+  (
+    state,
+    {
+      name: Str.from_ascii(letters).ok_or(""),
+      level: 1,
+      gold: 100,
+      x: 0,
+      y: 0,
+      items: [],
+    },
+  )
 )
 
 change : (U64, Player) -> (U64, Player)
@@ -58,16 +85,25 @@ change(state, player) -> (
 )
 
 save : List(Player) -> Str
-save(players) -> players.map(|p| (
-  items = p.items.join(",")
-  "${p.name} ${p.level} ${p.gold} ${p.x} ${p.y} ${items}\n"
-)).join("")
+save(players) -> players
+  .map(|p| (
+    items = p.items.join(",")
+    "${p.name} ${p.level} ${p.gold} ${p.x} ${p.y} ${items}\n"
+  ))
+  .join("")
 
 parse : Str -> Result(Player, [Malformed])
 parse(line) -> (
   line.split(" ") is [name, level, gold, x, y, items] else return Error(Malformed)
   items = if items == "" then [] else items.split(",")
-  Ok({name, level: Int.from_str(level)?, gold: Int.from_str(gold)?, x: Int.from_str(x)?, y: Int.from_str(y)?, items})
+  Ok({
+    name,
+    level: Int.from_str(level)?,
+    gold: Int.from_str(gold)?,
+    x: Int.from_str(x)?,
+    y: Int.from_str(y)?,
+    items,
+  })
 )
 
 round : ((U64, Str), Nat) -> Result((U64, Str), [Malformed])
@@ -83,12 +119,15 @@ round((state, text), n) -> (
 )
 
 fnv : List(U8) -> U64
-fnv(bytes) -> bytes.fold(U64.wrap(0xcbf29ce484222325), |hash, byte| (hash ^ U64.of_u8(byte)) * 0x100000001b3)
+fnv(bytes) -> bytes.fold(U64.wrap(0xcbf29ce484222325), |hash, byte|
+  (hash ^ U64.of_u8(byte)) * 0x100000001b3
+)
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   (state, players) = List.range(n).map_with_state(U64.zero, |state, _| player(state))
-  List.repeat(n, 20).try_fold((state, save(players)), round) is Ok((_, text)) else return host.exit!(1)
+  List.repeat(n, 20).try_fold((state, save(players)), round) is Ok((_, text))
+    else return host.exit!(1)
   bytes = text.to_utf8()
   host.println!("bytes ${bytes.size()}")
   host.println!("hash ${fnv(bytes)}")

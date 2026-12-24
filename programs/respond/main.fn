@@ -51,28 +51,38 @@ request(state) -> (
 
 quoted : Str -> Str
 quoted(text) -> (
-  escaped = text.to_utf8().flat_map(|byte| if byte == '"' | byte == '\\' then ['\\', byte] else [byte])
+  escaped = text
+    .to_utf8()
+    .flat_map(|byte| if byte == '"' | byte == '\\' then ['\\', byte] else [byte])
   Str.from_ascii(['"', *escaped, '"']).ok_or("")
 )
 
 to_json : Response -> Str
 to_json({id, user, items}) -> (
-  rows = items.map(|item| "{\"sku\":${quoted(item.sku)},\"qty\":${item.quantity},\"price\":${item.price}}").join(",")
+  rows = items
+    .map(|item|
+      "{\"sku\":${quoted(item.sku)},\"qty\":${item.quantity},\"price\":${item.price}}"
+    )
+    .join(",")
   total = items.map(|item| item.quantity * item.price).sum()
   "{\"id\":${id},\"user\":${quoted(user)},\"items\":[${rows}],\"total\":${total}}"
 )
 
 # FNV-1a, carried on from `hash`.
 fnv : (U64, List(U8)) -> U64
-fnv(hash, bytes) -> bytes.fold(hash, |hash, byte| (hash ^ U64.of_u8(byte)) * 0x100000001b3)
+fnv(hash, bytes) ->
+  bytes.fold(hash, |hash, byte| (hash ^ U64.of_u8(byte)) * 0x100000001b3)
 
 main!(host) -> (
   requests = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
-  (_, bytes, hash) = List.range(requests).fold((U64.zero, 0, U64.wrap(0xcbf29ce484222325)), |(state, bytes, hash), _| (
-    (state, response) = request(state)
-    json = to_json(response).to_utf8()
-    (state, bytes + json.size(), fnv(hash, json))
-  ))
+  (_, bytes, hash) = List.range(requests).fold(
+    (U64.zero, 0, U64.wrap(0xcbf29ce484222325)),
+    |(state, bytes, hash), _| (
+      (state, response) = request(state)
+      json = to_json(response).to_utf8()
+      (state, bytes + json.size(), fnv(hash, json))
+    ),
+  )
   host.println!("${bytes}")
   host.println!("${hash}")
   host.exit!(0)

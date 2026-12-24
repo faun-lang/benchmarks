@@ -38,12 +38,14 @@ Sphere : {center: Vec, radius: F64, color: Vec, reflectance: F64}.(
 )
 
 spheres = [
+  # fmt: off
   Sphere({center: Vec.of(0.0, 0.0, -4.5), radius: 1.0, color: Vec.of(0.90, 0.25, 0.20), reflectance: 0.35}),
   Sphere({center: Vec.of(-2.1, -0.2, -5.2), radius: 0.8, color: Vec.of(0.20, 0.85, 0.30), reflectance: 0.25}),
   Sphere({center: Vec.of(2.0, 0.1, -5.0), radius: 0.9, color: Vec.of(0.20, 0.45, 0.95), reflectance: 0.45}),
   Sphere({center: Vec.of(-0.8, 1.2, -6.2), radius: 0.7, color: Vec.of(0.95, 0.85, 0.20), reflectance: 0.30}),
   Sphere({center: Vec.of(1.1, -0.4, -3.2), radius: 0.45, color: Vec.of(0.85, 0.30, 0.90), reflectance: 0.50}),
   Sphere({center: Vec.of(-1.2, -0.55, -3.4), radius: 0.35, color: Vec.of(0.25, 0.90, 0.90), reflectance: 0.40}),
+  # fmt: on
 ]
 
 light = Vec.of(4.0, 6.0, -1.0)
@@ -74,12 +76,15 @@ nearer_floor(best, from, direction) -> (
 
 nearest : (Vec, Vec) -> Result(Hit, [Missed])
 nearest(from, direction) -> (
-  best = spheres.fold(Error(Missed), |best, sphere| nearer_sphere(best, sphere, from, direction))
+  best = spheres.fold(Error(Missed), |best, sphere|
+    nearer_sphere(best, sphere, from, direction)
+  )
   nearer_floor(best, from, direction)
 )
 
 is_shadowed : (Vec, Vec, F64) -> Bool
-is_shadowed(from, direction, distance) -> spheres.any(|sphere| sphere.meet(from, direction) < distance)
+is_shadowed(from, direction, distance) ->
+  spheres.any(|sphere| sphere.meet(from, direction) < distance)
 
 # The highlight where the normal meets the half-way vector at `cosine`: its 32nd power.
 highlight : F64 -> F64
@@ -92,7 +97,8 @@ trace(_, _, color, _, 4) -> color
 trace(from, direction, color, weight, hits) -> (
   nearest(from, direction) is Ok(hit) else return (
     sky = 0.5 * (direction.y + 1.0)
-    color + Vec.of(0.15 + 0.35 * sky, 0.25 + 0.45 * sky, 0.45 + 0.50 * sky).scale(weight)
+    color
+      + Vec.of(0.15 + 0.35 * sky, 0.25 + 0.45 * sky, 0.45 + 0.50 * sky).scale(weight)
   )
   normal = hit.normal
   from = from + direction.scale(hit.distance) + normal.scale(1.0e-4)
@@ -105,7 +111,13 @@ trace(from, direction, color, weight, hits) -> (
   specular = if is_lit then highlight(normal.dot((towards - direction).unit())) else 0.0
   lit = hit.color.scale(0.14 + 0.86 * diffuse) + Vec.of(specular, specular, specular)
   bounced = (direction - normal.scale(2.0 * direction.dot(normal))).unit()
-  trace(from, bounced, color + lit.scale(weight * (1.0 - hit.reflectance)), weight * hit.reflectance, hits + 1)
+  trace(
+    from,
+    bounced,
+    color + lit.scale(weight * (1.0 - hit.reflectance)),
+    weight * hit.reflectance,
+    hits + 1,
+  )
 )
 
 main!(host) -> (
@@ -114,10 +126,16 @@ main!(host) -> (
   camera = Vec.of(0.0, 0.35, 1.2)
   black = Vec.of(0.0, 0.0, 0.0)
   sum = List.range(n).fold(black, |sum, y| List.range(n).fold(sum, |sum, x| (
-    pixel = Vec.of(2.0 * (F64.round_of_nat(x) + 0.5) / size - 1.0, 1.0 - 2.0 * (F64.round_of_nat(y) + 0.5) / size, -1.6)
+    pixel = Vec.of(
+      2.0 * (F64.round_of_nat(x) + 0.5) / size - 1.0,
+      1.0 - 2.0 * (F64.round_of_nat(y) + 0.5) / size,
+      -1.6,
+    )
     sum + trace(camera, pixel.unit(), black, 1.0, 0).clamp()
   )))
   pixels = size * size
-  host.println!("${(sum.x / pixels).to_fixed(6)} ${(sum.y / pixels).to_fixed(6)} ${(sum.z / pixels).to_fixed(6)}")
+  host.println!(
+    "${(sum.x / pixels).to_fixed(6)} ${(sum.y / pixels).to_fixed(6)} ${(sum.z / pixels).to_fixed(6)}"
+  )
   host.exit!(0)
 )

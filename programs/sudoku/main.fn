@@ -10,9 +10,11 @@ fits(board, at, digit) -> (
   row = at / 9 * 9
   column = at % 9
   corner = at / 27 * 27 + column / 3 * 3
-  List.range(9).all(|i| board.get(row + i) != Ok(digit)
+  List.range(9).all(|i|
+    board.get(row + i) != Ok(digit)
     & board.get(column + i * 9) != Ok(digit)
-    & board.get(corner + i / 3 * 9 + i % 3) != Ok(digit))
+    & board.get(corner + i / 3 * 9 + i % 3) != Ok(digit)
+  )
 )
 
 solve : Board -> Result(Board, [NoSolution])
@@ -24,7 +26,9 @@ solve(board) -> board.find_index(|cell| cell == '0') is (
 # The board solved with one of `choices` at `at`, the first that leads there.
 attempt : (Board, Nat, List(U8)) -> Result(Board, [NoSolution])
 attempt(_, _, []) -> Error(NoSolution)
-attempt(board, at, [digit, *rest]) if fits(board, at, digit) then solve(board.set(at, digit)) is (
+attempt(board, at, [digit, *rest]) if fits(board, at, digit) then solve(
+  board.set(at, digit)
+) is (
   Ok(solved) then Ok(solved)
   Error(_) then attempt(board, at, rest)
 )

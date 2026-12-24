@@ -15,14 +15,19 @@ min_depth = 4
 
 lines : Nat -> List(Str)
 lines(max_depth) -> (
-  stretch = "stretch tree of depth ${max_depth + 1}\t check: ${Tree.new(max_depth + 1).count()}"
+  stretch =
+    "stretch tree of depth ${max_depth + 1}\t check: ${Tree.new(max_depth + 1).count()}"
   long_lived = Tree.new(max_depth)
   rounds = List.range(max_depth + 1).drop(min_depth).step_by(2).map(|depth| (
     trees = 2.pow(max_depth - depth + min_depth)
     nodes = trees.times(0, .add(Tree.new(depth).count()))
     "${trees}\t trees of depth ${depth}\t check: ${nodes}"
   ))
-  [stretch, *rounds, "long lived tree of depth ${max_depth}\t check: ${long_lived.count()}"]
+  [
+    stretch,
+    *rounds,
+    "long lived tree of depth ${max_depth}\t check: ${long_lived.count()}",
+  ]
 )
 
 main!(host) -> (

@@ -33,7 +33,9 @@ Expr : [Num(Int), X, Add(Expr, Expr), Mul(Expr, Expr), Pow(Expr, Expr), Ln(Expr)
   derivative(X) -> Num(1)
   derivative(Add(f, g)) -> add(f.derivative(), g.derivative())
   derivative(Mul(f, g)) -> add(mul(f, g.derivative()), mul(g, f.derivative()))
-  derivative(e is Pow(f, g)) -> mul(e, add(mul(mul(g, f.derivative()), pow(f, Num(-1))), mul(Ln(f), g.derivative())))
+  derivative(e is Pow(f, g)) -> mul(
+    e, add(mul(mul(g, f.derivative()), pow(f, Num(-1))), mul(Ln(f), g.derivative()))
+  )
   derivative(Ln(f)) -> mul(f.derivative(), pow(f, Num(-1)))
 
   leaves : Expr -> Nat

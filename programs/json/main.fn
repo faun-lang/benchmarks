@@ -1,6 +1,13 @@
 # Json: parse a JSON document again and again into a tree of values.
 
-Json : [Null, Bool(Bool), Number(Int), String(Str), Array(List(Json)), Object(List((Str, Json)))]
+Json : [
+  Null,
+  Bool(Bool),
+  Number(Int),
+  String(Str),
+  Array(List(Json)),
+  Object(List((Str, Json))),
+]
 
 Parsed(a) = Result((a, List(U8)), [Malformed])
 
@@ -87,7 +94,9 @@ add(totals, json) -> (
     Number(number) then {sum: totals.sum + number, *totals}
     String(string) then {bytes: totals.bytes + string.size(), *totals}
     Array(items) then items.fold(totals, add)
-    Object(members) then members.fold(totals, |totals, (name, item)| add({bytes: totals.bytes + name.size(), *totals}, item))
+    Object(members) then members.fold(totals, |totals, (name, item)|
+      add({bytes: totals.bytes + name.size(), *totals}, item)
+    )
     _ then totals
   )
 )

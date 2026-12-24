@@ -1,6 +1,6 @@
 # Access log: find the pages that a web server sent the most for.
 
-import std {Reverse}
+import faun {Reverse}
 
 Request = {path: Str, status: Nat, bytes: Nat}
 
@@ -22,7 +22,9 @@ Log = {pages: Map(Str, Page), errors: Nat, unreadable: Nat}
 add : (Log, Str) -> Log
 add(log, line) -> parse(line) is (
   Ok({path, status, bytes}) then {
-    pages: log.pages.update_or(path, {requests: 0, bytes: 0}, |page| {requests: page.requests + 1, bytes: page.bytes + bytes}),
+    pages: log.pages.update_or(path, {requests: 0, bytes: 0}, |page| {
+      requests: page.requests + 1, bytes: page.bytes + bytes
+    }),
     errors: if status >= 500 then log.errors + 1 else log.errors,
     unreadable: log.unreadable,
   }
@@ -32,8 +34,15 @@ add(log, line) -> parse(line) is (
 main!(host) -> (
   folded = host.stdin.fold_lines!({pages: Map.empty, errors: 0, unreadable: 0}, add)
   folded is Ok(log) else return host.exit!(1)
-  busiest = log.pages.to_list().sort_on(|(path, page)| (Reverse(page.bytes), path)).keep(10)
-  host.println!("${log.pages.size()} pages, ${log.errors} errors, ${log.unreadable} unreadable lines")
-  host.print_lines!(busiest.map(|(path, page)| "${page.bytes}\t${page.requests}\t${path}"))
+  busiest = log.pages
+    .to_list()
+    .sort_on(|(path, page)| (Reverse(page.bytes), path))
+    .keep(10)
+  host.println!(
+    "${log.pages.size()} pages, ${log.errors} errors, ${log.unreadable} unreadable lines"
+  )
+  host.print_lines!(busiest.map(|(path, page)|
+    "${page.bytes}\t${page.requests}\t${path}"
+  ))
   host.exit!(0)
 )

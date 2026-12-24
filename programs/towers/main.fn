@@ -19,7 +19,8 @@ tower(size, count) -> Disk(size, tower(size + 1, count - 1))
 
 # The top `disks` of `from` moved onto `to` by way of `via`: the three piles
 # again, in that order, and the moves counted.
-move : (Nat, Pile, Pile, Pile, U64) -> Result((Pile, Pile, Pile, U64), [LargerOnSmaller])
+move :
+  (Nat, Pile, Pile, Pile, U64) -> Result((Pile, Pile, Pile, U64), [LargerOnSmaller])
 move(0, from, to, via, moves) -> Ok((from, to, via, moves))
 move(disks, from, to, via, moves) -> (
   (from, via, to, moves) = move(disks - 1, from, via, to, moves)?

@@ -15,9 +15,15 @@ pixel(image, i) -> image.get(i).ok_or(0).to_nat()
 # itself four times, those beside it twice and the corners once.
 softened : (List(U8), Nat, Nat) -> U8
 softened(image, n, i) -> (
-  sum = pixel(image, i - n - 1) + 2 * pixel(image, i - n) + pixel(image, i - n + 1) +
-    2 * pixel(image, i - 1) + 4 * pixel(image, i) + 2 * pixel(image, i + 1) +
-    pixel(image, i + n - 1) + 2 * pixel(image, i + n) + pixel(image, i + n + 1)
+  sum = pixel(image, i - n - 1)
+    + 2 * pixel(image, i - n)
+    + pixel(image, i - n + 1)
+    + 2 * pixel(image, i - 1)
+    + 4 * pixel(image, i)
+    + 2 * pixel(image, i + 1)
+    + pixel(image, i + n - 1)
+    + 2 * pixel(image, i + n)
+    + pixel(image, i + n + 1)
   U8.wrap(sum / 16)
 )
 

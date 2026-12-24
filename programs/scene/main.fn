@@ -27,7 +27,12 @@ Transform : {c: F64, s: F64, x: F64, y: F64}.(
     a = F64.round_of_nat(below(r, 64)) - 31.5
     b = F64.round_of_nat(below(r >> 8, 64)) - 31.5
     length = (a * a + b * b).sqrt()
-    Transform({c: a / length, s: b / length, x: F64.round_of_nat(below(r >> 16, 64)) - 32.0, y: F64.round_of_nat(below(r >> 24, 64)) - 32.0})
+    Transform({
+      c: a / length,
+      s: b / length,
+      x: F64.round_of_nat(below(r >> 16, 64)) - 32.0,
+      y: F64.round_of_nat(below(r >> 24, 64)) - 32.0,
+    })
   )
 
   # `local` carried out, and then `parent`.
@@ -45,7 +50,9 @@ Node : {local: Transform, world: Transform, children: List(Node)}.(
   new(depth, state) -> (
     (state, r) = next_random(state)
     count = if depth == 0 then 0 else 1 + below(r >> 32, 4)
-    (state, children) = List.range(count).map_with_state(state, |state, _| new(depth - 1, state))
+    (state, children) = List.range(count).map_with_state(state, |state, _|
+      new(depth - 1, state)
+    )
     (state, Node({local: Transform.new(r), world: Transform.identity, children}))
   )
 
@@ -56,7 +63,8 @@ Node : {local: Transform, world: Transform, children: List(Node)}.(
   moved : (Node, Nat, U64) -> (U64, Node)
   moved(Node(node), steps, state) -> (
     (state, r) = next_random(state)
-    if steps == 0 | node.children.is_empty() return (state, Node({local: Transform.new(r), *node}))
+    if steps == 0 | node.children.is_empty() return
+      (state, Node({local: Transform.new(r), *node}))
     index = below(r, node.children.size())
     node.children.get(index) is Ok(child) else return (state, Node(node))
     (state, child) = child.moved(steps - 1, state)

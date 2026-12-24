@@ -3,7 +3,8 @@
 flips : List(Nat) -> U32
 flips(perm) -> perm is (
   [0, *_] | [] then 0
-  [first, *_] then 1 + flips(perm.keep(first + 1).reverse().concat(perm.drop(first + 1)))
+  [first, *_] then
+    1 + flips(perm.keep(first + 1).reverse().concat(perm.drop(first + 1)))
 )
 
 # The permutation after `order`: its first `i + 1` turned left by one, for the
@@ -26,8 +27,11 @@ Tally = {index: U64, checksum: Int, max_flips: U32}
 walk : (List(Nat), List(Nat), Tally) -> Tally
 walk(order, turns, {index, checksum, max_flips}) -> (
   count = flips(order)
-  signed = if index % 2 == 0 then Int.of_nat(count.to_nat()) else -Int.of_nat(count.to_nat())
-  tally = {index: index + 1, checksum: checksum + signed, max_flips: max_flips.max(count)}
+  signed =
+    if index % 2 == 0 then Int.of_nat(count.to_nat()) else -Int.of_nat(count.to_nat())
+  tally = {
+    index: index + 1, checksum: checksum + signed, max_flips: max_flips.max(count)
+  }
   next(order, turns, 1) is (
     Ok((order, turns)) then walk(order, turns, tally)
     Error(Done) then tally
@@ -36,7 +40,9 @@ walk(order, turns, {index, checksum, max_flips}) -> (
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(7)
-  {checksum, max_flips, *} = walk(List.range(n), List.repeat(0, n), {index: 0, checksum: 0, max_flips: 0})
+  {checksum, max_flips, *} = walk(List.range(n), List.repeat(0, n), {
+    index: 0, checksum: 0, max_flips: 0
+  })
   host.print_lines!(["${checksum}", "Pfannkuchen(${n}) = ${max_flips}"])
   host.exit!(0)
 )

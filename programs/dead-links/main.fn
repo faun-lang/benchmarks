@@ -5,7 +5,7 @@ Totals = {pages: Nat, dead: Nat, redirects: Nat, longest: Nat}
 add : (Map(Str, Str), Str) -> Map(Str, Str)
 add(site, line) -> line.split_once(" ") is (
   Ok({before, after}) then site.insert(before, after)
-  Error(NotFound) then site
+  Error(Missing) then site
 )
 
 # How many redirects lead on from `target`, after `followed`, and whether
@@ -29,7 +29,9 @@ main!(host) -> (
   host.stdin.fold_lines!(Map.empty, add) is Ok(site) else return host.exit!(1)
   none = {pages: 0, dead: 0, redirects: 0, longest: 0}
   totals = site.fold(none, |totals, _, target| count(totals, follow(site, target, 0)))
-  host.println!("addresses ${site.size()}\npages reached ${totals.pages}\ndead ${totals.dead}")
+  host.println!(
+    "addresses ${site.size()}\npages reached ${totals.pages}\ndead ${totals.dead}"
+  )
   host.println!("redirects followed ${totals.redirects}\nlongest ${totals.longest}")
   host.exit!(0)
 )

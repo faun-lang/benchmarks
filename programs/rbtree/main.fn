@@ -20,8 +20,8 @@ Tree : [Leaf, Node(Color, Tree, U32, Bool, Tree)].(
   # Leans a red right child to the left, and splits a node with two red
   # children, first rotating two reds in a row down the left to the right.
   balanced : Tree -> Tree
-  balanced(Node(color, left, k, v, Node(Red, middle, rk, rv, right))) if !left.is_red() then
-    Node(color, Node(Red, left, k, v, middle), rk, rv, right)
+  balanced(Node(color, left, k, v, Node(Red, middle, rk, rv, right)))
+    if !left.is_red() then Node(color, Node(Red, left, k, v, middle), rk, rv, right)
   balanced(Node(_, Node(Red, Node(Red, a, ak, av, b), lk, lv, c), k, v, right)) ->
     Node(Red, Node(Black, a, ak, av, b), lk, lv, Node(Black, c, k, v, right))
   balanced(Node(_, Node(Red, a, ak, av, b), k, v, Node(Red, c, ck, cv, d))) ->
@@ -34,7 +34,8 @@ Tree : [Leaf, Node(Color, Tree, U32, Bool, Tree)].(
 
   count : Tree -> Nat
   count(Leaf) -> 0
-  count(Node(_, left, _, value, right)) -> (if value then 1 else 0) + left.count() + right.count()
+  count(Node(_, left, _, value, right)) ->
+    (if value then 1 else 0) + left.count() + right.count()
 
   height : Tree -> Nat
   height(Leaf) -> 0

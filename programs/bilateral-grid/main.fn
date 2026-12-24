@@ -34,8 +34,12 @@ splat(pixels, n, width) -> (
   empty = List.repeat(0.0, width * width * depth)
   pixels.with_index().fold((empty, empty), |(sums, counts), (i, k)| (
     (x, y) = (i % n, i / n)
-    at = ((y + cell / 2) / cell * width + (x + cell / 2) / cell) * depth + (k + levels / 2) / levels
-    (sums.update(at, |sum| sum + F64.round_of_nat(k)), counts.update(at, |count| count + 1.0))
+    at = ((y + cell / 2) / cell * width + (x + cell / 2) / cell) * depth
+      + (k + levels / 2) / levels
+    (
+      sums.update(at, |sum| sum + F64.round_of_nat(k)),
+      counts.update(at, |count| count + 1.0),
+    )
   ))
 )
 
@@ -47,14 +51,19 @@ weights = [1.0, 4.0, 6.0, 4.0, 1.0]
 blur : (List(F64), Nat, Nat) -> List(F64)
 blur(grid, stride, extent) -> List.range(grid.size()).map(|i| (
   at = i / stride % extent
-  weights.with_index().fold(0.0, |sum, (k, weight)|
-    if at + k >= 2 & at + k < extent + 2 then sum + weight * grid.get(i + k * stride - 2 * stride).ok_or(0.0) else sum
-  )
+  weights
+    .with_index()
+    .fold(0.0, |sum, (k, weight)|
+      if at + k >= 2 & at + k < extent + 2 then
+        sum + weight * grid.get(i + k * stride - 2 * stride).ok_or(0.0)
+      else sum
+    )
 ))
 
 # The grid blurred along intensity, across and down.
 blur_grid : (List(F64), Nat) -> List(F64)
-blur_grid(grid, width) -> blur(blur(blur(grid, 1, depth), depth, width), depth * width, width)
+blur_grid(grid, width) ->
+  blur(blur(blur(grid, 1, depth), depth, width), depth * width, width)
 
 lerp : (F64, F64, F64) -> F64
 lerp(a, b, t) -> a + (b - a) * t
@@ -68,7 +77,9 @@ sample(grid, width, x, y, k) -> (
   at = |i| grid.get(i).ok_or(0.0)
   (across, down) = (depth, width * depth)
   (tx, ty) = (fraction(x, cell), fraction(y, cell))
-  plane = |i| lerp(lerp(at(i), at(i + across), tx), lerp(at(i + down), at(i + down + across), tx), ty)
+  plane = |i| lerp(
+    lerp(at(i), at(i + across), tx), lerp(at(i + down), at(i + down + across), tx), ty
+  )
   i = (y / cell * width + x / cell) * depth + k / levels
   lerp(plane(i), plane(i + 1), fraction(k, levels))
 )

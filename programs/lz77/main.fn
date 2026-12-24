@@ -15,7 +15,9 @@ generate : (List(U8), Nat, U64) -> List(U8)
 generate(text, length, _) if text.size() >= length then text.keep(length)
 generate(text, length, state) -> (
   (state, r) = next_random(state)
-  piece = if r % 4 != 0 then [*phrase, '0' + U8.wrap(r / 4 % 10), '\n'] else List.range(8).map(|i| U8.wrap(r >> (8 * i)))
+  piece =
+    if r % 4 != 0 then [*phrase, '0' + U8.wrap(r / 4 % 10), '\n']
+    else List.range(8).map(|i| U8.wrap(r >> (8 * i)))
   generate(text.concat(piece), length, state)
 )
 
@@ -23,11 +25,23 @@ byte : (List(U8), Nat) -> U8
 byte(bytes, i) -> bytes.get(i).ok_or(0)
 
 hash : (List(U8), Nat) -> Nat
-hash(bytes, at) -> ((U32.of_le_bytes(byte(bytes, at), byte(bytes, at + 1), byte(bytes, at + 2), byte(bytes, at + 3)) * 2654435761) >> 16).to_nat()
+hash(bytes, at) -> (
+  (
+    U32.of_le_bytes(
+      byte(bytes, at), byte(bytes, at + 1), byte(bytes, at + 2), byte(bytes, at + 3)
+    )
+    * 2654435761
+  )
+  >> 16
+).to_nat()
 
 # How many bytes from `at` on, up to 131, repeat those from `from` on.
 matching : (List(U8), Nat, Nat, Nat) -> Nat
-matching(text, from, at, length) if length < 131 & at + length < text.size() & byte(text, from + length) == byte(text, at + length) then matching(text, from, at, length + 1)
+matching(text, from, at, length)
+  if length < 131
+    & at + length < text.size()
+    & byte(text, from + length) == byte(text, at + length) then
+    matching(text, from, at, length + 1)
 matching(_, _, _, length) -> length
 
 # The bytes of `text` from `start` to `end` in runs of up to 128 literals, each after its length less one.
@@ -35,33 +49,44 @@ put_literals : (List(U8), List(U8), Nat, Nat) -> List(U8)
 put_literals(out, _, start, end) if start >= end then out
 put_literals(out, text, start, end) -> (
   run = (end - start).min(128)
-  put_literals(out.append(U8.wrap(run - 1)).concat(text.drop(start).keep(run)), text, start + run, end)
+  put_literals(
+    out.append(U8.wrap(run - 1)).concat(text.drop(start).keep(run)),
+    text,
+    start + run,
+    end,
+  )
 )
 
 # A match is 128 plus its length less 4, then its distance back, low byte first.
 compress : (List(U8), List(U32), List(U8), Nat, Nat) -> List(U8)
-compress(text, _, out, at, start) if at + 4 > text.size() then put_literals(out, text, start, text.size())
+compress(text, _, out, at, start) if at + 4 > text.size() then
+  put_literals(out, text, start, text.size())
 compress(text, last, out, at, start) -> (
   h = hash(text, at)
   candidate = last.get(h).ok_or(0).to_nat()
   last = last.set(h, U32.wrap(at))
   distance = at - candidate
-  length = if distance > 0 & distance < 65536 then matching(text, candidate, at, 0) else 0
+  length =
+    if distance > 0 & distance < 65536 then matching(text, candidate, at, 0) else 0
   if length < 4 return compress(text, last, out, at + 1, start)
-  out = put_literals(out, text, start, at).concat([U8.wrap(128 + length - 4), U8.wrap(distance), U8.wrap(distance >> 8)])
+  out = put_literals(out, text, start, at).concat([
+    U8.wrap(128 + length - 4), U8.wrap(distance), U8.wrap(distance >> 8)
+  ])
   compress(text, last, out, at + length, at + length)
 )
 
 # Byte by byte, since a match may overlap what it copies.
 copy : (List(U8), Nat, Nat) -> List(U8)
 copy(out, _, 0) -> out
-copy(out, distance, length) -> copy(out.append(byte(out, out.size() - distance)), distance, length - 1)
+copy(out, distance, length) ->
+  copy(out.append(byte(out, out.size() - distance)), distance, length - 1)
 
 decompress : (List(U8), List(U8), Nat) -> List(U8)
 decompress(input, out, at) if at >= input.size() then out
 decompress(input, out, at) -> (
   tag = byte(input, at).to_nat()
-  if tag < 128 return decompress(input, out.concat(input.drop(at + 1).keep(tag + 1)), at + tag + 2)
+  if tag < 128 return
+    decompress(input, out.concat(input.drop(at + 1).keep(tag + 1)), at + tag + 2)
   distance = byte(input, at + 1).to_nat() | (byte(input, at + 2).to_nat() << 8)
   decompress(input, copy(out, distance, tag - 128 + 4), at + 3)
 )
