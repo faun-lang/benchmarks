@@ -42,7 +42,8 @@ button { padding: 0; border: 0; background: none; color: inherit; font: inherit;
 
 .masthead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1.25rem; min-height: var(--masthead); border-bottom: 1px solid var(--rule); }
 .masthead a { padding: 0.5rem 0; text-decoration: none; }
-.masthead > a { font-weight: 700; }
+.masthead > a { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; }
+.masthead > a svg { width: 1.75rem; }
 .masthead nav { display: flex; align-items: center; gap: 1.25rem; color: var(--muted); }
 .masthead :is(a:hover, [aria-current], button:hover) { color: var(--ink); }
 .theme { margin: 0 -0.75rem; padding: 0.75rem; }
@@ -87,6 +88,9 @@ pre :is(.operator, .punctuation) { color: var(--muted); }
    text, and the page alone scrolls down. */
 @media (width < 48rem) {
   :root { --gutter: 1rem; --masthead: 3rem; }
+  .masthead, .masthead nav { column-gap: 0.75rem; }
+  .masthead > a { gap: 0.375rem; }
+  .masthead > a svg { width: 1.5rem; }
   h1 small { display: block; line-height: 1.5; }
   pre { max-height: none; padding: 0.625rem var(--gutter); font-size: 0.6875rem; }
   .code, main > pre { margin-inline: calc(-1 * var(--gutter)); border-inline: 0; border-radius: 0; }
