@@ -1217,32 +1217,31 @@ def does_work(program):
 
 
 # A language that runs a program at least this many times faster than every
-# other is not doing the work the others do: its compiler has found a way to
-# skip or share most of it. Its means leave that program out.
-LEFT_OUT = 100
+# other, or slower, is not doing the work the others do: a compiler that far
+# ahead has found a way to skip or share most of it. Its means leave that
+# program out.
+LEFT_OUT = 20
 # What marks such a figure.
 MARK = "†"
 
 
 def left_out(entries):
     """The languages whose time on a program, `{language: entry}`, is at
-    least LEFT_OUT times less than every other language's, which the means
-    leave out of that program."""
+    least LEFT_OUT times less than every other language's, or more, which the
+    means leave out of that program."""
     found = {
         language: time
         for language, entry in entries.items()
         if (time := middle(entry.get("run", []), "wall_ns"))
     }
-    return {
-        language
-        for language, time in found.items()
-        if len(found) > 1
-        and all(
-            other >= LEFT_OUT * time
-            for name, other in found.items()
-            if name != language
-        )
-    }
+    gone = set()
+    for language, time in found.items():
+        others = [other for name, other in found.items() if name != language]
+        if others and (
+            min(others) >= LEFT_OUT * time or time >= LEFT_OUT * max(others)
+        ):
+            gone.add(language)
+    return gone
 
 
 # How much memory the baseline must use for a program to count in a mean of

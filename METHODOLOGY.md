@@ -34,7 +34,7 @@ Faun's author runs these benchmarks, and changes to Faun's compiler are often me
 - A figure is the median of its samples. There are five runs, or three if a run takes over a second. There are three builds, or one if a build takes over a second.
 - Two figures are **too close to call** if their samples overlap. Two times are also too close to call if they are within 3% of each other, because the harness lets the machine drift by that much from one day to another, which the samples of a single day don't show.
 - A mean is the geometric mean of a language's multiples of the baseline, with each program counted once. The band around it is a 95% confidence interval: two standard errors either side on a log scale, as if these programs were drawn at random. They weren't, and a different choice of programs could move a mean by more.
-- A program that a language runs at least 100 times faster than every other language is marked †, and left out of that language's means. Its compiler skips or shares most of the work, so the times don't compare the same work. Smaller savings of this kind are counted as usual.
+- A program that a language runs at least 20 times faster than every other language, or at least 20 times slower, is marked †, and left out of that language's means. A gap that wide suggests that the languages are not doing the same work: a compiler that far ahead has skipped or shared most of it. Smaller differences are counted as usual.
 - The mean of memory leaves out programs for which the baseline needs under 10 MB. Most of that memory is what an empty program uses, including its C library.
 - A program edited since it was measured keeps its old figures until it is measured again. Those figures are marked, and so are the means that include them.
 
