@@ -38,9 +38,9 @@ push_front(entries, e) -> (
 get : (Cache, Nat) -> (Cache, Result(Nat, [Missing]))
 get({entries, index}, key) -> index.get(key) is (
   Ok(e) then (
-    entries = push_front(unlink(entries, e), e)
-    value = at(entries, e).value
-    ({entries, index}, Ok(value))
+    moved = push_front(unlink(entries, e), e)
+    value = at(moved, e).value
+    ({entries: moved, index}, Ok(value))
   )
   Error(Missing) then ({entries, index}, Error(Missing))
 )
@@ -71,8 +71,8 @@ random_key(seed) -> (
 
 step : (Run, Nat) -> Run
 step(run, number) -> (
-  (seed, key) = random_key(run.seed)
-  (cache, found) = get(run.cache, key)
+  (seed, wanted) = random_key(run.seed)
+  (cache, found) = get(run.cache, wanted)
   (seed, key) = random_key(seed)
   cache = put(cache, key, number)
   found is (

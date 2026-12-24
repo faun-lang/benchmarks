@@ -20,8 +20,8 @@ random(state, n) -> (
 
 # `n` vertices joined by random edges, each added to the neighbours of both its ends.
 build : (U64, Nat) -> (U64, Graph)
-build(state, n) -> List.range(n * edges_per_vertex).fold(
-  (state, List.repeat([], n)),
+build(seed, n) -> List.range(n * edges_per_vertex).fold(
+  (seed, List.repeat([], n)),
   |(state, graph), _| (
     (state, a) = random(state, n)
     (state, b) = random(state, n)
@@ -52,8 +52,8 @@ visit(found, _) -> found
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
-  (state, graph) = build(0, n)
-  (_, starts) = List.range(sources).map_with_state(state, |state, _| random(state, n))
+  (after, graph) = build(0, n)
+  (_, starts) = List.range(sources).map_with_state(after, |state, _| random(state, n))
   starts.each!(|source| (
     search = search(graph, source)
     host.println!("${search.reached} ${search.total}")

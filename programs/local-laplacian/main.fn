@@ -77,7 +77,7 @@ upsample(image, n) -> (
 
 gaussian : Image -> List(Image)
 gaussian(image) ->
-  [image, *List.range(depth - 1).running_fold(image, |image, _| downsample(image))]
+  [image, *List.range(depth - 1).running_fold(image, |last, _| downsample(last))]
 
 # Each level of the Gaussian pyramid less the next level up, stretched to its size; the last level as it is.
 laplacian : List(Image) -> List(Image)

@@ -47,10 +47,10 @@ Transform : {c: F64, s: F64, x: F64, y: F64}.(
 
 Node : {local: Transform, world: Transform, children: List(Node)}.(
   new : (Nat, U64) -> (U64, Node)
-  new(depth, state) -> (
-    (state, r) = next_random(state)
+  new(depth, seed) -> (
+    (seed, r) = next_random(seed)
     count = if depth == 0 then 0 else 1 + below(r >> 32, 4)
-    (state, children) = List.range(count).map_with_state(state, |state, _|
+    (state, children) = List.range(count).map_with_state(seed, |state, _|
       new(depth - 1, state)
     )
     (state, Node({local: Transform.new(r), world: Transform.identity, children}))
@@ -87,11 +87,11 @@ Node : {local: Transform, world: Transform, children: List(Node)}.(
 
 main!(host) -> (
   depth = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1)
-  (state, scene) = Node.new(depth, U64.wrap(42))
-  (_, scene, total) = frames.times((state, scene, 0), |(state, scene, total)| (
-    (state, scene) = moves.times((state, scene), |(state, scene)| (
-      (state, r) = next_random(state)
-      scene.moved(below(r, depth + 1), state)
+  (seed, built) = Node.new(depth, U64.wrap(42))
+  (_, scene, total) = frames.times((seed, built, 0), |(state, scene, total)| (
+    (state, scene) = moves.times((state, scene), |(last, tree)| (
+      (last, r) = next_random(last)
+      tree.moved(below(r, depth + 1), last)
     ))
     (scene, sum) = scene.placed(Transform.identity)
     (state, scene, total + sum)

@@ -9,9 +9,9 @@ parse : Str -> Result(Request, [Malformed])
 parse(line) -> (
   line.split("\"") is [_, request, result] else return Error(Malformed)
   request.split(" ") is [_, path, _] else return Error(Malformed)
-  result.trim().split(" ") is [status, bytes] else return Error(Malformed)
-  status = Nat.from_str(status)?
-  bytes = if bytes == "-" then 0 else Nat.from_str(bytes)?
+  result.trim().split(" ") is [code, size] else return Error(Malformed)
+  status = Nat.from_str(code)?
+  bytes = if size == "-" then 0 else Nat.from_str(size)?
   Ok({path, status, bytes})
 )
 

@@ -20,9 +20,9 @@ graph(n) -> (
     start = x / block * block
     size = U64.wrap((n - start).min(block))
     (state, count) = random(state)
-    List.range((count % 3).to_nat() + 1).fold((state, edges), |(state, edges), _| (
-      (state, number) = random(state)
-      (state, edges.append((U32.wrap(x), U32.wrap(start + (number % size).to_nat()))))
+    List.range((count % 3).to_nat() + 1).fold((state, edges), |(last, grown), _| (
+      (last, number) = random(last)
+      (last, grown.append((U32.wrap(x), U32.wrap(start + (number % size).to_nat()))))
     ))
   ))
   edges
@@ -43,8 +43,8 @@ add(closure, (x, y)) ->
 evaluate : (Map(U32, List(U32)), Closure, Nat) -> (Closure, Nat)
 evaluate(edge, closure, rounds) ->
   if closure.delta.is_empty() then (closure, rounds) else (
-    joined = closure.delta.fold({delta: [], *closure}, |closure, (x, y)|
-      edge.get(y).ok_or([]).fold(closure, |closure, z| add(closure, (x, z)))
+    joined = closure.delta.fold({delta: [], *closure}, |current, (x, y)|
+      edge.get(y).ok_or([]).fold(current, |latest, z| add(latest, (x, z)))
     )
     evaluate(edge, joined, rounds + 1)
   )

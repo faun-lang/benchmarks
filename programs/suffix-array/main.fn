@@ -27,13 +27,13 @@ copy(text, from, count) ->
 # `order` sorted stably by rank, every rank being below `classes`.
 sort_by_rank : (List(U32), List(U32), Nat) -> List(U32)
 sort_by_rank(order, rank, classes) -> (
-  ends = rank
+  limits = rank
     .fold(List.repeat(U32.zero, classes), |counts, r|
       counts.update(r.to_nat(), |count| count + 1)
     )
     .running_fold(0, |total, count| total + count)
   (_, sorted) = order.fold_right(
-    (ends, List.repeat(0, order.size())),
+    (limits, List.repeat(0, order.size())),
     |i, (ends, sorted)| (
       r = rank.get(i.to_nat()).ok_or(0).to_nat()
       end = ends.get(r).ok_or(0) - 1
@@ -102,8 +102,8 @@ common_prefixes(text, sa) -> (
     |{length, sum, largest}, i| rank.get(i) is (
       Ok(0) | Error(_) then {length: 0, sum, largest}
       Ok(r) then (
-        length = matching(text, i, sa.get(r - 1).ok_or(0).to_nat(), length)
-        {length: length - 1, sum: sum + length, largest: largest.max(length)}
+        common = matching(text, i, sa.get(r - 1).ok_or(0).to_nat(), length)
+        {length: common - 1, sum: sum + common, largest: largest.max(common)}
       )
     ),
   )

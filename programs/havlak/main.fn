@@ -38,24 +38,24 @@ nest(build, depth) -> (
   top = build.at
   (state, children) = next_random(build.state)
   start = {links: build.links.append({from: top, to: top + 1}), state, at: top + 1}
-  build = List.range(1 + (children % 6).to_nat()).fold(start, |build, _| (
-    (state, choice) = next_random(build.state)
-    build = {state, *build}
-    if choice % 4 == 0 & depth < 5 then nest(build, depth + 1)
+  nested = List.range(1 + (children % 6).to_nat()).fold(start, |current, _| (
+    (next, choice) = next_random(current.state)
+    current = {state: next, *current}
+    if choice % 4 == 0 & depth < 5 then nest(current, depth + 1)
     else {
-      links: build.links.concat(base_loop.map(|(from, to)| {
-        from: build.at + from, to: build.at + to
+      links: current.links.concat(base_loop.map(|(from, to)| {
+        from: current.at + from, to: current.at + to
       })),
-      at: build.at + 10,
-      *build,
+      at: current.at + 10,
+      *current,
     }
   ))
   {
-    links: build.links.concat([
-      {from: build.at, to: build.at + 1}, {from: build.at, to: top}
+    links: nested.links.concat([
+      {from: nested.at, to: nested.at + 1}, {from: nested.at, to: top}
     ]),
-    at: build.at + 1,
-    *build,
+    at: nested.at + 1,
+    *nested,
   }
 )
 
@@ -83,10 +83,10 @@ search(successors, found, block) -> (
   found = successors
     .get(block.to_nat())
     .ok_or([])
-    .fold(found, |found, next|
-      if at(found.number, next).to_nat() == successors.size() then
-        search(successors, found, next)
-      else found
+    .fold(found, |current, next|
+      if at(current.number, next).to_nat() == successors.size() then
+        search(successors, current, next)
+      else current
     )
   {last: found.last.set(here.to_nat(), U32.wrap(found.order.size()) - 1), *found}
 )
@@ -110,11 +110,11 @@ grow : (List(List(U32)), U32, U32, (Loops, List(U32)), Nat) -> (Loops, List(U32)
 grow(other, w, last, (loops, pool), i) -> pool.get(i) is (
   Error(_) then (loops, pool)
   Ok(x) then (
-    found = other.get(x.to_nat()).ok_or([]).fold((loops, pool), |(loops, pool), y| (
-      (parent, y) = find(loops.parent, y)
+    found = other.get(x.to_nat()).ok_or([]).fold((loops, pool), |(merged, members), y| (
+      (parent, y) = find(merged.parent, y)
       # A block outside the header's subtree would make the loop irreducible.
-      if y != w & w <= y & y <= last then gather(({parent, *loops}, pool), y)
-      else ({parent, *loops}, pool)
+      if y != w & w <= y & y <= last then gather(({parent, *merged}, members), y)
+      else ({parent, *merged}, members)
     ))
     grow(other, w, last, found, i + 1)
   )
@@ -126,21 +126,21 @@ header_at(back, other, last, loops, w) -> (
   found = back
     .get(w.to_nat())
     .ok_or([])
-    .fold((loops, []), |(loops, pool), v|
-      if v == w then ({is_header: loops.is_header.set(w.to_nat(), True), *loops}, pool)
+    .fold((loops, []), |(merged, pool), v|
+      if v == w then ({is_header: merged.is_header.set(w.to_nat(), True), *merged}, pool)
       else (
-        (parent, x) = find(loops.parent, v)
-        gather(({parent, *loops}, pool), x)
+        (parent, x) = find(merged.parent, v)
+        gather(({parent, *merged}, pool), x)
       )
     )
-  (loops, pool) = grow(other, w, at(last, w), found, 0)
-  loops =
-    if pool.is_empty() then loops
-    else {is_header: loops.is_header.set(w.to_nat(), True), *loops}
-  pool.fold(loops, |loops, x| {
-    parent: loops.parent.set(x.to_nat(), w),
-    header: loops.header.set(x.to_nat(), w),
-    *loops,
+  (grown, pool) = grow(other, w, at(last, w), found, 0)
+  marked =
+    if pool.is_empty() then grown
+    else {is_header: grown.is_header.set(w.to_nat(), True), *grown}
+  pool.fold(marked, |merged, x| {
+    parent: merged.parent.set(x.to_nat(), w),
+    header: merged.header.set(x.to_nat(), w),
+    *merged,
   })
 )
 
@@ -188,8 +188,8 @@ find_loops(graph) -> (
   )
   is_header
     .zip(depth)
-    .fold((0, 0), |(loops, depths), (is_header, depth)|
-      if is_header then (loops + 1, depths + depth) else (loops, depths)
+    .fold((0, 0), |(loops, depths), (is_head, level)|
+      if is_head then (loops + 1, depths + level) else (loops, depths)
     )
 )
 

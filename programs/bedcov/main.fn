@@ -15,10 +15,10 @@ next_random(state) -> (
 
 draw : U64 -> (U64, Interval)
 draw(state) -> (
-  (state, start) = next_random(state)
-  (state, length) = next_random(state)
-  start = (start >> 36).to_nat()
-  (state, {start, end: start + (length >> 50).to_nat(), max: 0})
+  (state, first) = next_random(state)
+  (state, second) = next_random(state)
+  start = (first >> 36).to_nat()
+  (state, {start, end: start + (second >> 50).to_nat(), max: 0})
 )
 
 at : (List(Interval), Nat) -> Interval
@@ -31,11 +31,11 @@ levels : (List(Interval), Nat, Nat, Nat) -> (List(Interval), Nat)
 levels(a, k, _, _) if 1 << k > a.size() then (a, k - 1)
 levels(a, k, last_i, last) -> (
   (n, half) = (a.size(), 1 << (k - 1))
-  a = List.range((n + 2 * half) / (4 * half)).fold(a, |a, m| (
+  a = List.range((n + 2 * half) / (4 * half)).fold(a, |tree, m| (
     i = 2 * half - 1 + 4 * half * m
-    right = if i + half < n then at(a, i + half).max else last
-    node = at(a, i)
-    a.set(i, {max: node.end.max(at(a, i - half).max).max(right), *node})
+    right = if i + half < n then at(tree, i + half).max else last
+    node = at(tree, i)
+    tree.set(i, {max: node.end.max(at(tree, i - half).max).max(right), *node})
   ))
   last_i = if ((last_i >> k) & 1) == 1 then last_i - half else last_i + half
   last = if last_i < n then last.max(at(a, last_i).max) else last
@@ -46,9 +46,9 @@ levels(a, k, last_i, last) -> (
 # complete binary tree whose leaves are the even positions.
 build : List(Interval) -> (List(Interval), Nat)
 build(intervals) -> (
-  a = intervals.sort_on(.start)
-  a = List.range((a.size() + 1) / 2).fold(a, |a, j|
-    a.update(2 * j, |leaf| {max: leaf.end, *leaf})
+  sorted = intervals.sort_on(.start)
+  a = List.range((sorted.size() + 1) / 2).fold(sorted, |leaves, j|
+    leaves.update(2 * j, |leaf| {max: leaf.end, *leaf})
   )
   last_i = (a.size() - 1) / 2 * 2
   levels(a, 1, last_i, at(a, last_i).end)
@@ -98,9 +98,9 @@ coverage(q, [first, *rest]) -> (
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000000)
-  (state, index) = List.range(n).map_with_state(U64.wrap(11), |state, _| draw(state))
-  (_, queries) = List.range(n).map_with_state(state, |state, _| draw(state))
-  (index, root) = build(index)
+  (after, intervals) = List.range(n).map_with_state(U64.wrap(11), |state, _| draw(state))
+  (_, queries) = List.range(n).map_with_state(after, |state, _| draw(state))
+  (index, root) = build(intervals)
   (overlaps, covered) = queries.fold((0, 0), |(overlaps, covered), q| (
     hits = query(index, (U64.wrap(1) << root) - 1, root, q, [])
     (overlaps + hits.size(), covered + coverage(q, hits))

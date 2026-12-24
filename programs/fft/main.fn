@@ -44,8 +44,8 @@ stages(x, len) -> (
   angle = -2.0 * F64.pi / F64.round_of_nat(len)
   turn = Complex.of(angle.cos(), angle.sin())
   half = len / 2
-  x = List.range(x.size() / len).fold(x, |x, block|
-    butterflies(x, block * len, block * len + half, half, Complex.of(1.0, 0.0), turn)
+  x = List.range(x.size() / len).fold(x, |y, block|
+    butterflies(y, block * len, block * len + half, half, Complex.of(1.0, 0.0), turn)
   )
   stages(x, len * 2)
 )
@@ -64,7 +64,7 @@ signal(pass) -> List.range(262144).map(|i|
 main!(host) -> (
   passes = host.args!().get(1).try_map(Nat.from_utf8).ok_or(12)
   sum = List.range(passes).fold(zero, |sum, pass|
-    fft(signal(pass)).step_by(17).fold(sum, |sum, c| sum + c)
+    fft(signal(pass)).step_by(17).fold(sum, |partial, c| partial + c)
   )
   host.println!("${sum.re.to_fixed(6)} ${sum.im.to_fixed(6)}")
   host.exit!(0)

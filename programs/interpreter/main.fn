@@ -74,7 +74,7 @@ definitions(["(", "def", name, "(", *rest], functions, bodies) -> (
   parameters = rest.keep_while(|token| token != ")")
   (body, rest) = expr(rest.drop(parameters.size() + 1), functions, parameters)?
   rest is (
-    [")", *rest] then definitions(rest, functions, bodies.append(body))
+    [")", *following] then definitions(following, functions, bodies.append(body))
     [token, *_] then Error(UnexpectedToken(token))
     [] then Error(UnexpectedEnd)
   )

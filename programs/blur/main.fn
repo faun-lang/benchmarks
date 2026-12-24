@@ -36,12 +36,12 @@ blur(from, to, n) -> to.with_index().map(|(i, old)| (
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1024)
-  a = List.range(n * n).running_fold(12345, |state, _| next(state)).map(U8.wrap)
-  b = List.repeat(0, n * n)
-  (a, _) = 32.times((a, b), |(a, b)| (
+  image = List.range(n * n).running_fold(12345, |state, _| next(state)).map(U8.wrap)
+  blank = List.repeat(0, n * n)
+  (blurred, _) = 32.times((image, blank), |(a, b)| (
     b = blur(a, b, n)
     (blur(b, a, n), b)
   ))
-  host.println!("${a.fold(0, |total, pixel| total + pixel.to_nat())}")
+  host.println!("${blurred.fold(0, |total, pixel| total + pixel.to_nat())}")
   host.exit!(0)
 )

@@ -71,8 +71,8 @@ put_xor(bits, window, x) -> (
     if leading >= window.leading & trailing >= window.trailing then
       (put(bits, 2, 2), window)
     else (
-      bits = put(put(bits, 3, 2), U64.wrap(leading), 5)
-      (put(bits, U64.wrap((64 - leading - trailing) % 64), 6), {leading, trailing})
+      flagged = put(put(bits, 3, 2), U64.wrap(leading), 5)
+      (put(flagged, U64.wrap((64 - leading - trailing) % 64), 6), {leading, trailing})
     )
   (put(bits, x >> window.trailing, 64 - window.leading - window.trailing), window)
 )
@@ -80,8 +80,8 @@ put_xor(bits, window, x) -> (
 compress : List(Sample) -> Bits
 compress(samples) -> (
   first = samples.first().ok_or({time: 0, value: 0.0})
-  bits = put(put({words: [], length: 0}, first.time, 64), first.value.to_bits(), 64)
-  start = {bits, previous: first, delta: U64.zero, window: {leading: 64, trailing: 64}}
+  header = put(put({words: [], length: 0}, first.time, 64), first.value.to_bits(), 64)
+  start = {bits: header, previous: first, delta: U64.zero, window: {leading: 64, trailing: 64}}
   samples
     .drop(1)
     .fold(start, |{bits, previous, delta, window}, sample| (
@@ -134,8 +134,8 @@ get_xor(words, position, window) if get(words, position + 1, 1) == 0 then
   get_meaningful(words, position + 2, window)
 get_xor(words, position, _) -> (
   leading = get(words, position + 2, 5).to_nat()
-  length = get(words, position + 7, 6).to_nat()
-  length = if length == 0 then 64 else length
+  bits = get(words, position + 7, 6).to_nat()
+  length = if bits == 0 then 64 else bits
   get_meaningful(words, position + 13, {leading, trailing: 64 - leading - length})
 )
 
