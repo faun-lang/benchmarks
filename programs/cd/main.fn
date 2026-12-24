@@ -150,9 +150,7 @@ main!(host) -> (
       flown = aircraft.map(|a| step(a, depth))
       (
         flown,
-        frame(
-          counts, aircraft.zip(flown).map(|(a, b)| {from: a.position, to: b.position})
-        ),
+        frame(counts, aircraft.map2(flown, |a, b| {from: a.position, to: b.position})),
       )
     ),
   )

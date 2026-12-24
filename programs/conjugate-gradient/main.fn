@@ -60,7 +60,7 @@ rows(edges, n) -> (
 compress : List(List(Entry)) -> Matrix
 compress(rows) -> (
   entries = rows.flatten()
-  starts = [0].concat(rows.running_fold(0, |start, row| start + row.size()))
+  starts = [0, *rows.running_fold(0, |start, row| start + row.size())]
   {starts, columns: entries.map(.column), values: entries.map(.value)}
 )
 
