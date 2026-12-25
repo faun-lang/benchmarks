@@ -1,0 +1,55 @@
+# Regular expressions: searches a text, or its lines, for one pattern.
+
+package {uses: {regex: "../../../faun/examples/libraries/regex/src/regex"}}
+
+import regex {Regex}
+
+pattern : Str -> Result(Str, [UnknownCase])
+pattern(case) -> case is (
+  "literal" then Ok("GET /static/404")
+  "rare-literal" then Ok("psscmetmml")
+  "alternation" then Ok("zitwaxa|psscmetmml|jskehre|tnqchxdn|rasjntnlzu")
+  "words" then Ok("[a-z]+")
+  "sized-words" then Ok("[a-z]{8,11}")
+  "suffix" then Ok("[a-z]+qum")
+  "capitals" then Ok("[A-Z][a-z]+ [a-z]+,")
+  "address" then Ok("([0-9]{1,3}\\.){3}[0-9]{1,3}")
+  "request" then Ok("\"GET /[a-z]+/[0-9]+ HTTP/1\\.1\" (404|500)")
+  "lines" then Ok("/(docs|blog)/[0-9]+ .* 500 [0-9]+$")
+  "replace" then Ok("[0-9]+")
+  "captures" then Ok("\"([A-Z]+) ([^ ]+) HTTP/1\\.1\" ([0-9]+)")
+  _ then Error(UnknownCase)
+)
+
+compiled : Nat -> Result(Nat, _)
+compiled(round) -> (
+  regex = Regex.compile("([a-z]+|[0-9]{1,3}\\.)*x${round}")?
+  Ok(if regex.is_match("abcx1") then 1 else 0)
+)
+
+searched : (Str, Regex, List(U8)) -> Nat
+searched("lines", regex, text) ->
+  Str.from_utf8(text).ok_or("").lines().count(|line| regex.is_match(line))
+searched("replace", regex, text) ->
+  regex.replace_all_in(text, "#".to_utf8()).size()
+searched("captures", regex, text) ->
+  regex.capture_all(Str.from_utf8(text).ok_or(""))
+    .map(|groups| groups.map(|group| group.to_utf8().size()).sum())
+    .sum()
+searched(_, regex, text) ->
+  regex.fold_matches(text, 0, |total, {start, end}| total + end - start + 1)
+
+app : {args: List(List(U8)), stdin: List(U8)} -> Result(Nat, _)
+app({args, stdin}) -> (
+  args is [_, case_bytes, rounds_bytes] else return Error(BadArguments)
+  case = Str.from_utf8(case_bytes)?
+  rounds = Nat.from_utf8(rounds_bytes)?
+  if case == "compile" return
+    List.range(rounds).try_fold(0, |total, round| compiled(round).map(|n| total + n))
+  regex = Regex.compile(pattern(case)?)?
+  Ok(List.range(rounds).fold(0, |total, round|
+    total + searched(case, regex, stdin.drop(round))
+  ))
+)
+
+main!(host) -> host.try_run_stdin!(app)

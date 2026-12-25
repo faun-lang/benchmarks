@@ -1,0 +1,53 @@
+library = "../../../faun/examples/libraries/regex/src/regex"
+
+[cases.literal]
+generate = ["python3", "input.py", "access"]
+rounds = 100
+
+[cases.rare-literal]
+generate = ["python3", "input.py", "words"]
+rounds = 50
+
+[cases.alternation]
+generate = ["python3", "input.py", "words"]
+rounds = 50
+
+[cases.words]
+generate = ["python3", "input.py", "words"]
+rounds = 10
+
+[cases.sized-words]
+generate = ["python3", "input.py", "words"]
+rounds = 25
+
+[cases.suffix]
+generate = ["python3", "input.py", "words"]
+rounds = 25
+
+[cases.capitals]
+generate = ["python3", "input.py", "words"]
+rounds = 25
+
+[cases.address]
+generate = ["python3", "input.py", "access"]
+rounds = 25
+
+[cases.request]
+generate = ["python3", "input.py", "access"]
+rounds = 50
+
+[cases.lines]
+generate = ["python3", "input.py", "access"]
+rounds = 50
+
+[cases.replace]
+generate = ["python3", "input.py", "access"]
+rounds = 15
+
+[cases.captures]
+generate = ["python3", "input.py", "access"]
+rounds = 10
+
+[cases.compile]
+generate = ["python3", "input.py", "access"]
+rounds = 1000
