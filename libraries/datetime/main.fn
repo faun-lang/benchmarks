@@ -1,0 +1,86 @@
+# Dates and times: moments in time zones, patterns and calendar arithmetic with
+# Faun's datetime library.
+
+package {uses: {datetime: "../../../datetime/src/datetime"}}
+
+import datetime {Date, DateTime, January, Period, ZonedDateTime}
+import datetime.zones {america_new_york, europe_berlin}
+
+unix_seconds : ZonedDateTime -> Int
+unix_seconds(zoned) -> zoned.timestamp().to_unix_nanoseconds() / 1000000000
+
+byte_at : (Str, Nat) -> Int
+byte_at(text, position) -> Int.of_nat(text.to_utf8().get(position).ok_or(0).to_nat())
+
+converted : Str -> Result(Int, _)
+converted(line) -> (
+  zoned = ZonedDateTime.of_timestamp(Timestamp.from_rfc3339(line)?, america_new_york)
+  Ok(byte_at(zoned.to_rfc3339(), 12))
+)
+
+logged : Str -> Result(Int, _)
+logged(line) -> ZonedDateTime.parse(line, "%d/%b/%Y:%H:%M:%S %z").map(unix_seconds)
+
+scheduled : Str -> Result(Int, _)
+scheduled(line) -> (
+  datetime = DateTime.from_iso8601(line)?
+  Ok(unix_seconds(ZonedDateTime.of_datetime(datetime, america_new_york)))
+)
+
+headed : Str -> Result(Int, _)
+headed(line) -> (
+  moment = Timestamp.of_unix_seconds(Int.from_str(line)?)
+  text = ZonedDateTime.of_timestamp(moment, europe_berlin).format(
+    "%a, %d %b %Y %H:%M:%S %z"
+  )?
+  Ok(byte_at(text, 18))
+)
+
+invoiced : (Str, Date) -> Result(Int, _)
+invoiced(line, start) -> (
+  date = Date.from_iso8601(line)?.shift(Period.of_months(1))
+  days = date.last_of_month().day() + date.weekday().number() + date.iso_week().week
+  Ok(Int.of_nat(days) + date.days_since(start))
+)
+
+aged : (Str, Str) -> Result(Int, _)
+aged(line, next) -> (
+  earlier = Timestamp.of_unix_seconds(Int.from_str(line)?)
+  later = Timestamp.of_unix_seconds(Int.from_str(next)?)
+  span = ZonedDateTime.of_timestamp(later, america_new_york).span_since(
+    ZonedDateTime.of_timestamp(earlier, america_new_york)
+  )
+  period = span.period()
+  Ok(period.months() + period.days() + span.duration().to_nanoseconds() / 1000000000)
+)
+
+total : (List(Str), Str -> Result(Int, _)) -> Result(Int, _)
+total(lines, value) ->
+  lines.try_fold(Int.zero, |sum, line| value(line).map(|found| sum + found))
+
+result : (Str, List(Str)) -> Result(Int, _)
+result("convert", lines) -> total(lines, converted)
+result("log", lines) -> total(lines, logged)
+result("schedule", lines) -> total(lines, scheduled)
+result("header", lines) -> total(lines, headed)
+result("invoice", lines) -> (
+  start = Date.new(2000, January, 1)?
+  total(lines, |line| invoiced(line, start))
+)
+result("age", lines) -> lines
+  .zip(lines.drop(1))
+  .try_fold(Int.zero, |sum, (line, next)| aged(line, next).map(|found| sum + found))
+result(_, _) -> Error(UnknownCase)
+
+app : {args: List(List(U8)), stdin: List(U8)} -> Result(Int, _)
+app({args, stdin}) -> (
+  args is [_, case_bytes, rounds_bytes] else return Error(BadArguments)
+  case = Str.from_utf8(case_bytes)?
+  rounds = Nat.from_utf8(rounds_bytes)?
+  lines = Str.from_utf8(stdin)?.lines()
+  List.range(rounds).try_fold(Int.zero, |sum, round|
+    result(case, lines.drop(round)).map(|found| sum + found)
+  )
+)
+
+main!(host) -> host.try_run_stdin!(app)
