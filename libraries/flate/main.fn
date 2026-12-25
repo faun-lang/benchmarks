@@ -1,0 +1,56 @@
+# Flate: compresses or decompresses an input, or reads or writes an archive.
+
+package {uses: {flate: "../../../flate/src/flate"}}
+
+import flate {compress, decompress_with_limit, Level}
+import flate.zip {zip, unzip, Entry}
+
+# Whether the input shrank, since the two libraries differ in how far.
+is_smaller : (List(U8), List(U8)) -> Nat
+is_smaller(packed, data) -> (packed.size() < data.size()).to_nat()
+
+packed : (List(U8), Level) -> Nat
+packed(data, level) -> is_smaller(compress(data, Zlib, level), data)
+
+unpacked : (List(U8), Nat) -> Result(Nat, _)
+unpacked(input, round) ->
+  decompress_with_limit(input, Zlib, (1 << 30) + round).map(|data| data.size() + round)
+
+read : List(U8) -> Result(Nat, _)
+read(archive) -> (
+  entries = unzip(archive)?
+  sizes = entries.try_map(|entry| entry.data().map(.size()))?
+  Ok(sizes.sum())
+)
+
+written : List(U8) -> Result(Nat, _)
+written(data) -> (
+  {complete, *} = data.blocks(20000)
+  entries = complete
+    .with_index()
+    .try_map(|(index, block)| Entry.file("logs/${index}.txt", block, Default))?
+  Ok(is_smaller(zip(entries), data))
+)
+
+result : (Str, List(U8), Nat) -> Result(Nat, _)
+result(case, input, round) -> case.split("-").keep(2) is (
+  ["decompress", _] then unpacked(input, round)
+  ["fastest", _] then Ok(packed(input.drop(round), Fastest))
+  ["default", _] then Ok(packed(input.drop(round), Default))
+  ["smallest", _] then Ok(packed(input.drop(round), Smallest))
+  ["unzip"] then read(input.drop(round))
+  ["zip"] then written(input.drop(round))
+  _ then Error(UnknownCase)
+)
+
+app : {args: List(List(U8)), stdin: List(U8)} -> Result(Nat, _)
+app({args, stdin}) -> (
+  args is [_, case_bytes, rounds_bytes] else return Error(BadArguments)
+  case = Str.from_utf8(case_bytes)?
+  rounds = Nat.from_utf8(rounds_bytes)?
+  List.range(rounds).try_fold(0, |total, round|
+    result(case, stdin, round).map(|n| total + n)
+  )
+)
+
+main!(host) -> host.try_run_stdin!(app)

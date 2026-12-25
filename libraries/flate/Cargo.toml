@@ -1,0 +1,9 @@
+[package]
+name = "flate-comparison"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+flate2 = "1"
+zip = { version = "8", default-features = false, features = ["deflate-flate2"] }
