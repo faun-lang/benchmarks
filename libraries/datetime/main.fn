@@ -24,7 +24,7 @@ logged(line) -> ZonedDateTime.parse(line, "%d/%b/%Y:%H:%M:%S %z").map(unix_secon
 scheduled : Str -> Result(Int, _)
 scheduled(line) -> (
   datetime = DateTime.from_iso8601(line)?
-  Ok(unix_seconds(ZonedDateTime.of_datetime(datetime, america_new_york)))
+  Ok(unix_seconds(ZonedDateTime.of_date_time(datetime, america_new_york)))
 )
 
 headed : Str -> Result(Int, _)
