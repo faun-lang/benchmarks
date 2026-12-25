@@ -32,9 +32,6 @@ next_random(state) -> (
 word : (List(U32), Nat) -> U32
 word(words, i) -> words.get(i).ok_or(0)
 
-byte : (List(U8), Nat) -> U8
-byte(bytes, i) -> bytes.get(i).ok_or(0)
-
 mix : (List(U32), Nat, Nat, Nat, Nat, U32, U32) -> List(U32)
 mix(v, a, b, c, d, x, y) -> (
   va = word(v, a) + word(v, b) + x
@@ -74,7 +71,7 @@ compress(cv, block, counter, length, flags) -> (
   (v, _) = 7.times((start, block), |(v, m)|
     (round(v, m), permutation.map(|i| word(m, i)))
   )
-  List.range(8).map(|i| word(v, i) ^ word(v, i + 8))
+  v.keep(8).map2(v.drop(8), |low, high| low ^ high)
 )
 
 # A chunk of up to 1024 bytes, compressed 64 bytes at a time; `last` is `root` if it is the whole message.
@@ -84,12 +81,7 @@ hash_chunk(bytes, counter, last) -> (
   List.range(blocks).fold(initial, |cv, b| (
     block = bytes.slice(64 * b, 64)
     words = List.range(16).map(|i|
-      U32.of_le_bytes(
-        byte(block, 4 * i),
-        byte(block, 4 * i + 1),
-        byte(block, 4 * i + 2),
-        byte(block, 4 * i + 3),
-      )
+      block.slice(4 * i, 4).fold_right(0, |byte, w| (w << 8) | U32.of_u8(byte))
     )
     start = if b == 0 then chunk_start else 0
     end = if b + 1 == blocks then chunk_end | last else 0
@@ -120,13 +112,10 @@ digest(message) -> hash_tree(message, 0, root).flat_map(|w| [
   U8.wrap(w), U8.wrap(w >> 8), U8.wrap(w >> 16), U8.wrap(w >> 24)
 ])
 
-main!(host) -> (
-  hashes = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1)
+main!(host) -> host.run!(|{args}| (
+  hashes = args.get(1).try_map(Nat.from_utf8).ok_or(1)
   (_, words) = List.range(1000000 / 8).map_with_state(0, |state, _| next_random(state))
   start = words.flat_map(|r| List.range(8).map(|i| U8.wrap(r >> (8 * i))))
-  message = hashes.times(start, |message|
-    digest(message).with_index().fold(message, |changed, (i, b)| changed.set(i, b))
-  )
-  host.println!(Str.hex(message.keep(32)))
-  host.exit!(0)
-)
+  message = hashes.times(start, |message| digest(message).concat(message.drop(32)))
+  Str.hex(message.keep(32))
+))

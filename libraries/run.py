@@ -39,12 +39,18 @@ def faun_program(folder, spec, checkout, build):
 
 
 def rust_program(folder, build):
-    """Build the Cargo package, for the processor every program here is."""
+    """Build the Cargo package, for the processor every program here is, and
+    optimize it with its crates as one program, as Faun does its libraries."""
     flags = [part for part in LANGUAGES["rust"]["build"] if part.startswith("-Ctarget")]
+    settings = {
+        "RUSTFLAGS": " ".join(flags),
+        "CARGO_PROFILE_RELEASE_LTO": "fat",
+        "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "1",
+    }
     subprocess.run(
         ["cargo", "build", "--release", "--locked", "--quiet", "--target-dir", build],
         cwd=folder,
-        env=os.environ | {"RUSTFLAGS": " ".join(flags)},
+        env=os.environ | settings,
         check=True,
     )
     package = tomllib.loads((folder / "Cargo.toml").read_text())["package"]["name"]
@@ -151,4 +157,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except subprocess.CalledProcessError as failed:
+        # The command has said why.
+        raise SystemExit(failed.returncode)

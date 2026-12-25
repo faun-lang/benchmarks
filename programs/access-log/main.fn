@@ -26,7 +26,7 @@ add(log, line) -> parse(line) is (
       requests: page.requests + 1, bytes: page.bytes + bytes
     }),
     errors: if status >= 500 then log.errors + 1 else log.errors,
-    unreadable: log.unreadable,
+    *log,
   }
   Error(_) then {unreadable: log.unreadable + 1, *log}
 )

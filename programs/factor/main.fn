@@ -76,8 +76,8 @@ prime_factors(number) -> (
   factor(primes, m)
 )
 
-main!(host) -> (
-  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
+main!(host) -> host.run!(|{args}| (
+  n = args.get(1).try_map(Nat.from_utf8).ok_or(1000)
   (_, numbers) = List.range(n).map_with_state(0, |state, _| (
     (state, random) = next_random(state)
     (state, (random >> 32) | 1)
@@ -86,8 +86,5 @@ main!(host) -> (
   count = factored.map(.size()).sum()
   largest = factored.map(.max().ok_or(0)).sum()
   smallest = factored.map(.min().ok_or(0)).sum()
-  host.println!("factors ${count}")
-  host.println!("largest ${largest}")
-  host.println!("smallest ${smallest}")
-  host.exit!(0)
-)
+  "factors ${count}\nlargest ${largest}\nsmallest ${smallest}"
+))

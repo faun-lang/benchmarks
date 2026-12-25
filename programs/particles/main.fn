@@ -40,19 +40,16 @@ step(p) -> (
 sixteenths : F64 -> Int
 sixteenths(value) -> (value * 16.0).integer_part().ok_or(0)
 
-main!(host) -> (
-  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
+main!(host) -> host.run!(|{args}| (
+  n = args.get(1).try_map(Nat.from_utf8).ok_or(1000)
   (_, start) = List.range(n).map_with_state(42, |state, _| (
     (state, r) = next_random(state)
     (state, particle(r))
   ))
   particles = steps.times(start, .map(step))
-  places = particles.fold(0, |sum, p|
-    sum + sixteenths(p.x) + sixteenths(p.y) + sixteenths(p.z)
-  )
-  speeds = particles.fold(0, |sum, p|
-    sum + sixteenths(p.vx) + sixteenths(p.vy) + sixteenths(p.vz)
-  )
-  host.println!("${places} ${speeds}")
-  host.exit!(0)
-)
+  places = particles.map(|p| sixteenths(p.x) + sixteenths(p.y) + sixteenths(p.z)).sum()
+  speeds = particles
+    .map(|p| sixteenths(p.vx) + sixteenths(p.vy) + sixteenths(p.vz))
+    .sum()
+  "${places} ${speeds}"
+))

@@ -73,8 +73,8 @@ fnv : (U64, List(U8)) -> U64
 fnv(start, bytes) ->
   bytes.fold(start, |hash, byte| (hash ^ U64.of_u8(byte)) * 0x100000001b3)
 
-main!(host) -> (
-  requests = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
+main!(host) -> host.run!(|{args}| (
+  requests = args.get(1).try_map(Nat.from_utf8).ok_or(1000)
   (_, bytes, hash) = requests.times(
     (0, 0, 0xcbf29ce484222325),
     |(state, bytes, hash)| (
@@ -83,7 +83,5 @@ main!(host) -> (
       (state, bytes + json.size(), fnv(hash, json))
     ),
   )
-  host.println!("${bytes}")
-  host.println!("${hash}")
-  host.exit!(0)
-)
+  "${bytes}\n${hash}"
+))

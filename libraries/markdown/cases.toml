@@ -1,0 +1,17 @@
+library = "../../../markdown"
+
+[cases.tree-readmes]
+generate = ["python3", "inputs.py", "readmes"]
+rounds = 150
+
+[cases.tree-dense]
+generate = ["python3", "inputs.py", "dense"]
+rounds = 30
+
+[cases.stream-readmes]
+generate = ["python3", "inputs.py", "readmes"]
+rounds = 150
+
+[cases.stream-dense]
+generate = ["python3", "inputs.py", "dense"]
+rounds = 30

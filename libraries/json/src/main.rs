@@ -1,5 +1,8 @@
 // Json: parse, decode and encode JSON documents with serde_json.
 
+mod borrowed;
+
+use borrowed::Tree;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::error::Error;
@@ -28,6 +31,12 @@ struct Totals {
     sum: f64,
 }
 
+impl Totals {
+    fn print(&self) {
+        println!("{} {} {}", self.values, self.bytes, self.sum.to_bits());
+    }
+}
+
 /// Count a value and everything in it: the bytes of each string and name,
 /// and each number.
 fn add(totals: &mut Totals, value: &Value) {
@@ -46,18 +55,42 @@ fn add(totals: &mut Totals, value: &Value) {
     }
 }
 
+/// The same count, of the tree that borrows from the document.
+fn add_tree(totals: &mut Totals, tree: &Tree) {
+    totals.values += 1;
+    match tree {
+        Tree::Int(number) => totals.sum += *number as f64,
+        Tree::Float(number) => totals.sum += number,
+        Tree::String(string) => totals.bytes += string.0.len(),
+        Tree::Array(items) => items.iter().for_each(|item| add_tree(totals, item)),
+        Tree::Object(members) => {
+            for (name, item) in members {
+                totals.bytes += name.0.len();
+                add_tree(totals, item);
+            }
+        }
+        Tree::Null | Tree::Bool => {}
+    }
+}
+
+fn parse_borrowed(document: &str, rounds: u64) -> Result<(), Box<dyn Error>> {
+    let mut totals = Totals::default();
+    for round in 0..rounds {
+        let text = format!("[{round},{document}]");
+        let tree: Tree = serde_json::from_str(&text)?;
+        add_tree(&mut totals, &tree);
+    }
+    totals.print();
+    Ok(())
+}
+
 fn parse(document: &str, rounds: u64) -> Result<(), Box<dyn Error>> {
     let mut totals = Totals::default();
     for round in 0..rounds {
         let value: Value = serde_json::from_str(&format!("[{round},{document}]"))?;
         add(&mut totals, &value);
     }
-    println!(
-        "{} {} {}",
-        totals.values,
-        totals.bytes,
-        totals.sum.to_bits()
-    );
+    totals.print();
     Ok(())
 }
 
@@ -114,6 +147,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let document = std::io::read_to_string(std::io::stdin())?;
     match case.as_str() {
         "parse-message" | "parse-numbers" | "parse-text" => parse(&document, rounds),
+        "borrow-message" | "borrow-numbers" | "borrow-text" => parse_borrowed(&document, rounds),
         "decode-orders" => decode(&document, rounds),
         "encode-orders" => encode_orders(&document, rounds),
         "encode-numbers" | "encode-text" => encode(&document, rounds, serde_json::to_string),

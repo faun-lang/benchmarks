@@ -208,8 +208,8 @@ sharpened(image, m, i) -> (
 hashed : (U64, Nat) -> U64
 hashed(hash, byte) -> (hash ^ U64.wrap(byte)) * 0x100000001b3
 
-main!(host) -> (
-  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1024)
+main!(host) -> host.run!(|{args}| (
+  n = args.get(1).try_map(Nat.from_utf8).ok_or(1024)
   raw = generate(n)
   p = (n - 4) / 2
   planes = interpolated(
@@ -235,7 +235,5 @@ main!(host) -> (
       hash: hashed(hashed(hashed(hash, r), g), b),
     }
   ))
-  host.println!("${totals.red} ${totals.green} ${totals.blue}")
-  host.println!("${totals.hash}")
-  host.exit!(0)
-)
+  "${totals.red} ${totals.green} ${totals.blue}\n${totals.hash}"
+))

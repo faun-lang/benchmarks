@@ -1,12 +1,22 @@
 # CSV stats: print the mean and standard deviation of each column of weather readings.
 
-# The readings in one column of the rows, leaving out an empty one.
-column : (List(List(Str)), Nat) -> Result(List(F64), [Malformed])
-column(rows, at) ->
-  rows.map(.get(at).ok_or("")).drop_if(.is_empty()).try_map(F64.from_str)
+Column = {name: Str, values: List(F64)}
 
-describe : (Str, List(F64)) -> Str
-describe(name, values) -> (
+# The columns with a line's readings added, leaving out an empty one. The first
+# line names them.
+add : (List(Column), Str) -> Result(List(Column), [Malformed])
+add([], header) -> Ok(header.split(",").drop(2).map(|name| {name, values: []}))
+add(columns, line) -> line.split(",").drop(2).with_index().try_fold(
+  columns,
+  |columns_so_far, (at, field)| (
+    if field.is_empty() return Ok(columns_so_far)
+    value = F64.from_str(field)?
+    Ok(columns_so_far.update(at, |{name, values}| {name, values: values.append(value)}))
+  ),
+)
+
+describe : Column -> Str
+describe({name, values}) -> (
   count = F64.round_of_nat(values.size())
   mean = values.sum() / count
   sd = (values.map(|value| (value - mean) * (value - mean)).sum() / count).sqrt()
@@ -14,11 +24,8 @@ describe(name, values) -> (
 )
 
 main!(host) -> (
-  host.stdin.read_lines!() is Ok([header, *lines]) else return host.exit!(1)
-  names = header.split(",").drop(2)
-  rows = lines.map(.split(",").drop(2))
-  List.range(names.size()).try_map(|at| column(rows, at)) is Ok(columns)
-    else return host.exit!(1)
-  host.print_lines!(names.map2(columns, describe))
+  read = host.stdin.fold_lines!(Ok([]), |columns, line| add(columns?, line))
+  read is Ok(Ok(columns)) else return host.exit!(1)
+  host.print_lines!(columns.map(describe))
   host.exit!(0)
 )

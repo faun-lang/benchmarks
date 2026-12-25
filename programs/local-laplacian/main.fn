@@ -121,8 +121,8 @@ collapse(pyramid) -> (
     )
 )
 
-main!(host) -> (
-  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1024)
+main!(host) -> host.run!(|{args}| (
+  n = args.get(1).try_map(Nat.from_utf8).ok_or(1024)
   gray = Image({
     width: n,
     pixels: List.range(n * n)
@@ -164,6 +164,5 @@ main!(host) -> (
     Image({pixels, width: image.width})
   ))
   sum = result.pixels.map(|value| whole(value.max(0.0).min(1.0) * 255.0 + 0.5)).sum()
-  host.println!("${sum}")
-  host.exit!(0)
-)
+  "${sum}"
+))
