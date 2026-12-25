@@ -1,0 +1,102 @@
+# Protobuf: decode and encode messages with Faun's protobuf library.
+
+package {
+  uses: {
+    protobuf: "../../../protobuf/src/protobuf"
+  }
+}
+
+import orders {Purchase.*, Series.*}
+import protobuf {Decodable, DecodeError, Encodable, decode_delimited, encode_delimited}
+
+read_all : (List(a), List(U8)) -> Result(List(a), DecodeError) where Decodable(a)
+read_all(messages, []) -> Ok(messages)
+read_all(messages, bytes) -> (
+  (message, rest) = decode_delimited(bytes)?
+  read_all(messages.append(message), rest)
+)
+
+write_all : List(a) -> List(U8) where Encodable(a)
+write_all(messages) -> messages.fold([], |bytes, message|
+  bytes.concat(encode_delimited(message))
+)
+
+# A purchase that is only the number of a round.
+numbered_purchase : Nat -> Purchase
+numbered_purchase(round) -> Purchase({id: U64.wrap(round), *Purchase.empty})
+
+# Readings that are only the number of a round.
+numbered_series : Nat -> Series
+numbered_series(round) -> Series({times: [U64.wrap(round)], *Series.empty})
+
+# What the purchase's items cost, with its number.
+worth : Purchase -> Int
+worth(purchase) -> (
+  cents = purchase.items.map(|item| item.cents * item.count.to_int()).sum()
+  (purchase.id % 1000).to_int() + cents
+)
+
+decode_orders : (List(U8), Nat) -> Result(Str, DecodeError)
+decode_orders(input, rounds) -> (
+  total = List.range(rounds).try_fold(Int.zero, |total, round| (
+    first = encode_delimited(numbered_purchase(round))
+    purchases = read_all([], first.concat(input))?
+    Ok(total + purchases.map(worth).sum())
+  ))?
+  Ok("${total}")
+)
+
+Readings = {times: U64, changes: Int, values: F64}
+
+add : (Readings, Series) -> Readings
+add({times, changes, values}, series) -> {
+  times: times + series.times.sum(),
+  changes: changes + series.changes.sum(),
+  values: series.values.fold(values, F64.add),
+}
+
+decode_series : (List(U8), Nat) -> Result(Str, DecodeError)
+decode_series(input, rounds) -> (
+  start = {times: 0, changes: 0, values: 0.0}
+  sums = List.range(rounds).try_fold(start, |sums, round| (
+    first = encode_delimited(numbered_series(round))
+    all = read_all([], first.concat(input))?
+    Ok(all.fold(sums, add))
+  ))?
+  Ok("${sums.times} ${sums.changes} ${sums.values.to_bits()}")
+)
+
+encode_orders : (List(U8), Nat) -> Result(Str, DecodeError)
+encode_orders(input, rounds) -> (
+  purchases = read_all([], input)?
+  bytes = List.range(rounds).fold(0, |bytes, round|
+    bytes + write_all([numbered_purchase(round), *purchases]).size()
+  )
+  Ok("${bytes}")
+)
+
+encode_series : (List(U8), Nat) -> Result(Str, DecodeError)
+encode_series(input, rounds) -> (
+  all = read_all([], input)?
+  bytes = List.range(rounds).fold(0, |bytes, round|
+    bytes + write_all([numbered_series(round), *all]).size()
+  )
+  Ok("${bytes}")
+)
+
+run : (Str, List(U8), Nat) -> Result(Str, [UnknownCase, Malformed(DecodeError)])
+run("decode-orders", input, rounds) -> decode_orders(input, rounds).map_error(Malformed)
+run("encode-orders", input, rounds) -> encode_orders(input, rounds).map_error(Malformed)
+run("decode-series", input, rounds) -> decode_series(input, rounds).map_error(Malformed)
+run("encode-series", input, rounds) -> encode_series(input, rounds).map_error(Malformed)
+run(_, _, _) -> Error(UnknownCase)
+
+main!(host) -> (
+  host.args!() is [_, case, count, *_] else return host.exit!(2)
+  Nat.from_utf8(count) is Ok(rounds) else return host.exit!(2)
+  Str.from_utf8(case) is Ok(name) else return host.exit!(2)
+  host.stdin.read_all!() is Ok(input) else return host.exit!(1)
+  run(name, input, rounds) is Ok(result) else return host.exit!(1)
+  host.println!(result)
+  host.exit!(0)
+)
