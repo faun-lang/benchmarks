@@ -82,7 +82,12 @@ fn parse(document: &str, rounds: u64) -> Result<(), Box<dyn Error>> {
         let table: Table = toml::from_str(&format!("round = {round}\n{document}"))?;
         add_table(&mut totals, &table);
     }
-    println!("{} {} {}", totals.values, totals.bytes, totals.sum.to_bits());
+    println!(
+        "{} {} {}",
+        totals.values,
+        totals.bytes,
+        totals.sum.to_bits()
+    );
     Ok(())
 }
 
@@ -93,7 +98,13 @@ fn decode(document: &str, rounds: u64) -> Result<(), Box<dyn Error>> {
         sum += settings.round;
         bytes += settings.title.len();
         for service in settings.services.values() {
-            let Service { host, port, limits, owner, .. } = service;
+            let Service {
+                host,
+                port,
+                limits,
+                owner,
+                ..
+            } = service;
             if service.enabled && owner.contact.pager && service.weight > 1.0 {
                 sum += u64::from(*port) + limits.memory + limits.files;
             }
