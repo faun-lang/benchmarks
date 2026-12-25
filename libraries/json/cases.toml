@@ -1,0 +1,45 @@
+library = "../../../json"
+
+[cases.parse-message]
+input = "../../programs/json/document.json"
+rounds = 4000
+
+[cases.parse-numbers]
+generate = ["python3", "inputs.py", "numbers"]
+rounds = 100
+
+[cases.parse-text]
+generate = ["python3", "inputs.py", "text"]
+rounds = 200
+
+[cases.borrow-message]
+input = "../../programs/json/document.json"
+rounds = 4000
+
+[cases.borrow-numbers]
+generate = ["python3", "inputs.py", "numbers"]
+rounds = 100
+
+[cases.borrow-text]
+generate = ["python3", "inputs.py", "text"]
+rounds = 200
+
+[cases.decode-orders]
+generate = ["python3", "inputs.py", "orders"]
+rounds = 200
+
+[cases.encode-orders]
+generate = ["python3", "inputs.py", "orders"]
+rounds = 400
+
+[cases.encode-numbers]
+generate = ["python3", "inputs.py", "numbers"]
+rounds = 100
+
+[cases.encode-text]
+generate = ["python3", "inputs.py", "text"]
+rounds = 200
+
+[cases.pretty-message]
+input = "../../programs/json/document.json"
+rounds = 4000
