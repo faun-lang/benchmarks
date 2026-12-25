@@ -1,0 +1,20 @@
+# Markdown: write documents as HTML with Faun's markdown library.
+
+package {uses: {markdown: "../../../markdown/src/markdown"}}
+
+import markdown {Markdown}
+
+# The number of tags in the HTML of every round.
+tags : (Str, Nat) -> Nat
+tags(document, rounds) -> List.range(rounds).fold(0, |total, round| (
+  html = Markdown.of_str("${round}\n\n${document}").dangerously_to_html()
+  total + html.to_utf8().count(|byte| byte == '<')
+))
+
+app : {args: List(List(U8)), stdin: List(U8)} -> Result(Nat, _)
+app({args, stdin}) -> (
+  args is [_, _, rounds] else return Error(BadArguments)
+  Ok(tags(Str.from_utf8(stdin)?, Nat.from_utf8(rounds)?))
+)
+
+main!(host) -> host.try_run_stdin!(app)
