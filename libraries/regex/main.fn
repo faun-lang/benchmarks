@@ -33,7 +33,7 @@ searched("lines", regex, text) ->
 searched("replace", regex, text) ->
   regex.replace_all_in(text, "#".to_utf8()).size()
 searched("captures", regex, text) ->
-  regex.captures_all(Str.from_utf8(text).ok_or(""))
+  regex.capture_all(Str.from_utf8(text).ok_or(""))
     .map(|groups| groups.map(|group| group.to_utf8().size()).sum())
     .sum()
 searched(_, regex, text) ->
