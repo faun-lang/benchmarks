@@ -49,13 +49,12 @@ evaluate(edge, closure, rounds) ->
     evaluate(edge, joined, rounds + 1)
   )
 
-main!(host) -> (
-  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
+main!(host) -> host.run!(|{args}| (
+  n = args.get(1).try_map(Nat.from_utf8).ok_or(1000)
   edges = graph(n)
   edge = Map.grouped(edges, |(x, _)| x).map_values(.map(|(_, y)| y))
   (closure, rounds) = evaluate(
     edge, edges.fold({path: Set.empty, delta: [], checksum: 0}, add), 0
   )
-  host.println!("${closure.path.size()} ${rounds} ${closure.checksum}")
-  host.exit!(0)
-)
+  "${closure.path.size()} ${rounds} ${closure.checksum}"
+))

@@ -6,18 +6,20 @@ import sys
 
 
 def numbers(chance):
-    """Outlines of longitudes and latitudes, as a map of borders has."""
+    """Outlines of longitudes and latitudes, as a map of borders has.
+
+    Half are rounded, and half have every digit a float needs."""
     return {
         "type": "MultiPolygon",
         "coordinates": [
             [
                 [
-                    round(chance.uniform(-180, 180), 12),
-                    round(chance.uniform(-90, 90), 12),
+                    round(chance.uniform(-180, 180), digits),
+                    round(chance.uniform(-90, 90), digits),
                 ]
                 for _ in range(chance.randint(5, 200))
             ]
-            for _ in range(100)
+            for digits in [12, 17] * 50
         ],
     }
 

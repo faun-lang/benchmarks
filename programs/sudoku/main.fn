@@ -26,12 +26,8 @@ solve(board) -> board.find_index(|cell| cell == '0') is (
 # The board solved with one of `choices` at `at`, the first that leads there.
 attempt : (Board, Nat, List(U8)) -> Result(Board, [NoSolution])
 attempt(_, _, []) -> Error(NoSolution)
-attempt(board, at, [digit, *rest]) if fits(board, at, digit) then solve(
-  board.set(at, digit)
-) is (
-  Ok(solved) then Ok(solved)
-  Error(_) then attempt(board, at, rest)
-)
+attempt(board, at, [digit, *rest]) if fits(board, at, digit) then
+  solve(board.set(at, digit)).or_else(|_| attempt(board, at, rest))
 attempt(board, at, [_, *rest]) -> attempt(board, at, rest)
 
 solution : Str -> Str
@@ -41,7 +37,6 @@ solution(puzzle) -> solve(puzzle.to_utf8()) is (
 )
 
 main!(host) -> (
-  host.stdin.read_lines!() is Ok(lines) else return host.exit!(1)
-  host.print_lines!(lines.map(solution))
-  host.exit!(0)
+  solved = host.stdin.map_lines!(host.stdout, solution)
+  host.exit!(if solved.is_ok() then 0 else 1)
 )

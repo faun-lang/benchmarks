@@ -1,7 +1,5 @@
 # Dead links: follow every address of a site through its redirects, to a page or to nothing.
 
-Totals = {pages: Nat, dead: Nat, redirects: Nat, longest: Nat}
-
 add : (Map(Str, Str), Str) -> Map(Str, Str)
 add(site, line) -> line.split_once(" ") is (
   Ok({before, after}) then site.insert(before, after)
@@ -17,21 +15,17 @@ follow(site, target, followed) -> site.get(target) is (
   Error(Missing) then (followed + 1, False)
 )
 
-count : (Totals, (Nat, Bool)) -> Totals
-count({pages, dead, redirects, longest}, (followed, reached)) -> {
-  pages: if reached then pages + 1 else pages,
-  dead: if reached then dead else dead + 1,
-  redirects: redirects + followed,
-  longest: longest.max(followed),
-}
-
 main!(host) -> (
   host.stdin.fold_lines!(Map.empty, add) is Ok(site) else return host.exit!(1)
-  none = {pages: 0, dead: 0, redirects: 0, longest: 0}
-  totals = site.fold(none, |totals, _, target| count(totals, follow(site, target, 0)))
-  host.println!(
-    "addresses ${site.size()}\npages reached ${totals.pages}\ndead ${totals.dead}"
-  )
-  host.println!("redirects followed ${totals.redirects}\nlongest ${totals.longest}")
+  walks = site.values().map(|target| follow(site, target, 0))
+  reached = walks.count(|(_, found)| found)
+  redirects = walks.map(|(followed, _)| followed)
+  host.print_lines!([
+    "addresses ${site.size()}",
+    "pages reached ${reached}",
+    "dead ${walks.size() - reached}",
+    "redirects followed ${redirects.sum()}",
+    "longest ${redirects.max().ok_or(0)}",
+  ])
   host.exit!(0)
 )

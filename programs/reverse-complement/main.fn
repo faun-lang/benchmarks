@@ -15,22 +15,25 @@ lines(bases) -> (
   if remainder.is_empty() then complete else complete.append(remainder)
 )
 
-reversed : (List(U8), List(U8)) -> List(U8)
-reversed(bases, table) ->
-  bases.reverse().map(|base| table.get(base.to_nat()).ok_or(base))
+Record = {header: Str, bases: List(U8)}
 
-# Each record's header, and its bases reversed.
-records : (List(Str), List(U8)) -> List(Str)
-records([], _) -> []
-records([header, *rest], table) -> (
-  own = rest.keep_while(|line| !line.starts_with(">"))
-  bases = reversed(own.flat_map(.to_utf8()), table)
-  shown = lines(bases).map(|line| Str.from_ascii(line).ok_or(""))
-  [header, *shown.concat(records(rest.drop(own.size()), table))]
+# The records with a line added: a header starts one, and the last takes the rest.
+add : (List(Record), Str) -> List(Record)
+add(records, line) if line.starts_with(">") then
+  records.append({header: line, bases: []})
+add(records, line) -> records.update(records.size() - 1, |{header, bases}|
+  {header, bases: bases.concat(line.to_utf8())}
+)
+
+# A record's header, and its bases reversed.
+reversed : Record -> List(Str)
+reversed({header, bases}) -> (
+  others = bases.reverse().map(|base| complements.get(base.to_nat()).ok_or(base))
+  [header, *lines(others).map(|line| Str.from_ascii(line).ok_or(""))]
 )
 
 main!(host) -> (
-  host.stdin.read_lines!() is Ok(input) else return host.exit!(1)
-  host.print_lines!(records(input, complements))
+  host.stdin.fold_lines!([], add) is Ok(records) else return host.exit!(1)
+  records.each!(|record| host.print_lines!(reversed(record)))
   host.exit!(0)
 )

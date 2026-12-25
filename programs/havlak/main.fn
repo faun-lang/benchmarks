@@ -2,10 +2,11 @@
 
 outer_loops = 50
 
-Link = {from: U32, to: U32}
+# From one block to another.
+Link = (U32, U32)
 
 # A loop of ten blocks, three loops deep, as links between offsets from its first.
-base_loop : List((U32, U32))
+base_loop : List(Link)
 base_loop = [
   (0, 1), (1, 2), (1, 3), (2, 4), (3, 4), (4, 5), (5, 6), (5, 7), (6, 8), (7, 8),
   (8, 9), (8, 5), (4, 1), (9, 0), (9, 10),
@@ -37,23 +38,21 @@ nest : (Build, Nat) -> Build
 nest(build, depth) -> (
   top = build.at
   (state, children) = next_random(build.state)
-  start = {links: build.links.append({from: top, to: top + 1}), state, at: top + 1}
+  start = {links: build.links.append((top, top + 1)), state, at: top + 1}
   nested = (1 + (children % 6).to_nat()).times(start, |current| (
     (next, choice) = next_random(current.state)
     current = {state: next, *current}
     if choice % 4 == 0 & depth < 5 then nest(current, depth + 1)
     else {
-      links: current.links.concat(base_loop.map(|(from, to)| {
-        from: current.at + from, to: current.at + to
-      })),
+      links: current.links.concat(base_loop.map(|(from, to)|
+        (current.at + from, current.at + to)
+      )),
       at: current.at + 10,
       *current,
     }
   ))
   {
-    links: nested.links.concat([
-      {from: nested.at, to: nested.at + 1}, {from: nested.at, to: top}
-    ]),
+    links: nested.links.concat([(nested.at, nested.at + 1), (nested.at, top)]),
     at: nested.at + 1,
     *nested,
   }
@@ -62,7 +61,7 @@ nest(build, depth) -> (
 graph : (List(Link), Nat) -> Graph
 graph(links, count) -> links.fold(
   {successors: List.repeat([], count), predecessors: List.repeat([], count)},
-  |graph, {from, to}| {
+  |graph, (from, to)| {
     successors: graph.successors.update(from.to_nat(), .append(to)),
     predecessors: graph.predecessors.update(to.to_nat(), .append(from)),
   },
@@ -194,20 +193,17 @@ find_loops(graph) -> (
     )
 )
 
-main!(host) -> (
-  rounds = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1)
+main!(host) -> host.run!(|{args}| (
+  rounds = args.get(1).try_map(Nat.from_utf8).ok_or(1)
   (_, loops, depths) = rounds.times(
     (0, 0, 0),
     |(state, loops, depths)| (
-      built = outer_loops.times({links: [{from: 0, to: 2}], state, at: 2}, |build|
-        nest(build, 1)
-      )
+      built = outer_loops.times({links: [(0, 2)], state, at: 2}, |build| nest(build, 1))
       (round_loops, round_depths) = find_loops(graph(
-        built.links.append({from: built.at, to: 1}), built.at.to_nat() + 1
+        built.links.append((built.at, 1)), built.at.to_nat() + 1
       ))
       (built.state, loops + round_loops, depths + round_depths)
     ),
   )
-  host.println!("${loops} ${depths}")
-  host.exit!(0)
-)
+  "${loops} ${depths}"
+))

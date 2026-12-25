@@ -61,11 +61,10 @@ signal(pass) -> List.range(262144).map(|i|
   )
 )
 
-main!(host) -> (
-  passes = host.args!().get(1).try_map(Nat.from_utf8).ok_or(12)
+main!(host) -> host.run!(|{args}| (
+  passes = args.get(1).try_map(Nat.from_utf8).ok_or(12)
   sum = List.range(passes).fold(zero, |sum, pass|
-    fft(signal(pass)).step_by(17).fold(sum, |partial, c| partial + c)
+    fft(signal(pass)).step_by(17).fold(sum, Complex.add)
   )
-  host.println!("${sum.re.to_fixed(6)} ${sum.im.to_fixed(6)}")
-  host.exit!(0)
-)
+  "${sum.re.to_fixed(6)} ${sum.im.to_fixed(6)}"
+))

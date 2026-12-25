@@ -4,8 +4,7 @@ fibonacci : U64 -> U64
 fibonacci(n) if n < 2 then n
 fibonacci(n) -> fibonacci(n - 1) + fibonacci(n - 2)
 
-main!(host) -> (
-  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(20)
-  host.println!("${fibonacci(U64.wrap(n))}")
-  host.exit!(0)
-)
+main!(host) -> host.run!(|{args}| (
+  n = args.get(1).try_map(Nat.from_utf8).ok_or(20)
+  "${fibonacci(U64.wrap(n))}"
+))

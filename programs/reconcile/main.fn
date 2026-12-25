@@ -18,11 +18,12 @@ send(ledger) -> {
 }
 
 pay : (Ledger, U64, U64) -> Ledger
-pay({unpaid, sent, settled, mistaken}, number, paid) -> unpaid.get(number) is (
+pay(ledger, number, paid) -> ledger.unpaid.get(number) is (
   Ok(owed) if owed > paid then
-    {unpaid: unpaid.insert(number, owed - paid), sent, settled, mistaken}
-  Ok(_) then {unpaid: unpaid.remove(number), sent, settled: settled + 1, mistaken}
-  Error(Missing) then {unpaid, sent, settled, mistaken: mistaken + 1}
+    {unpaid: ledger.unpaid.insert(number, owed - paid), *ledger}
+  Ok(_) then
+    {unpaid: ledger.unpaid.remove(number), settled: ledger.settled + 1, *ledger}
+  Error(Missing) then {mistaken: ledger.mistaken + 1, *ledger}
 )
 
 main!(host) -> (

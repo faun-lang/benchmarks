@@ -18,22 +18,23 @@ letter(bits) -> bits is (
   _ then 'T'
 )
 
-# The bases of the record that `>THREE` starts.
-third : List(Str) -> List(U8)
-third(lines) -> lines
-  .drop_while(|line| !line.starts_with(">THREE"))
-  .drop(1)
-  .keep_while(|line| !line.starts_with(">"))
-  .flat_map(.to_utf8().map(code))
+Reading = {in_third: Bool, bases: List(U8)}
+
+# The bases of the record that `>THREE` starts, a line at a time.
+read : (Reading, Str) -> Reading
+read({in_third, bases}, line) ->
+  if line.starts_with(">") then {in_third: line.starts_with(">THREE"), bases}
+  if in_third then {in_third, bases: bases.concat(line.to_utf8().map(code))}
+  else {in_third, bases}
 
 # Each run of `k` bases is keyed by its bases, two bits each.
 count : (List(U8), Nat) -> Map(U64, U32)
 count(sequence, k) -> (
-  mask = 1.shift_left(2 * k) - 1
+  mask = (1 << (2 * k)) - 1
   (front, rest) = sequence.split_at(k - 1)
-  first = front.fold(0, |key, base| key.shift_left(2) | U64.of_u8(base))
+  first = front.fold(0, |key, base| (key << 2) | U64.of_u8(base))
   (_, counts) = rest.fold((first, Map.empty), |(key, counts), base| (
-    key = (key.shift_left(2) | U64.of_u8(base)) & mask
+    key = ((key << 2) | U64.of_u8(base)) & mask
     (key, counts.update_or(key, 0, .add(1)))
   ))
   counts
@@ -41,7 +42,7 @@ count(sequence, k) -> (
 
 run : (U64, Nat) -> Str
 run(key, k) -> (
-  letters = List.range(k).map(|at| letter(key.shift_right(2 * (k - 1 - at)) & 3))
+  letters = List.range(k).map(|at| letter((key >> (2 * (k - 1 - at))) & 3))
   Str.from_ascii(letters).ok_or("")
 )
 
@@ -60,13 +61,12 @@ frequencies(sequence, k) -> (
 
 occurrences : (List(U8), Str) -> Str
 occurrences(sequence, bases) -> (
-  key = bases.to_utf8().fold(0, |key, base| key.shift_left(2) | U64.of_u8(code(base)))
+  key = bases.to_utf8().fold(0, |key, base| (key << 2) | U64.of_u8(code(base)))
   "${count(sequence, bases.size()).get(key).ok_or(0)}\t${bases}"
 )
 
-report : List(Str) -> List(Str)
-report(lines) -> (
-  sequence = third(lines)
+report : List(U8) -> List(Str)
+report(sequence) -> (
   runs = ["GGT", "GGTA", "GGTATT", "GGTATTTTAATT", "GGTATTTTAATTTATAGT"]
   [
     *frequencies(sequence, 1),
@@ -78,7 +78,8 @@ report(lines) -> (
 )
 
 main!(host) -> (
-  host.stdin.read_lines!() is Ok(lines) else return host.exit!(1)
-  host.print_lines!(report(lines))
+  host.stdin.fold_lines!({in_third: False, bases: []}, read) is Ok({bases, *})
+    else return host.exit!(1)
+  host.print_lines!(report(bases))
   host.exit!(0)
 )

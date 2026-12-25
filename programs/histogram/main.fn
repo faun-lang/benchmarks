@@ -65,8 +65,8 @@ equalise(image) -> (
   ))
 )
 
-main!(host) -> (
-  frames = host.args!().get(1).try_map(Nat.from_utf8).ok_or(10)
+main!(host) -> host.run!(|{args}| (
+  frames = args.get(1).try_map(Nat.from_utf8).ok_or(10)
   (_, (red, green, blue)) = frames.times(
     (42, (0, 0, 0)),
     |(state, (red, green, blue))| (
@@ -75,6 +75,5 @@ main!(host) -> (
       (state, (red + r, green + g, blue + b))
     ),
   )
-  host.println!("${red} ${green} ${blue}")
-  host.exit!(0)
-)
+  "${red} ${green} ${blue}"
+))

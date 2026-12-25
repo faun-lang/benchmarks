@@ -12,6 +12,18 @@ rounds = 100
 generate = ["python3", "inputs.py", "text"]
 rounds = 200
 
+[cases.borrow-message]
+input = "../../programs/json/document.json"
+rounds = 4000
+
+[cases.borrow-numbers]
+generate = ["python3", "inputs.py", "numbers"]
+rounds = 100
+
+[cases.borrow-text]
+generate = ["python3", "inputs.py", "text"]
+rounds = 200
+
 [cases.decode-orders]
 generate = ["python3", "inputs.py", "orders"]
 rounds = 200
