@@ -1,0 +1,10 @@
+[package]
+name = "json-comparison"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+# Members keep their order, and a float is the nearest, as in Faun's.
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }

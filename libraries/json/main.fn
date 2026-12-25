@@ -1,0 +1,142 @@
+# Json: parse, decode and encode JSON documents with Faun's json library.
+
+package {
+  uses: {
+    json: "../../../json/src/json"
+  }
+}
+
+import json {Json, Decode, DecodeError, Fields}
+
+Item : {sku: Str, quantity: U32}.(
+  from_json : Json -> Decode(Item)
+  from_json(value) -> (
+    fields = Fields.of(value)
+    fields.finish(Decode.sequence.{
+      sku: fields.string("sku").required(),
+      quantity: fields.u32("quantity").required(),
+    }).map(Item)
+  )
+
+  to_json : Item -> Json
+  to_json(Item(item)) -> Json.object([
+    ("sku", Json.of_str(item.sku)),
+    ("quantity", Json.of_u32(item.quantity)),
+  ])
+)
+
+Purchase : {id: Nat, customer: Str, paid: Bool, total: F64, items: List(Item)}.(
+  from_json : Json -> Decode(Purchase)
+  from_json(value) -> (
+    fields = Fields.of(value)
+    fields.finish(Decode.sequence.{
+      id: fields.nat("id").required(),
+      customer: fields.string("customer").required(),
+      paid: fields.boolean("paid").required(),
+      total: fields.f64("total").required(),
+      items: fields.list("items", Item.from_json).required(),
+    }).map(Purchase)
+  )
+
+  to_json : Purchase -> Json
+  to_json(Purchase(order)) -> Json.object([
+    ("id", Json.of_nat(order.id)),
+    ("customer", Json.of_str(order.customer)),
+    ("paid", Json.of_bool(order.paid)),
+    ("total", Json.of_f64(order.total)),
+    ("items", Json.of_list(order.items, .to_json())),
+  ])
+)
+
+Totals = {values: Nat, bytes: Nat, sum: F64}
+
+# Count a value and everything in it: the bytes of each string and name,
+# and each number.
+add : (Totals, Json) -> Totals
+add(totals, json) -> (
+  totals = {values: totals.values + 1, *totals}
+  json is (
+    Json.Int(number) then {sum: totals.sum + F64.round_of_int(number), *totals}
+    Json.Float(number) then {sum: totals.sum + number, *totals}
+    Json.String(string) then {bytes: totals.bytes + string.size(), *totals}
+    Json.Array(items) then items.fold(totals, add)
+    Json.Object(members) then members.fold(totals, |so_far, (name, item)|
+      add({bytes: so_far.bytes + name.size(), *so_far}, item)
+    )
+    _ then totals
+  )
+)
+
+parse : (Str, Nat) -> Result(Str, DecodeError)
+parse(document, rounds) -> (
+  totals = List.range(rounds).try_fold({values: 0, bytes: 0, sum: 0.0}, |totals, round| (
+    json = Json.from_str("[${round},${document}]").map_error(DecodeError.InvalidJson)?
+    Ok(add(totals, json))
+  ))?
+  Ok("${totals.values} ${totals.bytes} ${totals.sum.to_bits()}")
+)
+
+# A round's number and the purchases after it.
+numbered : Json -> Decode((Nat, List(Purchase)))
+numbered(value) -> Decode.of_result(read_numbered(value))
+
+read_numbered : Json -> Result((Nat, List(Purchase)), DecodeError)
+read_numbered(value) -> (
+  round = value.at(0)?.nat().result()?
+  orders = value.at(1)?.array(Purchase.from_json).result()?
+  Ok((round, orders))
+)
+
+Sales = {paid: F64, quantity: Nat}
+
+sell : (Sales, Purchase) -> Sales
+sell(sales, purchase) -> {
+  paid: if purchase.paid then sales.paid + purchase.total else sales.paid,
+  quantity: sales.quantity + purchase.items.map(|item| item.quantity.to_nat()).sum(),
+}
+
+decode : (Str, Nat) -> Result(Str, DecodeError)
+decode(document, rounds) -> (
+  sales = List.range(rounds).try_fold({paid: 0.0, quantity: 0}, |sales, round| (
+    (first, orders) = Json.decode_str("[${round},${document}]", numbered)?
+    Ok(orders.fold({quantity: sales.quantity + first, *sales}, sell))
+  ))?
+  Ok("${sales.paid.to_bits()} ${sales.quantity}")
+)
+
+encode_orders : (Str, Nat) -> Result(Str, DecodeError)
+encode_orders(document, rounds) -> (
+  orders = Json.decode_str(document, .array(Purchase.from_json))?
+  bytes = List.range(rounds).fold(0, |bytes, round| (
+    json = Json.Array([Json.of_nat(round), Json.of_list(orders, .to_json())])
+    bytes + json.encode().size()
+  ))
+  Ok("${bytes}")
+)
+
+encode : (Str, Nat, Json -> Str) -> Result(Str, DecodeError)
+encode(document, rounds, write) -> (
+  json = Json.from_str(document).map_error(DecodeError.InvalidJson)?
+  bytes = List.range(rounds).fold(0, |bytes, round|
+    bytes + write(Json.Array([Json.of_nat(round), json])).size()
+  )
+  Ok("${bytes}")
+)
+
+run : (Str, Str, Nat) -> Result(Str, DecodeError)
+run("parse-message" | "parse-numbers" | "parse-text", document, rounds) -> parse(document, rounds)
+run("decode-orders", document, rounds) -> decode(document, rounds)
+run("encode-orders", document, rounds) -> encode_orders(document, rounds)
+run("encode-numbers" | "encode-text", document, rounds) -> encode(document, rounds, .encode())
+run("pretty-message", document, rounds) -> encode(document, rounds, .pretty())
+run(_, _, _) -> Error(DecodeError.InvalidValue("unknown case"))
+
+main!(host) -> (
+  host.args!() is [_, case, count, *_] else return host.exit!(2)
+  Nat.from_utf8(count) is Ok(rounds) else return host.exit!(2)
+  Str.from_utf8(case) is Ok(name) else return host.exit!(2)
+  host.stdin.read_text!() is Ok(document) else return host.exit!(1)
+  run(name, document, rounds) is Ok(result) else return host.exit!(1)
+  host.println!(result)
+  host.exit!(0)
+)
