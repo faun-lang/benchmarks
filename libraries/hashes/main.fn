@@ -1,0 +1,75 @@
+# Hashes: digests and checksums of a file with Faun's hashes library.
+
+package {
+  uses: {
+    hashes: "../../../hashes/src/hashes"
+  }
+}
+
+import hashes {Adler32, Blake3, Crc32, Sha256, Sha512}
+
+# Each digest is of the last digest and the input.
+sha256_file : (List(U8), Nat) -> Str
+sha256_file(bytes, rounds) -> Str.hex(rounds.times([], |last|
+  Sha256.empty.update(last).update(bytes).digest().to_bytes()
+))
+
+sha512_file : (List(U8), Nat) -> Str
+sha512_file(bytes, rounds) -> Str.hex(rounds.times([], |last|
+  Sha512.empty.update(last).update(bytes).digest().to_bytes()
+))
+
+blake3_file : (List(U8), Nat) -> Str
+blake3_file(bytes, rounds) -> Str.hex(rounds.times([], |last|
+  Blake3.empty.update(last).update(bytes).digest().to_bytes()
+))
+
+# Each checksum continues from the last.
+crc32_file : (List(U8), Nat) -> Str
+crc32_file(bytes, rounds) ->
+  rounds.times(Crc32.empty, .update(bytes)).value().inspect()
+
+adler32_file : (List(U8), Nat) -> Str
+adler32_file(bytes, rounds) ->
+  rounds.times(Adler32.empty, .update(bytes)).value().inspect()
+
+# A digest for each record, joined into one.
+sha256_records : (List(U8), Nat) -> Str
+sha256_records(bytes, rounds) -> Str.hex(rounds.times([], |last|
+  records(bytes).fold(Sha256.empty.update(last), |all, record|
+    all.update(Sha256.empty.update(record).digest().to_bytes())
+  ).digest().to_bytes()
+))
+
+blake3_records : (List(U8), Nat) -> Str
+blake3_records(bytes, rounds) -> Str.hex(rounds.times([], |last|
+  records(bytes).fold(Blake3.empty.update(last), |all, record|
+    all.update(Blake3.empty.update(record).digest().to_bytes())
+  ).digest().to_bytes()
+))
+
+# The input as records of 64 bytes.
+records : List(U8) -> List(List(U8))
+records(bytes) -> bytes.blocks(64).complete
+
+run : (Str, List(U8), Nat) -> Result(Str, [Missing])
+run(case, bytes, rounds) -> case is (
+  "sha256-file" then Ok(sha256_file(bytes, rounds))
+  "sha512-file" then Ok(sha512_file(bytes, rounds))
+  "blake3-file" then Ok(blake3_file(bytes, rounds))
+  "crc32-file" then Ok(crc32_file(bytes, rounds))
+  "adler32-file" then Ok(adler32_file(bytes, rounds))
+  "sha256-records" then Ok(sha256_records(bytes, rounds))
+  "blake3-records" then Ok(blake3_records(bytes, rounds))
+  _ then Error(Missing)
+)
+
+main!(host) -> (
+  host.args!() is [_, case, count, *_] else return host.exit!(2)
+  Nat.from_utf8(count) is Ok(rounds) else return host.exit!(2)
+  Str.from_utf8(case) is Ok(name) else return host.exit!(2)
+  host.stdin.read_all!() is Ok(bytes) else return host.exit!(1)
+  run(name, bytes, rounds) is Ok(result) else return host.exit!(2)
+  host.println!(result)
+  host.exit!(0)
+)
