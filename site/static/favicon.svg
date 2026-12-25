@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><g fill="#358ee6"><rect x="2" y="2" width="12" height="3" rx="1"/><rect x="2" y="6.5" width="5" height="3" rx="1"/><rect x="2" y="11" width="8" height="3" rx="1"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="2 2 40 40">
+  <title>Faun</title>
+  <style>@media (prefers-color-scheme:dark){path{fill:#97E2C2}}</style>
+  <g transform="translate(22 1)">
+    <path fill="#183F39" d="M0 19Q2 4 10 4Q18 4 20 13Q7 5 7 16L7 20 19 18.4 14.2 24.8 7 24.8 7 31 0 38L-7 31 -7 24.8 -14.2 24.8 -19 18.4 -7 20 -7 16Q-7 5 -20 13Q-18 4 -10 4Q-2 4 0 19Z"/>
+  </g>
+</svg>
