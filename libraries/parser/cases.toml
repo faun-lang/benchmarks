@@ -1,0 +1,9 @@
+library = "../../../parser"
+
+[cases.calculator]
+generate = ["python3", "inputs.py", "calculator"]
+rounds = 50
+
+[cases.json]
+generate = ["python3", "inputs.py", "json"]
+rounds = 50
