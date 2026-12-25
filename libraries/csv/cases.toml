@@ -1,0 +1,21 @@
+library = "../../../csv"
+
+[cases.parse-plain]
+generate = ["python3", "inputs.py", "plain"]
+rounds = 40
+
+[cases.parse-quoted]
+generate = ["python3", "inputs.py", "quoted"]
+rounds = 30
+
+[cases.decode-trips]
+generate = ["python3", "inputs.py", "plain"]
+rounds = 30
+
+[cases.encode]
+generate = ["python3", "inputs.py", "quoted"]
+rounds = 40
+
+[cases.stream]
+generate = ["python3", "inputs.py", "large"]
+rounds = 1
