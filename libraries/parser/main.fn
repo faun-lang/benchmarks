@@ -1,0 +1,65 @@
+# Parser: parse arithmetic and JSON with Faun's parser library.
+
+package {
+  uses: {
+    calculator: "../../../parser/examples/calculator",
+    json: "../../../parser/examples/json",
+  }
+}
+
+import calculator {evaluate}
+import json {document, Json}
+
+# Each round adds its number to every line, so that no two are the same.
+calculator : (Str, Nat) -> Str
+calculator(text, rounds) -> (
+  lines = text.lines()
+  (wrong, total) = List.range(rounds).fold((0, 0), |totals, round|
+    lines.fold(totals, |(wrong, total), line| evaluate("${line} + ${round}") is (
+      Ok(value) then (wrong, total + value)
+      Error(message) then (wrong + message.size().min(1), total)
+    ))
+  )
+  "${wrong} ${total}"
+)
+
+Totals = {values: Nat, bytes: Nat, sum: F64}
+
+# Counts a value and everything in it: the bytes of each string and name, and
+# each number.
+add : (Totals, Json) -> Totals
+add(totals, json) -> (
+  totals = {values: totals.values + 1, *totals}
+  json is (
+    Json.Number(number) then {sum: totals.sum + number, *totals}
+    Json.Text(text) then {bytes: totals.bytes + text.size(), *totals}
+    Json.Array(items) then items.fold(totals, add)
+    Json.Object(members) then members.fold(totals, |so_far, (name, item)|
+      add({bytes: so_far.bytes + name.size(), *so_far}, item)
+    )
+    _ then totals
+  )
+)
+
+json : (Str, Nat) -> Result(Str, Str)
+json(text, rounds) -> (
+  totals = List.range(rounds).try_fold({values: 0, bytes: 0, sum: 0.0}, |totals, round|
+    document("[${round},${text}]").map(|value| add(totals, value))
+  )?
+  Ok("${totals.values} ${totals.bytes} ${totals.sum.to_bits()}")
+)
+
+run : (Str, Str, Nat) -> Result(Str, Str)
+run("calculator", text, rounds) -> Ok(calculator(text, rounds))
+run("json", text, rounds) -> json(text, rounds)
+run(_, _, _) -> Error("unknown case")
+
+main!(host) -> (
+  host.args!() is [_, case, count, *] else return host.exit!(2)
+  Nat.from_utf8(count) is Ok(rounds) else return host.exit!(2)
+  Str.from_utf8(case) is Ok(name) else return host.exit!(2)
+  host.stdin.read_text!() is Ok(text) else return host.exit!(1)
+  run(name, text, rounds) is Ok(result) else return host.exit!(1)
+  host.println!(result)
+  host.exit!(0)
+)
