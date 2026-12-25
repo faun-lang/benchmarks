@@ -40,12 +40,14 @@ def faun_program(folder, spec, checkout, build):
 
 def rust_program(folder, build):
     """Build the Cargo package, for the processor every program here is, and
-    optimize it with its crates as one program, as Faun does its libraries."""
+    optimize it with its crates as one program that ends on a panic, as Faun
+    does its libraries."""
     flags = [part for part in LANGUAGES["rust"]["build"] if part.startswith("-Ctarget")]
     settings = {
         "RUSTFLAGS": " ".join(flags),
         "CARGO_PROFILE_RELEASE_LTO": "fat",
         "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "1",
+        "CARGO_PROFILE_RELEASE_PANIC": "abort",
     }
     subprocess.run(
         ["cargo", "build", "--release", "--locked", "--quiet", "--target-dir", build],
