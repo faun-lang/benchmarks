@@ -1,0 +1,57 @@
+library = "../../../flate/src/flate"
+
+[cases.decompress-log]
+generate = ["python3", "input.py", "log", "zlib"]
+rounds = 20
+
+[cases.decompress-words]
+generate = ["python3", "input.py", "words", "zlib"]
+rounds = 20
+
+[cases.decompress-pixels]
+generate = ["python3", "input.py", "pixels", "zlib"]
+rounds = 20
+
+[cases.fastest-log]
+generate = ["python3", "input.py", "log"]
+rounds = 4
+
+[cases.fastest-words]
+generate = ["python3", "input.py", "words"]
+rounds = 4
+
+[cases.fastest-pixels]
+generate = ["python3", "input.py", "pixels"]
+rounds = 4
+
+[cases.default-log]
+generate = ["python3", "input.py", "log"]
+rounds = 2
+
+[cases.default-words]
+generate = ["python3", "input.py", "words"]
+rounds = 2
+
+[cases.default-pixels]
+generate = ["python3", "input.py", "pixels"]
+rounds = 2
+
+[cases.smallest-log]
+generate = ["python3", "input.py", "log"]
+rounds = 2
+
+[cases.smallest-words]
+generate = ["python3", "input.py", "words"]
+rounds = 1
+
+[cases.smallest-pixels]
+generate = ["python3", "input.py", "pixels"]
+rounds = 1
+
+[cases.unzip]
+generate = ["python3", "input.py", "log", "zip"]
+rounds = 20
+
+[cases.zip]
+generate = ["python3", "input.py", "log"]
+rounds = 2
