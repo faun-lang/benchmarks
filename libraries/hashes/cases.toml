@@ -1,0 +1,29 @@
+library = "../../../hashes"
+
+[cases.sha256-file]
+generate = ["python3", "inputs.py"]
+rounds = 100
+
+[cases.sha512-file]
+generate = ["python3", "inputs.py"]
+rounds = 100
+
+[cases.blake3-file]
+generate = ["python3", "inputs.py"]
+rounds = 200
+
+[cases.crc32-file]
+generate = ["python3", "inputs.py"]
+rounds = 1000
+
+[cases.adler32-file]
+generate = ["python3", "inputs.py"]
+rounds = 1000
+
+[cases.sha256-records]
+generate = ["python3", "inputs.py"]
+rounds = 50
+
+[cases.blake3-records]
+generate = ["python3", "inputs.py"]
+rounds = 50
