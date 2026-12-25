@@ -80,9 +80,8 @@ sha256(message) -> (
   state.flat_map(|x| [U8.wrap(x >> 24), U8.wrap(x >> 16), U8.wrap(x >> 8), U8.wrap(x)])
 )
 
-main!(host) -> (
-  hashes = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1)
+main!(host) -> host.run!(|{args}| (
+  hashes = args.get(1).try_map(Nat.from_utf8).ok_or(1)
   digest = hashes.times(List.repeat(0, 32), sha256)
-  host.println!(Str.hex(digest))
-  host.exit!(0)
-)
+  Str.hex(digest)
+))

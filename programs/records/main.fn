@@ -69,12 +69,9 @@ Event : [
   weight(Quit({id, code}), pass) -> Int.of_nat(id) + pass * Int.of_nat(code)
 )
 
-main!(host) -> (
-  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
+main!(host) -> host.run!(|{args}| (
+  n = args.get(1).try_map(Nat.from_utf8).ok_or(1000)
   (_, log) = List.range(n).map_with_state(0, |state, _| Event.random(state))
-  total = List.range(10).fold(0, |total, pass|
-    log.fold(total, |partial, event| partial + event.weight(Int.of_nat(pass)))
-  )
-  host.println!("${total}")
-  host.exit!(0)
-)
+  total = List.range(10).map(|pass| log.map(.weight(pass.to_int())).sum()).sum()
+  "${total}"
+))

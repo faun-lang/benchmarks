@@ -42,9 +42,8 @@ random_numbers(count, random, numbers) -> (
   random_numbers(count - 1, random, Link(random, numbers))
 )
 
-main!(host) -> (
-  length = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
+main!(host) -> host.run!(|{args}| (
+  length = args.get(1).try_map(Nat.from_utf8).ok_or(1000)
   sorted = random_numbers(length, 1, End).sort(length)
-  host.println!("${sorted.get(0)} ${sorted.get(length / 2)} ${sorted.last()}")
-  host.exit!(0)
-)
+  "${sorted.get(0)} ${sorted.get(length / 2)} ${sorted.last()}"
+))

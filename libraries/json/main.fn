@@ -34,7 +34,7 @@ Purchase : {id: Nat, customer: Str, paid: Bool, total: F64, items: List(Item)}.(
       customer: fields.string("customer").required(),
       paid: fields.boolean("paid").required(),
       total: fields.f64("total").required(),
-      items: fields.list("items", Item.from_json).required(),
+      items: fields.array("items", Item.from_json).required(),
     }).map(Purchase)
   )
 
@@ -125,6 +125,7 @@ encode(document, rounds, write) -> (
 
 run : (Str, Str, Nat) -> Result(Str, DecodeError)
 run("parse-message" | "parse-numbers" | "parse-text", document, rounds) -> parse(document, rounds)
+run("borrow-message" | "borrow-numbers" | "borrow-text", document, rounds) -> parse(document, rounds)
 run("decode-orders", document, rounds) -> decode(document, rounds)
 run("encode-orders", document, rounds) -> encode_orders(document, rounds)
 run("encode-numbers" | "encode-text", document, rounds) -> encode(document, rounds, .encode())

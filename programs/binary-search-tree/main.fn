@@ -3,11 +3,10 @@
 Tree(a) : [Empty, Node(Tree(a), a, Tree(a))].(
   insert : (Tree(a), a) -> Tree(a) where Ordered(a)
   insert(Empty, item) -> Node(Empty, item, Empty)
-  insert(Node(left, here, right), item) if item < here then
-    Node(left.insert(item), here, right)
-  insert(Node(left, here, right), item) if item > here then
-    Node(left, here, right.insert(item))
-  insert(tree, _) -> tree
+  insert(tree is Node(left, here, right), item)
+    if item < here then Node(left.insert(item), here, right)
+    if item > here then Node(left, here, right.insert(item))
+    else tree
 
   size : Tree(a) -> Nat
   size(Empty) -> 0
@@ -19,9 +18,10 @@ Tree(a) : [Empty, Node(Tree(a), a, Tree(a))].(
 )
 
 main!(host) -> (
-  host.stdin.read_lines!() is Ok(lines) else return host.exit!(1)
-  lines.try_map(Nat.from_str) is Ok(numbers) else return host.exit!(1)
-  tree = numbers.fold(Empty, Tree.insert)
+  read = host.stdin.fold_lines!(Ok(Empty), |tree, line|
+    Ok(tree?.insert(Nat.from_str(line)?))
+  )
+  read is Ok(Ok(tree)) else return host.exit!(1)
   host.print_lines!(["size ${tree.size()}", "height ${tree.height()}"])
   host.exit!(0)
 )
