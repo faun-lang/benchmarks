@@ -1,0 +1,39 @@
+# PNG: decodes a file, or encodes an image of 640 by 480.
+
+package {uses: {png: "../../../png/src/png"}}
+
+import png {decode, encode, Image, Level}
+
+decoded : (List(U8), Nat) -> Result(Nat, _)
+decoded(file, round) -> decode(file).map(|image|
+  image.pixels().get(round * 1000).ok_or(0).to_nat() + image.pixels().size()
+)
+
+# Whether the file is smaller than its samples, since the two libraries differ
+# in how far.
+encoded : (List(U8), Nat, Level) -> Result(Nat, _)
+encoded(samples, round, level) -> (
+  color = if samples.size() == 640 * 480 * 4 then Rgba else Rgb
+  image = Image.from_pixels(640, 480, color, samples.set(round, 7))?
+  Ok((encode(image, level).size() < samples.size()).to_nat())
+)
+
+result : (Str, List(U8), Nat) -> Result(Nat, _)
+result(case, input, round) -> case.split("-").first() is (
+  Ok("decode") then decoded(input, round)
+  Ok("fastest") then encoded(input, round, Fastest)
+  Ok("default") then encoded(input, round, Default)
+  _ then Error(UnknownCase)
+)
+
+app : {args: List(List(U8)), stdin: List(U8)} -> Result(Nat, _)
+app({args, stdin}) -> (
+  args is [_, case_bytes, rounds_bytes] else return Error(BadArguments)
+  case = Str.from_utf8(case_bytes)?
+  rounds = Nat.from_utf8(rounds_bytes)?
+  List.range(rounds).try_fold(0, |total, round|
+    result(case, stdin, round).map(|n| total + n)
+  )
+)
+
+main!(host) -> host.try_run_stdin!(app)

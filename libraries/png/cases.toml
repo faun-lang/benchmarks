@@ -1,0 +1,29 @@
+library = "../../../png/src/png"
+
+[cases.decode-photo]
+generate = ["python3", "input.py", "photo", "png"]
+rounds = 20
+
+[cases.decode-screenshot]
+generate = ["python3", "input.py", "screenshot", "png"]
+rounds = 40
+
+[cases.decode-palette]
+generate = ["python3", "input.py", "chart", "png"]
+rounds = 80
+
+[cases.fastest-photo]
+generate = ["python3", "input.py", "photo"]
+rounds = 5
+
+[cases.fastest-screenshot]
+generate = ["python3", "input.py", "screenshot"]
+rounds = 5
+
+[cases.default-photo]
+generate = ["python3", "input.py", "photo"]
+rounds = 3
+
+[cases.default-screenshot]
+generate = ["python3", "input.py", "screenshot"]
+rounds = 3
