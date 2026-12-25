@@ -31,13 +31,13 @@ searched : (Str, Regex, List(U8)) -> Nat
 searched("lines", regex, text) ->
   Str.from_utf8(text).ok_or("").lines().count(|line| regex.is_match(line))
 searched("replace", regex, text) ->
-  regex.replace_all_in(text, "#".to_utf8()).size()
+  regex.replace_all_utf8(text, "#".to_utf8()).size()
 searched("captures", regex, text) ->
   regex.capture_all(Str.from_utf8(text).ok_or(""))
     .map(|groups| groups.map(|group| group.to_utf8().size()).sum())
     .sum()
 searched(_, regex, text) ->
-  regex.fold_matches(text, 0, |total, {start, end}| total + end - start + 1)
+  regex.fold_matches_utf8(text, 0, |total, {start, end}| total + end - start + 1)
 
 app : {args: List(List(U8)), stdin: List(U8)} -> Result(Nat, _)
 app({args, stdin}) -> (
