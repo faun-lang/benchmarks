@@ -1,0 +1,161 @@
+# Toml: parse, decode and encode TOML documents with Faun's toml library.
+
+package {
+  uses: {
+    toml: "../../../toml/src/toml"
+  }
+}
+
+import toml {Toml, Decode, DecodeError, Fields, OffsetDateTime}
+
+Contact = {team: Str, pager: Bool}
+
+contact : Toml -> Decode(Contact)
+contact(value) -> (
+  fields = Fields.of(value)
+  fields.finish(Decode.sequence.{
+    team: fields.string("team").required(),
+    pager: fields.boolean("pager").required(),
+  })
+)
+
+Owner = {name: Str, contact: Contact}
+
+owner : Toml -> Decode(Owner)
+owner(value) -> (
+  fields = Fields.of(value)
+  fields.finish(Decode.sequence.{
+    name: fields.string("name").required(),
+    contact: fields.field("contact", contact).required(),
+  })
+)
+
+Limits = {memory: Nat, files: Nat}
+
+limits : Toml -> Decode(Limits)
+limits(value) -> (
+  fields = Fields.of(value)
+  fields.finish(Decode.sequence.{
+    memory: fields.nat("memory").required(),
+    files: fields.nat("files").required(),
+  })
+)
+
+Service = {
+  host: Str,
+  port: U16,
+  enabled: Bool,
+  weight: F64,
+  tags: List(Str),
+  since: OffsetDateTime,
+  limits: Limits,
+  owner: Owner,
+}
+
+service : Toml -> Decode(Service)
+service(value) -> (
+  fields = Fields.of(value)
+  fields.finish(Decode.sequence.{
+    host: fields.string("host").required(),
+    port: fields.u16("port").required(),
+    enabled: fields.boolean("enabled").required(),
+    weight: fields.f64("weight").required(),
+    tags: fields.array("tags", Toml.string).required(),
+    since: fields.field("since", Toml.offset_date_time).required(),
+    limits: fields.field("limits", limits).required(),
+    owner: fields.field("owner", owner).required(),
+  })
+)
+
+Settings = {round: Nat, title: Str, services: Map(Str, Service)}
+
+settings : Toml -> Decode(Settings)
+settings(value) -> (
+  fields = Fields.of(value)
+  fields.finish(Decode.sequence.{
+    round: fields.nat("round").required(),
+    title: fields.string("title").required(),
+    services: fields.field("services", .table_of(service)).required(),
+  })
+)
+
+Totals = {values: Nat, bytes: Nat, sum: F64}
+
+# Count a table's values and everything in them: the bytes of each string and
+# key, and each number.
+add_table : (Totals, Map(Str, Toml)) -> Totals
+add_table(totals, table) -> table.fold(totals, |so_far, key, value|
+  add({bytes: so_far.bytes + key.size(), *so_far}, value)
+)
+
+add : (Totals, Toml) -> Totals
+add(totals, value) -> (
+  totals = {values: totals.values + 1, *totals}
+  value is (
+    Toml.Int(number) then {sum: totals.sum + F64.round_of_int(number), *totals}
+    Toml.Float(number) then {sum: totals.sum + number, *totals}
+    Toml.String(string) then {bytes: totals.bytes + string.size(), *totals}
+    Toml.Array(items) then items.fold(totals, add)
+    Toml.Table(table) then add_table(totals, table)
+    _ then totals
+  )
+)
+
+parse : (Str, Nat) -> Result(Str, DecodeError)
+parse(document, rounds) -> (
+  totals = List.range(rounds).try_fold({values: 0, bytes: 0, sum: 0.0}, |totals, round| (
+    toml = Toml.from_str("round = ${round}\n${document}").map_error(DecodeError.InvalidToml)?
+    toml is Toml.Table(table) else return Ok(totals)
+    Ok(add_table(totals, table))
+  ))?
+  Ok("${totals.values} ${totals.bytes} ${totals.sum.to_bits()}")
+)
+
+Counts = {bytes: Nat, sum: Nat}
+
+count : (Counts, Service) -> Counts
+count({bytes, sum}, {host, port, enabled, weight, tags, since, limits: limit, owner: person}) -> (
+  is_paged = enabled & person.contact.pager & weight > 1.0
+  size = if is_paged then port.to_nat() + limit.memory + limit.files else 0
+  names = host.size() + person.name.size() + person.contact.team.size()
+  {
+    bytes: bytes + names + tags.map(.size()).sum(),
+    sum: sum + size + since.date.year.abs(),
+  }
+)
+
+decode : (Str, Nat) -> Result(Str, DecodeError)
+decode(document, rounds) -> (
+  counts = List.range(rounds).try_fold({bytes: 0, sum: 0}, |counts, round| (
+    found = Toml.decode_str("round = ${round}\n${document}", settings)?
+    start = {bytes: counts.bytes + found.title.size(), sum: counts.sum + found.round}
+    Ok(found.services.fold(start, |so_far, _, value| count(so_far, value)))
+  ))?
+  Ok("${counts.bytes} ${counts.sum}")
+)
+
+encode : (Str, Nat) -> Result(Str, DecodeError)
+encode(document, rounds) -> (
+  toml = Toml.from_str("round = 0\n${document}").map_error(DecodeError.InvalidToml)?
+  toml is Toml.Table(table) else return Ok("")
+  bytes = List.range(rounds).fold(0, |bytes, round|
+    bytes + Toml.Table(table.insert("round", Toml.of_nat(round))).encode().size()
+  )
+  Ok("${bytes}")
+)
+
+run : (Str, Str, Nat) -> Result(Str, DecodeError)
+run("parse-lock" | "parse-settings", document, rounds) -> parse(document, rounds)
+run("decode-settings", document, rounds) -> decode(document, rounds)
+run("encode-settings", document, rounds) -> encode(document, rounds)
+run(_, _, _) -> Error(DecodeError.InvalidValue("unknown case"))
+
+main!(host) -> (
+  host.args!() is [_, case, count_text, *_] else return host.exit!(2)
+  Nat.from_utf8(count_text) is Ok(rounds) else return host.exit!(2)
+  Str.from_utf8(case) is Ok(name) else return host.exit!(2)
+  host.stdin.read_text!() is Ok(document) else return host.exit!(1)
+  run(name, document, rounds) is Ok(result) else return host.exit!(1)
+  host.println!(result)
+  host.exit!(0)
+)
