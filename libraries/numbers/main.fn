@@ -1,0 +1,117 @@
+# Numbers: exact decimals and fractions with Faun's numbers library.
+
+package {
+  uses: {
+    numbers: "../../../numbers/src/numbers"
+  }
+}
+
+import numbers {Decimal, Fraction}
+
+Failure = [Malformed, TooBig, Missing, Negative]
+
+line_total : (Str, Nat) -> Result(Decimal, Failure)
+line_total(line, round) -> (
+  line.words() is [price, quantity, rate] else return Error(Malformed)
+  net = Decimal.from_str(price)? * Decimal.from_str(quantity)?
+  total = (net + net * Decimal.from_str(rate)?).round(2, HalfEven)
+  Ok(total + Decimal.of_parts(Int.of_nat(round), 2))
+)
+
+converted : (Str, Nat) -> Result(Decimal, Failure)
+converted(line, round) -> (
+  line.words() is [amount, rate] else return Error(Malformed)
+  amount = Decimal.from_str(amount)? + Decimal.of_nat(round)
+  Ok(amount.divide(Decimal.from_str(rate)?, 2, HalfEven))
+)
+
+sum_lines : (Str, Nat, (Str, Nat) -> Result(Decimal, Failure)) -> Result(Str, Failure)
+sum_lines(text, rounds, value) -> (
+  lines = text.lines()
+  total = List.range(rounds).try_fold(Decimal.zero, |total, round|
+    lines.try_fold(total, |so_far, line| value(line, round).map(|found| so_far + found))
+  )?
+  Ok("${total}")
+)
+
+Written = {bytes: Nat, last: Nat}
+
+add_and_write : (Written, Str, Nat) -> Result(Written, Failure)
+add_and_write(written, line, round) -> (
+  line.words() is [first, second] else return Error(Malformed)
+  sum = Decimal.from_str(first)? + Decimal.from_str(second)? + Decimal.of_nat(round)
+  text = sum.inspect().to_utf8()
+  last = text.last().ok_or(0).to_nat()
+  Ok({bytes: written.bytes + text.size(), last: written.last + last})
+)
+
+long_text : (Str, Nat) -> Result(Str, Failure)
+long_text(text, rounds) -> (
+  lines = text.lines()
+  written = List.range(rounds).try_fold({bytes: 0, last: 0}, |written, round|
+    lines.try_fold(written, |so_far, line| add_and_write(so_far, line, round))
+  )?
+  Ok("${written.bytes} ${written.last}")
+)
+
+Estimate = {a: Decimal, b: Decimal, t: Decimal, p: Decimal}
+
+half : Decimal
+half = Decimal.of_parts(5, 1)
+
+pi : Nat -> Result(Decimal, Failure)
+pi(places) -> (
+  kept = places + 10
+  b = half.sqrt(kept, HalfEven)?
+  start = {a: Decimal.one, b, t: Decimal.of_parts(25, 2), p: Decimal.one}
+  Ok(refine(start, kept)?.round(places, TowardZero))
+)
+
+refine : (Estimate, Nat) -> Result(Decimal, Failure)
+refine({a, b, t, p}, places) -> (
+  if (a - b).abs() <= Decimal.of_parts(1, places - 5) return
+    Ok((a + b).pow(2).divide(t * Decimal.of_nat(4), places, HalfEven))
+  mean = ((a + b) * half).round(places, HalfEven)
+  root = (a * b).sqrt(places, HalfEven)?
+  t = (t - p * (a - mean).pow(2)).round(places, HalfEven)
+  refine({a: mean, b: root, t, p: p + p}, places)
+)
+
+last_pi : (Str, Nat) -> Result(Str, Failure)
+last_pi(text, rounds) -> (
+  places = Nat.from_str(text.trim())?
+  last = List.range(rounds).try_fold(Decimal.zero, |_, round| pi(places + round))?
+  Ok("${last}")
+)
+
+harmonic : (Nat, Nat) -> Fraction
+harmonic(first, count) -> List.range(count)
+  .map(|n| Fraction.of_nat(first + n).reciprocal())
+  .sum()
+
+last_harmonic : (Str, Nat) -> Result(Str, Failure)
+last_harmonic(text, rounds) -> (
+  count = Nat.from_str(text.trim())?
+  last = List.range(rounds).fold(Fraction.zero, |_, round| harmonic(round + 1, count))
+  Ok("${last.inspect().size()}")
+)
+
+run : (Str, Str, Nat) -> Result(Str, Failure)
+run(case, text, rounds) -> case is (
+  "ledger" then sum_lines(text, rounds, line_total)
+  "convert" then sum_lines(text, rounds, converted)
+  "long-text" then long_text(text, rounds)
+  "pi-1000" | "pi-10000" then last_pi(text, rounds)
+  "harmonic" then last_harmonic(text, rounds)
+  _ then Error(Missing)
+)
+
+main!(host) -> (
+  host.args!() is [_, case, count, *_] else return host.exit!(2)
+  Nat.from_utf8(count) is Ok(rounds) else return host.exit!(2)
+  Str.from_utf8(case) is Ok(name) else return host.exit!(2)
+  host.stdin.read_text!() is Ok(text) else return host.exit!(1)
+  run(name, text, rounds) is Ok(result) else return host.exit!(2)
+  host.println!(result)
+  host.exit!(0)
+)

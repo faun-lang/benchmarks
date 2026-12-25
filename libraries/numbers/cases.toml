@@ -1,0 +1,25 @@
+library = "../../../numbers"
+
+[cases.ledger]
+generate = ["python3", "inputs.py", "ledger"]
+rounds = 10
+
+[cases.convert]
+generate = ["python3", "inputs.py", "convert"]
+rounds = 10
+
+[cases.long-text]
+generate = ["python3", "inputs.py", "long-text"]
+rounds = 10
+
+[cases.pi-1000]
+generate = ["python3", "inputs.py", "pi", "1000"]
+rounds = 50
+
+[cases.pi-10000]
+generate = ["python3", "inputs.py", "pi", "10000"]
+rounds = 2
+
+[cases.harmonic]
+generate = ["python3", "inputs.py", "harmonic", "1000"]
+rounds = 20
