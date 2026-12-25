@@ -1,0 +1,8 @@
+[package]
+name = "protobuf-comparison"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+prost = "0.14"
