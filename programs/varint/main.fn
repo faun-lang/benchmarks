@@ -4,33 +4,25 @@ write : (List(U8), U64) -> List(U8)
 write(bytes, value) if value < 128 then bytes.append(U8.wrap(value))
 write(bytes, value) -> write(bytes.append(U8.wrap((value & 127) | 128)), value >> 7)
 
-encode : (List(U8), Int) -> List(U8)
-encode(bytes, x) -> (
-  value = if x >= 0 then 2 * x else -2 * x - 1
-  write(bytes, U64.wrap(value))
-)
-
-Decoder = {total: Int, byte_sum: Nat, value: U64, shift: Nat}
+Decoder = {total: Int, value: U64, shift: Nat}
 
 decode : (Decoder, U8) -> Decoder
-decode({total, byte_sum, value, shift}, byte) -> (
-  byte_sum = byte_sum + byte.to_nat()
-  value = value | ((U64.of_u8(byte) & 127) << shift)
-  if byte >= 128 return {total, byte_sum, value, shift: shift + 7}
+decode({total, value, shift}, byte) -> (
+  value = value | (U64.of_u8(byte & 127) << shift)
+  if byte >= 128 return {total, value, shift: shift + 7}
   half = (value / 2).to_int()
-  x = if (value & 1) == 0 then half else -half - 1
-  {total: total + x, byte_sum, value: 0, shift: 0}
+  x = if value % 2 == 0 then half else -half - 1
+  {total: total + x, value: 0, shift: 0}
 )
 
-main!(host) -> (
-  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
-  (_, bytes) = n.times((U64.wrap(1), []), |(state, bytes)| (
+main!(host) -> host.run!(|{args}| (
+  n = args.get(1).try_map(Nat.from_utf8).ok_or(1000)
+  (_, bytes) = n.times((1, []), |(state, bytes)| (
     state = state * 48271 % 2147483647
-    width = 1 << (1 + state % 31).to_nat()
+    width = 1 << (1 + state % 31)
     x = (state % width).to_int() - (width / 2).to_int()
-    (state, encode(bytes, x))
+    (state, write(bytes, U64.wrap(if x >= 0 then 2 * x else -2 * x - 1)))
   ))
-  result = bytes.fold({total: 0, byte_sum: 0, value: 0, shift: 0}, decode)
-  host.println!("${bytes.size()} ${result.byte_sum} ${result.total}")
-  host.exit!(0)
-)
+  {total, *} = bytes.fold({total: 0, value: 0, shift: 0}, decode)
+  "${bytes.size()} ${bytes.map(.to_nat()).sum()} ${total}"
+))

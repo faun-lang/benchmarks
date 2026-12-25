@@ -1,7 +1,5 @@
 # Mandelbrot: draw the Mandelbrot set as a PBM bitmap, eight pixels to a byte.
 
-import faun.host {Host, WriteError}
-
 # Whether `z` stays within two of zero over `left` more steps of `z = z² + c`.
 in_set : (F64, F64, F64, F64, Nat) -> Bool
 in_set(cr, ci, zr, zi, left) -> (
@@ -27,16 +25,9 @@ row(y, n) -> (
 
 expect row(0, 8) == [2]
 
-rows! : (Host, Nat, Nat) => Result({}, WriteError)
-rows!(_, y, n) if y == n then Ok({})
-rows!(host, y, n) -> (
-  host.stdout.write!(row(y, n))?
-  rows!(host, y + 1, n)
-)
-
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(200)
   host.print!("P4\n${n} ${n}\n")
-  _ = rows!(host, 0, n)
+  _ = List.range(n).try_each!(|y| host.stdout.write!(row(y, n)))
   host.exit!(0)
 )

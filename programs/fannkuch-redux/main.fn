@@ -36,11 +36,10 @@ walk(order, turns, {index, checksum, max_flips}) -> (
   )
 )
 
-main!(host) -> (
-  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(7)
+main!(host) -> host.run!(|{args}| (
+  n = args.get(1).try_map(Nat.from_utf8).ok_or(7)
   {checksum, max_flips, *} = walk(List.range(n), List.repeat(0, n), {
     index: 0, checksum: 0, max_flips: 0
   })
-  host.print_lines!(["${checksum}", "Pfannkuchen(${n}) = ${max_flips}"])
-  host.exit!(0)
-)
+  "${checksum}\nPfannkuchen(${n}) = ${max_flips}"
+))

@@ -137,8 +137,8 @@ packets : (Nat, Nat, Bool) -> List(Packet)
 packets(count, task, is_work) ->
   List.repeat({task, is_work, datum: 0, data: [0, 0, 0, 0]}, count)
 
-main!(host) -> (
-  count = host.args!().get(1).try_map(Nat.from_utf8).ok_or(10000)
+main!(host) -> host.run!(|{args}| (
+  count = args.get(1).try_map(Nat.from_utf8).ok_or(10000)
   tasks = [
     {waiting: False, holding: False, input: [], kind: Idler(1, U32.wrap(count))},
     {
@@ -163,6 +163,5 @@ main!(host) -> (
     {waiting: True, holding: False, input: [], kind: Device(Error(Empty))},
   ]
   system = schedule({tasks, current: idler, queued: 0, held: 0}, Ok(device_b))
-  host.println!("${system.queued} ${system.held}")
-  host.exit!(0)
-)
+  "${system.queued} ${system.held}"
+))

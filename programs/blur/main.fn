@@ -34,14 +34,13 @@ blur(from, to, n) -> to.with_index().map(|(i, old)| (
   if x > 0 & x + 1 < n & y > 0 & y + 1 < n then softened(from, n, i) else old
 ))
 
-main!(host) -> (
-  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1024)
+main!(host) -> host.run!(|{args}| (
+  n = args.get(1).try_map(Nat.from_utf8).ok_or(1024)
   image = List.range(n * n).running_fold(12345, |state, _| next(state)).map(U8.wrap)
   blank = List.repeat(0, n * n)
   (blurred, _) = 32.times((image, blank), |(a, b)| (
     b = blur(a, b, n)
     (blur(b, a, n), b)
   ))
-  host.println!("${blurred.map(.to_nat()).sum()}")
-  host.exit!(0)
-)
+  "${blurred.map(.to_nat()).sum()}"
+))
