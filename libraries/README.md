@@ -11,7 +11,7 @@ $ python3 libraries/run.py --check       # only compare what they print
 
 This needs `faun` and `cargo`, and the Faun library checked out beside this repository, as each `main.fn` imports it. `--library CHECKOUT` measures another copy of it, to compare two versions. The figures are the least of a few runs. Instructions are left out where the processor's counters cannot be read.
 
-Faun optimizes a program and the libraries it imports together. Rust's packages are built with link-time optimization, so that its crates are too. The programs in [`programs`](../programs) use no other packages, and are built without it.
+Faun optimizes a program and the libraries it imports together. Rust's packages are built with link-time optimization, so that its crates are too. They end on a panic without unwinding, as Faun's programs do on a crash. The programs in [`programs`](../programs) use no other packages, and are built without it.
 
 ## Adding a library
 

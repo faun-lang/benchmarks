@@ -6,10 +6,3 @@ publish = false
 
 [dependencies]
 winnow = "1"
-
-# Winnow's parsers are small functions in another crate, and run much faster
-# where they are inlined into one unit.
-[profile.release]
-lto = "fat"
-codegen-units = 1
-panic = "abort"
