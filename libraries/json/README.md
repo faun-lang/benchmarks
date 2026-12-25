@@ -3,6 +3,7 @@
 Compares Faun's [json](https://github.com/faun-lang/json) with [serde_json](https://docs.rs/serde_json).
 
 - **`parse-message`, `parse-numbers`, `parse-text`** parse a document into a tree of values and walk the tree to total what it holds: the number of values, the bytes in strings and names, and the sum of the numbers. The documents are the message of [the Json program](../../programs/json), long lists of floats, and posts with escapes and letters beyond ASCII.
+- **`borrow-message`, `borrow-numbers`, `borrow-text`** do the same, with Rust's tree as lean as Faun's: a string without escapes stays in the document, and an object is a list of its members. `serde_json::Value`, which most programs use, copies every string and hashes every name.
 - **`decode-orders`** reads a list of a thousand orders into records, and rejects a member the records do not have.
 - **`encode-orders`** writes those records as JSON.
 - **`encode-numbers`, `encode-text`, `pretty-message`** write a tree back as text, the last one indented.
