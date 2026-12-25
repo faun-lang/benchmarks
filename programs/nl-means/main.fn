@@ -57,8 +57,8 @@ accumulate(image, n, sums, dx, dy) -> (
   }
 )
 
-main!(host) -> (
-  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(512)
+main!(host) -> host.run!(|{args}| (
+  n = args.get(1).try_map(Nat.from_utf8).ok_or(512)
   image = List.range(n * n)
     .running_fold(42, |state, _| state + 0x9e3779b97f4a7c15)
     .with_index()
@@ -75,6 +75,5 @@ main!(host) -> (
       (value / w * 255.0 + 0.5).integer_part().try_map(Nat.from_int).ok_or(0)
     )
     .sum()
-  host.println!("${sum}")
-  host.exit!(0)
-)
+  "${sum}"
+))

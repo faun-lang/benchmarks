@@ -29,34 +29,28 @@ build(seed, n) -> (n * edges_per_vertex).times(
   ),
 )
 
-# How many vertices `source` reaches, and their distances from it added together.
-search : (Graph, Nat) -> Search
-search(graph, source) ->
-  spread(graph, List.repeat(False, graph.size()).set(source, True), [source], 0)
-
-# The search onward from `frontier`, the vertices `steps` from the source.
-spread : (Graph, List(Bool), List(Nat), Nat) -> Search
-spread(_, _, [], _) -> {reached: 0, total: 0}
-spread(graph, seen, frontier, steps) -> (
-  (seen, next) = frontier.fold((seen, []), |found, vertex|
-    graph.get(vertex).ok_or([]).fold(found, visit)
+# How many vertices are reached from `frontier` on, those `steps` from the
+# source, and their distances from it added together.
+search : (Graph, List(Bool), List(Nat), Nat) -> Search
+search(_, _, [], _) -> {reached: 0, total: 0}
+search(graph, seen, frontier, steps) -> (
+  neighbours = frontier.flat_map(|vertex| graph.get(vertex).ok_or([]))
+  (seen, next) = neighbours.fold((seen, []), |(visited, found), vertex|
+    if visited.get(vertex) == Ok(True) then (visited, found)
+    else (visited.set(vertex, True), found.append(vertex))
   )
-  rest = spread(graph, seen, next, steps + 1)
+  rest = search(graph, seen, next, steps + 1)
   {reached: rest.reached + frontier.size(), total: rest.total + steps * frontier.size()}
 )
-
-visit : ((List(Bool), List(Nat)), Nat) -> (List(Bool), List(Nat))
-visit((seen, next), vertex) if seen.get(vertex) == Ok(False) then
-  (seen.set(vertex, True), next.append(vertex))
-visit(found, _) -> found
 
 main!(host) -> (
   n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
   (after, graph) = build(0, n)
   (_, starts) = List.range(sources).map_with_state(after, |state, _| random(state, n))
   starts.each!(|source| (
-    search = search(graph, source)
-    host.println!("${search.reached} ${search.total}")
+    seen = List.repeat(False, n).set(source, True)
+    {reached, total} = search(graph, seen, [source], 0)
+    host.println!("${reached} ${total}")
   ))
   host.exit!(0)
 )

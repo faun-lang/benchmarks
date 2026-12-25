@@ -12,20 +12,23 @@ next_random(state) -> (
   (state, z ^ (z >> 31))
 )
 
+at : (List(U32), Nat) -> U32
+at(list, i) -> list.get(i).ok_or(0)
+
 # Node 0 is the root, and a child of 0 means none, since the root is no one's child.
 Automaton = {next: List(U32), outputs: List(U64), fail: List(U32)}
 
 # The trie with `length` more random letters added from `node`, and the node they end at.
 insert : (Automaton, U32, Nat, U64) -> (Automaton, U32, U64)
 insert(automaton, node, 0, state) -> (
-  {outputs: automaton.outputs.update(node.to_nat(), |count| count + 1), *automaton},
+  {outputs: automaton.outputs.update(node.to_nat(), .add(1)), *automaton},
   node,
   state,
 )
 insert(automaton, node, length, state) -> (
   (state, r) = next_random(state)
   slot = node.to_nat() * letters + (r % 8).to_nat()
-  child = automaton.next.get(slot).ok_or(0)
+  child = at(automaton.next, slot)
   if child != 0 return insert(automaton, child, length - 1, state)
   added = U32.wrap(automaton.outputs.size())
   next = automaton.next.set(slot, added).concat(List.repeat(0, letters))
@@ -39,16 +42,16 @@ insert(automaton, node, length, state) -> (
 link : (Automaton, List(U32), Nat) -> (Automaton, List(U32))
 link(automaton, queue, head) if head >= queue.size() then (automaton, queue)
 link({next, outputs, fail}, queue, head) -> (
-  node = queue.get(head).ok_or(0).to_nat()
-  failure = fail.get(node).ok_or(0).to_nat()
+  node = at(queue, head).to_nat()
+  failure = at(fail, node).to_nat()
   outputs = outputs.set(
     node, outputs.get(node).ok_or(0) + outputs.get(failure).ok_or(0)
   )
   (next, fail, queue) = List.range(letters).fold(
     (next, fail, queue),
     |(edges, links, children), letter| (
-      by_failure = edges.get(failure * letters + letter).ok_or(0)
-      child = edges.get(node * letters + letter).ok_or(0)
+      by_failure = at(edges, failure * letters + letter)
+      child = at(edges, node * letters + letter)
       if child == 0 then
         (edges.set(node * letters + letter, by_failure), links, children)
       else (edges, links.set(child.to_nat(), by_failure), children.append(child))
@@ -57,20 +60,10 @@ link({next, outputs, fail}, queue, head) -> (
   link({next, outputs, fail}, queue, head + 1)
 )
 
-# The letters of the text are the low three bits of each byte of the random numbers, low byte first.
-generate : (List(U8), Nat, U64) -> List(U8)
-generate(text, length, _) if text.size() >= length then text.keep(length)
-generate(text, length, state) -> (
-  (state, r) = next_random(state)
-  generate(
-    text.concat(List.range(8).map(|i| U8.wrap((r >> (8 * i)) & 7))), length, state
-  )
-)
-
-main!(host) -> (
-  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
+main!(host) -> host.run!(|{args}| (
+  n = args.get(1).try_map(Nat.from_utf8).ok_or(1000)
   empty = {next: List.repeat(0, letters), outputs: [0], fail: []}
-  ((trie, state), ending) = List.range(patterns).map_with_state(
+  ((trie, after), ending) = List.range(patterns).map_with_state(
     (empty, 0),
     |(trie, state), _| (
       (state, r) = next_random(state)
@@ -78,28 +71,31 @@ main!(host) -> (
       ((trie, state), end)
     ),
   )
-  roots = List.range(letters)
-    .map(|letter| trie.next.get(letter).ok_or(0))
-    .keep_if(|child| child != 0)
+  roots = trie.next.keep(letters).drop_if(|child| child == 0)
   ({next, outputs, fail}, queue) = link(
     {fail: List.repeat(0, trie.outputs.size()), *trie}, roots, 0
   )
 
-  {matches, visits: landings, *} = generate([], n, state).fold(
+  # The letters of the text are the low three bits of each byte of the random numbers, low byte first.
+  (_, words) = List.range((n + 7) / 8).map_with_state(after, |state, _|
+    next_random(state)
+  )
+  text = words.flat_map(|r| List.range(8).map(|i| U8.wrap((r >> (8 * i)) & 7))).keep(n)
+  {matches, visits: landings, *} = text.fold(
     {node: 0, matches: 0, visits: List.repeat(U64.zero, outputs.size())},
     |{node, matches, visits}, letter| (
-      node = next.get(node.to_nat() * letters + letter.to_nat()).ok_or(0)
+      node = at(next, node.to_nat() * letters + letter.to_nat())
       {
         node,
         matches: matches + outputs.get(node.to_nat()).ok_or(0),
-        visits: visits.update(node.to_nat(), |count| count + 1),
+        visits: visits.update(node.to_nat(), .add(1)),
       }
     ),
   )
 
   # Each visit to a node is a visit to every node on its failure chain; deepest first.
   visits = queue.reverse().fold(landings, |visits, node| (
-    failure = fail.get(node.to_nat()).ok_or(0).to_nat()
+    failure = at(fail, node.to_nat()).to_nat()
     visits.set(
       failure, visits.get(failure).ok_or(0) + visits.get(node.to_nat()).ok_or(0)
     )
@@ -107,6 +103,5 @@ main!(host) -> (
   checksum = ending.fold(0, |checksum, end|
     checksum * 31 + visits.get(end.to_nat()).ok_or(0)
   )
-  host.print_lines!(["${matches}", "${checksum}"])
-  host.exit!(0)
-)
+  "${matches}\n${checksum}"
+))

@@ -3,11 +3,10 @@
 Tree(a) : [Empty, Node(Tree(a), a, Tree(a))].(
   insert : (Tree(a), a) -> Tree(a) where Ordered(a)
   insert(Empty, item) -> Node(Empty, item, Empty)
-  insert(Node(left, here, right), item) if item < here then
-    Node(left.insert(item), here, right)
-  insert(Node(left, here, right), item) if item > here then
-    Node(left, here, right.insert(item))
-  insert(tree, _) -> tree
+  insert(tree is Node(left, here, right), item)
+    if item < here then Node(left.insert(item), here, right)
+    if item > here then Node(left, here, right.insert(item))
+    else tree
 
   size : Tree(a) -> Nat
   size(Empty) -> 0

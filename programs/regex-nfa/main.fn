@@ -74,8 +74,8 @@ line(r) -> (
   entry.with_index().fold(letters, |placed, (i, byte)| placed.set(at + i, byte))
 )
 
-main!(host) -> (
-  lines = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
+main!(host) -> host.run!(|{args}| (
+  lines = args.get(1).try_map(Nat.from_utf8).ok_or(1000)
   (_, matched, sum) = List.range(lines).fold(
     (0, 0, 0),
     |(state, matched, sum), n| (
@@ -83,6 +83,5 @@ main!(host) -> (
       if matches(line(r)) then (state, matched + 1, sum + n) else (state, matched, sum)
     ),
   )
-  host.println!("${matched} ${sum}")
-  host.exit!(0)
-)
+  "${matched} ${sum}"
+))

@@ -120,8 +120,8 @@ trace(from, direction, color, weight, hits) -> (
   )
 )
 
-main!(host) -> (
-  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(512)
+main!(host) -> host.run!(|{args}| (
+  n = args.get(1).try_map(Nat.from_utf8).ok_or(512)
   size = F64.round_of_nat(n)
   camera = Vec.of(0.0, 0.35, 1.2)
   black = Vec.of(0.0, 0.0, 0.0)
@@ -134,8 +134,5 @@ main!(host) -> (
     row + trace(camera, pixel.unit(), black, 1.0, 0).clamp()
   )))
   pixels = size * size
-  host.println!(
-    "${(sum.x / pixels).to_fixed(6)} ${(sum.y / pixels).to_fixed(6)} ${(sum.z / pixels).to_fixed(6)}"
-  )
-  host.exit!(0)
-)
+  "${(sum.x / pixels).to_fixed(6)} ${(sum.y / pixels).to_fixed(6)} ${(sum.z / pixels).to_fixed(6)}"
+))

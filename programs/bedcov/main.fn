@@ -96,8 +96,8 @@ coverage(q, [first, *rest]) -> (
   covered + to - from
 )
 
-main!(host) -> (
-  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000000)
+main!(host) -> host.run!(|{args}| (
+  n = args.get(1).try_map(Nat.from_utf8).ok_or(1000000)
   (after, intervals) = List.range(n).map_with_state(11, |state, _| draw(state))
   (_, queries) = List.range(n).map_with_state(after, |state, _| draw(state))
   (index, root) = build(intervals)
@@ -105,6 +105,5 @@ main!(host) -> (
     hits = query(index, (1 << root) - 1, root, q, [])
     (overlaps + hits.size(), covered + coverage(q, hits))
   ))
-  host.println!("${overlaps} ${covered}")
-  host.exit!(0)
-)
+  "${overlaps} ${covered}"
+))

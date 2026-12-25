@@ -19,8 +19,8 @@ crc32(bytes) -> bytes.fold(0xffffffff, |crc, byte|
 )
   ^ 0xffffffff
 
-main!(host) -> (
-  passes = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1)
+main!(host) -> host.run!(|{args}| (
+  passes = args.get(1).try_map(Nat.from_utf8).ok_or(1)
   (_, words) = List.range(1048576 / 8).map_with_state(0, |state, _| next_random(state))
   bytes = words.flat_map(|r| List.range(8).map(|i| U8.wrap(r >> (8 * i))))
   (_, crc) = List.range(passes).fold((bytes, 0), |(buffer, _), i| (
@@ -28,7 +28,6 @@ main!(host) -> (
     at = i % buffer.size()
     (buffer.update(at, |n| n ^ (U8.wrap(crc) | 1)), crc)
   ))
-  (b0, b1, b2, b3) = crc.to_le_bytes()
-  host.println!(Str.hex([b3, b2, b1, b0]))
-  host.exit!(0)
-)
+  (b0, b1, b2, b3) = crc.to_be_bytes()
+  Str.hex([b0, b1, b2, b3])
+))

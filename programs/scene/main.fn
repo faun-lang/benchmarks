@@ -85,8 +85,8 @@ Node : {local: Transform, world: Transform, children: List(Node)}.(
   )
 )
 
-main!(host) -> (
-  depth = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1)
+main!(host) -> host.run!(|{args}| (
+  depth = args.get(1).try_map(Nat.from_utf8).ok_or(1)
   (seed, built) = Node.new(depth, 42)
   (_, scene, total) = frames.times((seed, built, 0), |(state, scene, total)| (
     (state, scene) = moves.times((state, scene), |(last, tree)| (
@@ -96,6 +96,5 @@ main!(host) -> (
     (scene, sum) = scene.placed(Transform.identity)
     (state, scene, total + sum)
   ))
-  host.println!("${scene.size()} ${total}")
-  host.exit!(0)
-)
+  "${scene.size()} ${total}"
+))
