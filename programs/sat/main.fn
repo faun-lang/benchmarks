@@ -155,8 +155,8 @@ instance(seed) -> (
   )
 )
 
-main!(host) -> (
-  instances = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1)
+main!(host) -> host.run!(|{args}| (
+  instances = args.get(1).try_map(Nat.from_utf8).ok_or(1)
   (_, satisfiable, decisions) = instances.times(
     (0, 0, 0),
     |(state, satisfiable, decisions)| (
@@ -169,6 +169,5 @@ main!(host) -> (
       )
     ),
   )
-  host.println!("${satisfiable} ${instances - satisfiable} ${decisions}")
-  host.exit!(0)
-)
+  "${satisfiable} ${instances - satisfiable} ${decisions}"
+))

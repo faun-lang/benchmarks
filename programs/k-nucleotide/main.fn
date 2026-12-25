@@ -29,11 +29,11 @@ third(lines) -> lines
 # Each run of `k` bases is keyed by its bases, two bits each.
 count : (List(U8), Nat) -> Map(U64, U32)
 count(sequence, k) -> (
-  mask = 1.shift_left(2 * k) - 1
+  mask = (1 << (2 * k)) - 1
   (front, rest) = sequence.split_at(k - 1)
-  first = front.fold(0, |key, base| key.shift_left(2) | U64.of_u8(base))
+  first = front.fold(0, |key, base| (key << 2) | U64.of_u8(base))
   (_, counts) = rest.fold((first, Map.empty), |(key, counts), base| (
-    key = (key.shift_left(2) | U64.of_u8(base)) & mask
+    key = ((key << 2) | U64.of_u8(base)) & mask
     (key, counts.update_or(key, 0, .add(1)))
   ))
   counts
@@ -41,7 +41,7 @@ count(sequence, k) -> (
 
 run : (U64, Nat) -> Str
 run(key, k) -> (
-  letters = List.range(k).map(|at| letter(key.shift_right(2 * (k - 1 - at)) & 3))
+  letters = List.range(k).map(|at| letter((key >> (2 * (k - 1 - at))) & 3))
   Str.from_ascii(letters).ok_or("")
 )
 
@@ -60,7 +60,7 @@ frequencies(sequence, k) -> (
 
 occurrences : (List(U8), Str) -> Str
 occurrences(sequence, bases) -> (
-  key = bases.to_utf8().fold(0, |key, base| key.shift_left(2) | U64.of_u8(code(base)))
+  key = bases.to_utf8().fold(0, |key, base| (key << 2) | U64.of_u8(code(base)))
   "${count(sequence, bases.size()).get(key).ok_or(0)}\t${bases}"
 )
 

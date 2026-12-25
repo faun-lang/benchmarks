@@ -86,11 +86,10 @@ settle(edges, distances, heap) -> pop(heap) is (
   )
 )
 
-main!(host) -> (
-  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
+main!(host) -> host.run!(|{args}| (
+  n = args.get(1).try_map(Nat.from_utf8).ok_or(1000)
   distances = settle(graph(n), List.repeat(unreached, n).set(0, 0), [{
     distance: 0, node: 0
   }])
-  host.println!("${distances.sum()} ${distances.max().ok_or(0)}")
-  host.exit!(0)
-)
+  "${distances.sum()} ${distances.max().ok_or(0)}"
+))

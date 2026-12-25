@@ -24,20 +24,21 @@ copy(text, _, 0) -> text
 copy(text, from, count) ->
   copy(text.append(text.get(from).ok_or(0)), from + 1, count - 1)
 
+at : (List(U32), U32) -> U32
+at(list, i) -> list.get(i.to_nat()).ok_or(0)
+
 # `order` sorted stably by rank, every rank being below `classes`.
 sort_by_rank : (List(U32), List(U32), Nat) -> List(U32)
 sort_by_rank(order, rank, classes) -> (
   limits = rank
-    .fold(List.repeat(U32.zero, classes), |counts, r|
-      counts.update(r.to_nat(), |count| count + 1)
-    )
+    .fold(List.repeat(0, classes), |counts, r| counts.update(r.to_nat(), .add(1)))
     .running_fold(0, |total, count| total + count)
   (_, sorted) = order.fold_right(
     (limits, List.repeat(0, order.size())),
     |i, (ends, sorted)| (
-      r = rank.get(i.to_nat()).ok_or(0).to_nat()
-      end = ends.get(r).ok_or(0) - 1
-      (ends.set(r, end), sorted.set(end.to_nat(), i))
+      r = at(rank, i)
+      end = at(ends, r) - 1
+      (ends.set(r.to_nat(), end), sorted.set(end.to_nat(), i))
     ),
   )
   sorted
@@ -56,24 +57,19 @@ double(sa, rank, k) -> (
   order = List.range(n.min(k))
     .map(|i| U32.wrap(n - k + i))
     .concat(sa.keep_if(|i| i.to_nat() >= k).map(|i| U32.wrap(i.to_nat() - k)))
-  sa = sort_by_rank(
-    order, rank, rank.get(sa.last().ok_or(0).to_nat()).ok_or(0).to_nat() + 1
-  )
+  sa = sort_by_rank(order, rank, at(rank, sa.last().ok_or(0)).to_nat() + 1)
   first = sa.first().ok_or(0)
   (_, next) = sa
     .drop(1)
     .fold((first, List.repeat(0, n).set(first.to_nat(), 1)), |(previous, next), i| (
-      same = rank.get(previous.to_nat()) == rank.get(i.to_nat())
+      same = at(rank, previous) == at(rank, i)
         & rank_after(rank, previous, k) == rank_after(rank, i, k)
       (
         i,
-        next.set(
-          i.to_nat(), next.get(previous.to_nat()).ok_or(0) + (if same then 0 else 1)
-        ),
+        next.set(i.to_nat(), at(next, previous) + (if same then 0 else 1)),
       )
     ))
-  if next.get(sa.last().ok_or(0).to_nat()) == Ok(U32.wrap(n)) then sa
-  else double(sa, next, 2 * k)
+  if at(next, sa.last().ok_or(0)) == U32.wrap(n) then sa else double(sa, next, 2 * k)
 )
 
 suffix_array : List(U8) -> List(U32)
@@ -109,14 +105,13 @@ common_prefixes(text, sa) -> (
   )
 )
 
-main!(host) -> (
-  n = host.args!().get(1).try_map(Nat.from_utf8).ok_or(1000)
+main!(host) -> host.run!(|{args}| (
+  n = args.get(1).try_map(Nat.from_utf8).ok_or(1000)
   text = generate([], n, 0)
   sa = suffix_array(text)
   {sum, largest, *} = common_prefixes(text, sa)
   checksum = sa.fold(0xcbf29ce484222325, |checksum, i|
     (checksum ^ U64.of_u32(i)) * 0x100000001b3
   )
-  host.print_lines!(["${sum} ${largest}", "${checksum}"])
-  host.exit!(0)
-)
+  "${sum} ${largest}\n${checksum}"
+))
