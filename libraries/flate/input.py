@@ -9,7 +9,7 @@ import zlib
 
 sys.path.insert(0, "../..")
 
-from inputs import GENERATORS  # noqa: E402
+from inputs import GENERATORS
 
 
 def generated(name, size):
