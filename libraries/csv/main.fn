@@ -1,0 +1,86 @@
+# Csv: parse, decode, encode and stream CSV with Faun's csv library.
+
+package {
+  uses: {
+    csv: "../../../csv/src/csv"
+  }
+}
+
+import faun.host {Host}
+import csv {encode, parse, parse_rows, try_fold_rows!, Row}
+
+parse_rounds : (Str, Nat) -> Result(Str, _)
+parse_rounds(document, rounds) -> (
+  (rows, bytes) = List.range(rounds).try_fold((0, 0), |(rows, bytes), round| (
+    found = parse("${round}\n${document}", Comma)?
+    Ok((rows + found.size(), bytes + found.map(|row| row.map(.size()).sum()).sum()))
+  ))?
+  Ok("${rows} ${bytes}")
+)
+
+Trip = {id: Nat, city: Str, note: Str, distance: F64, riders: Result(Nat, [Missing])}
+
+trip : Row -> Result(Trip, _)
+trip(row) -> Ok({
+  id: row.parse("id", Nat.from_str)?,
+  city: row.get("city")?,
+  note: row.get("note")?,
+  distance: row.parse("distance", F64.from_str)?,
+  riders: row.parse_optional("riders", Nat.from_str)?,
+})
+
+Totals = {bytes: Nat, count: Nat, distance: F64}
+
+add : (Totals, Trip) -> Totals
+add({bytes, count, distance}, trip) -> {
+  bytes: bytes + trip.city.size() + trip.note.size(),
+  count: count + trip.id + trip.riders.ok_or(0),
+  distance: distance + trip.distance,
+}
+
+decode_rounds : (Str, Nat) -> Result(Str, _)
+decode_rounds(document, rounds) -> (
+  {before: header, after: body} = document.split_once("\n")?
+  start = {bytes: 0, count: 0, distance: 0.0}
+  totals = List.range(rounds).try_fold(start, |totals, round| (
+    text = "${header}\n${round},,,0,\n${body}"
+    trips = parse_rows(text, Comma, FromHeader)?.try_map(trip)?
+    Ok(trips.fold(totals, add))
+  ))?
+  Ok("${totals.bytes} ${totals.count} ${totals.distance.to_bits()}")
+)
+
+encode_rounds : (Str, Nat) -> Result(Str, _)
+encode_rounds(document, rounds) -> (
+  rows = parse(document, Comma)?
+  bytes = List.range(rounds).fold(0, |bytes, round|
+    bytes + encode([["${round}"], *rows], Comma).size()
+  )
+  Ok("${bytes}")
+)
+
+stream! : Host => Result(Str, _)
+stream!(host) -> try_fold_rows!(host.stdin, Comma, FromHeader, 0, |sum, row|
+  row.parse("id", Nat.from_str).map(|id| sum + id)
+).map(.inspect())
+
+run! : (Host, Str, Nat) => Result(Str, _)
+run!(host, "stream", _) -> stream!(host)
+run!(host, name, rounds) -> (
+  document = host.stdin.read_text!()?
+  name is (
+    ("parse-plain" | "parse-quoted") then parse_rounds(document, rounds)
+    "decode-trips" then decode_rounds(document, rounds)
+    "encode" then encode_rounds(document, rounds)
+    _ then Error(UnknownCase)
+  )
+)
+
+main!(host) -> (
+  host.args!() is [_, case, count, *_] else return host.exit!(2)
+  Nat.from_utf8(count) is Ok(rounds) else return host.exit!(2)
+  Str.from_utf8(case) is Ok(name) else return host.exit!(2)
+  run!(host, name, rounds) is Ok(result) else return host.exit!(1)
+  host.println!(result)
+  host.exit!(0)
+)
