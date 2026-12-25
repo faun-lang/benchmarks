@@ -1,0 +1,25 @@
+library = "../../../datetime/src/datetime"
+
+[cases.convert]
+generate = ["python3", "input.py", "utc"]
+rounds = 100
+
+[cases.log]
+generate = ["python3", "input.py", "log"]
+rounds = 100
+
+[cases.schedule]
+generate = ["python3", "input.py", "local"]
+rounds = 100
+
+[cases.header]
+generate = ["python3", "input.py", "seconds"]
+rounds = 100
+
+[cases.invoice]
+generate = ["python3", "input.py", "days"]
+rounds = 100
+
+[cases.age]
+generate = ["python3", "input.py", "seconds"]
+rounds = 100
