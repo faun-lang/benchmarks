@@ -18,9 +18,10 @@ Tree(a) : [Empty, Node(Tree(a), a, Tree(a))].(
 )
 
 main!(host) -> (
-  host.stdin.read_lines!() is Ok(lines) else return host.exit!(1)
-  lines.try_map(Nat.from_str) is Ok(numbers) else return host.exit!(1)
-  tree = numbers.fold(Empty, Tree.insert)
+  read = host.stdin.fold_lines!(Ok(Empty), |tree, line|
+    Ok(tree?.insert(Nat.from_str(line)?))
+  )
+  read is Ok(Ok(tree)) else return host.exit!(1)
   host.print_lines!(["size ${tree.size()}", "height ${tree.height()}"])
   host.exit!(0)
 )
