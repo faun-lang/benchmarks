@@ -362,8 +362,6 @@ class Origins(unittest.TestCase):
         )
 
     def test_a_name_that_picks_nothing_is_refused(self):
-        # Every program is in every language, so a language that has none is
-        # made up for the test.
         with unittest.mock.patch("bench.written_in", return_value=[]):
             with self.assertRaises(SystemExit):
                 selected(["union-find", "cpp"])
@@ -571,8 +569,17 @@ class Site(unittest.TestCase):
             "programs": [],
         }
         shown = site_data.data(results)["programs"]
-        self.assertEqual(len(shown["shapes"]["sources"]), len(LANGUAGES))
-        self.assertEqual(shown["shapes"]["rows"], [])
+        for program in PROGRAMS:
+            with self.subTest(program=program):
+                self.assertEqual(
+                    [source["file"] for source in shown[program]["sources"]],
+                    [
+                        spec["source"]
+                        for spec in LANGUAGES.values()
+                        if (folder_of(program) / spec["source"]).is_file()
+                    ],
+                )
+                self.assertEqual(shown[program]["rows"], [])
 
     def test_instructions_per_cycle_come_from_the_samples(self):
         sample = {"wall_ns": 1, "instructions": 30, "cycles": 10}

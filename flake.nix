@@ -43,6 +43,31 @@
         # A compiler's tests are its own repo's to run.
         doCheck = false;
       };
+      # The CLI platform and its HTTP package are local even on the first build.
+      rocCompiler = pkgs.stdenvNoCC.mkDerivation rec {
+        pname = "roc";
+        version = "0.1.0";
+        src = pkgs.fetchurl {
+          url = "https://github.com/roc-lang/roc/releases/download/${version}/roc-linux_x86_64-${version}.tar.gz";
+          hash = "sha256-QPPkP3YtvxhZcgFzmm9kW63NBe2/nqNTgFxUU6kzbP0=";
+        };
+        cli = pkgs.fetchurl {
+          url = "https://github.com/roc-lang/basic-cli/releases/download/0.29.0/9WyaGWRAjfxQYBS6Q1BkXR3F1mauDvLUzQDaQmLVAWWC.tar.zst";
+          hash = "sha256-Vv51ofpSvEVCcjHM8Jjuh3SD22sxx3EBSC9tZ3l9Vao=";
+        };
+        http = pkgs.fetchurl {
+          url = "https://github.com/roc-lang/http/releases/download/1.0.0/6ZUwqYhCS8PU9Mo6MF7oV82ET2o7KYb57CLKDq4cq4sS.tar.zst";
+          hash = "sha256-6e+qlQ5y9vds326vAEJFcvppsEumEnMjV6wEU2ePArQ=";
+        };
+        nativeBuildInputs = [ pkgs.zstd ];
+        dontFixup = true;
+        installPhase = ''
+          install -Dm755 roc $out/bin/roc
+          mkdir -p $out/cli $out/http
+          tar -xf "$cli" -C $out/cli
+          tar -xf "$http" -C $out/http
+        '';
+      };
       # Blood seals its standard library against the exact compiler bytes.
       # Patch the executable first, then build the store without further fixups.
       bloodCompiler = pkgs.stdenv.mkDerivation rec {
@@ -136,12 +161,14 @@
             go
             zig
             gooseCompiler
+            rocCompiler
             bloodCompiler
             faunCompiler
           ];
           # Nixpkgs' gcc turns on fortified calls, stack protectors and the like,
           # which a C compiler elsewhere would not, and which C alone would pay for.
           hardeningDisable = [ "all" ];
+          ROC_PACKAGES = rocCompiler;
           # Pin Blood's backend without replacing the shell's C compiler.
           BLOOD_CC = "${pkgs.clang}/bin/clang";
           # Faun's compiler names no revision, which its `version` adds.

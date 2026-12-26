@@ -143,6 +143,26 @@ cc -O3 -march=x86-64-v3 -ffp-contract=off -s goose.c -o "$0" -pthread -lm -ldl
 version = ["goose", "version"]
 grammar = "goose"
 
+# Roc's x64musl targets x86-64-v3 with AES and PCLMULQDQ. The flake
+# supplies the same packages as the URLs in the standalone apps.
+[languages.roc]
+name = "Roc"
+source = "main.roc"
+comment = "#"
+checks = "expect"
+build = [
+  "sh",
+  "-ec",
+  """
+roc build main.roc --opt=speed --target=x64musl --no-cache --output="$0" \
+  --replace-dep https://github.com/roc-lang/basic-cli/releases/download/0.29.0/9WyaGWRAjfxQYBS6Q1BkXR3F1mauDvLUzQDaQmLVAWWC.tar.zst "$ROC_PACKAGES/cli/main.roc" \
+  --replace-dep https://github.com/roc-lang/http/releases/download/1.0.0/6ZUwqYhCS8PU9Mo6MF7oV82ET2o7KYb57CLKDq4cq4sS.tar.zst "$ROC_PACKAGES/http/main.roc" >&2
+strip "$0"
+""",
+  "{output}",
+]
+version = ["roc", "version"]
+
 # The manifest lives only in the fresh build folder, along with its local
 # compiler cache. The shell supplies the compiled standard library.
 [languages.blood]
