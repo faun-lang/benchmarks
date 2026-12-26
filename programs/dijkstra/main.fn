@@ -63,33 +63,38 @@ pop([]) -> Error(Empty)
 pop([only]) -> Ok((only, []))
 pop([*rest, last]) -> Ok((at(rest, 0), sift_down(rest, 0, last)))
 
-# The distances once every entry on the heap is settled.
-settle : (List(Edge), List(U64), List(Entry)) -> List(U64)
-settle(edges, distances, heap) -> pop(heap) is (
-  Error(Empty) then distances
-  # A node is pushed again each time a shorter path to it is found.
-  Ok((nearest, rest)) if nearest.distance > distances.get(nearest.node).ok_or(0) then
-    settle(edges, distances, rest)
-  Ok((nearest, rest)) then (
-    (shorter, pushed) = List.range(degree).fold(
-      (distances, rest),
-      |(best, waiting), k| (
-        edge = edges.get(nearest.node * degree + k).ok_or({to: 0, weight: 0})
-        to = edge.to.to_nat()
-        distance = nearest.distance + U64.of_u32(edge.weight)
-        if distance < best.get(to).ok_or(0) then
-          (best.set(to, distance), push(waiting, {distance, node: to}))
-        else (best, waiting)
-      ),
-    )
-    settle(edges, shorter, pushed)
+Search = {distances: List(U64), heap: List(Entry)}
+
+relax : (Search, U64, Edge) -> Search
+relax(search, distance_so_far, edge) -> (
+  node = edge.to.to_nat()
+  distance = distance_so_far + U64.of_u32(edge.weight)
+  if distance >= search.distances.get(node).ok_or(0) return search
+  {
+    distances: search.distances.set(node, distance),
+    heap: push(search.heap, {distance, node}),
+  }
+)
+
+settle : (List(Edge), Search) -> List(U64)
+settle(edges, {distances, heap}) -> (
+  pop(heap) is Ok((nearest, rest)) else return distances
+  search = {distances, heap: rest}
+  # A shorter path may have put the same node on the heap again.
+  if nearest.distance > distances.get(nearest.node).ok_or(0)
+    return settle(edges, search)
+  outgoing = edges.slice(nearest.node * degree, degree)
+  search = outgoing.fold(search, |state, edge|
+    relax(state, nearest.distance, edge)
   )
+  settle(edges, search)
 )
 
 main!(host) -> host.run!(|{args}| (
   n = args.get(1).try_map(Nat.from_utf8).ok_or(1000)
-  distances = settle(graph(n), List.repeat(unreached, n).set(0, 0), [{
-    distance: 0, node: 0
-  }])
+  distances = settle(graph(n), {
+    distances: List.repeat(unreached, n).set(0, 0),
+    heap: [{distance: 0, node: 0}],
+  })
   "${distances.sum()} ${distances.max().ok_or(0)}"
 ))

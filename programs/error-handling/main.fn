@@ -1,5 +1,6 @@
 # Errors that add up: price orders, and explain each that can't be.
 
+import faun {close_after!}
 import faun.host {Host}
 
 in_stock : Str -> Result(Nat, [UnknownItem(Str)])
@@ -27,25 +28,28 @@ explain(NotANumber(text)) -> "${text} is not a number"
 explain(OutOfStock(item)) -> "not enough of ${item}"
 explain(UnknownItem(item)) -> "no such item as ${item}"
 
-report : List(Str) -> List(Str)
-report(orders) -> (
-  prices = orders.map(price)
-  problems = prices.with_index().flat_map(|(at, priced)| priced is (
-    Ok(_) then []
-    Error(error) then ["order ${at + 1}: ${explain(error)}"]
-  ))
-  problems.append("total ${prices.map(.ok_or(0)).sum()}")
+Report = {number: Nat, total: Nat, problems: List(Str)}
+
+record_order : (Report, Str) -> Report
+record_order({number, total, problems}, order) -> (
+  number = number + 1
+  price(order) is (
+    Ok(value) then {number, total: total + value, problems}
+    Error(error) then (
+      message = "order ${number}: ${explain(error)}"
+      {number, total, problems: problems.append(message)}
+    )
+  )
 )
 
 main!(host) -> (
   host.args!().get(1).try_map(Str.from_utf8) is Ok(path)
     else return fail!(host, "path must be UTF-8")
   host.files.open!(path) is Ok(file) else return fail!(host, "can't open ${path}")
-  reading = file.read_lines!()
-  # The file is closed whether or not it could be read.
-  _ = file.close!()
-  reading is Ok(orders) else return fail!(host, "can't read ${path}")
-  host.print_lines!(report(orders))
+  start = {number: 0, total: 0, problems: []}
+  close_after!(file, .fold_lines!(start, record_order)) is Ok({total, problems, *})
+    else return fail!(host, "can't read ${path}")
+  host.print_lines!(problems.append("total ${total}"))
   host.exit!(0)
 )
 

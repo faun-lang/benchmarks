@@ -8,10 +8,27 @@ mix(i) -> (
   z ^ (z >> 31)
 )
 
-deposit : (Map(U64, U64), U64, U64) -> Map(U64, U64)
-deposit(accounts, n, draw) -> (
-  r = mix(draw)
-  accounts.update(mix(r % n), |balance| balance + (r >> 32) % 10000 + 1)
+Accounts = Map(U64, U64)
+
+deposit : (Accounts, Nat, Nat) -> Accounts
+deposit(accounts, count, draw) -> (
+  r = mix(U64.wrap(draw))
+  amount = (r >> 32) % 10000 + 1
+  accounts.update(mix(r % U64.wrap(count)), |balance| balance + amount)
+)
+
+add_interest : U64 -> U64
+add_interest(balance) -> balance + balance / 1000
+
+apply_month : (Accounts, Nat) -> Accounts
+apply_month(accounts, month) -> (
+  count = accounts.size()
+  deposits = count / 100
+  first = count + month * deposits
+  accounts = List.range(deposits).fold(accounts, |current, k|
+    deposit(current, count, first + k)
+  )
+  accounts.map_values(add_interest)
 )
 
 main!(host) -> host.run!(|{args}| (
@@ -19,14 +36,7 @@ main!(host) -> host.run!(|{args}| (
   opened = Map.of_list(
     List.range(n).map(U64.wrap).map(|i| (mix(i), 100 * (i % 1000 + 1)))
   )
-  deposits = n / 100
-  accounts = List.range(120).fold(opened, |accounts, month|
-    List.range(deposits)
-      .fold(accounts, |current, k|
-        deposit(current, U64.wrap(n), U64.wrap(n + month * deposits + k))
-      )
-      .map_values(|balance| balance + balance / 1000)
-  )
+  accounts = List.range(120).fold(opened, apply_month)
   (total, checksum) = accounts.fold(
     (0, 0),
     |(total, checksum), number, balance| (total + balance, checksum + number * balance),

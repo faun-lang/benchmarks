@@ -29,18 +29,24 @@ build(seed, n) -> (n * edges_per_vertex).times(
   ),
 )
 
-# How many vertices are reached from `frontier` on, those `steps` from the
-# source, and their distances from it added together.
-search : (Graph, List(Bool), List(Nat), Nat) -> Search
-search(_, _, [], _) -> {reached: 0, total: 0}
-search(graph, seen, frontier, steps) -> (
-  neighbours = frontier.flat_map(|vertex| graph.get(vertex).ok_or([]))
-  (seen, next) = neighbours.fold((seen, []), |(visited, found), vertex|
-    if visited.get(vertex) == Ok(True) then (visited, found)
-    else (visited.set(vertex, True), found.append(vertex))
-  )
-  rest = search(graph, seen, next, steps + 1)
-  {reached: rest.reached + frontier.size(), total: rest.total + steps * frontier.size()}
+discover : ((List(Bool), List(Nat)), Nat) -> (List(Bool), List(Nat))
+discover((seen, next), vertex) -> (
+  (known, seen) = seen.replace(vertex, True)
+  if known then (seen, next) else (seen, next.append(vertex))
+)
+
+search : (Graph, List(Bool), List(Nat), Nat, Search) -> Search
+search(_, _, [], _, result) -> result
+search(graph, seen, frontier, distance, result) -> (
+  count = frontier.size()
+  result = {
+    reached: result.reached + count,
+    total: result.total + distance * count,
+  }
+  (seen, next) = frontier
+    .flat_map(|vertex| graph.get(vertex).ok_or([]))
+    .fold((seen, []), discover)
+  search(graph, seen, next, distance + 1, result)
 )
 
 main!(host) -> (
@@ -49,7 +55,7 @@ main!(host) -> (
   (_, starts) = List.range(sources).map_with_state(after, |state, _| random(state, n))
   starts.each!(|source| (
     seen = List.repeat(False, n).set(source, True)
-    {reached, total} = search(graph, seen, [source], 0)
+    {reached, total} = search(graph, seen, [source], 0, {reached: 0, total: 0})
     host.println!("${reached} ${total}")
   ))
   host.exit!(0)
