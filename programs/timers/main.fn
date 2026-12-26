@@ -19,21 +19,21 @@ set : (Timers, Nat, U64) -> Timers
 set({queue, due}, task, time) ->
   {queue: queue.insert((time, task), {}), due: due.set(task, time)}
 
-cancel : (Timers, Nat) -> Timers
-cancel({queue, due}, task) -> {queue: queue.remove((due.get(task).ok_or(0), task)), due}
+reschedule : (Timers, Nat, U64) -> Timers
+reschedule({queue, due}, task, time) -> (
+  old = due.get(task).ok_or(0)
+  set({queue: queue.remove((old, task)), due}, task, time)
+)
 
 step : (Run, U64) -> Run
-step({timers, now, checksum}, j) -> timers.queue.first() is (
-  Ok(((time, task), _)) then (
-    moved = set(
-      cancel(timers, task), task, time + mix(U64.wrap(tasks) + 2 * j) % 1000000 + 1
-    )
-    s = mix(U64.wrap(tasks) + 1 + 2 * j)
-    other = ((s >> 32) % U64.wrap(tasks)).to_nat()
-    moved = set(cancel(moved, other), other, time + s % 1000000 + 1)
-    {timers: moved, now: time, checksum: checksum * 31 + U64.wrap(task)}
-  )
-  Error(Empty) then {timers, now, checksum}
+step(run, j) -> (
+  run.timers.queue.first() is Ok(((time, task), _)) else return run
+  r = mix(U64.wrap(tasks) + 2 * j)
+  timers = reschedule(run.timers, task, time + r % 1000000 + 1)
+  s = mix(U64.wrap(tasks) + 1 + 2 * j)
+  other = ((s >> 32) % U64.wrap(tasks)).to_nat()
+  timers = reschedule(timers, other, time + s % 1000000 + 1)
+  {timers, now: time, checksum: run.checksum * 31 + U64.wrap(task)}
 )
 
 main!(host) -> host.run!(|{args}| (

@@ -1,5 +1,7 @@
 # Concordance: list the words of a text in alphabetical order, each with the lines it is on.
 
+import faun.combinatorics {product2}
+
 Text = {index: SortedMap(Str, List(Nat)), line: Nat}
 
 # Part of a word: a letter, or any byte of a character past ASCII.
@@ -27,12 +29,16 @@ add({index, line}, text) -> {
   line: line + 1,
 }
 
-# How many words start with the letters `a` and `b`.
-starting : (SortedMap(Str, List(Nat)), U8, U8) -> Nat
-starting(index, a, b) -> (
-  low = Str.from_ascii([a, b]).ok_or("")
-  high = Str.from_ascii([a, b + 1]).ok_or("")
-  index.range(low, high).size()
+# The upper bound follows every word starting with these two letters.
+most_common_prefix : SortedMap(Str, List(Nat)) -> (Str, Nat)
+most_common_prefix(index) -> (
+  letters = "abcdefghijklmnopqrstuvwxyz".to_utf8()
+  product2(letters, letters).fold(("", 0), |(prefix, most), (a, b)| (
+    low = Str.from_ascii([a, b]).ok_or("")
+    high = Str.from_ascii([a, b + 1]).ok_or("")
+    count = index.range(low, high).size()
+    if count > most then (low, count) else (prefix, most)
+  ))
 )
 
 main!(host) -> (
@@ -43,13 +49,7 @@ main!(host) -> (
       .to_list()
       .map(|(word, lines)| lines.fold(word, |entry, line| "${entry} ${line}"))
   )
-  letters = "abcdefghijklmnopqrstuvwxyz".to_utf8()
-  (start, most) = letters.fold(("", 0), |best, a|
-    letters.fold(best, |(start, most), b| (
-      count = starting(index, a, b)
-      if count > most then (Str.from_ascii([a, b]).ok_or(""), count) else (start, most)
-    ))
-  )
+  (start, most) = most_common_prefix(index)
   host.println!("most start with ${start}: ${most}")
   host.exit!(0)
 )

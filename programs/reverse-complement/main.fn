@@ -21,9 +21,9 @@ Record = {header: Str, bases: List(U8)}
 add : (List(Record), Str) -> List(Record)
 add(records, line) if line.starts_with(">") then
   records.append({header: line, bases: []})
-add(records, line) -> records.update(records.size() - 1, |{header, bases}|
-  {header, bases: bases.concat(line.to_utf8())}
-)
+add(records, line) -> records.update(records.size() - 1, |{header, bases}| {
+  header, bases: bases.concat(line.to_utf8())
+})
 
 # A record's header, and its bases reversed.
 reversed : Record -> List(Str)

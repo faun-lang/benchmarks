@@ -64,12 +64,12 @@ compress(rows) -> (
 )
 
 multiply : (Matrix, List(F64)) -> List(F64)
-multiply({starts, columns, values}, p) -> starts.map2(starts.drop(1), |start, end|
-  List.range(end - start).fold(0.0, |sum, i| (
-    column = columns.get(start + i).ok_or(0)
-    sum + values.get(start + i).ok_or(0.0) * p.get(column).ok_or(0.0)
-  ))
-)
+multiply({starts, columns, values}, p) -> starts.map2(starts.drop(1), |start, end| (
+  count = end - start
+  row = values.slice(start, count)
+  selected = columns.slice(start, count).map(|column| p.get(column).ok_or(0.0))
+  dot(row, selected)
+))
 
 dot : (List(F64), List(F64)) -> F64
 dot(u, v) -> u.map2(v, |a, b| a * b).sum()

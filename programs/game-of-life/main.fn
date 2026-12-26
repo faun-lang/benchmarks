@@ -12,16 +12,20 @@ is_alive(grid, x, y) -> (
 # The neighbours of a cell, by how far they are from the one above its left.
 around = [(0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2)]
 
+alive_next : (Bool, Nat) -> Bool
+alive_next(cell, 2) -> cell
+alive_next(_, 3) -> True
+alive_next(_, _) -> False
+
 next : Grid -> Grid
-next(grid) -> grid.with_index().map(|(y, row)| row.with_index().map(|(x, cell)| (
-  left = x + row.size() - 1
+next(grid) -> grid.with_index().map(|(y, row)| (
   above = y + grid.size() - 1
-  around.count(|(dx, dy)| is_alive(grid, left + dx, above + dy)) is (
-    2 then cell
-    3 then True
-    _ then False
-  )
-)))
+  row.with_index().map(|(x, cell)| (
+    left = x + row.size() - 1
+    neighbours = around.count(|(dx, dy)| is_alive(grid, left + dx, above + dy))
+    alive_next(cell, neighbours)
+  ))
+))
 
 parse : Str -> Grid
 parse(text) -> text.lines().map(|line| line.to_utf8().map(|cell| cell == '#'))

@@ -81,12 +81,10 @@ settle(edges, {distances, heap}) -> (
   pop(heap) is Ok((nearest, rest)) else return distances
   search = {distances, heap: rest}
   # A shorter path may have put the same node on the heap again.
-  if nearest.distance > distances.get(nearest.node).ok_or(0)
-    return settle(edges, search)
+  best = distances.get(nearest.node).ok_or(0)
+  if nearest.distance > best return settle(edges, search)
   outgoing = edges.slice(nearest.node * degree, degree)
-  search = outgoing.fold(search, |state, edge|
-    relax(state, nearest.distance, edge)
-  )
+  search = outgoing.fold(search, |state, edge| relax(state, nearest.distance, edge))
   settle(edges, search)
 )
 

@@ -18,14 +18,24 @@ basket(order) -> (
   ))
 )
 
+Totals = {products: Nat, free: U64, total: U64}
+
+price : (Totals, U64, U64) -> Totals
+price({products, free, total}, product, quantity) -> (
+  free_items = quantity / 3
+  cents = 99 + 50 * product
+  {
+    products: products + 1,
+    free: free + free_items,
+    total: total + (quantity - free_items) * cents,
+  }
+)
+
 main!(host) -> host.run!(|{args}| (
   n = args.get(1).try_map(Nat.from_utf8).ok_or(1000)
-  (products, free, total) = List.range(n).fold((0, 0, 0), |totals, order|
-    basket(U64.wrap(order)).fold(totals, |(products, free, total), product, quantity| (
-      products + 1,
-      free + quantity / 3,
-      total + (quantity - quantity / 3) * (99 + 50 * product),
-    ))
+  start = {products: 0, free: 0, total: 0}
+  {products, free, total} = List.range(n).fold(start, |totals, order|
+    basket(U64.wrap(order)).fold(totals, price)
   )
   "products ${products}\nfree ${free}\ntotal ${total}"
 ))

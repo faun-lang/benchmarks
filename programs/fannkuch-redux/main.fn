@@ -1,9 +1,11 @@
 # Fannkuch-redux: count the flips of every permutation's front until 0 comes first.
 
 flips : List(Nat) -> U32
-flips(perm) -> perm is (
-  [0, *] | [] then 0
-  [first, *] then 1 + flips(perm.keep(first + 1).reverse().concat(perm.drop(first + 1)))
+flips([]) -> 0
+flips([0, *]) -> 0
+flips(perm is [first, *]) -> (
+  (front, rest) = perm.split_at(first + 1)
+  1 + flips(front.reverse().concat(rest))
 )
 
 # The permutation after `order`: its first `i + 1` turned left by one, for the
@@ -11,13 +13,11 @@ flips(perm) -> perm is (
 next : (List(Nat), List(Nat), Nat) -> Result((List(Nat), List(Nat)), [Done])
 next(order, turns, i) -> (
   if i >= order.size() return Error(Done)
-  order = order.keep(i + 1) is (
-    [first, *rest] then [*rest, first, *order.drop(i + 1)]
-    [] then order
-  )
+  (front, rest) = order.split_at(i + 1)
+  rotated = front.rotate_left(1).concat(rest)
   turned = turns.get(i).ok_or(0) + 1
-  if turned <= i return Ok((order, turns.set(i, turned)))
-  next(order, turns.set(i, 0), i + 1)
+  if turned <= i return Ok((rotated, turns.set(i, turned)))
+  next(rotated, turns.set(i, 0), i + 1)
 )
 
 Tally = {index: U64, checksum: Int, max_flips: U32}

@@ -2,18 +2,18 @@
 
 Column = {name: Str, values: List(F64)}
 
-# The columns with a line's readings added, leaving out an empty one. The first
-# line names them.
+add_reading : (List(Column), (Nat, Str)) -> Result(List(Column), [Malformed])
+add_reading(columns, (_, "")) -> Ok(columns)
+add_reading(columns, (at, field)) -> (
+  value = F64.from_str(field)?
+  Ok(columns.update(at, |column| {values: column.values.append(value), *column}))
+)
+
+# The first two fields are the station and the hour.
 add : (List(Column), Str) -> Result(List(Column), [Malformed])
 add([], header) -> Ok(header.split(",").drop(2).map(|name| {name, values: []}))
-add(columns, line) -> line.split(",").drop(2).with_index().try_fold(
-  columns,
-  |columns_so_far, (at, field)| (
-    if field.is_empty() return Ok(columns_so_far)
-    value = F64.from_str(field)?
-    Ok(columns_so_far.update(at, |{name, values}| {name, values: values.append(value)}))
-  ),
-)
+add(columns, line) ->
+  line.split(",").drop(2).with_index().try_fold(columns, add_reading)
 
 describe : Column -> Str
 describe({name, values}) -> (

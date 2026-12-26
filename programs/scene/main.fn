@@ -85,16 +85,21 @@ Node : {local: Transform, world: Transform, children: List(Node)}.(
   )
 )
 
+Scene = {seed: U64, root: Node, total: Int}
+
+advance : (Scene, Nat) -> Scene
+advance({seed, root, total}, depth) -> (
+  (seed, root) = moves.times((seed, root), |(state, tree)| (
+    (state, r) = next_random(state)
+    tree.moved(below(r, depth + 1), state)
+  ))
+  (root, sum) = root.placed(Transform.identity)
+  {seed, root, total: total + sum}
+)
+
 main!(host) -> host.run!(|{args}| (
   depth = args.get(1).try_map(Nat.from_utf8).ok_or(1)
-  (seed, built) = Node.new(depth, 42)
-  (_, scene, total) = frames.times((seed, built, 0), |(state, scene, total)| (
-    (state, scene) = moves.times((state, scene), |(last, tree)| (
-      (last, r) = next_random(last)
-      tree.moved(below(r, depth + 1), last)
-    ))
-    (scene, sum) = scene.placed(Transform.identity)
-    (state, scene, total + sum)
-  ))
-  "${scene.size()} ${total}"
+  (seed, root) = Node.new(depth, 42)
+  scene = frames.times({seed, root, total: 0}, |scene| advance(scene, depth))
+  "${scene.root.size()} ${scene.total}"
 ))
