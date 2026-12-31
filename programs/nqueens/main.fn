@@ -12,9 +12,9 @@ Placement : [Empty, Queen(U32, Placement)].(
     & before.is_safe(column, rows + 1)
 )
 
-extended : (List(Placement), U32) -> List(Placement)
+extended : (List(Placement), Nat) -> List(Placement)
 extended(placements, size) -> placements.flat_map(|placement|
-  List.range(size.to_nat())
+  List.range(size)
     .map(U32.wrap)
     .keep_if(|column| placement.is_safe(column, 1))
     .map(|column| Queen(column, placement))
@@ -22,6 +22,6 @@ extended(placements, size) -> placements.flat_map(|placement|
 
 main!(host) -> host.run!(|{args}| (
   size = args.get(1).try_map(Nat.from_utf8).ok_or(8)
-  placements = size.times([Empty], |placements| extended(placements, U32.wrap(size)))
+  placements = size.times([Empty], |placements| extended(placements, size))
   "${placements.size()}"
 ))
