@@ -22,13 +22,13 @@ Log = {pages: Map(Str, Page), errors: Nat, unreadable: Nat}
 add : (Log, Str) -> Log
 add(log, line) -> parse(line) is (
   Ok({path, status, bytes}) then {
-    pages: log.pages.update_or(path, {requests: 0, bytes: 0}, |page| {
+    pages: .update_or(path, {requests: 0, bytes: 0}, |page| {
       requests: page.requests + 1, bytes: page.bytes + bytes
     }),
     errors: if status >= 500 then log.errors + 1 else log.errors,
     *log,
   }
-  Error(_) then {unreadable: log.unreadable + 1, *log}
+  Error(_) then {unreadable: .add(1), *log}
 )
 
 main!(host) -> (

@@ -76,8 +76,8 @@ step(run, number) -> (
   (seed, key) = random_key(seed)
   cache = put(cache, key, number)
   found is (
-    Ok(value) then {cache, seed, hits: run.hits + 1, sum: run.sum + value, *run}
-    Error(Missing) then {cache, seed, misses: run.misses + 1, *run}
+    Ok(value) then {cache, seed, hits: .add(1), sum: .add(value), *run}
+    Error(Missing) then {cache, seed, misses: .add(1), *run}
   )
 )
 

@@ -89,13 +89,13 @@ Totals = {values: Nat, bytes: Nat, sum: Int}
 # and each number.
 add : (Totals, Json) -> Totals
 add(totals, json) -> (
-  totals = {values: totals.values + 1, *totals}
+  totals = {values: .add(1), *totals}
   json is (
-    Number(number) then {sum: totals.sum + number, *totals}
-    String(string) then {bytes: totals.bytes + string.size(), *totals}
+    Number(number) then {sum: .add(number), *totals}
+    String(string) then {bytes: .add(string.size()), *totals}
     Array(items) then items.fold(totals, add)
     Object(members) then members.fold(totals, |so_far, (name, item)|
-      add({bytes: so_far.bytes + name.size(), *so_far}, item)
+      add({bytes: .add(name.size()), *so_far}, item)
     )
     _ then totals
   )

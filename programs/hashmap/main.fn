@@ -45,7 +45,7 @@ put(t, key, value) -> (
 delete : (Table, U64) -> Table
 delete(t, key) -> (
   i = find(t, key)
-  if t.slots.get(i) is Ok(Full(_, _)) then {slots: t.slots.set(i, Deleted), *t} else t
+  if t.slots.get(i) is Ok(Full(_, _)) then {slots: .set(i, Deleted), *t} else t
 )
 
 get : (Table, U64) -> Result(U64, [Missing])

@@ -22,8 +22,8 @@ Tally = {area: Nat, bad: Nat}
 
 add : (Tally, Str) -> Tally
 add(tally, line) -> Shape.from_str(line) is (
-  Ok(shape) then {area: tally.area + shape.area(), *tally}
-  Error(_) then {bad: tally.bad + 1, *tally}
+  Ok(shape) then {area: .add(shape.area()), *tally}
+  Error(_) then {bad: .add(1), *tally}
 )
 
 main!(host) -> (

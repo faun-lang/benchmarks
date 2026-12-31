@@ -12,18 +12,16 @@ mix(i) -> (
 
 send : Ledger -> Ledger
 send(ledger) -> {
-  unpaid: ledger.unpaid.insert(mix(ledger.sent), ledger.sent % 1000 + 1),
-  sent: ledger.sent + 1,
+  unpaid: .insert(mix(ledger.sent), ledger.sent % 1000 + 1),
+  sent: .add(1),
   *ledger,
 }
 
 pay : (Ledger, U64, U64) -> Ledger
 pay(ledger, number, paid) -> ledger.unpaid.get(number) is (
-  Ok(owed) if owed > paid then
-    {unpaid: ledger.unpaid.insert(number, owed - paid), *ledger}
-  Ok(_) then
-    {unpaid: ledger.unpaid.remove(number), settled: ledger.settled + 1, *ledger}
-  Error(Missing) then {mistaken: ledger.mistaken + 1, *ledger}
+  Ok(owed) if owed > paid then {unpaid: .insert(number, owed - paid), *ledger}
+  Ok(_) then {unpaid: .remove(number), settled: .add(1), *ledger}
+  Error(Missing) then {mistaken: .add(1), *ledger}
 )
 
 main!(host) -> (

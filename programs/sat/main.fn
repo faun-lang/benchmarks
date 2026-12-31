@@ -46,8 +46,8 @@ truth(solver, literal) -> solver.values.get(literal / 2).ok_or(Free) is (
 
 assign : (Solver, Nat) -> Solver
 assign(solver, literal) -> {
-  values: solver.values.set(literal / 2, Set(!is_negated(literal))),
-  trail: solver.trail.append(literal),
+  values: .set(literal / 2, Set(!is_negated(literal))),
+  trail: .append(literal),
   *solver,
 }
 
@@ -68,7 +68,7 @@ visit(solver, falsified, [clause, *rest], kept) -> (
   if truth(solver, third) != Set(False) return visit(
     {
       clauses: clauses.swap(start + 1, start + 2),
-      watches: solver.watches.update(third, .append(clause)),
+      watches: .update(third, .append(clause)),
       *solver,
     },
     falsified,
@@ -87,12 +87,12 @@ propagate(solver) -> (
   falsified = negation(at(solver.trail, solver.propagated))
   watching = solver.watches.get(falsified).ok_or([])
   solver = {
-    watches: solver.watches.set(falsified, []),
-    propagated: solver.propagated + 1,
+    watches: .set(falsified, []),
+    propagated: .add(1),
     *solver,
   }
   (solver, kept, consistent) = visit(solver, falsified, watching, [])
-  solver = {watches: solver.watches.set(falsified, kept), *solver}
+  solver = {watches: .set(falsified, kept), *solver}
   if consistent then propagate(solver) else (solver, False)
 )
 
@@ -102,7 +102,7 @@ undo(solver, mark) -> (
   values = solver.trail
     .drop(mark)
     .fold(solver.values, |values, literal| values.set(literal / 2, Free))
-  {values, trail: solver.trail.keep(mark), propagated: mark, *solver}
+  {values, trail: .keep(mark), propagated: mark, *solver}
 )
 
 solve : Solver -> (Solver, Bool)
@@ -112,7 +112,7 @@ solve(solver) -> (
   solver.values.find_index(|value| value == Free) is Ok(variable)
     else return (solver, True)
   mark = solver.trail.size()
-  solver = {decisions: solver.decisions + 1, *solver}
+  solver = {decisions: .add(1), *solver}
   (solver, satisfied) = solve(assign(solver, 2 * variable))
   if satisfied return (solver, True)
   (solver, is_satisfied) = solve(assign(undo(solver, mark), 2 * variable + 1))
