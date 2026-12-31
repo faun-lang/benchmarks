@@ -138,9 +138,9 @@ packets(count, task, is_work) ->
   List.repeat({task, is_work, datum: 0, data: [0, 0, 0, 0]}, count)
 
 main!(host) -> host.run!(|{args}| (
-  count = args.get(1).try_map(Nat.from_utf8).ok_or(10000)
+  count = args.get(1).try_map(U32.from_utf8).ok_or(10000)
   tasks = [
-    {waiting: False, holding: False, input: [], kind: Idler(1, U32.wrap(count))},
+    {waiting: False, holding: False, input: [], kind: Idler(1, count)},
     {
       waiting: True,
       holding: False,
