@@ -44,16 +44,16 @@ nest(build, depth) -> (
     current = {state: next, *current}
     if choice % 4 == 0 & depth < 5 then nest(current, depth + 1)
     else {
-      links: current.links.concat(base_loop.map(|(from, to)|
+      links: .concat(base_loop.map(|(from, to)|
         (current.at + from, current.at + to)
       )),
-      at: current.at + 10,
+      at: .add(10),
       *current,
     }
   ))
   {
-    links: nested.links.concat([(nested.at, nested.at + 1), (nested.at, top)]),
-    at: nested.at + 1,
+    links: .concat([(nested.at, nested.at + 1), (nested.at, top)]),
+    at: .add(1),
     *nested,
   }
 )
@@ -75,8 +75,8 @@ search : (List(List(U32)), Search, U32) -> Search
 search(successors, found, block) -> (
   here = U32.wrap(found.order.size())
   found = {
-    number: found.number.set(block.to_nat(), here),
-    order: found.order.append(block),
+    number: .set(block.to_nat(), here),
+    order: .append(block),
     *found,
   }
   found = successors
@@ -87,7 +87,7 @@ search(successors, found, block) -> (
         search(successors, current, next)
       else current
     )
-  {last: found.last.set(here.to_nat(), U32.wrap(found.order.size()) - 1), *found}
+  {last: .set(here.to_nat(), U32.wrap(found.order.size()) - 1), *found}
 )
 
 find : (List(U32), U32) -> (List(U32), U32)
@@ -101,7 +101,7 @@ find(parent, x) -> (
 gather : ((Loops, List(U32)), U32) -> (Loops, List(U32))
 gather((loops, pool), x) if loops.pooled.get(x.to_nat()).ok_or(True) then (loops, pool)
 gather((loops, pool), x) ->
-  ({pooled: loops.pooled.set(x.to_nat(), True), *loops}, pool.append(x))
+  ({pooled: .set(x.to_nat(), True), *loops}, pool.append(x))
 
 # The pool from its `i`th block on, with the blocks beneath header `w` that
 # reach each of them.
@@ -127,7 +127,7 @@ header_at(back, other, last, loops, w) -> (
     .ok_or([])
     .fold((loops, []), |(merged, pool), v|
       if v == w then
-        ({is_header: merged.is_header.set(w.to_nat(), True), *merged}, pool)
+        ({is_header: .set(w.to_nat(), True), *merged}, pool)
       else (
         (parent, x) = find(merged.parent, v)
         gather(({parent, *merged}, pool), x)
@@ -136,10 +136,10 @@ header_at(back, other, last, loops, w) -> (
   (grown, pool) = grow(other, w, at(last, w), found, 0)
   marked =
     if pool.is_empty() then grown
-    else {is_header: grown.is_header.set(w.to_nat(), True), *grown}
+    else {is_header: .set(w.to_nat(), True), *grown}
   pool.fold(marked, |merged, x| {
-    parent: merged.parent.set(x.to_nat(), w),
-    header: merged.header.set(x.to_nat(), w),
+    parent: .set(x.to_nat(), w),
+    header: .set(x.to_nat(), w),
     *merged,
   })
 )

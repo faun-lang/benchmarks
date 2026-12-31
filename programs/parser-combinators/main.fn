@@ -17,14 +17,14 @@ Operation : [Add, Subtract, Multiply].(
 )
 
 skip_spaces : Input -> Input
-skip_spaces(input) -> {rest: input.rest.drop_while(|byte| byte == ' '), *input}
+skip_spaces(input) -> {rest: .drop_while(|byte| byte == ' '), *input}
 
 token : (Input, Str) -> Parsed(List(U8))
 token(input, word) -> (
   input = skip_spaces(input)
   bytes = word.to_utf8()
   input.rest.keep(bytes.size()) == bytes else return Error(NoMatch)
-  Ok((bytes, {rest: input.rest.drop(bytes.size()), *input}))
+  Ok((bytes, {rest: .drop(bytes.size()), *input}))
 )
 
 span : (Input, U8 -> Bool) -> Parsed(List(U8))
@@ -32,7 +32,7 @@ span(input, matches) -> (
   input = skip_spaces(input)
   found = input.rest.keep_while(matches)
   !found.is_empty() else return Error(NoMatch)
-  Ok((found, {rest: input.rest.drop(found.size()), *input}))
+  Ok((found, {rest: .drop(found.size()), *input}))
 )
 
 number : Input -> Parsed(Int)
@@ -140,7 +140,7 @@ definition(input) -> (
   ((found, value), input) = left(input, |rest| both(rest, named, valued), |at|
     token(at, ";")
   )?
-  Ok((value, {bindings: input.bindings.prepend({name: found, value}), *input}))
+  Ok((value, {bindings: .prepend({name: found, value}), *input}))
 )
 
 end : Input -> Parsed({})

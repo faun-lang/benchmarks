@@ -21,7 +21,7 @@ Automaton = {next: List(U32), outputs: List(U64), fail: List(U32)}
 # The trie with `length` more random letters added from `node`, and the node they end at.
 insert : (Automaton, U32, Nat, U64) -> (Automaton, U32, U64)
 insert(automaton, node, 0, state) -> (
-  {outputs: automaton.outputs.update(node.to_nat(), .add(1)), *automaton},
+  {outputs: .update(node.to_nat(), .add(1)), *automaton},
   node,
   state,
 )
@@ -32,9 +32,7 @@ insert(automaton, node, length, state) -> (
   if child != 0 return insert(automaton, child, length - 1, state)
   added = U32.wrap(automaton.outputs.size())
   next = automaton.next.set(slot, added).concat(List.repeat(0, letters))
-  insert(
-    {next, outputs: automaton.outputs.append(0), *automaton}, added, length - 1, state
-  )
+  insert({next, outputs: .append(0), *automaton}, added, length - 1, state)
 )
 
 # Breadth first, so a node's failure is settled before its children's;

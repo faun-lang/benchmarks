@@ -32,7 +32,7 @@ System = {tasks: List(Task), current: Nat, queued: U64, held: U64}
 Next = Result(Nat, [Negative])
 
 updated : (System, Nat, Task -> Task) -> System
-updated(system, id, change) -> {tasks: system.tasks.update(id, change), *system}
+updated(system, id, change) -> {tasks: .update(id, change), *system}
 
 kept : (System, Kind) -> System
 kept(system, kind) -> updated(system, system.current, |task| {kind, *task})
@@ -44,7 +44,7 @@ wait(system) ->
 hold : System -> (System, Next)
 hold(system) -> (
   system = updated(system, system.current, |task| {holding: True, *task})
-  ({held: system.held + 1, *system}, system.current.checked_sub(1))
+  ({held: .add(1), *system}, system.current.checked_sub(1))
 )
 
 release : (System, Nat) -> (System, Next)
@@ -57,10 +57,10 @@ send(system, packet) -> (
   to = packet.task
   had_none = system.tasks.get(to).map(.input.is_empty()).ok_or(False)
   system = updated(system, to, |task| {
-    input: task.input.append({task: system.current, *packet}), *task
+    input: .append({task: system.current, *packet}), *task
   })
   (
-    {queued: system.queued + 1, *system},
+    {queued: .add(1), *system},
     Ok(if had_none then to.max(system.current) else system.current),
   )
 )
@@ -94,7 +94,7 @@ handle(system, _, [work, *works], devices) if work.datum == 4 then
   send(kept(system, Handler(works, devices)), work)
 handle(system, _, [work, *works], [device, *devices]) -> (
   letter = U32.wrap(work.data.get(work.datum.to_nat()).ok_or(0))
-  system = kept(system, Handler([{datum: work.datum + 1, *work}, *works], devices))
+  system = kept(system, Handler([{datum: .add(1), *work}, *works], devices))
   send(system, {datum: letter, *device})
 )
 handle(system, _, works, devices) -> wait(kept(system, Handler(works, devices)))

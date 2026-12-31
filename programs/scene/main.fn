@@ -68,7 +68,7 @@ Node : {local: Transform, world: Transform, children: List(Node)}.(
     index = below(r, node.children.size())
     node.children.get(index) is Ok(child) else return (state, Node(node))
     (state, child) = child.moved(steps - 1, state)
-    (state, Node({children: node.children.set(index, child), *node}))
+    (state, Node({children: .set(index, child), *node}))
   )
 
   # Every node placed in the world, its parent being at `parent`, and the sum

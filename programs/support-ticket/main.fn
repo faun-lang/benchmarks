@@ -32,12 +32,10 @@ ticket(desk, id) -> desk.tickets.get(id).ok_or(Open)
 
 record :
   (Desk, Str, Result(Ticket, [AlreadyClosed, NotAssigned, AlreadyAssigned])) -> Desk
-record(desk, id, Ok(ticket)) -> {tickets: desk.tickets.insert(id, ticket), *desk}
-record(desk, _, Error(AlreadyClosed)) ->
-  {already_closed: desk.already_closed + 1, *desk}
-record(desk, _, Error(NotAssigned)) -> {not_assigned: desk.not_assigned + 1, *desk}
-record(desk, _, Error(AlreadyAssigned)) ->
-  {already_assigned: desk.already_assigned + 1, *desk}
+record(desk, id, Ok(ticket)) -> {tickets: .insert(id, ticket), *desk}
+record(desk, _, Error(AlreadyClosed)) -> {already_closed: .add(1), *desk}
+record(desk, _, Error(NotAssigned)) -> {not_assigned: .add(1), *desk}
+record(desk, _, Error(AlreadyAssigned)) -> {already_assigned: .add(1), *desk}
 
 main!(host) -> (
   folded = host.stdin.fold_lines!(

@@ -69,18 +69,18 @@ change(state, player) -> (
     0 then (
       (next, dx) = between(state, 21, -10)
       (next, dy) = between(next, 21, -10)
-      (next, {x: player.x + dx, y: player.y + dy, *player})
+      (next, {x: .add(dx), y: .add(dy), *player})
     )
     1 then (
       (next, trade) = between(state, 1000, -400)
-      (next, {gold: player.gold + trade, *player})
+      (next, {gold: .add(trade), *player})
     )
     2 then (
       (next, item) = below(state, 16)
-      (next, {items: player.items.append(item_names.get(item).ok_or("")), *player})
+      (next, {items: .append(item_names.get(item).ok_or("")), *player})
     )
-    3 then (state, {items: player.items.drop(1), *player})
-    _ then (state, {level: player.level + 1, *player})
+    3 then (state, {items: .drop(1), *player})
+    _ then (state, {level: .add(1), *player})
   )
 )
 

@@ -86,8 +86,7 @@ is_satisfied : (Planner, Nat) -> Bool
 is_satisfied(planner, c) -> !(constraint(planner, c).direction is Neither)
 
 with_variable : (Planner, Nat, Variable -> Variable) -> Planner
-with_variable(planner, v, change) ->
-  {variables: planner.variables.update(v, change), *planner}
+with_variable(planner, v, change) -> {variables: .update(v, change), *planner}
 
 with_value : (Planner, Nat, Int) -> Planner
 with_value(planner, v, value) -> with_variable(planner, v, |x| {value, *x})
@@ -97,13 +96,13 @@ with_mark(planner, v, mark) -> with_variable(planner, v, |x| {mark, *x})
 
 with_direction : (Planner, Nat, Direction) -> Planner
 with_direction(planner, c, direction) ->
-  {constraints: planner.constraints.update(c, |x| {direction, *x}), *planner}
+  {constraints: .update(c, |x| {direction, *x}), *planner}
 
 detach : (Planner, Nat) -> Planner
 detach(planner, c) -> (
   planner = ends(constraint(planner, c)).fold(planner, |current, v|
     with_variable(current, v, |x| {
-      constraints: x.constraints.keep_if(|d| d != c),
+      constraints: .keep_if(|d| d != c),
       determined_by: if x.determined_by is By(==c) then Free else x.determined_by,
       *x,
     })
@@ -251,9 +250,9 @@ loosen(planner, [*todo, v], unsatisfied) -> (
 constrain : (Planner, Constraint) -> Result(Planner, Problem)
 constrain(planner, constraint) -> (
   c = planner.constraints.size()
-  planner = {constraints: planner.constraints.append(constraint), *planner}
+  planner = {constraints: .append(constraint), *planner}
   planner = ends(constraint).fold(planner, |current, v|
-    with_variable(current, v, |x| {constraints: x.constraints.append(c), *x})
+    with_variable(current, v, |x| {constraints: .append(c), *x})
   )
   add(planner, c)
 )

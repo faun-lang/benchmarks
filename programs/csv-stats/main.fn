@@ -6,7 +6,7 @@ add_reading : (List(Column), (Nat, Str)) -> Result(List(Column), [Malformed])
 add_reading(columns, (_, "")) -> Ok(columns)
 add_reading(columns, (at, field)) -> (
   value = F64.from_str(field)?
-  Ok(columns.update(at, |column| {values: column.values.append(value), *column}))
+  Ok(columns.update(at, |column| {values: .append(value), *column}))
 )
 
 # The first two fields are the station and the hour.
