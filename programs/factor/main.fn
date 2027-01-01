@@ -10,14 +10,15 @@ next_random(state) -> (
 
 # `result` times `base` to the power `exponent`, mod m.
 power : (U64, U64, U64, U64) -> U64
+power(result, _, 0, _) -> result
 power(result, base, exponent, m) -> (
-  if exponent == 0 return result
   result = if (exponent & 1) == 1 then result * base % m else result
   power(result, base * base % m, exponent >> 1, m)
 )
 
 gcd : (U64, U64) -> U64
-gcd(a, b) -> if b == 0 then a else gcd(b, a % b)
+gcd(a, 0) -> a
+gcd(a, b) -> gcd(b, a % b)
 
 # Whether x reaches m - 1 by squaring it mod m at most `squarings` times.
 reaches : (U64, Nat, U64) -> Bool
@@ -58,8 +59,8 @@ rho(c, m) -> (
 )
 
 factor : (List(U64), U64) -> List(U64)
+factor(primes, 1) -> primes
 factor(primes, m) -> (
-  if m == 1 return primes
   if is_prime(m) return primes.append(m)
   d = rho(1, m)
   factor(factor(primes, d), m / d)
