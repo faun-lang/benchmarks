@@ -324,7 +324,7 @@ projection : Nat -> Result(Str, Problem)
 projection(n) -> (
   pairs = List.range(n).flat_map(|i| [Int.of_nat(i + 1), Int.of_nat(i + 1)])
   empty = {
-    variables: [10, 1000].concat(pairs).map(new_variable), constraints: [], marks: 1
+    variables: [10, 1000, *pairs].map(new_variable), constraints: [], marks: 1
   }
   planner = List.range(n).try_fold(empty, |planner, i| (
     from = 2 + 2 * i
